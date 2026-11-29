@@ -6108,7 +6108,14 @@
       }
       const levelupOverlay = document.getElementById("levelup-overlay");
       if (levelupOverlay && !levelupOverlay.classList.contains("hidden")) {
+        clearTimeout(levelUpAutoTimer);
+        clearTimeout(levelUpCloseTimer);
+        if (levelUpAnimId) {
+          cancelAnimationFrame(levelUpAnimId);
+          levelUpAnimId = null;
+        }
         levelupOverlay.classList.add("hidden");
+        levelupOverlay.classList.remove("fade-out");
         return;
       }
 
@@ -6132,6 +6139,7 @@
       }
 
       // 4. 頁面與頁籤層級返回
+      if (state.currentPage === "welcome") return;
       if (state.currentPage === "main") {
         if (state.currentTab === "bank" && state.selectedStampIds.size > 0) {
           state.selectedStampIds.clear();
@@ -6167,9 +6175,13 @@
 
     window.addEventListener("popstate", () => {
       if (isExitingApp) return;
+      // 若緩衝已見底（step === 0），直接跳出離開確認視窗，避免再按一次直接退出程式
+      if (getGuardStep() === 0) {
+        openExitConfirmModal();
+        return;
+      }
       handleAppBack();
     });
-
 
     // === 監聽 Firebase 即時資料 ===
     const DEFAULT_SETTINGS = {
