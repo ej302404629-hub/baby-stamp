@@ -573,7 +573,7 @@
     import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js";
 
     const OUT_SIZE = 200;
-    const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2MB 上限
+    const MAX_FILE_BYTES = 1 * 1024 * 1024; // 1MB 上限
     const AVATAR_DIAMETER_RATIO = 0.67;
 
     // 讀取主程式主題色
@@ -1370,7 +1370,7 @@
           const mb = (byteLength / 1024 / 1024).toFixed(2);
           el.statusText.textContent = "";
           showAlert(
-            `輸出檔案大小為 ${mb} MB，已超過 2 MB 上限！${state.isGif ? "請拉動下方剪輯條縮短 GIF 影格範圍後再試。" : "請調整圖片後重試。"}`
+            `輸出檔案大小為 ${mb} MB，已超過 1 MB 上限！${state.isGif ? "請拉動下方剪輯條縮短 GIF 影格範圍後再試。" : "請調整圖片後重試。"}`
           );
           state.isWorking = false;
           el.btnConfirmUpload.disabled = false;
