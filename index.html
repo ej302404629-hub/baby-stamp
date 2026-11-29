@@ -5986,17 +5986,19 @@
     });
 
     // 頁籤切換
+    function switchMainTab(tabName) {
+      exitEditMode();
+      state.currentTab = tabName;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.getElementById("tab-tasks").classList.toggle("hidden", state.currentTab !== "tasks");
+      document.getElementById("tab-bank").classList.toggle("hidden", state.currentTab !== "bank");
+      document.getElementById("tab-history").classList.toggle("hidden", state.currentTab !== "history");
+      updateRedeemBar();
+      renderAll();
+    }
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.onclick = () => {
-        exitEditMode();
-        state.currentTab = btn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.getElementById("tab-tasks").classList.toggle("hidden", state.currentTab !== "tasks");
-        document.getElementById("tab-bank").classList.toggle("hidden", state.currentTab !== "bank");
-        document.getElementById("tab-history").classList.toggle("hidden", state.currentTab !== "history");
-        updateRedeemBar();
-        renderAll();
-      };
+      btn.onclick = () => switchMainTab(btn.dataset.tab);
     });
 
     // 日期切換按鈕與左右滑動手勢
@@ -6040,14 +6042,19 @@
     let isExitingApp = false;
     const MAX_GUARD_DEPTH = 6;
 
+    let lastGuardPushTime = 0;
+
     function getGuardStep() {
       return (history.state && typeof history.state.step === "number") ? history.state.step : 0;
     }
 
     function pushBackGuard() {
       if (isExitingApp) return;
+      const now = Date.now();
+      if (now - lastGuardPushTime < 400) return;
       const step = getGuardStep();
       if (step < MAX_GUARD_DEPTH) {
+        lastGuardPushTime = now;
         history.pushState({ appGuard: true, step: step + 1 }, "");
       }
     }
@@ -6056,12 +6063,14 @@
       history.replaceState({ appBase: true, step: 0 }, "");
     }
 
-    // 在使用者實際點擊畫面時補充歷史緩衝（Chrome 才會認定為有效紀錄，不會跳過）
-    document.addEventListener("click", (e) => {
-      if (isExitingApp) return;
+    // 在使用者實際點擊或滑動畫面時補充歷史緩衝（只認真人操作，Chrome 才會判定為有效紀錄）
+    function onUserGestureGuard(e) {
+      if (isExitingApp || !e.isTrusted) return;
       if (e.target && e.target.closest && e.target.closest("#m-exit-confirm")) return;
       pushBackGuard();
-    }, true);
+    }
+    document.addEventListener("click", onUserGestureGuard, true);
+    document.addEventListener("touchend", onUserGestureGuard, { capture: true, passive: true });
 
     function openExitConfirmModal() {
       openModal(`
@@ -6135,7 +6144,7 @@
           return;
         }
         if (state.currentTab !== "tasks") {
-          document.querySelector('.tab-btn[data-tab="tasks"]')?.click();
+          switchMainTab("tasks");
           return;
         }
         showPage("kid");
