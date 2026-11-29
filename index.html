@@ -6076,21 +6076,14 @@
       openModal(`
         <h3 class="modal-title">確定要離開嗎？</h3>
         <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
-          確定要離開「<strong>寶貝集章</strong>」嗎？
+          請再按一次返回鍵將離開寶貝集章
         </p>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-exit-cancel">留在此頁</button>
-          <button class="btn btn-danger" id="m-exit-confirm">確定離開</button>
         </div>`);
       document.getElementById("m-exit-cancel").onclick = () => {
         closeModal();
         pushBackGuard();
-      };
-      document.getElementById("m-exit-confirm").onclick = () => {
-        isExitingApp = true;
-        const currentStep = getGuardStep();
-        closeModal();
-        history.go(-(currentStep + 1));
       };
     }
 
