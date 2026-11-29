@@ -1680,6 +1680,66 @@
       72% { opacity: 1; transform: scale(1); }
       100% { opacity: 0; transform: scale(1.12); }
     }
+    /* 使用說明視窗樣式 */
+    .guide-scroll-area {
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #374151;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .guide-section {
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .guide-section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--theme-color);
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .guide-list li {
+      margin-bottom: 4px;
+    }
+    .guide-list li:last-child {
+      margin-bottom: 0;
+    }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .guide-table th,
+    .guide-table td {
+      border: 1px solid #e5e7eb;
+      padding: 6px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .guide-table th {
+      background: #eff6ff;
+      color: #1f2937;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .guide-table td:nth-child(2) {
+      white-space: nowrap;
+      font-weight: 700;
+      color: var(--theme-color);
+    }
     
   </style>
 </head>
@@ -3204,7 +3264,7 @@
       });
     }
     // === 寶貝頭像 GIF 偵測、大小限制與外掛視窗呼叫 ===
-    const MAX_AVATAR_GIF_BYTES = 2 * 1024 * 1024; // 寶貝頭像 GIF 檔案上限 2MB
+    const MAX_AVATAR_GIF_BYTES = 1 * 1024 * 1024; // 寶貝頭像 GIF 檔案上限 1MB
 
     function isGifFile(file) {
       return Boolean(file && (file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif")));
@@ -3213,7 +3273,7 @@
     function readAvatarGifFile(file) {
       return new Promise((resolve, reject) => {
         if (file.size > MAX_AVATAR_GIF_BYTES) {
-          reject(new Error("GIF 頭像檔案請小於 2MB"));
+          reject(new Error("GIF 頭像檔案請小於 1MB"));
           return;
         }
         const reader = new FileReader();
@@ -3305,9 +3365,9 @@
       return new Promise((resolve, reject) => {
         const isGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
         if (isGif) {
-          const MAX_GIF_BYTES = 2 * 1024 * 1024; // 限制 2MB，避免影響雲端同步速度
+          const MAX_GIF_BYTES = 1 * 1024 * 1024; // 限制 1MB，避免影響雲端同步速度
           if (file.size > MAX_GIF_BYTES) {
-            reject(new Error("GIF 檔案請小於 2MB"));
+            reject(new Error("GIF 檔案請小於 1MB"));
             return;
           }
           const reader = new FileReader();
@@ -3542,7 +3602,7 @@
           是否要為「<strong>${kid.name}</strong>」上傳新的頭像照片？
         </p>
         <p style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 14px;">
-          支援靜態照片或 GIF 動圖（GIF 限 2MB 內），上傳後舊照片將自動覆蓋。
+          支援靜態照片或 GIF 動圖（GIF 限 1MB 內），上傳後舊照片將自動覆蓋。
         </p>
         <button class="btn btn-block" id="m-make-gif" style="background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b; margin-bottom:10px;">
           🎬 製作 GIF 動圖
@@ -4716,7 +4776,7 @@
           累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>)
         </p>
         <p style="text-align:center; font-size:11px; color:#9ca3af; margin:0 0 14px;">
-          點擊任一外框可上傳圖片替換（支援去背 PNG / WebP / GIF 動圖，GIF 限 2MB 內）
+          點擊任一外框可上傳圖片替換（支援去背 PNG / WebP / GIF 動圖，GIF 限 1MB 內）
         </p>
         <div class="frames-overview-grid">
           ${gridHTML}
@@ -4819,7 +4879,7 @@
           <div style="font-size:13px; color:#6b7280; margin-top:6px;">${escapeHTML(frameName)}</div>
         </div>
         <p style="text-align:center; font-size:12px; color:#9ca3af; margin:0 0 4px;">
-          左右滑動或點擊箭頭可切換等級；點擊「上傳新頭框」開啟去背與定位工具（支援靜態圖與 GIF 動圖，限 2MB 內）
+          左右滑動或點擊箭頭可切換等級；點擊「上傳新頭框」開啟去背與定位工具（支援靜態圖與 GIF 動圖，限 1MB 內）
         </p>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-preview-back">返回</button>
@@ -5011,7 +5071,7 @@
           <input type="date" id="kid-birth-input" class="form-input" />
         </div>
         <div class="form-group">
-          <label class="form-label">頭像照片上傳（支援 GIF 動圖，限 2MB 內）</label>
+          <label class="form-label">頭像照片上傳（支援 GIF 動圖，限 1MB 內）</label>
           <input type="file" id="kid-photo-input" accept="image/*" class="form-input" />
           <button type="button" class="btn btn-block" id="btn-add-kid-make-gif" style="margin-top:8px; padding:9px 14px; font-size:14px; background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b;">
             🎬 製作 GIF 動圖
@@ -5102,6 +5162,7 @@
           <span>›</span>
         </button>
         <button class="menu-list-btn" id="set-family-info"><span>🏠 家庭資訊與邀請碼</span><span>›</span></button>
+        <button class="menu-list-btn" id="set-user-guide"><span>📖 使用說明</span><span>›</span></button>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-close">關閉</button>
         </div>`);
@@ -5112,6 +5173,130 @@
       document.getElementById("set-add-task").onclick = openAddTaskModal;
       document.getElementById("set-stamp-style").onclick = openCustomStampsModal;
       document.getElementById("set-family-info").onclick = openFamilyInfoModal;
+      document.getElementById("set-user-guide").onclick = openUserGuideModal;
+    }
+    function openUserGuideModal() {
+      openModal(`
+        <h3 class="modal-title">📖 使用說明與教學</h3>
+        <div class="guide-scroll-area">
+          <div class="guide-section">
+            <div class="guide-section-title">1. 家庭綁定與跨裝置同步</div>
+            <ul class="guide-list">
+              <li><strong>登入與建立家庭：</strong>使用 Google 帳號登入後，可建立新家庭（自動產生 <strong>6 位數邀請碼</strong>）或輸入家人邀請碼加入，所有集章進度即時雲端同步。</li>
+              <li><strong>切換家庭：</strong>可從「家庭資訊與邀請碼」複製邀請碼，或在多個家庭之間自由切換。</li>
+              <li><strong>加到手機桌面：</strong>透過瀏覽器「加入主畫面」建立桌面捷徑，開啟即享全螢幕 App 體驗。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <div class="guide-section-title">2. 關主與寶貝設定</div>
+            <ul class="guide-list">
+              <li><strong>關主身分：</strong>選擇關主後介面會切換為專屬主題色；點「＋ 新增身分」可自訂稱呼、25 款 Q 版頭像與 216 色專屬主題色。</li>
+              <li><strong>寶貝頭像：</strong>支援上傳照片（可圓形拖曳縮放裁切）、直接上傳 <strong>GIF 動圖（限 1MB 內）</strong>，或使用內建工具「🎬 製作 GIF 動圖」。</li>
+              <li><strong>批次刪除：</strong>在關主頁或寶貝頁<strong>長按</strong>卡片可進入編輯模式刪除（刪除寶貝會同步清除其圖章與紀錄）。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <div class="guide-section-title">3. 任務牆日常蓋章</div>
+            <ul class="guide-list">
+              <li><strong>新增與管理：</strong>點底部「＋」或設定「添加任務」，可設定可得章數（1～10 章）、<strong>例行任務</strong>（指定每週開放日）或<strong>單次任務</strong>（僅限當日）。</li>
+              <li><strong>蓋章與取消：</strong>點空白格蓋章；蓋錯時在圖章上<strong>快速連點兩下</strong>即可取消（已兌換圖章無法取消）。</li>
+              <li><strong>歷史唯讀與排序：</strong>左右滑動日期列可查看過去紀錄（唯讀）；<strong>長按</strong>任務可拖曳「☰」排序、改名、改章數、切換類型或刪除。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <div class="guide-section-title">4. 集點銀行與處罰機制</div>
+            <ul class="guide-list">
+              <li><strong>排行榜：</strong>點擊「💖 誰最疼我」可查看各關主累計蓋章數排行。</li>
+              <li><strong>處罰與當日恢復：</strong>在「我的圖章」選取圖章按「處罰」會移至「處罰」分頁並蓋哭臉。<strong>當日處罰（綠哭臉）</strong>長按可選取恢復；<strong>隔日後（紅哭臉）</strong>將無法恢復。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <div class="guide-section-title">5. 兌換紀錄與目標獎勵</div>
+            <ul class="guide-list">
+              <li><strong>🏆 大獎勵與常用獎勵：</strong>可設定 1 個大獎勵目標（含照片與進度條）與 3 個常用小獎勵，章數足夠時點擊即可一鍵兌換，系統會<strong>從最舊的圖章開始扣除</strong>（長按獎勵卡片可編輯或刪除）。</li>
+              <li><strong>7 天內退回：</strong>兌換後 <strong>7 天內</strong>可點紀錄右側紅色「<strong>X</strong>」取消兌換並退回圖章；超過 7 天後圖章資料會自動封存清理（不影響歷史統計）。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <div class="guide-section-title">6. 等級外框與自訂圖章</div>
+            <ul class="guide-list">
+              <li><strong>等級升級：</strong>累積滿門檻（預設 <strong>50 章升一級</strong>）自動升級並播放慶祝動畫。點頭像旁 <strong>LVL 徽章</strong>可預覽／替換 20 款外框（支援去背 PNG / WebP / 1MB 內 GIF）或無限新增第 21 級以上外框。</li>
+              <li><strong>自訂圖章清理規則：</strong>刪除已上傳的自訂圖章後，30 天內的舊紀錄仍保留原樣式；<strong>超過 30 天</strong>的舊圖章會自動轉為當初蓋章關主的頭像，待所有舊圖章都轉換或兌換不可退還後，系統即自動清除該圖章檔案。</li>
+            </ul>
+          </div>
+
+          <div class="guide-section" style="margin-bottom:0;">
+            <div class="guide-section-title">7. 快捷手勢一覽表</div>
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>操作位置</th>
+                  <th>手勢</th>
+                  <th>功能說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>左上角寶貝頭像</td>
+                  <td>連點兩下</td>
+                  <td>依序快速切換不同寶貝</td>
+                </tr>
+                <tr>
+                  <td>左上角寶貝頭像</td>
+                  <td>長按</td>
+                  <td>更換照片或製作 GIF 動圖</td>
+                </tr>
+                <tr>
+                  <td>頭像旁 LVL 徽章</td>
+                  <td>點擊</td>
+                  <td>查看／自訂外框、設定升級章數</td>
+                </tr>
+                <tr>
+                  <td>任務牆已蓋圖章</td>
+                  <td>連點兩下</td>
+                  <td>取消圖章（限當日且未兌換）</td>
+                </tr>
+                <tr>
+                  <td>任務牆日期／畫面</td>
+                  <td>左右滑動</td>
+                  <td>切換檢視歷史日期紀錄</td>
+                </tr>
+                <tr>
+                  <td>任務／關主／寶貝</td>
+                  <td>長按</td>
+                  <td>進入編輯模式（排序／修改／刪除）</td>
+                </tr>
+                <tr>
+                  <td>大獎勵／常用獎勵</td>
+                  <td>點擊／長按</td>
+                  <td>點擊一鍵兌換；長按編輯或刪除</td>
+                </tr>
+                <tr>
+                  <td>當日處罰（綠哭臉）</td>
+                  <td>長按</td>
+                  <td>選取並恢復為可用圖章</td>
+                </tr>
+                <tr>
+                  <td>手機返回鍵</td>
+                  <td>按返回</td>
+                  <td>逐層關閉視窗／退回上一頁；最底層連按兩次離開程式</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-guide-back">返回設定</button>
+          <button class="btn btn-primary" id="m-guide-close">關閉</button>
+        </div>`);
+
+      document.getElementById("m-guide-back").onclick = openSettingsModal;
+      document.getElementById("m-guide-close").onclick = closeModal;
     }
 
     function openFamilyInfoModal() {
