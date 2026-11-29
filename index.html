@@ -6244,44 +6244,69 @@
       if (FAMILY_KEY) showPage("guardian");
     };
 
+    async function generateUniqueInviteCode(maxAttempts = 10) {
+      for (let i = 0; i < maxAttempts; i++) {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const snap = await get(ref(db, `inviteCodes/${code}`));
+        if (!snap.exists()) return code;
+      }
+      throw new Error("邀請碼產生繁忙，請稍後再試");
+    }
+
     document.getElementById("btn-create-my-family").onclick = async () => {
       if (!state.authUser) return;
+      const createBtn = document.getElementById("btn-create-my-family");
       const nameInput = document.getElementById("setup-family-name");
       const famName = nameInput.value.trim() || "我們家";
-      const famId = `fam_${Math.random().toString(36).slice(2, 10)}`;
-      const inviteCode = String(Math.floor(100000 + Math.random() * 900000));
       const user = state.authUser;
-      const now = Date.now();
 
+      createBtn.disabled = true;
       try {
-        const updates = {};
-        updates[`families/${famId}/meta`] = {
-          name: famName,
-          inviteCode,
-          ownerUid: user.uid,
-          noDefaultGuardians: true,
-          createdAt: now
-        };
-        updates[`families/${famId}/members/${user.uid}`] = true;
-        updates[`inviteCodes/${inviteCode}`] = famId;
-        updates[`users/${user.uid}/email`] = user.email || "";
-        updates[`users/${user.uid}/name`] = user.displayName || "家長";
-        updates[`users/${user.uid}/lastFamilyId`] = famId;
-        updates[`users/${user.uid}/familyId`] = famId;
-        updates[`users/${user.uid}/role`] = "owner";
-        updates[`users/${user.uid}/updatedAt`] = now;
-        updates[`users/${user.uid}/families/${famId}`] = {
-          name: famName,
-          role: "owner",
-          joinedAt: now
-        };
-        await update(ref(db), updates);
-        state.userFamilies[famId] = { name: famName, role: "owner", joinedAt: now };
-        nameInput.value = "";
-        showToast(`家庭建立成功！邀請碼：${inviteCode}`);
-        startFamilySession(famId);
+        const MAX_RETRIES = 5;
+        for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+          const famId = `fam_${Math.random().toString(36).slice(2, 10)}`;
+          const inviteCode = await generateUniqueInviteCode();
+          const now = Date.now();
+
+          const updates = {};
+          updates[`families/${famId}/meta`] = {
+            name: famName,
+            inviteCode,
+            ownerUid: user.uid,
+            noDefaultGuardians: true,
+            createdAt: now
+          };
+          updates[`families/${famId}/members/${user.uid}`] = true;
+          updates[`inviteCodes/${inviteCode}`] = famId;
+          updates[`users/${user.uid}/email`] = user.email || "";
+          updates[`users/${user.uid}/name`] = user.displayName || "家長";
+          updates[`users/${user.uid}/lastFamilyId`] = famId;
+          updates[`users/${user.uid}/familyId`] = famId;
+          updates[`users/${user.uid}/role`] = "owner";
+          updates[`users/${user.uid}/updatedAt`] = now;
+          updates[`users/${user.uid}/families/${famId}`] = {
+            name: famName,
+            role: "owner",
+            joinedAt: now
+          };
+
+          try {
+            await update(ref(db), updates);
+            state.userFamilies[famId] = { name: famName, role: "owner", joinedAt: now };
+            nameInput.value = "";
+            showToast(`家庭建立成功！邀請碼：${inviteCode}`);
+            startFamilySession(famId);
+            return;
+          } catch (err) {
+            const isCollision = String(err?.code || err?.message || "").toLowerCase().includes("permission_denied");
+            if (isCollision && attempt < MAX_RETRIES - 1) continue;
+            throw err;
+          }
+        }
       } catch (err) {
         showToast(`建立失敗：${err.message}`);
+      } finally {
+        createBtn.disabled = false;
       }
     };
 
