@@ -2447,7 +2447,7 @@
       const daysOrder = [1, 2, 3, 4, 5, 6, 0];
       const existingWeekdays = selected.length === 1 && !selected[0].isSingle && Array.isArray(selected[0].weekdays) && selected[0].weekdays.length > 0
         ? selected[0].weekdays
-        : [0, 1, 2, 3, 4, 5, 6];
+        : [];
 
       openModal(`
         <h3 class="modal-title">變更週期</h3>
