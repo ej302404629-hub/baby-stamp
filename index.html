@@ -1904,7 +1904,7 @@
       <button class="btn btn-secondary" style="padding:8px 12px; font-size:14px;" id="btn-cancel-edit">返回</button>
       <button class="btn hidden" style="padding:8px 10px; font-size:14px; background:#f59e0b; color:#fff;" id="btn-rename-task">改名稱</button>
       <button class="btn hidden" style="padding:8px 10px; font-size:14px; background:#10b981; color:#fff;" id="btn-edit-task-stamps">修改章數</button>
-      <button class="btn btn-primary hidden" style="padding:8px 12px; font-size:14px;" id="btn-toggle-task-type">切換類型</button>
+      <button class="btn btn-primary hidden" style="padding:8px 12px; font-size:14px;" id="btn-toggle-task-type">變更週期</button>
       <button class="btn btn-restore hidden" style="padding:8px 14px; font-size:14px;" id="btn-restore-punished">恢復</button>
       <button class="btn btn-danger" style="padding:8px 12px; font-size:14px;" id="btn-delete-selected">刪除</button>
     </div>
@@ -2268,15 +2268,7 @@
       toggleBtn.classList.toggle("hidden", !isTaskEdit);
       toggleBtn.disabled = count === 0;
 
-      if (isTaskEdit && count > 0) {
-        const tasks = state.dbData.tasks || {};
-        const selected = [...state.editSelectedIds].map((id) => tasks[id]).filter(Boolean);
-        const allSingle = selected.length > 0 && selected.every((t) => t.isSingle);
-        const allRoutine = selected.length > 0 && selected.every((t) => !t.isSingle);
-        toggleBtn.textContent = allSingle ? "改例行任務" : allRoutine ? "改單次任務" : "切換類型";
-      } else {
-        toggleBtn.textContent = "切換類型";
-      }
+      toggleBtn.textContent = "變更週期";
 
       bar.classList.toggle("hidden", !state.editMode);
     }
@@ -2451,34 +2443,26 @@
       const selected = ids.map((id) => tasks[id]).filter(Boolean);
       if (selected.length === 0) return;
 
-      const allSingle = selected.every((t) => t.isSingle);
-      const allRoutine = selected.every((t) => !t.isSingle);
-      const defaultToSingle = allRoutine;
       const today = getTodayStr();
       const daysOrder = [1, 2, 3, 4, 5, 6, 0];
+      const defaultSingle = selected.length === 1
+        ? Boolean(selected[0].isSingle)
+        : selected.every((t) => t.isSingle);
       const existingWeekdays = selected.length === 1 && Array.isArray(selected[0].weekdays) && selected[0].weekdays.length > 0
         ? selected[0].weekdays
         : [0, 1, 2, 3, 4, 5, 6];
 
       openModal(`
-        <h3 class="modal-title">${allSingle ? "切換為例行任務" : allRoutine ? "切換為單次任務" : "切換任務類型"}</h3>
+        <h3 class="modal-title">變更週期</h3>
         <p style="text-align:center; font-size:14px; color:#4b5563; margin:0 0 14px;">
-          已選取：<strong>${selected.map((t) => t.name).join("、")}</strong>
+          已選取（${selected.length} 項）：<strong>${selected.map((t) => escapeHTML(t.name)).join("、")}</strong>
         </p>
-        ${!allSingle && !allRoutine ? `
-          <div class="form-group">
-            <label class="form-label">要切換為哪種任務？</label>
-            <select id="toggle-target-type" class="form-input">
-              <option value="routine">例行任務（從今天 ${today} 開始）</option>
-              <option value="single">單次任務（僅今天 ${today} 有效，保留過去紀錄）</option>
-            </select>
-          </div>` : `
-          <p style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 14px;">
-            ${defaultToSingle
-              ? `將從今天（${today}）起改為單次任務，不影響過去天數的任務紀錄。`
-              : `將從今天（${today}）起改為例行任務，不會出現在過去天數。`}
-          </p>`}
-        <div class="form-group ${defaultToSingle ? "hidden" : ""}" id="toggle-weekday-group">
+        <div class="form-group">
+          <label class="chip-check" style="background:#fef3c7; font-weight:700;">
+            <input type="checkbox" id="toggle-single-check" ${defaultSingle ? "checked" : ""} /> 單次任務（僅出現在今天）
+          </label>
+        </div>
+        <div class="form-group ${defaultSingle ? "hidden" : ""}" id="toggle-weekday-group">
           <label class="form-label">開放星期</label>
           <div class="checkbox-grid">
             ${daysOrder.map((d) => `
@@ -2489,19 +2473,17 @@
         </div>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-cancel">取消</button>
-          <button class="btn btn-primary" id="m-confirm-toggle">確認切換</button>
+          <button class="btn btn-primary" id="m-confirm-toggle">確認變更</button>
         </div>`);
 
-      const targetSelect = document.getElementById("toggle-target-type");
-      if (targetSelect) {
-        targetSelect.onchange = () => {
-          document.getElementById("toggle-weekday-group").classList.toggle("hidden", targetSelect.value === "single");
-        };
-      }
+      const singleCheck = document.getElementById("toggle-single-check");
+      singleCheck.onchange = (e) => {
+        document.getElementById("toggle-weekday-group").classList.toggle("hidden", e.target.checked);
+      };
 
       document.getElementById("m-cancel").onclick = closeModal;
       document.getElementById("m-confirm-toggle").onclick = () => {
-        const toSingle = targetSelect ? targetSelect.value === "single" : defaultToSingle;
+        const toSingle = singleCheck.checked;
         const weekdays = [...document.querySelectorAll(".toggle-wd-check:checked")].map((el) => Number(el.value));
         if (!toSingle && weekdays.length === 0) return showToast("請至少勾選一天");
 
@@ -2533,6 +2515,13 @@
                 isSingle: true,
                 singleDate: t.singleDate
               });
+            } else if (!t.isSingle && (!t.startDate || t.startDate <= yesterday)) {
+              history.push({
+                isSingle: false,
+                startDate: t.startDate || null,
+                endDate: yesterday,
+                weekdays: Array.isArray(t.weekdays) ? t.weekdays : []
+              });
             }
             updates[`${ROOT_PATH}/tasks/${t.id}`] = {
               ...t,
@@ -2548,7 +2537,7 @@
         update(ref(db), updates);
         closeModal();
         exitEditMode();
-        showToast(toSingle ? "已切換為單次任務" : "已切換為例行任務");
+        showToast("已變更任務週期");
       };
     }
 
@@ -3840,20 +3829,31 @@
       document.getElementById("btn-next-day").disabled = isToday;
 
       const listEl = document.getElementById("task-wall-list");
+      const formatTaskWeekdays = (weekdays) => {
+        if (!Array.isArray(weekdays) || weekdays.length === 0) return "";
+        const daysOrder = [1, 2, 3, 4, 5, 6, 0];
+        const dayNames = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 0: "日" };
+        const sorted = daysOrder.filter((d) => weekdays.includes(d));
+        const key = sorted.join(",");
+        if (key === "1,2,3,4,5") return "平日";
+        if (key === "6,0") return "假日";
+        return sorted.map((d) => dayNames[d]).join("");
+      };
+
       const getTaskModeOnDate = (t, dateStr, dayOfWeek) => {
         if (t.isSingle) {
-          if (t.singleDate === dateStr) return "single";
+          if (t.singleDate === dateStr) return { mode: "single", weekdays: [] };
         } else {
           if ((!t.startDate || dateStr >= t.startDate) && Array.isArray(t.weekdays) && t.weekdays.includes(dayOfWeek)) {
-            return "routine";
+            return { mode: "routine", weekdays: t.weekdays };
           }
         }
         if (Array.isArray(t.history)) {
           for (const h of t.history) {
             if (h.isSingle) {
-              if (h.singleDate === dateStr) return "single";
+              if (h.singleDate === dateStr) return { mode: "single", weekdays: [] };
             } else if ((!h.startDate || dateStr >= h.startDate) && (!h.endDate || dateStr <= h.endDate) && Array.isArray(h.weekdays) && h.weekdays.includes(dayOfWeek)) {
-              return "routine";
+              return { mode: "routine", weekdays: h.weekdays };
             }
           }
         }
@@ -3862,8 +3862,11 @@
 
       const tasks = Object.values(state.dbData.tasks || {})
         .filter((t) => t.kidIds && t.kidIds.includes(state.currentKidId))
-        .map((t) => ({ task: t, modeOnDate: getTaskModeOnDate(t, state.viewDate, dow) }))
-        .filter((item) => item.modeOnDate !== null)
+        .map((t) => {
+          const info = getTaskModeOnDate(t, state.viewDate, dow);
+          return info ? { task: t, modeOnDate: info.mode, weekdaysOnDate: info.weekdays } : null;
+        })
+        .filter(Boolean)
         .sort((a, b) => {
           const oa = typeof a.task.order === "number" ? a.task.order : Number.MAX_SAFE_INTEGER;
           const ob = typeof b.task.order === "number" ? b.task.order : Number.MAX_SAFE_INTEGER;
@@ -3888,12 +3891,13 @@
       }
 
       listEl.innerHTML = "";
-      tasks.forEach(({ task, modeOnDate }) => {
+      tasks.forEach(({ task, modeOnDate, weekdaysOnDate }) => {
         const stampCount = Math.max(1, Number(task.stampCount) || 1);
         const taskStamps = stamps.filter(
           (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
         );
         const isEditSel = isEditing && state.editSelectedIds.has(task.id);
+        const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
 
         const row = document.createElement("div");
         row.className = `task-item ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
@@ -3903,7 +3907,7 @@
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
           <div class="task-info">
             <div class="task-title">${escapeHTML(task.name)}</div>
-            <div class="task-meta">${modeOnDate === "single" ? "單次任務" : "例行任務"}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
+            <div class="task-meta">${modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
           </div>`;
 
         if (!isEditing) {
