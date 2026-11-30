@@ -5778,7 +5778,7 @@
               <tr>
                 <td>手機返回鍵</td>
                 <td>按返回</td>
-                <td>逐層關閉視窗／退回上一頁；最底層連按兩次離開程式</td>
+                <td>直接跳出離開確認視窗；再按一次離開程式</td>
               </tr>
             </tbody>
           </table>
@@ -6737,9 +6737,10 @@
         else shiftDate(1);
       }
     }, { passive: true });
-    // === 手機返回鍵（上一步）攔截與站內返回（相容 Chrome 防劫持機制）===
+    // === 手機返回鍵（上一步）攔截（鎖定上限一次緩衝，任何時候按返回皆直接跳出離開確認）===
     let isExitingApp = false;
-    const MAX_GUARD_DEPTH = 6;
+    let isExitConfirmOpen = false;
+    const MAX_GUARD_DEPTH = 1;
 
     let lastGuardPushTime = 0;
 
@@ -6748,9 +6749,9 @@
     }
 
     function pushBackGuard() {
-      if (isExitingApp) return;
+      if (isExitingApp || isExitConfirmOpen) return;
       const now = Date.now();
-      if (now - lastGuardPushTime < 400) return;
+      if (now - lastGuardPushTime < 300) return;
       const step = getGuardStep();
       if (step < MAX_GUARD_DEPTH) {
         lastGuardPushTime = now;
@@ -6762,47 +6763,22 @@
       history.replaceState({ appBase: true, step: 0 }, "");
     }
 
-    // 在使用者實際點擊或滑動畫面時補充歷史緩衝（只認真人操作，Chrome 才會判定為有效紀錄）
+    // 在使用者實際點擊或滑動畫面時補充唯一一次歷史緩衝（只認真人操作，Chrome 才會判定為有效紀錄）
     function onUserGestureGuard(e) {
-      if (isExitingApp || !e.isTrusted) return;
-      if (e.target && e.target.closest && e.target.closest("#m-exit-confirm")) return;
+      if (isExitingApp || isExitConfirmOpen || !e.isTrusted) return;
       pushBackGuard();
     }
     document.addEventListener("click", onUserGestureGuard, true);
     document.addEventListener("touchend", onUserGestureGuard, { capture: true, passive: true });
 
     function openExitConfirmModal() {
-      openModal(`
-        <h3 class="modal-title">確定要離開嗎？</h3>
-        <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
-          請再按一次返回鍵將離開寶貝集章
-        </p>
-        <div class="modal-actions">
-          <button class="btn btn-secondary" id="m-exit-cancel">留在此頁</button>
-        </div>`);
-      document.getElementById("m-exit-cancel").onclick = () => {
-        closeModal();
-        pushBackGuard();
-      };
-    }
+      if (isExitConfirmOpen) return;
+      isExitConfirmOpen = true;
 
-    function handleAppBack() {
-      // 1. 若有開啟外掛視窗或特效，優先關閉
-      const bigRewardOverlay = document.getElementById("bigreward-overlay");
-      if (bigRewardOverlay && !bigRewardOverlay.classList.contains("hidden")) {
-        closeBigRewardCelebration();
-        return;
-      }
-      const frameEditorOverlay = document.getElementById("frame-editor-overlay");
-      if (frameEditorOverlay && !frameEditorOverlay.classList.contains("hidden")) {
-        closeFrameEditorModal();
-        return;
-      }
-      const gifMakerOverlay = document.getElementById("gif-maker-overlay");
-      if (gifMakerOverlay && !gifMakerOverlay.classList.contains("hidden")) {
-        closeGifMakerModal();
-        return;
-      }
+      // 先關閉層級高於 modal-overlay (z-index: 100) 的外掛與慶祝特效層，避免離開確認視窗被遮住
+      closeGifMakerModal();
+      closeFrameEditorModal();
+      closeBigRewardCelebration();
       const levelupOverlay = document.getElementById("levelup-overlay");
       if (levelupOverlay && !levelupOverlay.classList.contains("hidden")) {
         clearTimeout(levelUpAutoTimer);
@@ -6813,71 +6789,27 @@
         }
         levelupOverlay.classList.add("hidden");
         levelupOverlay.classList.remove("fade-out");
-        return;
       }
-
-      // 2. 若有開啟一般彈出視窗（含自訂圖章編輯模式）
-      const modalOverlay = document.getElementById("modal-overlay");
-      if (modalOverlay && !modalOverlay.classList.contains("hidden")) {
-        if (state.customStampModalOpen && state.customStampEditMode) {
-          state.customStampEditMode = false;
-          state.customStampEditSelectedIds.clear();
-          renderCustomStampsModalContent();
-          return;
-        }
+      openModal(`
+        <h3 class="modal-title">確定要離開嗎？</h3>
+        <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+          請再按一次返回鍵將離開寶貝集章
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-exit-cancel">留在此頁</button>
+        </div>`);
+      state.activeModalCleanup = () => {
+        isExitConfirmOpen = false;
+        pushBackGuard();
+      };
+      document.getElementById("m-exit-cancel").onclick = () => {
         closeModal();
-        return;
-      }
-
-      // 3. 若正在長按編輯模式，退出編輯
-      if (state.editMode) {
-        exitEditMode();
-        return;
-      }
-
-      // 4. 頁面與頁籤層級返回
-      if (state.currentPage === "welcome") return;
-      if (state.currentPage === "main") {
-        if (state.currentTab === "bank" && state.selectedStampIds.size > 0) {
-          state.selectedStampIds.clear();
-          renderStampBank();
-          return;
-        }
-        if (state.currentTab === "bank" && state.bankSubTab === "punished") {
-          state.bankSubTab = "my";
-          renderStampBank();
-          return;
-        }
-        if (state.currentTab !== "tasks") {
-          switchMainTab("tasks");
-          return;
-        }
-        showPage("kid");
-        return;
-      }
-
-      if (state.currentPage === "kid") {
-        showPage("guardian");
-        return;
-      }
-
-      if (state.currentPage === "family-setup" && FAMILY_KEY) {
-        showPage("guardian");
-        return;
-      }
-
-      // 5. 已退到最底層，跳出離開確認視窗
-      openExitConfirmModal();
+      };
     }
 
     window.addEventListener("popstate", () => {
       if (isExitingApp) return;
-      // 若緩衝已見底（step === 0），直接跳出離開確認視窗，避免再按一次直接退出程式
-      if (getGuardStep() === 0) {
-        openExitConfirmModal();
-        return;
-      }
-      handleAppBack();
+      openExitConfirmModal();
     });
 
     // === 監聽 Firebase 即時資料 ===
