@@ -2445,10 +2445,7 @@
 
       const today = getTodayStr();
       const daysOrder = [1, 2, 3, 4, 5, 6, 0];
-      const defaultSingle = selected.length === 1
-        ? Boolean(selected[0].isSingle)
-        : selected.every((t) => t.isSingle);
-      const existingWeekdays = selected.length === 1 && Array.isArray(selected[0].weekdays) && selected[0].weekdays.length > 0
+      const existingWeekdays = selected.length === 1 && !selected[0].isSingle && Array.isArray(selected[0].weekdays) && selected[0].weekdays.length > 0
         ? selected[0].weekdays
         : [0, 1, 2, 3, 4, 5, 6];
 
@@ -2459,10 +2456,10 @@
         </p>
         <div class="form-group">
           <label class="chip-check" style="background:#fef3c7; font-weight:700;">
-            <input type="checkbox" id="toggle-single-check" ${defaultSingle ? "checked" : ""} /> 單次任務（僅出現在今天）
+            <input type="checkbox" id="toggle-single-check" /> 單次任務（僅出現在今天）
           </label>
         </div>
-        <div class="form-group ${defaultSingle ? "hidden" : ""}" id="toggle-weekday-group">
+        <div class="form-group" id="toggle-weekday-group">
           <label class="form-label">開放星期</label>
           <div class="checkbox-grid">
             ${daysOrder.map((d) => `
