@@ -2444,7 +2444,7 @@
     <section id="page-main" class="hidden" style="display:flex; flex-direction:column; flex:1;">
       <header class="main-header">
         <div class="header-left">
-          <div class="header-avatar" id="header-kid-avatar" title="連點兩下切換寶貝，長按更換頭貼"></div>
+          <div class="header-avatar" id="header-kid-avatar" title="連點兩下切換寶貝，長按編輯寶貝資料"></div>
           <div class="header-kid-info">
             <div class="header-name-row">
               <span class="header-kid-name" id="header-kid-name">寶貝</span>
@@ -4369,9 +4369,82 @@
       }
     }
     // 確認是否更換頭貼 Modal
-    function openConfirmChangeAvatarModal() {
+    let editKidProfileDraft = null;
+
+    // 編輯寶貝資料 Modal（修改姓名、生日，或進入更換頭像）
+    function openEditKidProfileModal(draft = null) {
       const kid = getActiveKids()[state.currentKidId];
       if (!kid) return;
+
+      const { lvl } = getKidLevelAndTotal(state.currentKidId);
+      editKidProfileDraft = draft
+        ? { name: draft.name ?? "", birthday: draft.birthday ?? "" }
+        : { name: kid.name || "", birthday: kid.birthday || "" };
+
+      openModal(`
+        <h3 class="modal-title">編輯寶貝資料</h3>
+        <div style="display:flex; flex-direction:column; align-items:center; margin:0 0 14px;">
+          <div style="position:relative; width:126px; height:126px; display:flex; align-items:center; justify-content:center;">
+            <div style="width:84px; height:84px; border-radius:50%; overflow:hidden; background:#f3f4f6; display:flex; align-items:center; justify-content:center;">
+              ${renderKidAvatarHTML(kid)}
+            </div>
+            <div class="avatar-frame">${getFrameSVG(lvl)}</div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="m-edit-kid-avatar" style="margin-top:8px; padding:8px 18px; font-size:14px;">
+            更換頭像
+          </button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">寶貝姓名</label>
+          <input type="text" id="edit-kid-name-input" class="form-input" placeholder="請輸入名字" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">生日</label>
+          <input type="date" id="edit-kid-birth-input" class="form-input" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-edit-kid-back">返回</button>
+          <button class="btn btn-primary" id="m-edit-kid-confirm">確認</button>
+        </div>`);
+
+      const nameInput = document.getElementById("edit-kid-name-input");
+      const birthInput = document.getElementById("edit-kid-birth-input");
+      nameInput.value = editKidProfileDraft.name;
+      birthInput.value = editKidProfileDraft.birthday;
+
+      document.getElementById("m-edit-kid-avatar").onclick = () => {
+        editKidProfileDraft = {
+          name: nameInput.value,
+          birthday: birthInput.value
+        };
+        openConfirmChangeAvatarModal(editKidProfileDraft);
+      };
+
+      document.getElementById("m-edit-kid-back").onclick = () => {
+        editKidProfileDraft = null;
+        closeModal();
+      };
+
+      document.getElementById("m-edit-kid-confirm").onclick = () => {
+        const newName = nameInput.value.trim();
+        const newBirthday = birthInput.value;
+        if (!newName) return showToast("請輸入寶貝姓名");
+        const updates = {};
+        updates[`${ROOT_PATH}/kids/${kid.id}/name`] = newName;
+        updates[`${ROOT_PATH}/kids/${kid.id}/birthday`] = newBirthday;
+        update(ref(db), updates);
+        editKidProfileDraft = null;
+        closeModal();
+        showToast("已更新寶貝資料！");
+      };
+    }
+
+    function openConfirmChangeAvatarModal(draft = null) {
+      const kid = getActiveKids()[state.currentKidId];
+      if (!kid) return;
+      if (draft) {
+        editKidProfileDraft = { name: draft.name ?? "", birthday: draft.birthday ?? "" };
+      }
       const { lvl } = getKidLevelAndTotal(state.currentKidId);
       openModal(`
         <h3 class="modal-title">更換寶貝頭像</h3>
@@ -4385,7 +4458,7 @@
           <span class="lvl-badge" style="margin-top:8px; cursor:default;">LVL ${lvl}</span>
         </div>
         <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
-          是否要為「<strong>${kid.name}</strong>」上傳新的頭像照片？
+          是否要為「<strong>${escapeHTML(kid.name)}</strong>」上傳新的頭像照片？
         </p>
         <p style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 14px;">
           支援靜態照片或 GIF 動圖（GIF 限 1MB 內），上傳後舊照片將自動覆蓋。
@@ -4394,30 +4467,34 @@
           🎬 製作 GIF 動圖
         </button>
         <div class="modal-actions" style="margin-top:0;">
-          <button class="btn btn-secondary" id="m-cancel">取消</button>
+          <button class="btn btn-secondary" id="m-cancel">返回</button>
           <button class="btn btn-primary" id="m-confirm">上傳照片</button>
         </div>`);
 
-      document.getElementById("m-cancel").onclick = closeModal;
+      document.getElementById("m-cancel").onclick = () => {
+        openEditKidProfileModal(editKidProfileDraft);
+      };
       document.getElementById("m-confirm").onclick = () => {
-        closeModal();
         const input = document.getElementById("kid-avatar-reupload-input");
         input.value = "";
         input.click();
       };
       document.getElementById("m-make-gif").onclick = () => {
-        closeModal();
         openGifMakerModal(async (gifBase64) => {
           try {
             await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), gifBase64);
+            if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
+              state.dbData.kids[state.currentKidId].avatar = gifBase64;
+            }
+            renderMainHeader();
             showToast("GIF 動圖頭貼更新成功！");
+            openConfirmChangeAvatarModal(editKidProfileDraft);
           } catch (err) {
             showToast("GIF 頭貼上傳失敗，請重試");
           }
         });
       };
     }
-
 
     // 選擇頭像照片後：自動偵測 GIF 走動圖直傳，靜態圖走原剪裁流程
     document.getElementById("kid-avatar-reupload-input").onchange = async (e) => {
@@ -4428,13 +4505,36 @@
         try {
           const gifBase64 = await readAvatarGifFile(file);
           await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), gifBase64);
+          if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
+            state.dbData.kids[state.currentKidId].avatar = gifBase64;
+          }
+          renderMainHeader();
           showToast("GIF 動圖頭貼更換成功！");
+          openConfirmChangeAvatarModal(editKidProfileDraft);
         } catch (err) {
           showToast(err?.message || "GIF 頭貼更換失敗，請重試");
         }
         return;
       }
-      openAvatarCropModal(file);
+      openAvatarCropModal(file, {
+        onCancel: () => openConfirmChangeAvatarModal(editKidProfileDraft),
+        onConfirm: async (base64Img) => {
+          const saveBtn = document.getElementById("avatar-crop-save");
+          if (saveBtn) saveBtn.disabled = true;
+          try {
+            await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), base64Img);
+            if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
+              state.dbData.kids[state.currentKidId].avatar = base64Img;
+            }
+            renderMainHeader();
+            showToast("頭貼更換成功！");
+            openConfirmChangeAvatarModal(editKidProfileDraft);
+          } catch (err) {
+            if (saveBtn) saveBtn.disabled = false;
+            showToast("頭貼更換失敗，請重試");
+          }
+        }
+      });
     };
 
     // === 頭像圓形縮放移動剪裁視窗 ===
@@ -6457,7 +6557,7 @@
               <tr>
                 <td>左上角寶貝頭像</td>
                 <td>長按</td>
-                <td>更換照片或製作 GIF 動圖</td>
+                <td>編輯寶貝資料（改名、生日、更換頭像）</td>
               </tr>
               <tr>
                 <td>頭像旁 LVL 徽章</td>
@@ -7272,8 +7372,9 @@
     let lastHeaderAvatarTap = 0;
     attachLongPress(headerKidAvatarEl, () => {
       lastHeaderAvatarTap = 0;
-      openConfirmChangeAvatarModal();
+      openEditKidProfileModal();
     });
+
     headerKidAvatarEl.onclick = () => {
       if (state.ignoreNextClick) return;
       const kids = Object.values(getActiveKids());
