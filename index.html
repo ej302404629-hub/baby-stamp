@@ -357,6 +357,48 @@
     .gear-btn:active {
       transform: scale(0.92) rotate(18deg);
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .stamp-style-btn {
+      position: relative;
+      width: 48px;
+      height: 58px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.16s ease;
+    }
+    .stamp-style-btn:active {
+      transform: scale(0.92) translateY(2px);
+    }
+    .stamp-style-btn-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .stamp-style-btn-inner {
+      position: absolute;
+      left: 9px;
+      top: 22px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
     .inline-gear-icon {
       display: inline-flex;
       align-items: center;
@@ -2045,21 +2087,36 @@
             <span class="header-guardian-tag" id="header-guardian-tag">關主：爸爸</span>
           </div>
         </div>
-        <button class="gear-btn" id="btn-open-settings" title="設定" aria-label="設定">
-          <svg viewBox="0 0 100 100" width="100%" height="100%">
-            <!-- 略帶不規則手繪感的莫蘭迪 7 齒齒輪外框 -->
-            <path d="M43 21 L44 12 C48 9, 55 10, 58 14 L58 22 C62 23, 66 25, 69 27 L77 21 C82 22, 87 28, 85 34 L77 40 C79 44, 80 48, 79 52 L88 56 C90 62, 86 68, 80 69 L72 67 C69 71, 66 74, 62 76 L65 85 C62 90, 55 91, 51 87 L48 79 C44 79, 40 78, 36 77 L30 84 C24 84, 19 79, 20 74 L25 66 C22 63, 20 59, 19 55 L11 54 C8 48, 10 42, 16 40 L22 39 C23 35, 25 32, 27 29 L20 24 C21 18, 27 14, 33 17 L37 23 C39 22, 41 21, 43 21 Z"
-              fill="#B7C4B8" stroke="#7A7267" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
-            <!-- 內圈裝飾（暖燕麥色） -->
-            <path d="M51 31 C62 30, 70 39, 69 50 C68 61, 60 69, 49 69 C38 68, 30 60, 31 49 C32 38, 40 32, 51 31 Z"
-              fill="#F2ECE4" stroke="#7A7267" stroke-width="4" stroke-linecap="round" />
-            <!-- 中心圓點（莫蘭迪乾燥玫瑰色） -->
-            <path d="M50 42 C55 41, 59 46, 58 51 C57 56, 53 59, 48 58 C43 57, 41 53, 42 48 C43 44, 46 42, 50 42 Z"
-              fill="#CFA8A3" stroke="#7A7267" stroke-width="3.2" />
-            <!-- 童趣手繪小亮點 -->
-            <path d="M36 25 Q40 23 43 25" fill="none" stroke="#F7F4EF" stroke-width="3" stroke-linecap="round" />
-          </svg>
-        </button>
+        <div class="header-actions">
+          <button class="stamp-style-btn" id="btn-open-stamp-style" title="圖章樣式" aria-label="圖章樣式">
+            <svg class="stamp-style-btn-svg" viewBox="0 0 100 121" aria-hidden="true">
+              <!-- 圓形印章握把與肩部外框 -->
+              <path d="M11 64 L22 42 Q29 37 38 35 C39 29 37 26 28 25 C20 24 19 16 27 10 C35 4 65 4 73 10 C81 16 80 24 72 25 C63 26 61 29 62 35 Q71 37 78 42 L89 64 Z"
+                fill="#CFA8A3" stroke="#7A7267" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+              <!-- 握把小亮點 -->
+              <path d="M35 12 Q45 9 54 11" fill="none" stroke="#F7F4EF" stroke-width="3" stroke-linecap="round" />
+              <!-- 印章雙層圓框 -->
+              <circle cx="50" cy="77" r="41" fill="#F5F1EB" stroke="#7A7267" stroke-width="4.5" />
+              <circle cx="50" cy="77" r="34" fill="#FFFFFF" stroke="#7A7267" stroke-width="2.6" />
+            </svg>
+            <div class="stamp-style-btn-inner" id="header-stamp-preview"></div>
+          </button>
+          <button class="gear-btn" id="btn-open-settings" title="設定" aria-label="設定">
+            <svg viewBox="0 0 100 100" width="100%" height="100%">
+              <!-- 略帶不規則手繪感的莫蘭迪 7 齒齒輪外框 -->
+              <path d="M43 21 L44 12 C48 9, 55 10, 58 14 L58 22 C62 23, 66 25, 69 27 L77 21 C82 22, 87 28, 85 34 L77 40 C79 44, 80 48, 79 52 L88 56 C90 62, 86 68, 80 69 L72 67 C69 71, 66 74, 62 76 L65 85 C62 90, 55 91, 51 87 L48 79 C44 79, 40 78, 36 77 L30 84 C24 84, 19 79, 20 74 L25 66 C22 63, 20 59, 19 55 L11 54 C8 48, 10 42, 16 40 L22 39 C23 35, 25 32, 27 29 L20 24 C21 18, 27 14, 33 17 L37 23 C39 22, 41 21, 43 21 Z"
+                fill="#B7C4B8" stroke="#7A7267" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
+              <!-- 內圈裝飾（暖燕麥色） -->
+              <path d="M51 31 C62 30, 70 39, 69 50 C68 61, 60 69, 49 69 C38 68, 30 60, 31 49 C32 38, 40 32, 51 31 Z"
+                fill="#F2ECE4" stroke="#7A7267" stroke-width="4" stroke-linecap="round" />
+              <!-- 中心圓點（莫蘭迪乾燥玫瑰色） -->
+              <path d="M50 42 C55 41, 59 46, 58 51 C57 56, 53 59, 48 58 C43 57, 41 53, 42 48 C43 44, 46 42, 50 42 Z"
+                fill="#CFA8A3" stroke="#7A7267" stroke-width="3.2" />
+              <!-- 童趣手繪小亮點 -->
+              <path d="M36 25 Q40 23 43 25" fill="none" stroke="#F7F4EF" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <nav class="tabs">
@@ -3802,8 +3859,11 @@
       lvlBadge.onclick = openLevelFramesModal;
 
       document.getElementById("header-guardian-tag").textContent = `關主：${guardian.name}`;
+      const stampPreviewEl = document.getElementById("header-stamp-preview");
+      if (stampPreviewEl) {
+        stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
+      }
     }
-
     // 確認是否更換頭貼 Modal
     function openConfirmChangeAvatarModal() {
       const kid = getActiveKids()[state.currentKidId];
@@ -5616,19 +5676,11 @@
     // 齒輪設定 Modal
     function openSettingsModal() {
       exitEditMode();
-      const currentStampPreview = renderCurrentStampPreview(state.currentGuardianId);
       openModal(`
         <h3 class="modal-title">設定選單</h3>
         <button class="menu-list-btn" id="set-switch-guardian"><span>切換關主</span><span>›</span></button>
         <button class="menu-list-btn" id="set-switch-kid"><span>切換寶貝</span><span>›</span></button>
         <button class="menu-list-btn" id="set-add-task"><span>添加任務</span><span>＋</span></button>
-        <button class="menu-list-btn" id="set-stamp-style">
-          <span class="stamp-style-btn-left">
-            <span>圖章樣式</span>
-            <span class="stamp-style-btn-preview">${currentStampPreview}</span>
-          </span>
-          <span>›</span>
-        </button>
         <button class="menu-list-btn" id="set-family-info"><span>🏠 家庭資訊與邀請碼</span><span>›</span></button>
         <button class="menu-list-btn" id="set-user-guide"><span>📖 使用說明</span><span>›</span></button>
         <div class="modal-actions">
@@ -5639,7 +5691,6 @@
       document.getElementById("set-switch-guardian").onclick = openSwitchGuardianModal;
       document.getElementById("set-switch-kid").onclick = openSwitchKidModal;
       document.getElementById("set-add-task").onclick = openAddTaskModal;
-      document.getElementById("set-stamp-style").onclick = openCustomStampsModal;
       document.getElementById("set-family-info").onclick = openFamilyInfoModal;
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
     }
@@ -5937,8 +5988,7 @@
           ${isEditing
             ? `<button class="btn btn-secondary" id="cs-cancel-edit">取消</button>
                <button class="btn btn-danger" id="cs-delete-btn" ${state.customStampEditSelectedIds.size === 0 ? "disabled" : ""}>刪除</button>`
-            : `<button class="btn btn-secondary" id="cs-back-settings">返回設定</button>
-               <button class="btn btn-primary" id="cs-done">完成</button>`}
+            : `<button class="btn btn-primary" id="cs-done">完成</button>`}
         </div>`;
 
       const presetRow = document.getElementById("preset-stamp-row");
@@ -6025,7 +6075,6 @@
         };
         document.getElementById("cs-delete-btn").onclick = openConfirmDeleteCustomStampsModal;
       } else {
-        document.getElementById("cs-back-settings").onclick = openSettingsModal;
         document.getElementById("cs-done").onclick = closeModal;
       }
     }
@@ -6655,6 +6704,10 @@
       openAddKidModal();
     };
     document.getElementById("btn-open-settings").onclick = openSettingsModal;
+    document.getElementById("btn-open-stamp-style").onclick = () => {
+      exitEditMode();
+      openCustomStampsModal();
+    };
     document.getElementById("btn-quick-add-task").onclick = () => {
       exitEditMode();
       openAddTaskModal();
