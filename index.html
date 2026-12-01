@@ -747,16 +747,78 @@
       box-shadow: var(--shadow);
     }
     .achievement-trophy {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #fde047, #f59e0b);
+      background: #fffdf5;
+      border: 2px solid #f59e0b;
+      padding: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
       flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.28);
+    }
+    .inline-lock-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 22px;
+      vertical-align: -5px;
+      margin-right: 3px;
+      flex-shrink: 0;
+    }
+    .ach-unlock-icon-wrap {
+      width: 96px;
+      height: 116px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hd-lock-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .hd-lock-svg.is-locked .hd-lock-shackle {
+      transform: translateY(19px);
+    }
+    .hd-lock-svg.is-unlocked .hd-lock-shackle {
+      transform: translateY(0);
+    }
+    .hd-lock-svg.is-animating .hd-lock-shackle {
+      transform: translateY(19px);
+      animation: hdLockShackleOpen 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+    .hd-lock-svg.is-animating .hd-lock-body {
+      animation: hdLockBodyPop 0.95s ease-out 0.15s forwards;
+    }
+    .hd-lock-sparks {
+      opacity: 0;
+    }
+    .hd-lock-svg.is-animating .hd-lock-sparks {
+      animation: hdLockSparkBurst 0.95s ease-out 0.15s forwards;
+    }
+    @keyframes hdLockShackleOpen {
+      0%, 24% { transform: translateY(19px); }
+      36% { transform: translateY(21px); }
+      68% { transform: translateY(-3px); }
+      84% { transform: translateY(1.5px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes hdLockBodyPop {
+      0%, 36% { transform: translateY(0); }
+      52% { transform: translateY(3px); }
+      72% { transform: translateY(-1px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes hdLockSparkBurst {
+      0%, 48% { opacity: 0; transform: translateX(-4px); }
+      68% { opacity: 1; transform: translateX(2px); }
+      100% { opacity: 0.9; transform: translateX(0); }
     }
     .achievement-info {
       flex: 1;
@@ -2608,6 +2670,7 @@
       customStampEditMode: false,
       customStampEditSelectedIds: new Set(),
       activeModalCleanup: null,
+      unlockingAchievementTaskId: null,
       coreLoaded: false
     };
 
@@ -3110,6 +3173,7 @@
         if (newlyUnlockedForCurrentKid) {
           playAchievementUnlockModal({
             kidId: state.currentKidId,
+            taskId: task.id,
             taskName: task.name,
             dateStr: achDate
           });
@@ -3725,6 +3789,43 @@
         <path d="M35 51 C31 58, 31 64, 35 64 C39 64, 39 58, 35 51 Z" fill="#e0f2fe"/>
         <path d="M65 51 C61 58, 61 64, 65 64 C69 64, 69 58, 65 51 Z" fill="#e0f2fe"/>
         <path d="M34 73 Q50 61 66 73" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    function getHandDrawnLockSVG({ unlocked = false, animate = false } = {}) {
+      const stateClass = animate ? "is-animating" : (unlocked ? "is-unlocked" : "is-locked");
+      return `<svg class="hd-lock-svg ${stateClass}" viewBox="0 0 100 122" aria-hidden="true">
+        <g class="hd-lock-shackle">
+          <!-- 手繪金色鎖環主體（左長右短，往上位移即打開） -->
+          <path d="M 23 68 C 22 46, 25 26, 33 17 C 42 8, 60 8, 69 17 C 76 24, 78 33, 77 42 C 75 45, 67 45, 64 42 C 64 34, 62 28, 57 25 C 51 21, 44 22, 40 27 C 36 33, 35 48, 36 68 Z"
+            fill="#fde047" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+          <!-- 精簡斜向亮金筆觸與手繪短紋 -->
+          <path d="M 31 32 L 42 20 M 47 19 L 58 12 M 64 25 L 73 19"
+            fill="none" stroke="#fef9c3" stroke-width="2.6" stroke-linecap="round" opacity="0.85" />
+          <path d="M 70 31 L 72 34 M 69 37 L 71 39 M 28 45 L 29 51"
+            fill="none" stroke="#5c2d0c" stroke-width="2.6" stroke-linecap="round" />
+        </g>
+        <g class="hd-lock-body">
+          <!-- 手繪金色鎖身外框 -->
+          <path d="M 22 60 C 40 57, 62 58, 78 60 C 82 61, 83 66, 82 78 C 83 90, 82 102, 80 109 C 78 113, 62 114, 48 113 C 34 113, 21 112, 19 108 C 17 101, 18 86, 18 74 C 18 65, 19 61, 22 60 Z"
+            fill="#f5b82e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+          <!-- 鎖身上緣淺金區與手繪斜線著色感 -->
+          <path d="M 21 62 C 40 59, 62 60, 79 62 L 80 72 Q 50 70, 20 72 Z" fill="#fcd34d" />
+          <path d="M 24 84 L 40 74 M 24 98 L 56 76 M 28 108 L 76 76 M 48 109 L 78 89 M 64 109 L 78 100"
+            fill="none" stroke="#fef3c7" stroke-width="2.4" stroke-linecap="round" opacity="0.65" />
+          <!-- 鎖身橫線與短斜紋細節 -->
+          <path d="M 19 73 Q 50 71, 82 74" fill="none" stroke="#5c2d0c" stroke-width="4.2" stroke-linecap="round" />
+          <path d="M 34 63 L 38 69 M 43 63 L 47 69 M 52 63 L 56 69 M 61 63 L 65 69 M 70 64 L 73 69"
+            fill="none" stroke="#5c2d0c" stroke-width="3" stroke-linecap="round" />
+          <path d="M 26 84 L 29 86" fill="none" stroke="#5c2d0c" stroke-width="2.8" stroke-linecap="round" />
+          <!-- 中央鑰匙孔 -->
+          <path d="M 50 79 C 56 79, 59 84, 58 89 C 57 92, 56 93, 55 94 L 58 104 C 54 106, 46 106, 42 104 L 45 94 C 44 93, 43 92, 42 89 C 41 84, 44 79, 50 79 Z"
+            fill="#5c2d0c" />
+        </g>
+        ${animate ? `<g class="hd-lock-sparks">
+          <path d="M 85 44 L 94 40 M 87 51 L 96 51 M 84 57 L 92 61"
+            fill="none" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+        </g>` : ""}
       </svg>`;
     }
 
@@ -4600,6 +4701,9 @@
           (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
         );
         const isAch = Boolean(task.isAchievement);
+        const isAchUnlocked = isAch
+          && state.unlockingAchievementTaskId !== task.id
+          && (taskStamps.length >= stampCount || Boolean(state.dbData.achievements && state.dbData.achievements[`${state.currentKidId}_${task.id}`]));
         const isEditSel = isEditing && state.editSelectedIds.has(task.id);
         const isEditDisabled = isEditing && !isEditSel && (
           hasSelectedAchievement || (hasSelectedRegular && isAch)
@@ -4613,7 +4717,7 @@
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
           <div class="task-info">
             <div class="task-title">${escapeHTML(task.name)}</div>
-            <div class="task-meta">${isAch ? "🏆 解鎖成就" : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
+            <div class="task-meta">${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
           </div>`;
 
         if (!isEditing) {
@@ -4808,6 +4912,7 @@
           const kidIdSnapshot = state.currentKidId;
           playAchievementUnlockModal({
             kidId: kidIdSnapshot,
+            taskId: task.id,
             taskName: task.name,
             dateStr: state.viewDate,
             onClose: leveledUp ? () => playLevelUpEffect(kidIdSnapshot, nextLvl) : null
@@ -5023,12 +5128,12 @@
         const card = document.createElement("div");
         card.className = "achievement-card";
         card.innerHTML = `
-          <div class="achievement-trophy">🏆</div>
+          <div class="achievement-trophy">${getHandDrawnLockSVG({ unlocked: true })}</div>
           <div class="achievement-info">
             <div class="achievement-name">${escapeHTML(ach.name)}</div>
             <div class="achievement-meta">
-              <span>📅 ${escapeHTML(displayDate)}</span>
-              ${ageText ? `<span class="achievement-age-tag">🎂 ${escapeHTML(ageText)}</span>` : ""}
+              <span>${escapeHTML(displayDate)}</span>
+              ${ageText ? `<span class="achievement-age-tag">${escapeHTML(ageText)}</span>` : ""}
             </div>
           </div>`;
         listEl.appendChild(card);
@@ -5036,16 +5141,36 @@
     }
 
     // === 解鎖成就恭喜視窗（獨立函式，方便日後替換成動畫）===
-    function playAchievementUnlockModal({ kidId, taskName, dateStr, onClose = null }) {
+    function playAchievementUnlockModal({ kidId, taskId = "", taskName, dateStr, onClose = null }) {
       const kid = getActiveKids()[kidId];
       const kidName = kid ? kid.name : "寶貝";
       const displayDate = String(dateStr || getTodayStr()).replace(/-/g, "/");
       const ageText = kid?.birthday ? calcAgeOnDate(kid.birthday, dateStr || getTodayStr()) : "";
 
+      if (taskId) {
+        state.unlockingAchievementTaskId = taskId;
+        if (state.currentPage === "main" && state.currentTab === "tasks") {
+          renderTaskWall();
+        }
+      }
+
+      const finishTaskIconUnlock = () => {
+        if (taskId && state.unlockingAchievementTaskId === taskId) {
+          state.unlockingAchievementTaskId = null;
+          if (state.currentPage === "main" && state.currentTab === "tasks") {
+            renderTaskWall();
+          }
+        }
+      };
+
+      const unlockAnimTimer = setTimeout(finishTaskIconUnlock, 1150);
+
       let closed = false;
       const triggerOnClose = () => {
         if (closed) return;
         closed = true;
+        clearTimeout(unlockAnimTimer);
+        finishTaskIconUnlock();
         if (!isExitConfirmOpen && typeof onClose === "function") {
           setTimeout(onClose, 180);
         }
@@ -5053,7 +5178,9 @@
 
       openModal(`
         <div style="text-align:center; padding:6px 4px;">
-          <div style="font-size:56px; line-height:1.1; margin-bottom:10px;">🏆</div>
+          <div class="ach-unlock-icon-wrap">
+            ${getHandDrawnLockSVG({ unlocked: true, animate: true })}
+          </div>
           <h3 class="modal-title" style="color:#d97706; margin-bottom:8px;">恭喜解鎖成就！</h3>
           <p style="font-size:18px; font-weight:900; color:#78350f; background:#fef9c3; border:2px solid #facc15; border-radius:14px; padding:10px 14px; margin:0 0 12px;">
             ${escapeHTML(taskName)}
@@ -6924,7 +7051,7 @@
         </div>
         <div class="form-group" style="margin-bottom:8px;">
           <label class="chip-check chip-check-achievement">
-            <input type="checkbox" id="task-achievement-check" /> 🏆 解鎖成就（單次任務，蓋滿收錄成就牆）
+            <input type="checkbox" id="task-achievement-check" /> <span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: true })}</span>解鎖成就（單次任務，蓋滿收錄成就牆）
           </label>
         </div>
         <div class="form-group">
