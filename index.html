@@ -439,7 +439,46 @@
     .tab-content {
       padding: 16px;
       flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding-bottom: 90px;
+    }
+    body.main-page-active {
+      overflow: hidden;
+    }
+    body.main-page-active .app-container {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    #page-main {
+      min-height: 0;
+    }
+    .sync-bar,
+    .main-header,
+    .tabs {
+      flex-shrink: 0;
+    }
+    #tab-tasks {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 0 0;
+      overflow: hidden;
+    }
+    .task-wall-fixed-top {
+      flex-shrink: 0;
+      padding: 0 16px 10px;
+    }
+    .task-wall-fixed-top .daily-stamp-summary {
+      margin-bottom: 0;
+    }
+    .task-wall-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 16px 90px;
     }
 
     /* 任務牆 */
@@ -515,6 +554,29 @@
     .task-info { flex: 1; min-width: 140px; }
     .task-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
     .task-meta { font-size: 12px; color: var(--text-sub); }
+    .task-item.past-task {
+      background: #4b5563;
+      color: #e5e7eb;
+    }
+    .task-item.past-task .task-title {
+      color: #e5e7eb;
+    }
+    .task-item.past-task .task-meta {
+      color: #cbd5e1;
+    }
+    .task-item.past-task .task-drag-handle {
+      color: #d1d5db;
+    }
+    .task-item.past-task .stamp-box:not(.stamped) {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: #9ca3af;
+    }
+    .task-item.past-task.edit-selected .task-title {
+      color: #1f2937;
+    }
+    .task-item.past-task.edit-selected .task-meta {
+      color: #4b5563;
+    }
     .task-drag-handle {
       display: flex;
       align-items: center;
@@ -2127,20 +2189,24 @@
 
       <!-- 頁籤 1：任務牆 -->
       <div id="tab-tasks" class="tab-content">
-        <div class="date-bar" id="date-swipe-area">
-          <button class="date-nav-btn" id="btn-prev-day">◀</button>
-          <div class="date-display">
-            <div class="date-text" id="display-date">2026-11-23</div>
-            <div class="date-sub" id="display-weekday">星期一</div>
+        <div class="task-wall-fixed-top">
+          <div class="date-bar" id="date-swipe-area">
+            <button class="date-nav-btn" id="btn-prev-day">◀</button>
+            <div class="date-display">
+              <div class="date-text" id="display-date">2026-11-23</div>
+              <div class="date-sub" id="display-weekday">星期一</div>
+            </div>
+            <button class="date-nav-btn" id="btn-next-day">▶</button>
           </div>
-          <button class="date-nav-btn" id="btn-next-day">▶</button>
+          <div class="daily-stamp-summary" id="daily-stamp-summary">
+            <span>當日圖章總數</span>
+            <span><strong class="daily-stamp-count" id="daily-stamp-count">0</strong> 章</span>
+          </div>
         </div>
-        <div class="daily-stamp-summary" id="daily-stamp-summary">
-          <span>當日圖章總數</span>
-          <span><strong class="daily-stamp-count" id="daily-stamp-count">0</strong> 章</span>
+        <div class="task-wall-scroll" id="task-wall-scroll">
+          <div id="task-wall-list"></div>
+          <button type="button" class="task-add-btn" id="btn-quick-add-task" title="新增任務" aria-label="新增任務">＋</button>
         </div>
-        <div id="task-wall-list"></div>
-        <button type="button" class="task-add-btn" id="btn-quick-add-task" title="新增任務" aria-label="新增任務">＋</button>
       </div>
 
       <!-- 頁籤 2：集點銀行 -->
@@ -3694,6 +3760,7 @@
       document.getElementById("page-guardian").classList.toggle("hidden", pageName !== "guardian");
       document.getElementById("page-kid").classList.toggle("hidden", pageName !== "kid");
       document.getElementById("page-main").classList.toggle("hidden", pageName !== "main");
+      document.body.classList.toggle("main-page-active", pageName === "main");
       if (pageName !== "main") {
         state.selectedStampIds.clear();
         updateRedeemBar();
@@ -4191,9 +4258,8 @@
         );
         const isEditSel = isEditing && state.editSelectedIds.has(task.id);
         const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
-
         const row = document.createElement("div");
-        row.className = `task-item ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+        row.className = `task-item ${!isToday ? "past-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
         row.dataset.taskId = task.id;
         row.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
@@ -6771,6 +6837,8 @@
       if (target > getTodayStr()) return;
       state.viewDate = target;
       renderTaskWall();
+      const scrollEl = document.getElementById("task-wall-scroll");
+      if (scrollEl) scrollEl.scrollTop = 0;
     }
     document.getElementById("btn-prev-day").onclick = () => shiftDate(-1);
     document.getElementById("btn-next-day").onclick = () => shiftDate(1);
@@ -7004,6 +7072,7 @@
         document.getElementById("page-family-setup").classList.add("hidden");
         document.getElementById("page-kid").classList.add("hidden");
         document.getElementById("page-main").classList.add("hidden");
+        document.body.classList.remove("main-page-active");
         playGuardianWelcomeAnimation({ fromCenter: true });
       } else {
         showPage("guardian");
