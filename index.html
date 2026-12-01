@@ -491,12 +491,13 @@
       flex: 1;
       border: none;
       background: transparent;
-      padding: 10px 6px;
-      font-size: 15px;
+      padding: 10px 4px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--text-sub);
       border-radius: 10px;
       cursor: pointer;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: var(--theme-color);
@@ -643,6 +644,151 @@
     }
     .task-item.past-task.edit-selected .task-meta {
       color: #4b5563;
+    }
+    /* 解鎖成就任務樣式 */
+    .task-item.achievement-task {
+      background: linear-gradient(135deg, #fef9c3 0%, #fde047 52%, #facc15 100%);
+      border-color: #eab308;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.28);
+      overflow: hidden;
+    }
+    .task-item.achievement-task > * {
+      position: relative;
+      z-index: 1;
+    }
+    .task-item.achievement-task > .edit-check-badge {
+      position: absolute;
+      z-index: 5;
+    }
+    .task-item.achievement-task::before {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -65%;
+      width: 42%;
+      height: 140%;
+      background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.58) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: skewX(-22deg);
+      animation: achievementSheen 3.2s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes achievementSheen {
+      0% { left: -65%; }
+      55%, 100% { left: 135%; }
+    }
+    .task-item.achievement-task .task-title {
+      color: #78350f;
+    }
+    .task-item.achievement-task .task-meta {
+      color: #92400e;
+      font-weight: 700;
+    }
+    .task-item.achievement-task .stamp-box:not(.stamped) {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: #d97706;
+    }
+    /* 過去日期的解鎖成就任務：暗金色、無掃光 */
+    .task-item.achievement-task.past-task {
+      background: linear-gradient(135deg, #b89844 0%, #9b7d30 100%);
+      border-color: #856822;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+    .task-item.achievement-task.past-task::before {
+      display: none;
+    }
+    .task-item.achievement-task.past-task .task-title {
+      color: #fef9c3;
+    }
+    .task-item.achievement-task.past-task .task-meta {
+      color: #fde68a;
+    }
+    .task-item.achievement-task.past-task .stamp-box:not(.stamped) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: #e5d18c;
+    }
+    .task-item.achievement-task.edit-selected {
+      background: #fef2f2 !important;
+    }
+    .task-item.achievement-task.edit-selected::before {
+      display: none;
+    }
+    .task-item.achievement-task.edit-selected .task-title {
+      color: #78350f;
+    }
+    .task-item.achievement-task.edit-selected .task-meta {
+      color: #92400e;
+    }
+    /* 編輯模式不可複選時的灰化禁用狀態 */
+    .task-item.task-edit-disabled {
+      filter: grayscale(1);
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: #d1d5db !important;
+    }
+    .task-item.task-edit-disabled::before {
+      display: none;
+    }
+    .task-item.task-edit-disabled .edit-check-badge {
+      border-color: #9ca3af;
+      background: #e5e7eb;
+    }
+    /* 寶貝成就頁籤卡片與新增任務選項 */
+    .achievement-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 2px solid #f59e0b;
+      border-left: 6px solid #d97706;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .achievement-trophy {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+    }
+    .achievement-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .achievement-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #78350f;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .achievement-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #92400e;
+    }
+    .achievement-age-tag {
+      background: rgba(255, 255, 255, 0.78);
+      color: #b45309;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .chip-check-achievement {
+      background: linear-gradient(135deg, #fef08a, #facc15);
+      border: 1.5px solid #d97706;
+      color: #78350f;
+      font-weight: 800;
     }
     .task-drag-handle {
       display: flex;
@@ -2281,6 +2427,7 @@
         <button class="tab-btn active" data-tab="tasks">任務牆</button>
         <button class="tab-btn" data-tab="bank">集點銀行</button>
         <button class="tab-btn" data-tab="history">兌換紀錄</button>
+        <button class="tab-btn" data-tab="achievements">寶貝成就</button>
       </nav>
 
       <!-- 頁籤 1：任務牆 -->
@@ -2332,6 +2479,11 @@
       <div id="tab-history" class="tab-content hidden">
         <div id="reward-goals-section" class="reward-goals-section"></div>
         <div id="redemption-list"></div>
+      </div>
+
+      <!-- 頁籤 4：寶貝成就 -->
+      <div id="tab-achievements" class="tab-content hidden">
+        <div id="achievement-list"></div>
       </div>
     </section>
   </div>
@@ -2439,7 +2591,7 @@
     const state = {
       authUser: null,
       userFamilies: {},
-      dbData: { meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      dbData: { meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
       currentGuardianId: "",
       currentKidId: null,
       currentPage: "login",
@@ -2486,6 +2638,19 @@
       let age = today.getFullYear() - y;
       let months = today.getMonth() + 1 - m;
       if (today.getDate() < d) months--;
+      if (months < 0) { age--; months += 12; }
+      if (age < 0) return "未滿1歲";
+      return months > 0 ? `${age}歲${months}個月` : `${age}歲`;
+    }
+
+    function calcAgeOnDate(birthdayStr, targetDateStr) {
+      if (!birthdayStr || !targetDateStr) return "";
+      const [by, bm, bd] = birthdayStr.split("-").map(Number);
+      const [ty, tm, td] = targetDateStr.split("-").map(Number);
+      if (!by || !ty) return "";
+      let age = ty - by;
+      let months = tm - bm;
+      if (td < bd) months--;
       if (months < 0) { age--; months += 12; }
       if (age < 0) return "未滿1歲";
       return months > 0 ? `${age}歲${months}個月` : `${age}歲`;
@@ -2719,8 +2884,11 @@
       editStampsBtn.classList.toggle("hidden", !isTaskEdit);
       editStampsBtn.disabled = count !== 1;
 
+      const tasksMap = state.dbData.tasks || {};
+      const hasSelectedAchievement = isTaskEdit && [...state.editSelectedIds].some((id) => tasksMap[id]?.isAchievement);
+
       const toggleBtn = document.getElementById("btn-toggle-task-type");
-      toggleBtn.classList.toggle("hidden", !isTaskEdit);
+      toggleBtn.classList.toggle("hidden", !isTaskEdit || hasSelectedAchievement);
       toggleBtn.disabled = count === 0;
 
       toggleBtn.textContent = "變更週期";
@@ -2740,7 +2908,7 @@
           <input type="text" id="rename-task-input" class="form-input" placeholder="請輸入新的任務名稱" />
         </div>
         <p style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 8px;">
-          ${task.isSingle ? "此為單次任務，將更新此任務名稱。" : "此為例行任務，修改後所有日期的任務名稱將一併更新。"}
+          ${task.isAchievement ? "此為解鎖成就任務，修改後成就牆紀錄也會同步更新。" : (task.isSingle ? "此為單次任務，將更新此任務名稱。" : "此為例行任務，修改後所有日期的任務名稱將一併更新。")}
         </p>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-cancel">取消</button>
@@ -2759,7 +2927,16 @@
           closeModal();
           return;
         }
-        set(ref(db, `${ROOT_PATH}/tasks/${task.id}/name`), newName);
+        const updates = {};
+        updates[`${ROOT_PATH}/tasks/${task.id}/name`] = newName;
+        if (task.isAchievement) {
+          Object.values(state.dbData.achievements || {}).forEach((ach) => {
+            if (ach && ach.taskId === task.id) {
+              updates[`${ROOT_PATH}/achievements/${ach.id}/name`] = newName;
+            }
+          });
+        }
+        update(ref(db), updates);
         closeModal();
         exitEditMode();
         showToast("已修改任務名稱");
@@ -2771,6 +2948,7 @@
         if (e.key === "Enter") submitRename();
       };
     }
+
     function openEditTaskStampsModal() {
       const ids = [...state.editSelectedIds];
       if (ids.length !== 1) return;
@@ -2884,10 +3062,58 @@
           });
         }
 
+        let newlyUnlockedForCurrentKid = false;
+        const achDate = task.singleDate || state.viewDate;
+        if (task.isAchievement) {
+          const allStamps = Object.values(state.dbData.stamps || {});
+          const existingAchMap = state.dbData.achievements || {};
+          const kidsMap = getActiveKids();
+          const targetKidIds = new Set(Array.isArray(task.kidIds) ? task.kidIds : []);
+          Object.values(existingAchMap).forEach((ach) => {
+            if (ach && ach.taskId === task.id && ach.kidId) targetKidIds.add(ach.kidId);
+          });
+
+          targetKidIds.forEach((kidId) => {
+            const achId = `${kidId}_${task.id}`;
+            const curStampCount = allStamps.filter(
+              (s) => s && s.kidId === kidId && s.taskId === task.id && s.date === achDate
+            ).length;
+            const finalStampCount = newCount < currentCount ? Math.min(curStampCount, newCount) : curStampCount;
+            const hasAch = Boolean(existingAchMap[achId]);
+
+            if (finalStampCount < newCount) {
+              if (hasAch) {
+                updates[`${ROOT_PATH}/achievements/${achId}`] = null;
+              }
+            } else if (finalStampCount >= newCount && !hasAch) {
+              const kid = kidsMap[kidId];
+              updates[`${ROOT_PATH}/achievements/${achId}`] = {
+                id: achId,
+                kidId,
+                taskId: task.id,
+                name: task.name,
+                date: achDate,
+                ageAtCompletion: calcAgeOnDate(kid?.birthday, achDate),
+                timestamp: Date.now()
+              };
+              if (kidId === state.currentKidId) {
+                newlyUnlockedForCurrentKid = true;
+              }
+            }
+          });
+        }
+
         update(ref(db), updates);
         closeModal();
         exitEditMode();
         showToast(`已將任務章數修改為 ${newCount} 章`);
+        if (newlyUnlockedForCurrentKid) {
+          playAchievementUnlockModal({
+            kidId: state.currentKidId,
+            taskName: task.name,
+            dateStr: achDate
+          });
+        }
       };
     }
 
@@ -3059,6 +3285,13 @@
             }
           });
 
+          // 清除該寶貝的所有成就紀錄
+          Object.values(state.dbData.achievements || {}).forEach((a) => {
+            if (a && deleteKidSet.has(a.kidId)) {
+              updates[`${ROOT_PATH}/achievements/${a.id}`] = null;
+            }
+          });
+
           // 從任務分配名單中移除該寶貝（若該任務已無其他寶貝，一併刪除該任務）
           Object.values(state.dbData.tasks || {}).forEach((t) => {
             if (t && Array.isArray(t.kidIds) && t.kidIds.some((kidId) => deleteKidSet.has(kidId))) {
@@ -3093,6 +3326,12 @@
             if (s && deleteTaskSet.has(s.taskId) && s.date === state.viewDate && !s.redeemedId) {
               updates[`${ROOT_PATH}/stamps/${s.id}`] = null;
               state.selectedStampIds.delete(s.id);
+            }
+          });
+          // 若刪除的是解鎖成就任務，同步刪除成就牆上對應的紀錄
+          Object.values(state.dbData.achievements || {}).forEach((a) => {
+            if (a && deleteTaskSet.has(a.taskId)) {
+              updates[`${ROOT_PATH}/achievements/${a.id}`] = null;
             }
           });
         }
@@ -3907,6 +4146,7 @@
         if (state.currentTab === "tasks") renderTaskWall();
         else if (state.currentTab === "bank") renderStampBank();
         else if (state.currentTab === "history") renderRedemptionHistory();
+        else if (state.currentTab === "achievements") renderAchievements();
       }
 
       if (state.customStampModalOpen) {
@@ -4346,30 +4586,41 @@
         return;
       }
 
+      const allTasksMap = state.dbData.tasks || {};
+      const selectedTaskObjs = isEditing
+        ? [...state.editSelectedIds].map((id) => allTasksMap[id]).filter(Boolean)
+        : [];
+      const hasSelectedAchievement = selectedTaskObjs.some((t) => Boolean(t.isAchievement));
+      const hasSelectedRegular = selectedTaskObjs.some((t) => !t.isAchievement);
+
       listEl.innerHTML = "";
       tasks.forEach(({ task, modeOnDate, weekdaysOnDate }) => {
         const stampCount = Math.max(1, Number(task.stampCount) || 1);
         const taskStamps = stamps.filter(
           (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
         );
+        const isAch = Boolean(task.isAchievement);
         const isEditSel = isEditing && state.editSelectedIds.has(task.id);
+        const isEditDisabled = isEditing && !isEditSel && (
+          hasSelectedAchievement || (hasSelectedRegular && isAch)
+        );
         const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
         const row = document.createElement("div");
-        row.className = `task-item ${!isToday ? "past-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+        row.className = `task-item ${isAch ? "achievement-task" : ""} ${!isToday ? "past-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${isEditDisabled ? "task-edit-disabled" : ""}`;
         row.dataset.taskId = task.id;
         row.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
           <div class="task-info">
             <div class="task-title">${escapeHTML(task.name)}</div>
-            <div class="task-meta">${modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
+            <div class="task-meta">${isAch ? "🏆 解鎖成就" : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
           </div>`;
 
         if (!isEditing) {
           attachLongPress(row, () => enterEditMode("task", task.id));
         } else {
           row.onclick = () => {
-            if (state.ignoreNextClick) return;
+            if (state.ignoreNextClick || isEditDisabled) return;
             toggleEditSelection(task.id);
           };
           const handle = row.querySelector(".task-drag-handle");
@@ -4521,13 +4772,47 @@
           timestamp: now,
           redeemedId: null
         };
-        set(ref(db, `${ROOT_PATH}/stamps/${stampId}`), newStamp);
+
+        const requiredCount = Math.max(1, Number(task.stampCount) || 1);
+        const currentTaskStampCount = Object.values(state.dbData.stamps || {}).filter(
+          (s) => s && s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
+        ).length;
+        const achId = `${state.currentKidId}_${task.id}`;
+        const unlockedNow = Boolean(task.isAchievement)
+          && (currentTaskStampCount + 1 >= requiredCount)
+          && !(state.dbData.achievements && state.dbData.achievements[achId]);
+
+        const updates = {};
+        updates[`${ROOT_PATH}/stamps/${stampId}`] = newStamp;
+        if (unlockedNow) {
+          const kid = getActiveKids()[state.currentKidId];
+          updates[`${ROOT_PATH}/achievements/${achId}`] = {
+            id: achId,
+            kidId: state.currentKidId,
+            taskId: task.id,
+            name: task.name,
+            date: state.viewDate,
+            ageAtCompletion: calcAgeOnDate(kid?.birthday, state.viewDate),
+            timestamp: now
+          };
+        }
+        update(ref(db), updates);
 
         // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
         const customLevels = Object.keys(state.dbData.customFrames || {}).map(Number).filter((n) => !isNaN(n));
         const maxLevel = Math.max(20, ...customLevels);
         const nextLvl = Math.max(1, Math.min(maxLevel, Math.floor((beforeStats.total + 1) / beforeStats.threshold) + 1));
-        if (nextLvl > beforeStats.lvl) {
+        const leveledUp = nextLvl > beforeStats.lvl;
+
+        if (unlockedNow) {
+          const kidIdSnapshot = state.currentKidId;
+          playAchievementUnlockModal({
+            kidId: kidIdSnapshot,
+            taskName: task.name,
+            dateStr: state.viewDate,
+            onClose: leveledUp ? () => playLevelUpEffect(kidIdSnapshot, nextLvl) : null
+          });
+        } else if (leveledUp) {
           playLevelUpEffect(state.currentKidId, nextLvl);
         }
 
@@ -4537,7 +4822,18 @@
           if (existingStamp.redeemedId) {
             showToast("此圖章已兌換，無法直接取消");
           } else {
-            remove(ref(db, `${ROOT_PATH}/stamps/${existingStamp.id}`));
+            const updates = {};
+            updates[`${ROOT_PATH}/stamps/${existingStamp.id}`] = null;
+            if (task.isAchievement) {
+              const requiredCount = Math.max(1, Number(task.stampCount) || 1);
+              const currentTaskStampCount = Object.values(state.dbData.stamps || {}).filter(
+                (s) => s && s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
+              ).length;
+              if (currentTaskStampCount - 1 < requiredCount) {
+                updates[`${ROOT_PATH}/achievements/${state.currentKidId}_${task.id}`] = null;
+              }
+            }
+            update(ref(db), updates);
             showToast("已取消圖章");
           }
           state.lastTap = { key: null, time: 0 };
@@ -4701,6 +4997,83 @@
         listEl.appendChild(row);
       });
     }
+
+    // === 寶貝成就頁籤渲染 ===
+    function renderAchievements() {
+      const listEl = document.getElementById("achievement-list");
+      if (!listEl || !state.currentKidId) return;
+
+      const records = Object.values(state.dbData.achievements || {})
+        .filter((a) => a && a.kidId === state.currentKidId)
+        .sort((a, b) => {
+          const tDiff = (b.timestamp || 0) - (a.timestamp || 0);
+          if (tDiff !== 0) return tDiff;
+          return String(b.date || "").localeCompare(String(a.date || ""));
+        });
+
+      if (records.length === 0) {
+        listEl.innerHTML = `<div class="empty-hint">還沒有解鎖的成就喔！<br/>新增「解鎖成就」任務並蓋滿印章，就能在這裡留下寶貝的成長里程碑！</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      records.forEach((ach) => {
+        const displayDate = String(ach.date || "").replace(/-/g, "/");
+        const ageText = (ach.ageAtCompletion || "").trim();
+        const card = document.createElement("div");
+        card.className = "achievement-card";
+        card.innerHTML = `
+          <div class="achievement-trophy">🏆</div>
+          <div class="achievement-info">
+            <div class="achievement-name">${escapeHTML(ach.name)}</div>
+            <div class="achievement-meta">
+              <span>📅 ${escapeHTML(displayDate)}</span>
+              ${ageText ? `<span class="achievement-age-tag">🎂 ${escapeHTML(ageText)}</span>` : ""}
+            </div>
+          </div>`;
+        listEl.appendChild(card);
+      });
+    }
+
+    // === 解鎖成就恭喜視窗（獨立函式，方便日後替換成動畫）===
+    function playAchievementUnlockModal({ kidId, taskName, dateStr, onClose = null }) {
+      const kid = getActiveKids()[kidId];
+      const kidName = kid ? kid.name : "寶貝";
+      const displayDate = String(dateStr || getTodayStr()).replace(/-/g, "/");
+      const ageText = kid?.birthday ? calcAgeOnDate(kid.birthday, dateStr || getTodayStr()) : "";
+
+      let closed = false;
+      const triggerOnClose = () => {
+        if (closed) return;
+        closed = true;
+        if (!isExitConfirmOpen && typeof onClose === "function") {
+          setTimeout(onClose, 180);
+        }
+      };
+
+      openModal(`
+        <div style="text-align:center; padding:6px 4px;">
+          <div style="font-size:56px; line-height:1.1; margin-bottom:10px;">🏆</div>
+          <h3 class="modal-title" style="color:#d97706; margin-bottom:8px;">恭喜解鎖成就！</h3>
+          <p style="font-size:18px; font-weight:900; color:#78350f; background:#fef9c3; border:2px solid #facc15; border-radius:14px; padding:10px 14px; margin:0 0 12px;">
+            ${escapeHTML(taskName)}
+          </p>
+          <p style="font-size:14px; color:#4b5563; line-height:1.6; margin:0 0 6px;">
+            <strong>${escapeHTML(kidName)}</strong> 太棒了！<br/>
+            已收錄至「寶貝成就」頁籤
+          </p>
+          <p style="font-size:12px; color:#6b7280; margin:0;">
+            ${escapeHTML(displayDate)}${ageText ? ` · ${escapeHTML(ageText)}` : ""}
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="m-ach-unlock-ok">太棒了！</button>
+        </div>`);
+
+      state.activeModalCleanup = triggerOnClose;
+      document.getElementById("m-ach-unlock-ok").onclick = closeModal;
+    }
+
     // === 大獎勵與三個常用獎勵 ===
     function getKidAvailableStampCount(kidId) {
       return Object.values(state.dbData.stamps || {})
@@ -6549,6 +6922,11 @@
             ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}">${n} 個印章</option>`).join("")}
           </select>
         </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="chip-check chip-check-achievement">
+            <input type="checkbox" id="task-achievement-check" /> 🏆 解鎖成就（單次任務，蓋滿收錄成就牆）
+          </label>
+        </div>
         <div class="form-group">
           <label class="chip-check" style="background:#fef3c7; font-weight:700;">
             <input type="checkbox" id="task-single-check" /> 單次任務（僅出現在今天）
@@ -6578,13 +6956,19 @@
         </div>`);
 
       document.getElementById("task-single-check").onchange = (e) => {
-        document.getElementById("weekday-group").classList.toggle("hidden", e.target.checked);
+        if (e.target.checked) document.getElementById("task-achievement-check").checked = false;
+        document.getElementById("weekday-group").classList.toggle("hidden", e.target.checked || document.getElementById("task-achievement-check").checked);
+      };
+      document.getElementById("task-achievement-check").onchange = (e) => {
+        if (e.target.checked) document.getElementById("task-single-check").checked = false;
+        document.getElementById("weekday-group").classList.toggle("hidden", e.target.checked || document.getElementById("task-single-check").checked);
       };
       document.getElementById("m-cancel").onclick = closeModal;
       document.getElementById("m-save").onclick = () => {
         const name = document.getElementById("task-name-input").value.trim();
         const stampCount = Number(document.getElementById("task-stamp-count").value) || 1;
-        const isSingle = document.getElementById("task-single-check").checked;
+        const isAchievement = document.getElementById("task-achievement-check").checked;
+        const isSingle = isAchievement || document.getElementById("task-single-check").checked;
         const weekdays = [...document.querySelectorAll(".wd-check:checked")].map((el) => Number(el.value));
         const kidIds = [...document.querySelectorAll(".kid-check:checked")].map((el) => el.value);
 
@@ -6598,10 +6982,19 @@
           .map((t) => (typeof t.order === "number" ? t.order : -1));
         const nextOrder = existingOrders.length > 0 ? Math.max(...existingOrders) + 1 : 0;
         set(ref(db, `${ROOT_PATH}/tasks/${id}`), {
-          id, name, stampCount, isSingle, singleDate: isSingle ? today : null, startDate: today, weekdays, kidIds, order: nextOrder
+          id,
+          name,
+          stampCount,
+          isSingle,
+          isAchievement,
+          singleDate: isSingle ? today : null,
+          startDate: today,
+          weekdays: isSingle ? [] : weekdays,
+          kidIds,
+          order: nextOrder
         });
         closeModal();
-        showToast("已新增任務！");
+        showToast(isAchievement ? "已新增解鎖成就任務！" : "已新增任務！");
       };
     }
 
@@ -6907,6 +7300,7 @@
       document.getElementById("tab-tasks").classList.toggle("hidden", state.currentTab !== "tasks");
       document.getElementById("tab-bank").classList.toggle("hidden", state.currentTab !== "bank");
       document.getElementById("tab-history").classList.toggle("hidden", state.currentTab !== "history");
+      document.getElementById("tab-achievements").classList.toggle("hidden", state.currentTab !== "achievements");
       updateRedeemBar();
       renderAll();
     }
@@ -7054,7 +7448,7 @@
     function resetDbData() {
       state.dbData = {
         meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
-        redemptions: {}, rewards: {}, customStamps: {}, customFrames: {},
+        redemptions: {}, rewards: {}, achievements: {}, customStamps: {}, customFrames: {},
         archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
       };
       state.currentGuardianId = "";
@@ -7189,7 +7583,7 @@
 
       // 2. 分流監聽此家庭的 Firebase 節點
       const loadedPaths = new Set();
-      const corePaths = ["meta", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "archivedStats"];
+      const corePaths = ["meta", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "archivedStats"];
       const heavyPaths = ["customStamps", "customFrames"];
 
       function updateSyncStatus() {
