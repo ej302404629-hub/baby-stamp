@@ -2149,7 +2149,7 @@
 
     <!-- 頁面 0A：Google 登入 -->
     <section id="page-login" class="page-section" style="justify-content:center;">
-      <div id="login-loading-view" class="login-loading-box hidden">
+      <div id="login-loading-view" class="login-loading-box">
         <div class="login-loader-wrap">
           <svg class="login-loader-frame" viewBox="0 0 140 140" aria-hidden="true">
             <defs>
@@ -2174,8 +2174,8 @@
             <img src="icon.png" alt="寶貝集章" />
           </div>
         </div>
-        <div class="login-loading-title" id="login-loading-text">登入中...</div>
-        <p class="login-loading-sub">正在讀取家庭集章資料</p>
+        <div class="login-loading-title" id="login-loading-text">載入中...</div>
+        <p class="login-loading-sub" id="login-loading-sub">正在確認登入狀態</p>
       </div>
 
       <div id="login-form-view" class="auth-card hidden" style="text-align:center;">
@@ -2185,26 +2185,6 @@
         <button class="btn btn-primary btn-block" id="btn-google-login">使用 Google 帳號登入</button>
       </div>
     </section>
-    <script>
-      (function () {
-        var hasCachedAuth = false;
-        try {
-          var flag = localStorage.getItem("baby_stamp_auth_cached");
-          if (flag === "1") {
-            hasCachedAuth = true;
-          } else if (flag === null) {
-            for (var i = 0; i < localStorage.length; i++) {
-              var k = localStorage.key(i) || "";
-              if (k.indexOf("baby_stamp_core_") === 0 || k.indexOf("baby_stamp_last_guardian_") === 0) {
-                hasCachedAuth = true;
-                break;
-              }
-            }
-          }
-        } catch (e) {}
-        document.getElementById(hasCachedAuth ? "login-loading-view" : "login-form-view").classList.remove("hidden");
-      })();
-    </script>
 
     <!-- 頁面 0B：建立或加入家庭 -->
     <section id="page-family-setup" class="page-section hidden">
@@ -7260,17 +7240,13 @@
     }
 
     // === Google 帳號登入、建立家庭、邀請碼加入家庭 ===
-    function setAuthCacheFlag(isLoggedIn) {
-      try {
-        localStorage.setItem("baby_stamp_auth_cached", isLoggedIn ? "1" : "0");
-      } catch (e) {}
-    }
-
-    function setLoginViewMode(mode, loadingText = "登入中...") {
+    function setLoginViewMode(mode, loadingText = "登入中...", subText = "正在讀取家庭集章資料") {
       const loadingEl = document.getElementById("login-loading-view");
       const formEl = document.getElementById("login-form-view");
       const textEl = document.getElementById("login-loading-text");
+      const subEl = document.getElementById("login-loading-sub");
       if (textEl) textEl.textContent = loadingText;
+      if (subEl) subEl.textContent = subText;
       if (loadingEl) loadingEl.classList.toggle("hidden", mode !== "loading");
       if (formEl) formEl.classList.toggle("hidden", mode !== "login");
     }
@@ -7278,7 +7254,7 @@
     document.getElementById("btn-google-login").onclick = async () => {
       try {
         await signInWithPopup(auth, googleProvider);
-        setLoginViewMode("loading", "登入中...");
+        setLoginViewMode("loading", "登入中...", "正在讀取家庭集章資料");
       } catch (err) {
         showToast(`登入失敗：${err.message}`);
       }
@@ -7303,7 +7279,6 @@
       };
       document.getElementById("m-logout-confirm").onclick = async () => {
         closeModal();
-        setAuthCacheFlag(false);
         await signOut(auth);
         showToast("已登出帳號");
       };
@@ -7443,7 +7418,6 @@
       const syncEl = document.getElementById("sync-status");
 
       if (!user) {
-        setAuthCacheFlag(false);
         detachFamilyListeners();
         resetDbData();
         state.userFamilies = {};
@@ -7455,9 +7429,8 @@
         return;
       }
 
-      setAuthCacheFlag(true);
       if (state.currentPage === "login") {
-        setLoginViewMode("loading", "登入中...");
+        setLoginViewMode("loading", "登入中...", "正在讀取家庭集章資料");
       }
       syncEl.textContent = "驗證家庭綁定中...";
       try {
