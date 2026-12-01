@@ -2029,6 +2029,7 @@
       <div class="kid-list" id="kid-list"></div>
       <button class="btn btn-primary btn-block" id="btn-open-add-kid">＋ 新增寶貝</button>
       <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-back-guardian">返回選擇關主</button>
+      <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-kid-switch-family">🏠 切換 / 新增家庭</button>
     </section>
 
     <!-- 頁面 3：集點任務主頁 -->
@@ -5881,9 +5882,8 @@
         document.getElementById("btn-setup-back").classList.toggle("hidden", !FAMILY_KEY);
         showPage("family-setup");
       };
-      document.getElementById("btn-modal-logout").onclick = async () => {
-        closeModal();
-        await signOut(auth);
+      document.getElementById("btn-modal-logout").onclick = () => {
+        openConfirmLogoutModal({ onCancel: openFamilyInfoModal });
       };
       document.getElementById("m-close").onclick = closeModal;
     }
@@ -7030,13 +7030,41 @@
       }
     };
 
-    const doSignOut = async () => {
-      await signOut(auth);
-      showToast("已登出帳號");
-    };
+    function openConfirmLogoutModal({ onCancel = closeModal } = {}) {
+      const email = state.authUser?.email || state.authUser?.displayName || "";
+      openModal(`
+        <h3 class="modal-title">確認登出帳號</h3>
+        <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+          確定要登出目前的 Google 帳號嗎？
+        </p>
+        ${email ? `<p style="text-align:center; font-size:13px; color:#6b7280; margin:0;">${escapeHTML(email)}</p>` : ""}
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-logout-cancel">取消</button>
+          <button class="btn btn-danger" id="m-logout-confirm">確認登出</button>
+        </div>`);
+
+      document.getElementById("m-logout-cancel").onclick = () => {
+        if (typeof onCancel === "function") onCancel();
+        else closeModal();
+      };
+      document.getElementById("m-logout-confirm").onclick = async () => {
+        closeModal();
+        await signOut(auth);
+        showToast("已登出帳號");
+      };
+    }
+
+    const doSignOut = () => openConfirmLogoutModal();
     document.getElementById("btn-setup-logout").onclick = doSignOut;
     document.getElementById("btn-guardian-logout").onclick = doSignOut;
-    document.getElementById("btn-guardian-switch-family").onclick = openFamilyInfoModal;
+    document.getElementById("btn-guardian-switch-family").onclick = () => {
+      exitEditMode();
+      openFamilyInfoModal();
+    };
+    document.getElementById("btn-kid-switch-family").onclick = () => {
+      exitEditMode();
+      openFamilyInfoModal();
+    };
     document.getElementById("btn-setup-back").onclick = () => {
       if (FAMILY_KEY) showPage("guardian");
     };
