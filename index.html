@@ -3329,27 +3329,31 @@
     // === 自動清理超過保留期（7天）的已兌換隱藏圖章，並封存統計與清理未使用的軟刪除自訂圖章 ===
     // === 蓋章點擊位置偏移設定（最大偏移百分比，可自行調整）===
     const MAX_STAMP_OFFSET_PCT = 10;
+    const MAX_STAMP_ROTATE_DEG = 3;
 
     function calcStampTapOffset(event, boxEl) {
+      const rot = Math.round(((Math.random() * 2 - 1) * MAX_STAMP_ROTATE_DEG) * 10) / 10;
       if (!event || !boxEl || (event.clientX === 0 && event.clientY === 0)) {
-        return { offsetX: 0, offsetY: 0 };
+        return { offsetX: 0, offsetY: 0, rot };
       }
       const rect = boxEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return { offsetX: 0, offsetY: 0 };
+      if (!rect.width || !rect.height) return { offsetX: 0, offsetY: 0, rot };
       const relX = ((event.clientX - (rect.left + rect.width / 2)) / rect.width) * 100;
       const relY = ((event.clientY - (rect.top + rect.height / 2)) / rect.height) * 100;
       const clamp = (v) => Math.round(Math.max(-MAX_STAMP_OFFSET_PCT, Math.min(MAX_STAMP_OFFSET_PCT, v)) * 10) / 10;
       return {
         offsetX: isNaN(relX) ? 0 : clamp(relX),
-        offsetY: isNaN(relY) ? 0 : clamp(relY)
+        offsetY: isNaN(relY) ? 0 : clamp(relY),
+        rot
       };
     }
 
     function getStampOffsetStyle(stamp) {
       const ox = Number(stamp?.offsetX) || 0;
       const oy = Number(stamp?.offsetY) || 0;
-      if (!ox && !oy) return "";
-      return ` style="transform:translate(${ox}%, ${oy}%);"`;
+      const rot = Number(stamp?.rot) || 0;
+      if (!ox && !oy && !rot) return "";
+      return ` style="transform:translate(${ox}%, ${oy}%) rotate(${rot}deg);"`;
     }
 
     function cleanupExpiredRedeemedStamps() {
@@ -5791,7 +5795,7 @@
         }
         const beforeStats = getKidLevelAndTotal(state.currentKidId);
         const stampId = `${state.currentKidId}_${task.id}_${state.viewDate}_${slotIndex}`;
-        const { offsetX, offsetY } = calcStampTapOffset(event, boxEl);
+        const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
         const newStamp = {
           id: stampId,
           kidId: state.currentKidId,
@@ -5803,6 +5807,7 @@
           customStampId: mode === "custom" ? (customStampId || null) : null,
           offsetX,
           offsetY,
+          rot,
           timestamp: now,
           redeemedId: null
         };
@@ -6230,15 +6235,17 @@
           showToast("請先到設定選擇或上傳自訂圖章");
           return;
         }
-        const { offsetX, offsetY } = calcStampTapOffset(event, boxEl);
+        const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
         const newStamp = {
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
           offsetX,
           offsetY,
+          rot,
           timestamp: now
         };
+;
         state.lastSimpleStampedIdx = idx;
         set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${idx}`), newStamp);
         if (idx + 1 >= target) {
