@@ -2571,6 +2571,185 @@
       border-radius: 50%;
       border: 1.5px solid rgba(92, 45, 12, 0.35);
     }
+    /* 模式切換黑色三角形與簡易任務模式標題列 */
+    .mode-switch-arrow {
+      border: none;
+      background: transparent;
+      color: #111827;
+      font-size: 16px;
+      line-height: 1;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+      transition: transform 0.12s;
+    }
+    .mode-switch-arrow:active {
+      transform: scale(0.86);
+    }
+    .simple-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px 12px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .simple-mode-spacer {
+      width: 24px;
+      flex-shrink: 0;
+    }
+    .simple-mode-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #111827;
+      letter-spacing: 0.5px;
+    }
+
+    /* 簡易任務模式：我的目標卡片與蓋章格子 */
+    .simple-goal-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      cursor: pointer;
+      border: 2px solid rgba(217, 119, 134, 0.35);
+      transition: transform 0.12s;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .simple-goal-card:active {
+      transform: scale(0.985);
+    }
+    .simple-goal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .simple-goal-badge {
+      font-size: 13px;
+      font-weight: 800;
+      color: #9f1239;
+      background: #ffe4e6;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .simple-goal-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .simple-goal-name {
+      font-size: 19px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+    .simple-goal-deadline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e5e7eb;
+      font-size: 13px;
+      font-weight: 700;
+      color: #4b5563;
+    }
+    .simple-goal-days {
+      color: var(--theme-color);
+    }
+    .simple-goal-days.overdue {
+      color: #ef4444;
+    }
+    .simple-stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .simple-stamp-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 2.5px dashed #cbd5e1;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: #f8fafc;
+      position: relative;
+      user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+    .simple-stamp-box:active {
+      transform: scale(0.94);
+    }
+    .simple-stamp-box.is-next {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+    }
+    .simple-stamp-box.stamped {
+      border-style: solid;
+      border-color: transparent;
+      background: transparent;
+    }
+    .simple-stamp-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: #9ca3af;
+      pointer-events: none;
+    }
+    .simple-stamp-box.is-next .simple-stamp-num {
+      color: var(--theme-color);
+    }
+    .simple-stamp-inner {
+      width: 88%;
+      height: 88%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .btn-rose-gold {
+      background: linear-gradient(135deg, #e5989b 0%, #d47a86 55%, #b56576 100%);
+      color: #ffffff;
+      border: 1.5px solid #f7cad0;
+    }
+
+    /* 寶貝成就牆：簡易目標達成（玫瑰金卡片） */
+    .achievement-card.rose-gold {
+      background: linear-gradient(135deg, #fff5f6 0%, #fde2e4 48%, #f8c8cf 100%);
+      border: 2px solid #d48c95;
+      border-left: 6px solid #b76e79;
+      box-shadow: 0 4px 14px rgba(183, 110, 121, 0.24);
+    }
+    .achievement-card.rose-gold .achievement-trophy {
+      background: #fff9fa;
+      border-color: #c97b84;
+      box-shadow: 0 3px 10px rgba(183, 110, 121, 0.28);
+    }
+    .achievement-card.rose-gold .achievement-name {
+      color: #6d2e3b;
+    }
+    .achievement-card.rose-gold .achievement-meta {
+      color: #8f4150;
+    }
+    .achievement-card.rose-gold .achievement-age-tag {
+      background: rgba(255, 255, 255, 0.82);
+      color: #9f4656;
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -2710,12 +2889,18 @@
         </div>
       </header>
 
-      <nav class="tabs">
+      <nav class="tabs" id="periodic-tabs">
+        <button type="button" class="mode-switch-arrow" id="btn-enter-simple-mode" title="切換至簡易任務模式" aria-label="切換至簡易任務模式">◀</button>
         <button class="tab-btn active" data-tab="tasks">任務牆</button>
         <button class="tab-btn" data-tab="bank">集點銀行</button>
         <button class="tab-btn" data-tab="history">兌換紀錄</button>
         <button class="tab-btn" data-tab="achievements">寶貝成就</button>
       </nav>
+      <div class="simple-mode-bar hidden" id="simple-mode-bar">
+        <span class="simple-mode-spacer" aria-hidden="true"></span>
+        <span class="simple-mode-title">簡易任務模式</span>
+        <button type="button" class="mode-switch-arrow" id="btn-exit-simple-mode" title="返回週期任務模式" aria-label="返回週期任務模式">▶</button>
+      </div>
 
       <!-- 頁籤 1：任務牆 -->
       <div id="tab-tasks" class="tab-content">
@@ -2779,6 +2964,11 @@
       <!-- 頁籤 4：寶貝成就 -->
       <div id="tab-achievements" class="tab-content hidden">
         <div id="achievement-list"></div>
+      </div>
+      <!-- 獨立區塊：簡易任務模式 -->
+      <div id="view-simple-mode" class="tab-content hidden">
+        <div id="simple-goal-card-wrap"></div>
+        <div id="simple-stamp-grid-wrap"></div>
       </div>
     </section>
   </div>
@@ -2886,12 +3076,14 @@
     const state = {
       authUser: null,
       userFamilies: {},
-      dbData: { meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      dbData: { meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
       currentGuardianId: "",
       currentKidId: null,
       currentPage: "login",
       lastKnownToday: getTodayStr(),
+      mainMode: "periodic", // "periodic" | "simple"
       currentTab: "tasks",
+      lastSimpleStampedIdx: -1,
       bankSubTab: "my", // "my" | "punished"
       viewDate: getTodayStr(),
       selectedStampIds: new Set(),
@@ -3522,9 +3714,8 @@
             updates[`${ROOT_PATH}/kids/${id}`] = null;
             updates[`${ROOT_PATH}/archivedStats/${id}`] = null;
             updates[`${ROOT_PATH}/rewards/${id}`] = null;
+            updates[`${ROOT_PATH}/simpleGoals/${id}`] = null;
           });
-
-
           // 清除該寶貝的所有圖章（包含一般圖章、處罰圖章、已兌換圖章）
           Object.values(state.dbData.stamps || {}).forEach((s) => {
             if (s && deleteKidSet.has(s.kidId)) {
@@ -4544,12 +4735,16 @@
         const currentKid = state.currentKidId ? kids[state.currentKidId] : null;
         applyKidThemePack(currentKid?.themeId || "");
         renderMainHeader();
-        if (state.currentTab === "tasks") renderTaskWall();
-        else if (state.currentTab === "bank") renderStampBank();
-        else if (state.currentTab === "history") renderRedemptionHistory();
-        else if (state.currentTab === "achievements") renderAchievements();
+        syncMainModeVisibility();
+        if (state.mainMode === "simple") {
+          renderSimpleMode();
+        } else {
+          if (state.currentTab === "tasks") renderTaskWall();
+          else if (state.currentTab === "bank") renderStampBank();
+          else if (state.currentTab === "history") renderRedemptionHistory();
+          else if (state.currentTab === "achievements") renderAchievements();
+        }
       }
-
       if (state.customStampModalOpen) {
         renderCustomStampsModalContent();
       }
@@ -5619,7 +5814,7 @@
       const bar = document.getElementById("redeem-bar");
       const count = state.selectedStampIds.size;
       document.getElementById("selected-stamp-count").textContent = count;
-      bar.classList.toggle("hidden", count === 0 || state.currentTab !== "bank" || state.bankSubTab !== "my");
+      bar.classList.toggle("hidden", count === 0 || state.mainMode !== "periodic" || state.currentTab !== "bank" || state.bankSubTab !== "my");
     }
 
     function renderRedemptionHistory() {
@@ -5689,20 +5884,373 @@
       records.forEach((ach) => {
         const displayDate = String(ach.date || "").replace(/-/g, "/");
         const ageText = (ach.ageAtCompletion || "").trim();
+        const isSimpleGoal = ach.type === "simple_goal";
         const card = document.createElement("div");
-        card.className = "achievement-card";
+        card.className = `achievement-card ${isSimpleGoal ? "rose-gold" : ""}`;
         card.innerHTML = `
-          <div class="achievement-trophy">${getHandDrawnLockSVG({ unlocked: true })}</div>
+          <div class="achievement-trophy">${isSimpleGoal ? getUIIcon("trophy") : getHandDrawnLockSVG({ unlocked: true })}</div>
           <div class="achievement-info">
             <div class="achievement-name">${escapeHTML(ach.name)}</div>
             <div class="achievement-meta">
               <span>${escapeHTML(displayDate)}</span>
+              ${isSimpleGoal && ach.target ? `<span class="achievement-age-tag">${Number(ach.target)} 章</span>` : ""}
               ${ageText ? `<span class="achievement-age-tag">${escapeHTML(ageText)}</span>` : ""}
             </div>
           </div>`;
         listEl.appendChild(card);
       });
     }
+
+    // === 簡易任務模式（獨立區塊：我的目標與順序蓋章）===
+    function getSimpleGoalCount(goal) {
+      if (!goal || !goal.stamps) return 0;
+      const target = Math.max(1, Math.min(1000, Number(goal.target) || 1));
+      let count = 0;
+      while (count < target && goal.stamps[count]) {
+        count++;
+      }
+      return count;
+    }
+
+    function calcSimpleDeadlineInfo(deadlineStr) {
+      if (!deadlineStr) return null;
+      const [ty, tm, td] = getTodayStr().split("-").map(Number);
+      const [dy, dm, dd] = deadlineStr.split("-").map(Number);
+      if (!dy || !dm || !dd) return null;
+      const todayUtc = Date.UTC(ty, tm - 1, td);
+      const dueUtc = Date.UTC(dy, dm - 1, dd);
+      const diffDays = Math.round((dueUtc - todayUtc) / (1000 * 60 * 60 * 24));
+      if (diffDays > 0) return { text: `剩餘 ${diffDays} 天`, isOverdue: false };
+      if (diffDays === 0) return { text: "今天到期", isOverdue: false };
+      return { text: `已逾期 ${Math.abs(diffDays)} 天`, isOverdue: true };
+    }
+
+    function renderSimpleMode() {
+      const cardWrap = document.getElementById("simple-goal-card-wrap");
+      const gridWrap = document.getElementById("simple-stamp-grid-wrap");
+      if (!cardWrap || !gridWrap || !state.currentKidId) return;
+
+      const goal = (state.dbData.simpleGoals && state.dbData.simpleGoals[state.currentKidId]) || null;
+      const hasGoal = Boolean(goal && goal.name && Number(goal.target) > 0);
+
+      if (!hasGoal) {
+        cardWrap.innerHTML = `
+          <div class="simple-goal-card" id="simple-goal-card">
+            <div class="simple-goal-header">
+              <span class="simple-goal-badge">${getUIIcon("trophy", "sm")}我的目標</span>
+              <span class="simple-goal-hint">點擊設定</span>
+            </div>
+            <div class="simple-goal-name" style="color:#6b7280;">尚未設定目標</div>
+            <div class="big-reward-progress-track">
+              <div class="big-reward-progress-fill" style="width:0%;"></div>
+            </div>
+            <div class="big-reward-progress-text">
+              <span>點擊設定目標名稱與章數（上限 1000 章）</span>
+              <span>0 / 0 章</span>
+            </div>
+          </div>`;
+        gridWrap.innerHTML = `<div class="empty-hint">設定「我的目標」後，這裡會顯示專屬的蓋章格子喔！</div>`;
+        document.getElementById("simple-goal-card").onclick = () => {
+          if (state.ignoreNextClick) return;
+          openSimpleGoalModal(false);
+        };
+        return;
+      }
+
+      const target = Math.max(1, Math.min(1000, Number(goal.target) || 1));
+      const stamps = goal.stamps || {};
+      const stampedCount = getSimpleGoalCount(goal);
+      const pct = Math.min(100, Math.round((stampedCount / target) * 100));
+      const remain = Math.max(0, target - stampedCount);
+      const isDone = remain === 0;
+      const dueInfo = goal.deadline ? calcSimpleDeadlineInfo(goal.deadline) : null;
+
+      cardWrap.innerHTML = `
+        <div class="simple-goal-card" id="simple-goal-card">
+          <div class="simple-goal-header">
+            <span class="simple-goal-badge">${getUIIcon("trophy", "sm")}我的目標</span>
+            <span class="simple-goal-hint">${isDone ? "已集滿 · 長按編輯或保存" : "長按編輯目標"}</span>
+          </div>
+          <div class="simple-goal-name">${escapeHTML(goal.name)}</div>
+          <div class="big-reward-progress-track">
+            <div class="big-reward-progress-fill ${isDone ? "done" : ""}" style="width:${pct}%;"></div>
+          </div>
+          <div class="big-reward-progress-text">
+            <span>${stampedCount} / ${target} 章 (${pct}%)</span>
+            <span class="big-reward-remain ${isDone ? "done" : ""}">
+              ${isDone ? `${getUIIcon("party", "sm")}已達標！` : `還差 ${remain} 章`}
+            </span>
+          </div>
+          ${dueInfo ? `
+            <div class="simple-goal-deadline-row">
+              <span>到期日：${escapeHTML(goal.deadline)}</span>
+              <span class="simple-goal-days ${dueInfo.isOverdue ? "overdue" : ""}">${escapeHTML(dueInfo.text)}</span>
+            </div>` : ""}
+        </div>`;
+
+      const goalCardEl = document.getElementById("simple-goal-card");
+      attachLongPress(goalCardEl, () => openSimpleGoalModal(true));
+
+      const cells = [];
+      for (let i = 0; i < target; i++) {
+        const st = i < stampedCount ? stamps[i] : null;
+        if (st) {
+          const animClass = i === state.lastSimpleStampedIdx ? " stamp-anim" : "";
+          cells.push(`<div class="simple-stamp-box stamped" data-slot="${i}"><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div>`);
+        } else {
+          const nextClass = i === stampedCount ? " is-next" : "";
+          cells.push(`<div class="simple-stamp-box${nextClass}" data-slot="${i}"><span class="simple-stamp-num">${i + 1}</span></div>`);
+        }
+      }
+      state.lastSimpleStampedIdx = -1;
+
+      gridWrap.innerHTML = `<div class="simple-stamp-grid" id="simple-stamp-grid">${cells.join("")}</div>`;
+      const gridEl = document.getElementById("simple-stamp-grid");
+      gridEl.onclick = (e) => {
+        if (state.ignoreNextClick) return;
+        const box = e.target.closest(".simple-stamp-box");
+        if (!box) return;
+        const idx = Number(box.dataset.slot);
+        if (!isNaN(idx)) handleSimpleStampClick(idx);
+      };
+    }
+
+    function handleSimpleStampClick(idx) {
+      const goal = (state.dbData.simpleGoals && state.dbData.simpleGoals[state.currentKidId]) || null;
+      if (!goal || !goal.name) return;
+
+      const target = Math.max(1, Math.min(1000, Number(goal.target) || 1));
+      const stampedCount = getSimpleGoalCount(goal);
+      const now = Date.now();
+
+      if (idx === stampedCount) {
+        const gSettings = getGuardianStampSettings(state.currentGuardianId);
+        const mode = gSettings.stampMode;
+        const customStampId = gSettings.selectedCustomStampId;
+        const customImg = gSettings.customStampImage;
+        if (mode === "custom" && !customStampId && !customImg) {
+          showToast("請先到設定選擇或上傳自訂圖章");
+          return;
+        }
+        const newStamp = {
+          guardianId: state.currentGuardianId,
+          mode,
+          customStampId: mode === "custom" ? (customStampId || null) : null,
+          timestamp: now
+        };
+        state.lastSimpleStampedIdx = idx;
+        set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${idx}`), newStamp);
+        if (idx + 1 >= target) {
+          playSimpleGoalCompleteModal(goal.name, target);
+        } else {
+          showToast("蓋章成功！");
+        }
+      } else if (idx > stampedCount) {
+        openModal(`
+          <h3 class="modal-title">提示</h3>
+          <p style="text-align:center; font-size:16px; color:#374151; line-height:1.6; margin:0 0 8px;">
+            請按照順序蓋章
+          </p>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="m-seq-ok">知道了</button>
+          </div>`);
+        document.getElementById("m-seq-ok").onclick = closeModal;
+      } else if (idx === stampedCount - 1) {
+        const tapKey = `simple_${state.currentKidId}_${idx}`;
+        if (state.lastTap.key === tapKey && now - state.lastTap.time < 420) {
+          remove(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${idx}`));
+          showToast("已取消圖章");
+          state.lastTap = { key: null, time: 0 };
+        } else {
+          state.lastTap = { key: tapKey, time: now };
+          showToast("再點一下取消圖章");
+        }
+      } else {
+        showToast("只能連點最後一個圖章取消");
+      }
+    }
+
+    // === 簡易目標達成恭喜視窗（獨立函式，方便日後替換成過場動畫）===
+    function playSimpleGoalCompleteModal(goalName, target) {
+      const kid = getActiveKids()[state.currentKidId];
+      const kidName = kid ? kid.name : "寶貝";
+      if (navigator.vibrate) navigator.vibrate([40, 30, 80]);
+
+      openModal(`
+        <div style="text-align:center; padding:8px 4px;">
+          <div style="margin-bottom:6px;">${getUIIcon("party", "hero")}</div>
+          <h3 class="modal-title" style="color:#b76e79; margin-bottom:8px;">恭喜完成目標！</h3>
+          <p style="font-size:18px; font-weight:900; color:#6d2e3b; background:linear-gradient(135deg,#fff5f6,#fde2e4); border:2px solid #d48c95; border-radius:14px; padding:10px 14px; margin:0 0 12px;">
+            ${escapeHTML(goalName)}
+          </p>
+          <p style="font-size:14px; color:#4b5563; line-height:1.6; margin:0;">
+            <strong>${escapeHTML(kidName)}</strong> 集滿了 <strong>${Number(target)}</strong> 個圖章！<br/>
+            長按「我的目標」可保存紀錄到成就牆或重設新目標。
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="m-simple-done-ok">太棒了！</button>
+        </div>`);
+
+      document.getElementById("m-simple-done-ok").onclick = closeModal;
+    }
+
+    function openSimpleGoalModal(isEdit = false) {
+      const goal = (state.dbData.simpleGoals && state.dbData.simpleGoals[state.currentKidId]) || null;
+      const hasExisting = Boolean(goal && goal.name && Number(goal.target) > 0);
+      const stampedCount = hasExisting ? getSimpleGoalCount(goal) : 0;
+      const isComplete = hasExisting && stampedCount >= Number(goal.target);
+      const hasDeadline = Boolean(hasExisting && goal.deadline);
+
+      openModal(`
+        <h3 class="modal-title">${hasExisting ? "編輯我的目標" : "設定我的目標"}</h3>
+        <div class="form-group">
+          <label class="form-label">目標名稱</label>
+          <input type="text" id="sg-name-input" class="form-input" placeholder="例如：乖乖睡覺、學會騎腳踏車" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">目標章數（1 ～ 1000 章）</label>
+          <input type="number" id="sg-target-input" class="form-input" min="1" max="1000" placeholder="例如：30" />
+        </div>
+        <div class="form-group">
+          <label class="chip-check" style="font-weight:700;">
+            <input type="checkbox" id="sg-deadline-check" ${hasDeadline ? "checked" : ""} /> 設定期限
+          </label>
+        </div>
+        <div class="form-group ${hasDeadline ? "" : "hidden"}" id="sg-deadline-group">
+          <label class="form-label">到期日期</label>
+          <input type="date" id="sg-deadline-input" class="form-input" />
+        </div>
+        ${isComplete ? `
+          <button type="button" class="btn btn-rose-gold btn-block" id="sg-save-ach" style="margin-bottom:10px;">
+            ${getUIIcon("trophy", "sm")}保存記錄
+          </button>` : ""}
+        ${hasExisting ? `
+          <button type="button" class="btn btn-punish btn-block" id="sg-reset-btn" style="margin-bottom:10px;">
+            重設目標
+          </button>` : ""}
+        <div class="modal-actions" style="margin-top:6px;">
+          <button class="btn btn-secondary" id="sg-cancel">取消</button>
+          <button class="btn btn-primary" id="sg-save">確認</button>
+        </div>`);
+
+      const nameInput = document.getElementById("sg-name-input");
+      const targetInput = document.getElementById("sg-target-input");
+      const deadlineCheck = document.getElementById("sg-deadline-check");
+      const deadlineGroup = document.getElementById("sg-deadline-group");
+      const deadlineInput = document.getElementById("sg-deadline-input");
+
+      if (hasExisting) {
+        nameInput.value = goal.name || "";
+        targetInput.value = goal.target || "";
+        deadlineInput.value = goal.deadline || "";
+      }
+
+      deadlineCheck.onchange = (e) => {
+        deadlineGroup.classList.toggle("hidden", !e.target.checked);
+      };
+
+      const saveAchBtn = document.getElementById("sg-save-ach");
+      if (saveAchBtn) {
+        saveAchBtn.onclick = () => {
+          const kid = getActiveKids()[state.currentKidId];
+          const today = getTodayStr();
+          const gid = goal.goalId || uid("sg");
+          const achId = `simple_${state.currentKidId}_${gid}`;
+          const updates = {};
+          updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/goalId`] = gid;
+          updates[`${ROOT_PATH}/achievements/${achId}`] = {
+            id: achId,
+            kidId: state.currentKidId,
+            type: "simple_goal",
+            name: goal.name,
+            target: Number(goal.target),
+            date: today,
+            ageAtCompletion: calcAgeOnDate(kid?.birthday, today),
+            timestamp: Date.now()
+          };
+          update(ref(db), updates);
+          openModal(`
+            <div style="text-align:center; padding:6px 4px;">
+              <div style="margin-bottom:6px;">${getUIIcon("trophy", "hero")}</div>
+              <h3 class="modal-title" style="color:#b76e79; margin-bottom:8px;">已保存紀錄</h3>
+              <p style="font-size:15px; color:#374151; line-height:1.6; margin:0;">
+                目標達成紀錄已新增到成就牆上。
+              </p>
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-primary" id="sg-ach-ok">確認</button>
+            </div>`);
+          document.getElementById("sg-ach-ok").onclick = closeModal;
+        };
+      }
+
+      const resetBtn = document.getElementById("sg-reset-btn");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          openModal(`
+            <h3 class="modal-title" style="color:#ef4444;">確認重設目標</h3>
+            <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+              確定要重設「<strong>${escapeHTML(goal.name)}</strong>」嗎？
+            </p>
+            <p style="text-align:center; font-size:13px; color:#6b7280; margin:0;">
+              確認後所有蓋章框格與設定將會清空，並可直接重新輸入新目標。
+            </p>
+            <div class="modal-actions">
+              <button class="btn btn-secondary" id="sg-reset-cancel">取消</button>
+              <button class="btn btn-danger" id="sg-reset-confirm">確認重設</button>
+            </div>`);
+          document.getElementById("sg-reset-cancel").onclick = () => openSimpleGoalModal(true);
+          document.getElementById("sg-reset-confirm").onclick = async () => {
+            await remove(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}`));
+            if (state.dbData.simpleGoals) delete state.dbData.simpleGoals[state.currentKidId];
+            renderSimpleMode();
+            showToast("已重設目標");
+            openSimpleGoalModal(false);
+          };
+        };
+      }
+
+      document.getElementById("sg-cancel").onclick = closeModal;
+      document.getElementById("sg-save").onclick = () => {
+        const name = nameInput.value.trim();
+        const target = Math.floor(Number(targetInput.value));
+        const useDeadline = deadlineCheck.checked;
+        const deadline = useDeadline ? deadlineInput.value : "";
+
+        if (!name) return showToast("請輸入目標名稱");
+        if (!target || target < 1 || target > 1000) return showToast("章數請輸入 1 ～ 1000 之間的數字");
+        if (useDeadline && !deadline) return showToast("請選擇到期日期");
+
+        if (hasExisting) {
+          const updates = {};
+          updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/name`] = name;
+          updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/target`] = target;
+          updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/deadline`] = deadline;
+          if (!goal.goalId) {
+            updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/goalId`] = uid("sg");
+          }
+          if (target < stampedCount) {
+            for (let i = target; i < stampedCount; i++) {
+              updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${i}`] = null;
+            }
+          }
+          update(ref(db), updates);
+        } else {
+          set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}`), {
+            goalId: uid("sg"),
+            name,
+            target,
+            deadline,
+            createdAt: Date.now()
+          });
+        }
+        closeModal();
+        showToast("已儲存目標設定！");
+      };
+    }
+
+
 
     // === 解鎖成就恭喜視窗（獨立函式，方便日後替換成動畫）===
     function playAchievementUnlockModal({ kidId, taskId = "", taskName, dateStr, onClose = null }) {
@@ -8103,14 +8651,33 @@
     });
 
     // 頁籤切換
+    function syncMainModeVisibility() {
+      const isSimple = state.mainMode === "simple";
+      document.getElementById("periodic-tabs")?.classList.toggle("hidden", isSimple);
+      document.getElementById("simple-mode-bar")?.classList.toggle("hidden", !isSimple);
+      document.getElementById("view-simple-mode")?.classList.toggle("hidden", !isSimple);
+      document.getElementById("tab-tasks")?.classList.toggle("hidden", isSimple || state.currentTab !== "tasks");
+      document.getElementById("tab-bank")?.classList.toggle("hidden", isSimple || state.currentTab !== "bank");
+      document.getElementById("tab-history")?.classList.toggle("hidden", isSimple || state.currentTab !== "history");
+      document.getElementById("tab-achievements")?.classList.toggle("hidden", isSimple || state.currentTab !== "achievements");
+    }
+
+    function switchMainMode(mode) {
+      if (state.mainMode === mode) return;
+      exitEditMode();
+      state.selectedStampIds.clear();
+      state.mainMode = mode;
+      syncMainModeVisibility();
+      updateRedeemBar();
+      renderAll();
+    }
+
     function switchMainTab(tabName) {
       exitEditMode();
+      state.mainMode = "periodic";
       state.currentTab = tabName;
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-      document.getElementById("tab-tasks").classList.toggle("hidden", state.currentTab !== "tasks");
-      document.getElementById("tab-bank").classList.toggle("hidden", state.currentTab !== "bank");
-      document.getElementById("tab-history").classList.toggle("hidden", state.currentTab !== "history");
-      document.getElementById("tab-achievements").classList.toggle("hidden", state.currentTab !== "achievements");
+      syncMainModeVisibility();
       updateRedeemBar();
       renderAll();
     }
@@ -8118,6 +8685,47 @@
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => switchMainTab(btn.dataset.tab);
     });
+
+    document.getElementById("btn-enter-simple-mode").onclick = () => switchMainMode("simple");
+    document.getElementById("btn-exit-simple-mode").onclick = () => switchMainMode("periodic");
+
+    // 在週期頁籤列往右滑 -> 進入簡易任務模式
+    let tabsSwipeX = 0, tabsSwipeY = 0;
+    const periodicTabsEl = document.getElementById("periodic-tabs");
+    periodicTabsEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      tabsSwipeX = e.touches[0].clientX;
+      tabsSwipeY = e.touches[0].clientY;
+    }, { passive: true });
+    periodicTabsEl.addEventListener("touchend", (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - tabsSwipeX;
+      const dy = e.changedTouches[0].clientY - tabsSwipeY;
+      if (dx > 40 && Math.abs(dx) > Math.abs(dy)) {
+        switchMainMode("simple");
+      }
+    }, { passive: true });
+
+    // 在簡易任務模式標題列或內容區往左滑 -> 回到週期任務模式
+    function bindSwipeLeftToPeriodic(el, threshold = 45) {
+      if (!el) return;
+      let sx = 0, sy = 0;
+      el.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      el.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (dx < -threshold && Math.abs(dx) > Math.abs(dy)) {
+          switchMainMode("periodic");
+        }
+      }, { passive: true });
+    }
+    bindSwipeLeftToPeriodic(document.getElementById("simple-mode-bar"), 40);
+    bindSwipeLeftToPeriodic(document.getElementById("view-simple-mode"), 65);
 
     // 日期切換按鈕與左右滑動手勢
     document.addEventListener("visibilitychange", () => {
@@ -8427,7 +9035,7 @@
     function resetDbData() {
       state.dbData = {
         meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
-        redemptions: {}, rewards: {}, achievements: {}, customStamps: {}, customFrames: {},
+        redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {},
         archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
       };
       state.currentGuardianId = "";
@@ -8562,7 +9170,7 @@
 
       // 2. 分流監聽此家庭的 Firebase 節點
       const loadedPaths = new Set();
-      const corePaths = ["meta", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "archivedStats"];
+      const corePaths = ["meta", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats"];
       const heavyPaths = ["customStamps", "customFrames"];
 
       function updateSyncStatus() {
