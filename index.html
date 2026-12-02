@@ -721,6 +721,26 @@
     .wood-corner-tr { top: 0; right: 0; }
     .wood-corner-bl { bottom: 0; left: 0; }
     .wood-corner-br { bottom: 0; right: 0; }
+    .history-frame-box {
+      margin-top: 10px;
+    }
+    .history-medal-badge {
+      position: absolute;
+      top: -12px;
+      right: -8px;
+      width: 54px;
+      height: 64px;
+      z-index: 9;
+      pointer-events: none;
+      transform: rotate(7deg);
+      filter: drop-shadow(0 3px 6px rgba(92, 45, 12, 0.28));
+    }
+    .history-medal-badge svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
     /* 任務牆 */
     .date-bar {
       display: flex;
@@ -2994,79 +3014,34 @@
     // === 自動清理超過保留期（7天）的已兌換隱藏圖章，並封存統計與清理未使用的軟刪除自訂圖章 ===
     function cleanupExpiredRedeemedStamps() {
       const todayStr = getTodayStr();
-      const todayMs = new Date(todayStr).getTime();
       const stampsMap = state.dbData.stamps || {};
-      const redemptionsMap = state.dbData.redemptions || {};
       const customStampsMap = state.dbData.customStamps || {};
-      const archivedStats = state.dbData.archivedStats || {};
       const updates = {};
-      const deletingStampIds = new Set();
-      const guardianDelta = {};
-      const dailyDelta = {};
-
-      Object.values(stampsMap).forEach((s) => {
-        if (!s || !s.redeemedId) return;
-        let isExpired = false;
-        if (s.redeemExpireDate) {
-          isExpired = todayStr > s.redeemExpireDate;
-        } else {
-          const recDate = s.redeemedDate || (redemptionsMap[s.redeemedId] && redemptionsMap[s.redeemedId].date);
-          if (recDate) {
-            const diffDays = (todayMs - new Date(recDate).getTime()) / (1000 * 60 * 60 * 24);
-            isExpired = diffDays > 7;
-          }
-        }
-        if (isExpired) {
-          updates[`${ROOT_PATH}/stamps/${s.id}`] = null;
-          deletingStampIds.add(s.id);
-          if (s.kidId && s.guardianId) {
-            const gKey = `${s.kidId}__${s.guardianId}`;
-            guardianDelta[gKey] = (guardianDelta[gKey] || 0) + 1;
-          }
-          if (s.kidId && s.date) {
-            const dKey = `${s.kidId}__${s.date}`;
-            dailyDelta[dKey] = (dailyDelta[dKey] || 0) + 1;
-          }
-        }
-      });
-
-      // 將被清理的過期兌換圖章統計封存，避免影響「誰最疼我」與歷史「當日圖章總數」
-      Object.entries(guardianDelta).forEach(([key, addCnt]) => {
-        const [kidId, gid] = key.split("__");
-        const prev = Number(archivedStats[kidId]?.guardians?.[gid]) || 0;
-        updates[`${ROOT_PATH}/archivedStats/${kidId}/guardians/${gid}`] = prev + addCnt;
-      });
-      Object.entries(dailyDelta).forEach(([key, addCnt]) => {
-        const [kidId, dateStr] = key.split("__");
-        const prev = Number(archivedStats[kidId]?.daily?.[dateStr]) || 0;
-        updates[`${ROOT_PATH}/archivedStats/${kidId}/daily/${dateStr}`] = prev + addCnt;
-      });
 
       // 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
       const hiddenCustomIds = new Set();
       Object.values(customStampsMap).forEach((cs) => {
         if (cs && cs.hidden) hiddenCustomIds.add(cs.id);
       });
+      if (hiddenCustomIds.size === 0) return;
 
-      // 已刪除的自訂圖章：超過一個月（30天）且不在 7 天可退還期內的舊圖章，自動轉為當初蓋章關主的頭像
+      // 已刪除的自訂圖章：超過 30 天的歷史圖章（含已兌換）自動轉為當初蓋章關主的頭像
       const oneMonthAgoStr = addDays(todayStr, -30);
       const convertedStampIds = new Set();
-      if (hiddenCustomIds.size > 0) {
-        Object.values(stampsMap).forEach((s) => {
-          if (!s || deletingStampIds.has(s.id) || s.redeemedId) return;
-          if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
-            updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
-            updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
-            updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
-            convertedStampIds.add(s.id);
-          }
-        });
-      }
+      Object.values(stampsMap).forEach((s) => {
+        if (!s) return;
+        if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
+          updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
+          updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
+          updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
+          convertedStampIds.add(s.id);
+        }
+      });
 
-      // 若有已隱藏（軟刪除）的自訂圖章，且清理與轉換後已沒有任何印章使用（含任務牆、銀行與 7 天內可退還的已兌換圖章），則正式刪除
+      // 若已隱藏（軟刪除）的自訂圖章在轉換後已無任何印章使用，則正式刪除
       const usedCustomIds = new Set();
       Object.values(stampsMap).forEach((s) => {
-        if (s && !deletingStampIds.has(s.id) && !convertedStampIds.has(s.id) && s.customStampId) {
+        if (s && !convertedStampIds.has(s.id) && s.customStampId) {
           usedCustomIds.add(s.customStampId);
         }
       });
@@ -3080,6 +3055,7 @@
         update(ref(db), updates);
       }
     }
+
 
     // === 長按偵測與編輯模式管理 ===
     function attachLongPress(el, onLongPress) {
@@ -5115,6 +5091,43 @@
         </div>`;
     }
 
+
+    function getHistoryMedalSVG(count) {
+      const textStr = String(count ?? 0);
+      const fontSize = textStr.length >= 3 ? 21 : (textStr.length === 2 ? 25 : 28);
+      return `
+        <div class="history-medal-badge" aria-label="當日獲得 ${escapeHTML(textStr)} 章">
+          <svg viewBox="0 0 96 112" aria-hidden="true">
+            <!-- 左側手繪不規則紅橘燕尾緞帶 -->
+            <path d="M 33 65 C 29 77, 25 90, 20 103 C 26 100, 31 98, 35 97 C 37 101, 40 105, 43 108 C 46 95, 49 82, 51 69 Z"
+              fill="#ef5b49" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M 35 74 L 28 94" fill="none" stroke="#fca5a5" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+            <!-- 右側手繪不規則紅橘燕尾緞帶 -->
+            <path d="M 63 64 C 68 76, 73 89, 79 102 C 73 100, 68 98, 63 97 C 61 101, 58 105, 55 108 C 52 95, 49 82, 47 68 Z"
+              fill="#e3483b" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M 62 73 L 70 93" fill="none" stroke="#fda4af" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />
+            <!-- 不規則手繪波浪花邊金色獎章外圈 -->
+            <path d="M 48 6
+              C 52 5, 55 10, 59 10 C 64 9, 67 13, 69 16 C 75 16, 78 20, 78 25 C 83 27, 85 32, 83 37
+              C 88 41, 88 46, 84 50 C 87 55, 86 60, 81 63 C 82 68, 78 72, 73 73 C 72 78, 67 80, 62 79
+              C 59 83, 53 84, 49 81 C 44 85, 39 84, 36 79 C 31 81, 26 78, 25 73 C 19 73, 15 69, 16 63
+              C 11 60, 10 55, 13 50 C 9 46, 9 40, 14 37 C 11 32, 13 26, 19 25 C 18 19, 22 15, 28 16
+              C 30 11, 35 9, 39 11 C 42 7, 45 6, 48 6 Z"
+              fill="#f3b62f" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- 略帶歪斜感的手繪內圓 -->
+            <path d="M 49 17 C 64 16, 76 28, 75 44 C 75 60, 62 72, 47 71 C 32 71, 21 59, 21 44 C 21 28, 34 18, 49 17 Z"
+              fill="#fde047" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" />
+            <!-- 獎章手繪亮光與陰影筆觸 -->
+            <path d="M 29 36 C 31 27, 39 22, 48 22" fill="none" stroke="#fffbeb" stroke-width="3" stroke-linecap="round" opacity="0.88" />
+            <path d="M 67 54 C 64 62, 57 66, 48 66" fill="none" stroke="#d97706" stroke-width="2.4" stroke-linecap="round" opacity="0.55" />
+            <!-- 當日章數（純數字） -->
+            <text x="48" y="45" text-anchor="middle" dominant-baseline="central"
+              fill="#5c2d0c" font-size="${fontSize}" font-weight="900"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
+          </svg>
+        </div>`;
+    }
+
     function getTaskWallDataForDate(dateStr) {
       const today = getTodayStr();
       const isToday = dateStr === today;
@@ -5140,25 +5153,35 @@
         return null;
       };
 
-      const tasks = Object.values(state.dbData.tasks || {})
+      const stamps = Object.values(state.dbData.stamps || {});
+      const dayKidStamps = stamps.filter(
+        (s) => s && s.kidId === state.currentKidId && s.date === dateStr
+      );
+      const stampedTaskIds = new Set(dayKidStamps.map((s) => s.taskId));
+
+      let tasks = Object.values(state.dbData.tasks || {})
         .filter((t) => t.kidIds && t.kidIds.includes(state.currentKidId))
         .map((t) => {
           const info = getTaskModeOnDate(t, dateStr, dow);
           return info ? { task: t, modeOnDate: info.mode, weekdaysOnDate: info.weekdays } : null;
         })
-        .filter(Boolean)
-        .sort((a, b) => {
-          const oa = typeof a.task.order === "number" ? a.task.order : Number.MAX_SAFE_INTEGER;
-          const ob = typeof b.task.order === "number" ? b.task.order : Number.MAX_SAFE_INTEGER;
-          if (oa !== ob) return oa - ob;
-          return (a.task.id || "").localeCompare(b.task.id || "");
-        });
+        .filter(Boolean);
+
+      if (!isToday) {
+        tasks = tasks.filter((item) => stampedTaskIds.has(item.task.id));
+      }
+
+      tasks.sort((a, b) => {
+        const oa = typeof a.task.order === "number" ? a.task.order : Number.MAX_SAFE_INTEGER;
+        const ob = typeof b.task.order === "number" ? b.task.order : Number.MAX_SAFE_INTEGER;
+        if (oa !== ob) return oa - ob;
+        return (a.task.id || "").localeCompare(b.task.id || "");
+      });
 
       const visibleTaskIds = new Set(tasks.map((item) => item.task.id));
-      const stamps = Object.values(state.dbData.stamps || {});
       const archivedDailyCount = Number(state.dbData.archivedStats?.[state.currentKidId]?.daily?.[dateStr]) || 0;
-      const dayStampCount = stamps.filter(
-        (s) => s.kidId === state.currentKidId && s.date === dateStr && visibleTaskIds.has(s.taskId)
+      const dayStampCount = dayKidStamps.filter(
+        (s) => visibleTaskIds.has(s.taskId)
       ).length + archivedDailyCount;
 
       return { today, isToday, dow, tasks, stamps, dayStampCount };
@@ -5175,7 +5198,7 @@
 
     function populateTaskWallInto(listEl, dateStr, { interactive = true } = {}) {
       if (!listEl) return;
-      const { isToday, tasks, stamps } = getTaskWallDataForDate(dateStr);
+      const { isToday, tasks, stamps, dayStampCount } = getTaskWallDataForDate(dateStr);
       const isEditing = interactive && state.editMode === "task";
 
       const formatTaskWeekdays = (weekdays) => {
@@ -5194,7 +5217,7 @@
           const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
           listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
         } else {
-          listEl.innerHTML = `<div class="empty-hint">這一天沒有安排任務紀錄喔！</div>`;
+          listEl.innerHTML = `<div class="empty-hint">這一天沒有集章紀錄喔！</div>`;
         }
         return;
       }
@@ -5215,7 +5238,7 @@
         const frameContent = document.createElement("div");
         frameContent.className = "history-frame-content";
         frameBox.appendChild(frameContent);
-        frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
+        frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML() + getHistoryMedalSVG(dayStampCount));
         listEl.appendChild(frameBox);
         taskParentEl = frameContent;
       }
