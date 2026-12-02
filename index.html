@@ -479,6 +479,38 @@
       background: #f5f1eb;
       vertical-align: -5px;
     }
+    .ui-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.28em;
+      height: 1.28em;
+      vertical-align: -0.24em;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .ui-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .ui-icon.ui-icon-sm {
+      width: 1.15em;
+      height: 1.15em;
+      vertical-align: -0.2em;
+      margin-right: 3px;
+    }
+    .ui-icon.ui-icon-hero {
+      width: 64px;
+      height: 64px;
+      vertical-align: middle;
+      margin: 0 auto 8px;
+    }
+    .guide-section-title .ui-icon {
+      margin-right: 0;
+      vertical-align: middle;
+    }
 
     /* 頁籤列 */
     .tabs {
@@ -2402,7 +2434,7 @@
       </div>
 
       <div id="login-form-view" class="auth-card hidden" style="text-align:center;">
-        <div style="font-size:48px; margin-bottom:8px;">🌟</div>
+        <div><span data-ui-icon="star" data-icon-size="hero"></span></div>
         <h1 class="page-title" style="margin-top:0;">寶貝好棒棒</h1>
         <p class="auth-card-desc">請先使用 Google 帳號登入，即可跨裝置同步家庭集章資料。</p>
         <button class="btn btn-primary btn-block" id="btn-google-login">使用 Google 帳號登入</button>
@@ -2414,8 +2446,9 @@
       <h1 class="page-title">設定您的家庭</h1>
       <p class="page-subtitle" id="setup-user-info">尚未綁定家庭</p>
 
+
       <div class="auth-card">
-        <h2 class="auth-card-title">🏠 建立新家庭</h2>
+        <h2 class="auth-card-title"><span data-ui-icon="home"></span>建立新家庭</h2>
         <p class="auth-card-desc">建立全新的家庭空間（不含預設關主與測試寶貝），系統會自動產生一組邀請碼供家人加入。</p>
         <div class="form-group">
           <input type="text" id="setup-family-name" class="form-input" placeholder="請輸入家庭名稱（例如：我們家）" />
@@ -2424,7 +2457,7 @@
       </div>
 
       <div class="auth-card">
-        <h2 class="auth-card-title">🔑 用邀請碼加入家庭</h2>
+        <h2 class="auth-card-title"><span data-ui-icon="key"></span>用邀請碼加入家庭</h2>
         <p class="auth-card-desc">輸入家人提供的 6 位數邀請碼，即可加入同一個家庭同步集章。</p>
         <div class="form-group">
           <input type="text" id="setup-invite-code" class="form-input" placeholder="請輸入邀請碼" inputmode="numeric" />
@@ -2441,7 +2474,7 @@
       <p class="page-subtitle">選擇身分後，背景會切換成專屬顏色（長按可刪除）</p>
       <div class="guardian-grid" id="guardian-grid"></div>
       <button class="btn btn-primary btn-block" id="btn-confirm-guardian">確認進入</button>
-      <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-guardian-switch-family">🏠 切換 / 新增家庭</button>      
+      <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-guardian-switch-family"><span data-ui-icon="home"></span>切換 / 新增家庭</button>
       <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-guardian-logout">登出 Google 帳號</button>
     </section>
 
@@ -2452,7 +2485,7 @@
       <div class="kid-list" id="kid-list"></div>
       <button class="btn btn-primary btn-block" id="btn-open-add-kid">＋ 新增寶貝</button>
       <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-back-guardian">返回選擇關主</button>
-      <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-kid-switch-family">🏠 切換 / 新增家庭</button>
+      <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-kid-switch-family"><span data-ui-icon="home"></span>切換 / 新增家庭</button>
     </section>
 
     <!-- 頁面 3：集點任務主頁 -->
@@ -2537,7 +2570,7 @@
               <div class="stat-main-num" id="stat-available">0</div>
               <div class="stat-label">可兌換圖章</div>
             </div>
-            <button class="love-btn" id="btn-who-loves-me">💖 誰最疼我</button>
+            <button class="love-btn" id="btn-who-loves-me"><span data-ui-icon="heart"></span>誰最疼我</button>
           </div>
           <div class="bank-stats-sub">
             <span>已兌換：<strong id="stat-redeemed">0</strong></span>
@@ -3321,7 +3354,7 @@
         <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
           確定要刪除已選取的 <strong>${ids.length}</strong> 個${targetLabel}嗎？
         </p>
-        ${names.length > 0 ? `<p style="text-align:center; font-size:14px; color:#ef4444; font-weight:700; margin:0;">「${names.join("、")}」</p>` : ""}
+        ${names.length > 0 ? `<p style="text-align:center; font-size:14px; color:#ef4444; font-weight:700; margin:0;">「${names.map(escapeHTML).join("、")}」</p>` : ""}
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-cancel">取消</button>
           <button class="btn btn-danger" id="m-confirm-delete">確認刪除</button>
@@ -3843,6 +3876,173 @@
         </g>` : ""}
       </svg>`;
     }
+
+    // === 手繪風格介面圖示庫（集中管理，統一深褐手繪描邊與暖色筆觸）===
+    const UI_ICONS = {
+      // 🌟 閃耀星星
+      star: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 50 11 C 54 22, 59 31, 63 36 C 72 37, 81 38, 89 41 C 83 49, 76 55, 70 60 C 72 70, 74 80, 75 89 C 65 84, 57 79, 50 75 C 42 79, 34 84, 24 89 C 26 79, 28 69, 30 60 C 23 54, 16 48, 11 41 C 20 38, 29 37, 37 36 C 42 29, 46 20, 50 11 Z"
+          fill="#f5b82e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 50 17 C 53 26, 57 34, 60 39 L 38 40 C 42 33, 46 25, 50 17 Z" fill="#fde047" />
+        <path d="M 32 49 L 47 41 M 36 62 L 62 47 M 45 70 L 66 58"
+          fill="none" stroke="#fef9c3" stroke-width="3" stroke-linecap="round" opacity="0.82" />
+        <path d="M 16 18 L 22 24 M 84 18 L 78 24 M 50 3 L 50 6"
+          fill="none" stroke="#f59e0b" stroke-width="4.2" stroke-linecap="round" />
+      </svg>`,
+
+      // 🏠 溫馨小屋
+      home: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 67 24 L 67 39 L 79 47 L 79 24 C 75 22, 71 22, 67 24 Z"
+          fill="#d97706" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+        <path d="M 22 49 L 22 86 C 36 88, 64 88, 78 86 L 78 49 L 50 26 Z"
+          fill="#fef3c7" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 24 72 Q 50 74, 76 72 L 76 84 Q 50 86, 24 84 Z" fill="#fde68a" />
+        <path d="M 11 53 C 23 41, 36 28, 50 16 C 64 28, 77 41, 89 53 C 86 57, 81 58, 77 55 L 50 32 L 23 55 C 19 58, 14 57, 11 53 Z"
+          fill="#ef6c57" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 25 46 L 46 27" fill="none" stroke="#fecaca" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+        <path d="M 41 86 L 41 62 C 41 55, 59 55, 59 62 L 59 86 Z"
+          fill="#d97706" stroke="#5c2d0c" stroke-width="4.5" stroke-linejoin="round" />
+        <circle cx="54" cy="73" r="2.6" fill="#fef3c7" />
+        <rect x="27" y="54" width="10" height="10" rx="2.5" fill="#93c5fd" stroke="#5c2d0c" stroke-width="3.6" />
+        <rect x="63" y="54" width="10" height="10" rx="2.5" fill="#93c5fd" stroke="#5c2d0c" stroke-width="3.6" />
+      </svg>`,
+
+      // 🔑 金色鑰匙
+      key: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 35 16 C 48 16, 56 26, 55 39 C 54 45, 52 49, 49 52 L 85 78 C 88 81, 86 87, 81 88 L 74 83 L 69 89 L 61 83 L 66 77 L 59 72 L 54 78 L 46 72 L 51 66 L 41 59 C 35 61, 28 60, 22 55 C 12 48, 11 33, 19 23 C 23 18, 29 16, 35 16 Z"
+          fill="#f5b82e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 23 26 C 30 20, 41 20, 47 26" fill="none" stroke="#fef9c3" stroke-width="3.2" stroke-linecap="round" opacity="0.88" />
+        <path d="M 52 57 L 76 75" fill="none" stroke="#fef9c3" stroke-width="2.8" stroke-linecap="round" opacity="0.78" />
+        <circle cx="33" cy="37" r="9" fill="#fffdf5" stroke="#5c2d0c" stroke-width="4.5" />
+      </svg>`,
+
+      // 💖 閃耀愛心
+      heart: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 50 86 C 32 74, 14 58, 14 38 C 14 23, 25 14, 37 15 C 44 16, 48 21, 50 26 C 52 21, 56 16, 63 15 C 75 14, 86 23, 86 38 C 86 58, 68 74, 50 86 Z"
+          fill="#f472b6" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 24 38 C 23 28, 30 22, 37 22" fill="none" stroke="#fdf2f8" stroke-width="4.5" stroke-linecap="round" opacity="0.9" />
+        <path d="M 32 54 L 46 42 M 41 67 L 64 47" fill="none" stroke="#fbcfe8" stroke-width="2.8" stroke-linecap="round" opacity="0.65" />
+        <path d="M 85 12 L 87 18 L 93 20 L 87 22 L 85 28 L 83 22 L 77 20 L 83 18 Z" fill="#fde047" stroke="#5c2d0c" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M 15 70 L 17 75 L 22 77 L 17 79 L 15 84 L 13 79 L 8 77 L 13 75 Z" fill="#fde047" stroke="#5c2d0c" stroke-width="2.2" stroke-linejoin="round" />
+      </svg>`,
+
+      // 🎬 手繪場記板
+      movie: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 15 41 L 83 41 C 86 41, 87 44, 87 48 L 86 83 C 86 87, 83 88, 79 88 L 21 88 C 17 88, 15 86, 15 82 Z"
+          fill="#64748b" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 17 55 L 85 55 L 85 85 L 17 85 Z" fill="#475569" />
+        <path d="M 14 39 L 81 24 C 84 23, 86 20, 85 16 L 83 10 C 82 7, 79 6, 76 7 L 12 22 C 9 23, 8 26, 9 29 L 11 36 C 11 38, 13 39, 14 39 Z"
+          fill="#fde047" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+        <path d="M 27 19 L 22 36 M 47 14 L 42 32 M 67 10 L 62 27"
+          fill="none" stroke="#5c2d0c" stroke-width="6" stroke-linecap="round" />
+        <path d="M 29 41 L 23 54 M 50 41 L 44 54 M 71 41 L 65 54"
+          fill="none" stroke="#fef3c7" stroke-width="4.8" stroke-linecap="round" />
+        <path d="M 16 54 L 86 54" fill="none" stroke="#5c2d0c" stroke-width="4.5" stroke-linecap="round" />
+        <polygon points="44,62 63,71 44,80" fill="#fde047" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" />
+      </svg>`,
+
+      // 🏆 手繪金色獎盃
+      trophy: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 27 25 C 12 25, 11 45, 22 50 C 26 52, 30 51, 32 49"
+          fill="none" stroke="#5c2d0c" stroke-width="9.5" stroke-linecap="round" />
+        <path d="M 27 25 C 12 25, 11 45, 22 50 C 26 52, 30 51, 32 49"
+          fill="none" stroke="#fde047" stroke-width="4.2" stroke-linecap="round" />
+        <path d="M 73 25 C 88 25, 89 45, 78 50 C 74 52, 70 51, 68 49"
+          fill="none" stroke="#5c2d0c" stroke-width="9.5" stroke-linecap="round" />
+        <path d="M 73 25 C 88 25, 89 45, 78 50 C 74 52, 70 51, 68 49"
+          fill="none" stroke="#fde047" stroke-width="4.2" stroke-linecap="round" />
+        <path d="M 26 16 C 42 14, 58 14, 74 16 C 75 34, 72 52, 61 61 C 55 66, 45 66, 39 61 C 28 52, 25 34, 26 16 Z"
+          fill="#f5b82e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 28 19 Q 50 17, 72 19 L 71 27 Q 50 25, 29 27 Z" fill="#fde047" />
+        <path d="M 34 32 L 42 26 M 35 45 L 48 36" fill="none" stroke="#fef9c3" stroke-width="2.8" stroke-linecap="round" opacity="0.8" />
+        <polygon points="50,31 53,39 61,39 55,44 57,52 50,47 43,52 45,44 39,39 47,39" fill="#fef9c3" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M 43 64 L 57 64 L 56 77 L 44 77 Z" fill="#d97706" stroke="#5c2d0c" stroke-width="4.5" stroke-linejoin="round" />
+        <path d="M 31 77 C 44 76, 56 76, 69 77 C 71 79, 71 86, 69 88 C 56 89, 44 89, 31 88 C 29 86, 29 79, 31 77 Z"
+          fill="#b45309" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+      </svg>`,
+
+      // 🎉 慶祝拉炮
+      party: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 15 85 C 20 67, 27 51, 36 37 L 63 64 C 49 73, 33 80, 15 85 Z"
+          fill="#fde047" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 28 52 L 48 72 M 22 67 L 35 78" fill="none" stroke="#ef6c57" stroke-width="6.5" stroke-linecap="round" />
+        <path d="M 15 85 C 20 67, 27 51, 36 37 L 63 64 C 49 73, 33 80, 15 85 Z"
+          fill="none" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <ellipse cx="49.5" cy="50.5" rx="7" ry="19" transform="rotate(-45 49.5 50.5)"
+          fill="#b45309" stroke="#5c2d0c" stroke-width="4.5" />
+        <path d="M 55 37 C 60 27, 68 25, 72 16" fill="none" stroke="#ef4444" stroke-width="4.8" stroke-linecap="round" />
+        <path d="M 65 48 C 75 43, 80 49, 89 44" fill="none" stroke="#3b82f6" stroke-width="4.8" stroke-linecap="round" />
+        <path d="M 45 27 C 43 19, 49 15, 47 9" fill="none" stroke="#22c55e" stroke-width="4.6" stroke-linecap="round" />
+        <circle cx="81" cy="27" r="4.5" fill="#f59e0b" stroke="#5c2d0c" stroke-width="2.5" />
+        <circle cx="75" cy="61" r="4" fill="#ec4899" stroke="#5c2d0c" stroke-width="2.5" />
+        <circle cx="62" cy="14" r="3.6" fill="#a855f7" stroke="#5c2d0c" stroke-width="2.2" />
+      </svg>`,
+
+      // 📖 繪本使用說明
+      book: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 11 31 L 89 31 L 91 81 C 74 80, 60 82, 50 86 C 40 82, 26 80, 9 81 Z"
+          fill="#60a5fa" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 50 28 C 40 22, 26 21, 15 24 L 15 74 C 27 72, 40 74, 50 80 Z"
+          fill="#fffbeb" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+        <path d="M 50 28 C 60 22, 74 21, 85 24 L 85 74 C 73 72, 60 74, 50 80 Z"
+          fill="#fef3c7" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+        <path d="M 24 37 Q 33 35, 42 38 M 24 49 Q 33 47, 42 50 M 24 61 Q 33 59, 41 61"
+          fill="none" stroke="#92400e" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M 58 38 Q 67 35, 76 37 M 58 50 Q 67 47, 76 49 M 59 61 Q 67 59, 75 61"
+          fill="none" stroke="#92400e" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M 55 77 L 55 92 L 61 88 L 67 92 L 67 76 Z"
+          fill="#ef4444" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" />
+      </svg>`,
+
+      // 💡 靈感燈泡
+      bulb: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 50 6 L 50 13 M 20 19 L 25 24 M 80 19 L 75 24 M 11 45 L 18 45 M 89 45 L 82 45"
+          fill="none" stroke="#f59e0b" stroke-width="4.8" stroke-linecap="round" />
+        <path d="M 50 20 C 33 20, 23 32, 24 47 C 25 56, 32 61, 36 69 L 64 69 C 68 61, 75 56, 76 47 C 77 32, 67 20, 50 20 Z"
+          fill="#fde047" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 35 33 C 38 28, 44 26, 49 26" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+        <path d="M 43 68 L 43 52 Q 46 47, 50 51 Q 54 47, 57 52 L 57 68"
+          fill="none" stroke="#b45309" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M 37 69 L 63 69 L 61 84 C 57 88, 43 88, 39 84 Z"
+          fill="#cbd5e1" stroke="#5c2d0c" stroke-width="4.8" stroke-linejoin="round" />
+        <path d="M 39 76 L 61 76" fill="none" stroke="#5c2d0c" stroke-width="3.8" stroke-linecap="round" />
+      </svg>`,
+
+      // 🌱 成長嫩芽
+      sprout: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 18 86 C 24 73, 40 69, 50 69 C 60 69, 76 73, 82 86 Z"
+          fill="#b45309" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 30 81 Q 50 76, 70 81" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M 50 70 C 49 58, 50 47, 51 39" fill="none" stroke="#5c2d0c" stroke-width="5.5" stroke-linecap="round" />
+        <path d="M 49 48 C 35 48, 22 40, 17 24 C 33 21, 46 28, 49 43 Z"
+          fill="#4ade80" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 27 30 Q 37 33, 44 40" fill="none" stroke="#bbf7d0" stroke-width="3" stroke-linecap="round" />
+        <path d="M 51 43 C 54 27, 67 19, 83 22 C 78 39, 65 48, 51 48 Z"
+          fill="#22c55e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
+        <path d="M 73 28 Q 63 32, 56 40" fill="none" stroke="#bbf7d0" stroke-width="3" stroke-linecap="round" />
+      </svg>`
+    };
+
+    function getUIIcon(name, size = "md") {
+      const svg = UI_ICONS[name];
+      if (!svg) return "";
+      const sizeClass = size === "sm" ? " ui-icon-sm" : (size === "hero" ? " ui-icon-hero" : "");
+      return `<span class="ui-icon${sizeClass}">${svg}</span>`;
+    }
+
+    function hydrateStaticUIIcons() {
+      document.querySelectorAll("[data-ui-icon]").forEach((el) => {
+        const name = el.dataset.uiIcon;
+        const size = el.dataset.iconSize || "md";
+        const svg = UI_ICONS[name];
+        if (!svg) return;
+        el.classList.add("ui-icon");
+        if (size === "sm") el.classList.add("ui-icon-sm");
+        else if (size === "hero") el.classList.add("ui-icon-hero");
+        el.innerHTML = svg;
+      });
+    }
+    hydrateStaticUIIcons();
 
     function getDefaultKidSVG() {
       return `<svg viewBox="0 0 100 100" width="100%" height="100%">
@@ -4479,7 +4679,7 @@
           支援靜態照片或 GIF 動圖（GIF 限 1MB 內），上傳後舊照片將自動覆蓋。
         </p>
         <button class="btn btn-block" id="m-make-gif" style="background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b; margin-bottom:10px;">
-          🎬 製作 GIF 動圖
+          ${getUIIcon("movie")}製作 GIF 動圖
         </button>
         <div class="modal-actions" style="margin-top:0;">
           <button class="btn btn-secondary" id="m-cancel">返回</button>
@@ -5041,6 +5241,8 @@
         if (state.lastTap.key === tapKey && now - state.lastTap.time < 420) {
           if (existingStamp.redeemedId) {
             showToast("此圖章已兌換，無法直接取消");
+          } else if (existingStamp.punishedDate) {
+            showToast("此圖章已被處罰，請至集點銀行恢復");
           } else {
             const updates = {};
             updates[`${ROOT_PATH}/stamps/${existingStamp.id}`] = null;
@@ -5377,7 +5579,7 @@
               <div class="big-reward-progress-text">
                 <span>${available} / ${target} 章 (${pct}%)</span>
                 <span class="big-reward-remain ${isDone ? "done" : ""}">
-                  ${isDone ? "🎉 已達標！" : `還差 ${remain} 章`}
+                  ${isDone ? `${getUIIcon("party", "sm")}已達標！` : `還差 ${remain} 章`}
                 </span>
               </div>
             </div>
@@ -5422,7 +5624,7 @@
       container.innerHTML = `
         <div class="big-reward-card" id="btn-edit-big-reward">
           <div class="big-reward-header">
-            <span class="big-reward-badge">🏆 大獎勵</span>
+            <span class="big-reward-badge">${getUIIcon("trophy", "sm")}大獎勵</span>
             <span class="big-reward-edit-hint">${hasBig ? "點擊兌換 · 長按編輯" : "點擊設定"}</span>
           </div>
           ${bigBodyHTML}
@@ -5478,8 +5680,9 @@
       const isEnough = available >= target;
       const lack = Math.max(0, target - available);
 
+
       openModal(`
-        <h3 class="modal-title">${isBigReward ? "🏆 兌換大獎勵" : "確認兌換獎勵"}</h3>
+        <h3 class="modal-title">${isBigReward ? `${getUIIcon("trophy")}兌換大獎勵` : "確認兌換獎勵"}</h3>
         <p style="text-align:center; font-size:16px; color:#1f2937; line-height:1.6; margin:0 0 10px;">
           是否確認使用 <strong style="color:var(--theme-color); font-size:20px;">${target}</strong> 章兌換<br/>
           「<strong>${escapeHTML(name)}</strong>」？
@@ -5689,7 +5892,7 @@
       const openedAt = Date.now();
       const frameTitle = getFrameDisplayName(newLvl);
       card.innerHTML = `
-        <h2 class="levelup-title">🎉 恭喜升級！</h2>
+        <h2 class="levelup-title">${getUIIcon("party")}恭喜升級！</h2>
         <div class="levelup-avatar-wrap">
           <div class="levelup-avatar-inner">${renderKidAvatarHTML(kid)}</div>
           <div class="avatar-frame">${getFrameSVG(newLvl)}</div>
@@ -6010,7 +6213,7 @@
         if (phase === "intro" && t >= LOOP_START) {
           phase = "waiting";
           showSwipePrompt();
-        } else if (phase === "waiting" && t >= LOOP_END) {
+        } else if (phase === "waiting" && !video.seeking && t >= LOOP_END) {
           video.currentTime = LOOP_START;
         } else if (phase === "opening" && t >= REVEAL_TIME) {
           revealBigReward();
@@ -6188,6 +6391,7 @@
             : `確定要刪除 LVL ${targetLvl} 的自訂外框嗎？`;
           if (!confirm(msg)) return;
           await remove(ref(db, `${ROOT_PATH}/customFrames/${targetLvl}`));
+          if (state.dbData.customFrames) delete state.dbData.customFrames[targetLvl];
           showToast(targetLvl <= 20 ? `已恢復 LVL ${targetLvl} 預設外框` : `已刪除 LVL ${targetLvl} 外框`);
           openLevelFramesModal();
         };
@@ -6426,7 +6630,7 @@
           <label class="form-label">頭像照片上傳（支援 GIF 動圖，限 1MB 內）</label>
           <input type="file" id="kid-photo-input" accept="image/*" class="form-input" />
           <button type="button" class="btn btn-block" id="btn-add-kid-make-gif" style="margin-top:8px; padding:9px 14px; font-size:14px; background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b;">
-            🎬 製作 GIF 動圖
+            ${getUIIcon("movie")}製作 GIF 動圖
           </button>
           <div id="kid-photo-preview" style="margin-top:8px; text-align:center;">
             ${uploadedBase64 ? `<img src="${uploadedBase64}" style="width:84px;height:84px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow);" />` : ""}
@@ -6505,8 +6709,8 @@
         <button class="menu-list-btn" id="set-switch-guardian"><span>切換關主</span><span>›</span></button>
         <button class="menu-list-btn" id="set-switch-kid"><span>切換寶貝</span><span>›</span></button>
         <button class="menu-list-btn" id="set-add-task"><span>添加任務</span><span>＋</span></button>
-        <button class="menu-list-btn" id="set-family-info"><span>🏠 家庭資訊與邀請碼</span><span>›</span></button>
-        <button class="menu-list-btn" id="set-user-guide"><span>📖 使用說明</span><span>›</span></button>
+        <button class="menu-list-btn" id="set-family-info"><span>${getUIIcon("home")}家庭資訊與邀請碼</span><span>›</span></button>
+        <button class="menu-list-btn" id="set-user-guide"><span>${getUIIcon("book")}使用說明</span><span>›</span></button>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-close">關閉</button>
         </div>`);
@@ -6521,7 +6725,7 @@
     function openUserGuideModal() {
       const adviceHTML = `
         <div class="guide-section">
-          <div class="guide-section-title">💡 集章獎勵使用建議</div>
+          <div class="guide-section-title">${getUIIcon("bulb")}集章獎勵使用建議</div>
           <ul class="guide-list">
             <li><strong>當作起步推力，而非長期依賴：</strong>集章比較像「剛上路時的輔助輪」，能幫孩子看得到努力累積；等孩子慢慢抓到節奏，就要準備逐步退場，讓好行為變成自然習慣。</li>
             <li><strong>看懂孩子的理解程度：</strong>大約 <strong>4 歲以上</strong>的孩子比較能理解「集滿才能換」的等待概念；到了 <strong>6～10 歲</strong>對數量與規則更有感，通常更容易配合。年紀太小的孩子則適合做完當下就立刻口頭鼓勵。</li>
@@ -6536,7 +6740,7 @@
         </div>
 
         <div class="guide-section" style="margin-bottom:0;">
-          <div class="guide-section-title">🌱 讓集點更有效的做法</div>
+          <div class="guide-section-title">${getUIIcon("sprout")}讓集點更有效的做法</div>
           <ul class="guide-list">
             <li><strong>挑「卡關的事」來集章：</strong>例如最近總愛賴床、洗澡拖拖拉拉、或剛學自己把積木歸位；至於每天本來就會做的吃飯、刷牙，建議直接當成日常生活的一環，不一定要用章數去換。</li>
             <li><strong>目標別拉太遠、規則先講好：</strong>一次挑 1～2 個重點任務就好，兌換門檻最好抓在 <strong>1 到 4 週內</strong>有機會集滿。什麼情況給章、什麼情況扣章，事先說清楚，大人也要說話算話。</li>
@@ -6562,7 +6766,7 @@
           <div class="guide-section-title">2. 關主與寶貝設定</div>
           <ul class="guide-list">
             <li><strong>關主身分：</strong>選擇關主後介面會切換為專屬主題色；點「＋ 新增身分」可自訂稱呼、25 款 Q 版頭像與 216 色專屬主題色。</li>
-            <li><strong>寶貝頭像：</strong>支援上傳照片（可圓形拖曳縮放裁切）、直接上傳 <strong>GIF 動圖（限 1MB 內）</strong>，或使用內建工具「🎬 製作 GIF 動圖」。</li>
+            <li><strong>寶貝頭像：</strong>支援上傳照片（可圓形拖曳縮放裁切）、直接上傳 <strong>GIF 動圖（限 1MB 內）</strong>，或使用內建工具「${getUIIcon("movie", "sm")}製作 GIF 動圖」。</li>
             <li><strong>批次刪除：</strong>在關主頁或寶貝頁<strong>長按</strong>卡片可進入編輯模式刪除（刪除寶貝會同步清除其圖章與紀錄）。</li>
           </ul>
         </div>
@@ -6579,7 +6783,7 @@
         <div class="guide-section">
           <div class="guide-section-title">4. 集點銀行與處罰機制</div>
           <ul class="guide-list">
-            <li><strong>排行榜：</strong>點擊「💖 誰最疼我」可查看各關主累計蓋章數排行。</li>
+            <li><strong>排行榜：</strong>點擊「${getUIIcon("heart", "sm")}誰最疼我」可查看各關主累計蓋章數排行。</li>
             <li><strong>處罰與當日恢復：</strong>在「我的圖章」選取圖章按「處罰」會移至「處罰」分頁並蓋哭臉。<strong>當日處罰（綠哭臉）</strong>長按可選取恢復；<strong>隔日後（紅哭臉）</strong>將無法恢復。</li>
           </ul>
         </div>
@@ -6587,7 +6791,7 @@
         <div class="guide-section">
           <div class="guide-section-title">5. 兌換紀錄與目標獎勵</div>
           <ul class="guide-list">
-            <li><strong>🏆 大獎勵與常用獎勵：</strong>可設定 1 個大獎勵目標（含照片與進度條）與 3 個常用小獎勵，章數足夠時點擊即可一鍵兌換，系統會<strong>從最舊的圖章開始扣除</strong>（長按獎勵卡片可編輯或刪除）。</li>
+            <li><strong>${getUIIcon("trophy", "sm")}大獎勵與常用獎勵：</strong>可設定 1 個大獎勵目標（含照片與進度條）與 3 個常用小獎勵，章數足夠時點擊即可一鍵兌換，系統會<strong>從最舊的圖章開始扣除</strong>（長按獎勵卡片可編輯或刪除）。</li>
             <li><strong>7 天內退回：</strong>兌換後 <strong>7 天內</strong>可點紀錄右側紅色「<strong>X</strong>」取消兌換並退回圖章；超過 7 天後圖章資料會自動封存清理（不影響歷史統計）。</li>
           </ul>
         </div>
@@ -6661,7 +6865,7 @@
         </div>`;
 
       openModal(`
-        <h3 class="modal-title">📖 使用說明</h3>
+        <h3 class="modal-title">${getUIIcon("book")}使用說明</h3>
         <div class="guide-tabs" role="tablist">
           <button type="button" class="guide-tab-btn active" data-guide-tab="advice">集章獎勵建議</button>
           <button type="button" class="guide-tab-btn" data-guide-tab="manual">操作說明</button>
@@ -6696,8 +6900,9 @@
       const userEmail = state.authUser?.email || "";
       const famEntries = Object.entries(state.userFamilies || {});
 
+  
       openModal(`
-        <h3 class="modal-title">🏠 家庭資訊與切換</h3>
+        <h3 class="modal-title">${getUIIcon("home")}家庭資訊與切換</h3>
         <p style="text-align:center; font-size:15px; font-weight:800; margin:0 0 4px;">${escapeHTML(famName)}</p>
         <p style="text-align:center; font-size:12px; color:#6b7280; margin:0 0 10px;">目前登入：${escapeHTML(userEmail)}</p>
         <div class="invite-code-box">
@@ -7160,7 +7365,7 @@
         const btn = document.createElement("button");
         btn.className = "menu-list-btn";
         btn.style.borderLeft = `6px solid ${g.color}`;
-        btn.innerHTML = `<span>${g.name}</span><span>${g.id === state.currentGuardianId ? "目前使用" : ""}</span>`;
+        btn.innerHTML = `<span>${escapeHTML(g.name)}</span><span>${g.id === state.currentGuardianId ? "目前使用" : ""}</span>`;
         btn.onclick = () => {
           state.currentGuardianId = g.id;
           saveLastGuardian(g.id);
@@ -7183,7 +7388,7 @@
       kids.forEach((k) => {
         const btn = document.createElement("button");
         btn.className = "menu-list-btn";
-        btn.innerHTML = `<span>${k.name}</span><span>${k.id === state.currentKidId ? "目前檢視" : ""}</span>`;
+        btn.innerHTML = `<span>${escapeHTML(k.name)}</span><span>${k.id === state.currentKidId ? "目前檢視" : ""}</span>`;
         btn.onclick = () => {
           state.currentKidId = k.id;
           state.selectedStampIds.clear();
@@ -7235,7 +7440,7 @@
           <div class="checkbox-grid">
             ${kids.map((k) => `
               <label class="chip-check">
-                <input type="checkbox" class="kid-check" value="${k.id}" ${k.id === state.currentKidId ? "checked" : ""} /> ${k.name}
+                <input type="checkbox" class="kid-check" value="${k.id}" ${k.id === state.currentKidId ? "checked" : ""} /> ${escapeHTML(k.name)}
               </label>`).join("")}
           </div>
         </div>
@@ -7306,7 +7511,7 @@
 
       const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
       openModal(`
-        <h3 class="modal-title">💖 誰最疼我排行榜</h3>
+        <h3 class="modal-title">${getUIIcon("heart")}誰最疼我排行榜</h3>
         <div>
           ${sorted.map(([gid, cnt]) => {
             const g = getGuardianForDisplay(gid);
@@ -7314,7 +7519,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:${g.bg};">
                 <div style="display:flex;align-items:center;gap:10px;">
                   <div style="width:36px;height:36px;">${getGuardianSVG(g)}</div>
-                  <strong>${g.name}</strong>
+                  <strong>${escapeHTML(g.name)}</strong>
                 </div>
                 <strong style="font-size:18px;color:${g.color};">${cnt} 章</strong>
               </div>`;
