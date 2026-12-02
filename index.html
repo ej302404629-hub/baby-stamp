@@ -2571,7 +2571,7 @@
       border-radius: 50%;
       border: 1.5px solid rgba(92, 45, 12, 0.35);
     }
-    /* 模式切換黑色三角形與簡易任務模式標題列 */
+    /* 模式切換黑色三角形與目標模式標題列 */
     .mode-switch-arrow {
       border: none;
       background: transparent;
@@ -2632,7 +2632,7 @@
       letter-spacing: 0.5px;
     }
 
-    /* 簡易任務模式：我的目標卡片與蓋章格子 */
+    /* 目標模式：我的目標卡片與蓋章格子 */
     .simple-goal-card {
       background: rgba(255, 255, 255, 0.96);
       border-radius: var(--radius);
@@ -2771,6 +2771,67 @@
     .achievement-card.rose-gold .achievement-age-tag {
       background: rgba(255, 255, 255, 0.82);
       color: #9f4656;
+    }
+    .achievement-trophy .ui-icon {
+      width: 100%;
+      height: 100%;
+      margin-right: 0;
+      vertical-align: middle;
+    }
+
+    /* 寶貝成就牆：灰色圓形核取方塊過濾列 */
+    .achievement-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 16px;
+      margin: -2px 2px 12px;
+      user-select: none;
+    }
+    .ach-filter-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #6b7280;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ach-filter-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .ach-filter-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #9ca3af;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .ach-filter-input:checked + .ach-filter-circle {
+      border-color: #6b7280;
+      background: #6b7280;
+    }
+    .ach-filter-input:checked + .ach-filter-circle::after {
+      content: "";
+      width: 5px;
+      height: 10px;
+      border: solid #ffffff;
+      border-width: 0 2.4px 2.4px 0;
+      transform: rotate(45deg) translate(-0.5px, -1px);
+    }
+    .ach-filter-input:checked ~ .ach-filter-text {
+      color: #4b5563;
     }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
@@ -2913,11 +2974,11 @@
 
       <div class="mode-viewport" id="mode-viewport">
         <div class="mode-track" id="mode-track">
-          <!-- 左側大區塊：簡易任務模式 -->
+          <!-- 左側大區塊：目標模式 -->
           <div class="mode-pane" id="mode-pane-simple">
             <div class="simple-mode-bar" id="simple-mode-bar">
               <span class="simple-mode-spacer" aria-hidden="true"></span>
-              <span class="simple-mode-title">簡易任務模式</span>
+              <span class="simple-mode-title">目標模式</span>
               <button type="button" class="mode-switch-arrow" id="btn-exit-simple-mode" title="返回週期任務模式" aria-label="返回週期任務模式">▶</button>
             </div>
             <div id="view-simple-mode" class="tab-content">
@@ -2929,7 +2990,7 @@
           <!-- 右側大區塊：週期任務模式 -->
           <div class="mode-pane" id="mode-pane-periodic">
             <nav class="tabs" id="periodic-tabs">
-              <button type="button" class="mode-switch-arrow" id="btn-enter-simple-mode" title="切換至簡易任務模式" aria-label="切換至簡易任務模式">◀</button>
+              <button type="button" class="mode-switch-arrow" id="btn-enter-simple-mode" title="切換至目標模式" aria-label="切換至目標模式">◀</button>
               <button class="tab-btn active" data-tab="tasks">任務牆</button>
               <button class="tab-btn" data-tab="bank">集點銀行</button>
               <button class="tab-btn" data-tab="history">兌換紀錄</button>
@@ -2997,6 +3058,18 @@
 
       <!-- 頁籤 4：寶貝成就 -->
       <div id="tab-achievements" class="tab-content hidden">
+        <div class="achievement-filter-bar" id="achievement-filter-bar">
+          <label class="ach-filter-label">
+            <input type="checkbox" class="ach-filter-input" id="filter-ach-unlock" checked />
+            <span class="ach-filter-circle" aria-hidden="true"></span>
+            <span class="ach-filter-text">解鎖成就</span>
+          </label>
+          <label class="ach-filter-label">
+            <input type="checkbox" class="ach-filter-input" id="filter-ach-goal" checked />
+            <span class="ach-filter-circle" aria-hidden="true"></span>
+            <span class="ach-filter-text">達成目標</span>
+          </label>
+        </div>
         <div id="achievement-list"></div>
       </div>
           </div>
@@ -3116,6 +3189,7 @@
       mainMode: "periodic", // "periodic" | "simple"
       currentTab: "tasks",
       lastSimpleStampedIdx: -1,
+      achFilter: { unlock: true, simpleGoal: true },
       bankSubTab: "my", // "my" | "punished"
       viewDate: getTodayStr(),
       selectedStampIds: new Set(),
@@ -5899,7 +5973,12 @@
       const listEl = document.getElementById("achievement-list");
       if (!listEl || !state.currentKidId) return;
 
-      const records = Object.values(state.dbData.achievements || {})
+      const unlockCb = document.getElementById("filter-ach-unlock");
+      const goalCb = document.getElementById("filter-ach-goal");
+      if (unlockCb) unlockCb.checked = state.achFilter.unlock;
+      if (goalCb) goalCb.checked = state.achFilter.simpleGoal;
+
+      const allKidRecords = Object.values(state.dbData.achievements || {})
         .filter((a) => a && a.kidId === state.currentKidId)
         .sort((a, b) => {
           const tDiff = (b.timestamp || 0) - (a.timestamp || 0);
@@ -5907,8 +5986,23 @@
           return String(b.date || "").localeCompare(String(a.date || ""));
         });
 
-      if (records.length === 0) {
+      if (allKidRecords.length === 0) {
         listEl.innerHTML = `<div class="empty-hint">還沒有解鎖的成就喔！<br/>新增「解鎖成就」任務並蓋滿印章，就能在這裡留下寶貝的成長里程碑！</div>`;
+        return;
+      }
+
+      if (!state.achFilter.unlock && !state.achFilter.simpleGoal) {
+        listEl.innerHTML = `<div class="empty-hint">請至少勾選一種成就類型喔！</div>`;
+        return;
+      }
+
+      const records = allKidRecords.filter((ach) => {
+        const isSimpleGoal = ach.type === "simple_goal";
+        return isSimpleGoal ? state.achFilter.simpleGoal : state.achFilter.unlock;
+      });
+
+      if (records.length === 0) {
+        listEl.innerHTML = `<div class="empty-hint">目前沒有符合篩選條件的成就紀錄喔！</div>`;
         return;
       }
 
@@ -5933,7 +6027,7 @@
       });
     }
 
-    // === 簡易任務模式（獨立區塊：我的目標與順序蓋章）===
+    // === 目標模式（獨立區塊：我的目標與順序蓋章）===
     function getSimpleGoalCount(goal) {
       if (!goal || !goal.stamps) return 0;
       const target = Math.max(1, Math.min(1000, Number(goal.target) || 1));
@@ -8681,6 +8775,15 @@
         renderStampBank();
       };
     });
+    // 寶貝成就牆過濾器
+    document.getElementById("filter-ach-unlock")?.addEventListener("change", (e) => {
+      state.achFilter.unlock = e.target.checked;
+      renderAchievements();
+    });
+    document.getElementById("filter-ach-goal")?.addEventListener("change", (e) => {
+      state.achFilter.simpleGoal = e.target.checked;
+      renderAchievements();
+    });
 
     // 頁籤切換
     const modeSlideState = {
@@ -8859,7 +8962,7 @@
       el.addEventListener("touchcancel", finishModeSwipe, { passive: true });
     }
 
-    // 週期頁籤列往右滑 -> 整塊滑出簡易任務模式；簡易任務模式整頁往左滑 -> 整塊滑回週期任務模式
+    // 週期頁籤列往右滑 -> 整塊滑出目標模式；目標模式整頁往左滑 -> 整塊滑回週期任務模式
     attachModeDragSwipe(document.getElementById("periodic-tabs"), "periodic");
     attachModeDragSwipe(document.getElementById("mode-pane-simple"), "simple");
 
