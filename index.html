@@ -999,9 +999,9 @@
       font-size: 12px;
     }
     .chip-check-achievement {
-      background: linear-gradient(135deg, #fef08a, #facc15);
-      border: 1.5px solid #d97706;
-      color: #78350f;
+      background: linear-gradient(135deg, #fef9c3 0%, #fde047 52%, #facc15 100%) !important;
+      border: 1.5px solid #eab308 !important;
+      color: #78350f !important;
       font-weight: 800;
     }
     .task-drag-handle {
@@ -3329,7 +3329,7 @@
     // === 自動清理超過保留期（7天）的已兌換隱藏圖章，並封存統計與清理未使用的軟刪除自訂圖章 ===
     // === 蓋章點擊位置偏移設定（最大偏移百分比，可自行調整）===
     const MAX_STAMP_OFFSET_PCT = 10;
-    const MAX_STAMP_ROTATE_DEG = 5;
+    const MAX_STAMP_ROTATE_DEG = 8;
 
     function calcStampTapOffset(event, boxEl) {
       const rot = Math.round(((Math.random() * 2 - 1) * MAX_STAMP_ROTATE_DEG) * 10) / 10;
@@ -3746,7 +3746,7 @@
           已選取（${selected.length} 項）：<strong>${selected.map((t) => escapeHTML(t.name)).join("、")}</strong>
         </p>
         <div class="form-group">
-          <label class="chip-check" style="background:#fef3c7; font-weight:700;">
+          <label class="chip-check" style="background:#f3f4f6; font-weight:700;">
             <input type="checkbox" id="toggle-single-check" /> 單次任務（僅出現在今天）
           </label>
         </div>
@@ -6245,7 +6245,6 @@
           rot,
           timestamp: now
         };
-;
         state.lastSimpleStampedIdx = idx;
         set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${idx}`), newStamp);
         if (idx + 1 >= target) {
@@ -8503,7 +8502,7 @@
           </label>
         </div>
         <div class="form-group">
-          <label class="chip-check" style="background:#fef3c7; font-weight:700;">
+          <label class="chip-check" style="background:#f3f4f6; font-weight:700;">
             <input type="checkbox" id="task-single-check" /> 單次任務（僅出現在今天）
           </label>
         </div>
@@ -8949,11 +8948,7 @@
       }
       syncMainModeVisibility();
       updateRedeemBar();
-      if (animate) {
-        animateModeTrackTo(mode);
-      }
     }
-
     function switchMainTab(tabName) {
       exitEditMode();
       state.currentTab = tabName;
