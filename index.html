@@ -2590,6 +2590,28 @@
     .mode-switch-arrow:active {
       transform: scale(0.86);
     }
+    .mode-viewport {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    .mode-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform;
+    }
+    .mode-pane {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
     .simple-mode-bar {
       display: flex;
       align-items: center;
@@ -2889,18 +2911,30 @@
         </div>
       </header>
 
-      <nav class="tabs" id="periodic-tabs">
-        <button type="button" class="mode-switch-arrow" id="btn-enter-simple-mode" title="切換至簡易任務模式" aria-label="切換至簡易任務模式">◀</button>
-        <button class="tab-btn active" data-tab="tasks">任務牆</button>
-        <button class="tab-btn" data-tab="bank">集點銀行</button>
-        <button class="tab-btn" data-tab="history">兌換紀錄</button>
-        <button class="tab-btn" data-tab="achievements">寶貝成就</button>
-      </nav>
-      <div class="simple-mode-bar hidden" id="simple-mode-bar">
-        <span class="simple-mode-spacer" aria-hidden="true"></span>
-        <span class="simple-mode-title">簡易任務模式</span>
-        <button type="button" class="mode-switch-arrow" id="btn-exit-simple-mode" title="返回週期任務模式" aria-label="返回週期任務模式">▶</button>
-      </div>
+      <div class="mode-viewport" id="mode-viewport">
+        <div class="mode-track" id="mode-track">
+          <!-- 左側大區塊：簡易任務模式 -->
+          <div class="mode-pane" id="mode-pane-simple">
+            <div class="simple-mode-bar" id="simple-mode-bar">
+              <span class="simple-mode-spacer" aria-hidden="true"></span>
+              <span class="simple-mode-title">簡易任務模式</span>
+              <button type="button" class="mode-switch-arrow" id="btn-exit-simple-mode" title="返回週期任務模式" aria-label="返回週期任務模式">▶</button>
+            </div>
+            <div id="view-simple-mode" class="tab-content">
+              <div id="simple-goal-card-wrap"></div>
+              <div id="simple-stamp-grid-wrap"></div>
+            </div>
+          </div>
+
+          <!-- 右側大區塊：週期任務模式 -->
+          <div class="mode-pane" id="mode-pane-periodic">
+            <nav class="tabs" id="periodic-tabs">
+              <button type="button" class="mode-switch-arrow" id="btn-enter-simple-mode" title="切換至簡易任務模式" aria-label="切換至簡易任務模式">◀</button>
+              <button class="tab-btn active" data-tab="tasks">任務牆</button>
+              <button class="tab-btn" data-tab="bank">集點銀行</button>
+              <button class="tab-btn" data-tab="history">兌換紀錄</button>
+              <button class="tab-btn" data-tab="achievements">寶貝成就</button>
+            </nav>
 
       <!-- 頁籤 1：任務牆 -->
       <div id="tab-tasks" class="tab-content">
@@ -2965,10 +2999,8 @@
       <div id="tab-achievements" class="tab-content hidden">
         <div id="achievement-list"></div>
       </div>
-      <!-- 獨立區塊：簡易任務模式 -->
-      <div id="view-simple-mode" class="tab-content hidden">
-        <div id="simple-goal-card-wrap"></div>
-        <div id="simple-stamp-grid-wrap"></div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -6106,11 +6138,11 @@
         <h3 class="modal-title">${hasExisting ? "編輯我的目標" : "設定我的目標"}</h3>
         <div class="form-group">
           <label class="form-label">目標名稱</label>
-          <input type="text" id="sg-name-input" class="form-input" placeholder="例如：乖乖睡覺、學會騎腳踏車" />
+          <input type="text" id="sg-name-input" class="form-input" placeholder="例如：看一百本書" />
         </div>
         <div class="form-group">
           <label class="form-label">目標章數（1 ～ 1000 章）</label>
-          <input type="number" id="sg-target-input" class="form-input" min="1" max="1000" placeholder="例如：30" />
+          <input type="number" id="sg-target-input" class="form-input" min="1" max="1000" placeholder="例如：100" />
         </div>
         <div class="form-group">
           <label class="chip-check" style="font-weight:700;">
@@ -8651,32 +8683,87 @@
     });
 
     // 頁籤切換
-    function syncMainModeVisibility() {
-      const isSimple = state.mainMode === "simple";
-      document.getElementById("periodic-tabs")?.classList.toggle("hidden", isSimple);
-      document.getElementById("simple-mode-bar")?.classList.toggle("hidden", !isSimple);
-      document.getElementById("view-simple-mode")?.classList.toggle("hidden", !isSimple);
-      document.getElementById("tab-tasks")?.classList.toggle("hidden", isSimple || state.currentTab !== "tasks");
-      document.getElementById("tab-bank")?.classList.toggle("hidden", isSimple || state.currentTab !== "bank");
-      document.getElementById("tab-history")?.classList.toggle("hidden", isSimple || state.currentTab !== "history");
-      document.getElementById("tab-achievements")?.classList.toggle("hidden", isSimple || state.currentTab !== "achievements");
+    const modeSlideState = {
+      isDragging: false,
+      isAnimating: false,
+      timer: null,
+      lock: "none",
+      startX: 0,
+      startY: 0,
+      startTime: 0,
+      lastDx: 0,
+      sourceMode: "periodic"
+    };
+
+    function renderPeriodicActiveTab() {
+      if (state.currentTab === "tasks") renderTaskWall();
+      else if (state.currentTab === "bank") renderStampBank();
+      else if (state.currentTab === "history") renderRedemptionHistory();
+      else if (state.currentTab === "achievements") renderAchievements();
     }
 
-    function switchMainMode(mode) {
-      if (state.mainMode === mode) return;
-      exitEditMode();
-      state.selectedStampIds.clear();
-      state.mainMode = mode;
+    function prepareOppositeModePane(targetMode) {
+      if (targetMode === "simple") {
+        renderSimpleMode();
+      } else {
+        renderPeriodicActiveTab();
+      }
+    }
+
+    function syncMainModeVisibility() {
+      document.getElementById("tab-tasks")?.classList.toggle("hidden", state.currentTab !== "tasks");
+      document.getElementById("tab-bank")?.classList.toggle("hidden", state.currentTab !== "bank");
+      document.getElementById("tab-history")?.classList.toggle("hidden", state.currentTab !== "history");
+      document.getElementById("tab-achievements")?.classList.toggle("hidden", state.currentTab !== "achievements");
+
+      const track = document.getElementById("mode-track");
+      if (track && !modeSlideState.isDragging && !modeSlideState.isAnimating) {
+        track.style.transition = "none";
+        track.style.transform = state.mainMode === "simple"
+          ? "translate3d(0%, 0, 0)"
+          : "translate3d(-100%, 0, 0)";
+      }
+    }
+
+    function animateModeTrackTo(targetMode) {
+      const track = document.getElementById("mode-track");
+      if (!track) return;
+      clearTimeout(modeSlideState.timer);
+      modeSlideState.isAnimating = true;
+      track.getBoundingClientRect();
+      track.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+      track.style.transform = targetMode === "simple"
+        ? "translate3d(0%, 0, 0)"
+        : "translate3d(-100%, 0, 0)";
+      modeSlideState.timer = setTimeout(() => {
+        modeSlideState.isAnimating = false;
+        track.style.transition = "none";
+      }, 300);
+    }
+
+    function switchMainMode(mode, animate = true) {
+      const changed = state.mainMode !== mode;
+      if (changed) {
+        exitEditMode();
+        state.selectedStampIds.clear();
+        state.mainMode = mode;
+      }
+      prepareOppositeModePane(mode);
       syncMainModeVisibility();
       updateRedeemBar();
-      renderAll();
+      if (animate) {
+        animateModeTrackTo(mode);
+      }
     }
 
     function switchMainTab(tabName) {
       exitEditMode();
-      state.mainMode = "periodic";
       state.currentTab = tabName;
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      if (state.mainMode !== "periodic") {
+        switchMainMode("periodic", true);
+        return;
+      }
       syncMainModeVisibility();
       updateRedeemBar();
       renderAll();
@@ -8686,46 +8773,95 @@
       btn.onclick = () => switchMainTab(btn.dataset.tab);
     });
 
-    document.getElementById("btn-enter-simple-mode").onclick = () => switchMainMode("simple");
-    document.getElementById("btn-exit-simple-mode").onclick = () => switchMainMode("periodic");
+    document.getElementById("btn-enter-simple-mode").onclick = () => switchMainMode("simple", true);
+    document.getElementById("btn-exit-simple-mode").onclick = () => switchMainMode("periodic", true);
 
-    // 在週期頁籤列往右滑 -> 進入簡易任務模式
-    let tabsSwipeX = 0, tabsSwipeY = 0;
-    const periodicTabsEl = document.getElementById("periodic-tabs");
-    periodicTabsEl.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) return;
-      tabsSwipeX = e.touches[0].clientX;
-      tabsSwipeY = e.touches[0].clientY;
-    }, { passive: true });
-    periodicTabsEl.addEventListener("touchend", (e) => {
-      if (e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - tabsSwipeX;
-      const dy = e.changedTouches[0].clientY - tabsSwipeY;
-      if (dx > 40 && Math.abs(dx) > Math.abs(dy)) {
-        switchMainMode("simple");
-      }
-    }, { passive: true });
-
-    // 在簡易任務模式標題列或內容區往左滑 -> 回到週期任務模式
-    function bindSwipeLeftToPeriodic(el, threshold = 45) {
+    function attachModeDragSwipe(el, fromMode) {
       if (!el) return;
-      let sx = 0, sy = 0;
       el.addEventListener("touchstart", (e) => {
-        if (e.touches.length !== 1) return;
-        sx = e.touches[0].clientX;
-        sy = e.touches[0].clientY;
+        if (state.editMode || e.touches.length !== 1 || state.mainMode !== fromMode) return;
+        clearTimeout(modeSlideState.timer);
+        modeSlideState.isAnimating = false;
+        modeSlideState.isDragging = true;
+        modeSlideState.lock = "none";
+        modeSlideState.sourceMode = fromMode;
+        modeSlideState.startX = e.touches[0].clientX;
+        modeSlideState.startY = e.touches[0].clientY;
+        modeSlideState.startTime = Date.now();
+        modeSlideState.lastDx = 0;
       }, { passive: true });
-      el.addEventListener("touchend", (e) => {
-        if (e.changedTouches.length !== 1) return;
-        const dx = e.changedTouches[0].clientX - sx;
-        const dy = e.changedTouches[0].clientY - sy;
-        if (dx < -threshold && Math.abs(dx) > Math.abs(dy)) {
-          switchMainMode("periodic");
+
+      el.addEventListener("touchmove", (e) => {
+        if (!modeSlideState.isDragging || modeSlideState.sourceMode !== fromMode || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - modeSlideState.startX;
+        const dy = e.touches[0].clientY - modeSlideState.startY;
+
+        if (modeSlideState.lock === "none") {
+          if (Math.hypot(dx, dy) < 8) return;
+          if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+            modeSlideState.lock = "horizontal";
+            prepareOppositeModePane(fromMode === "periodic" ? "simple" : "periodic");
+          } else {
+            modeSlideState.lock = "vertical";
+            return;
+          }
         }
-      }, { passive: true });
+
+        if (modeSlideState.lock !== "horizontal") return;
+        e.preventDefault();
+
+        const track = document.getElementById("mode-track");
+        if (!track) return;
+
+        let effectiveDx = dx;
+        if (fromMode === "periodic") {
+          effectiveDx = dx < 0 ? dx * 0.16 : dx;
+          track.style.transition = "none";
+          track.style.transform = `translate3d(calc(-100% + ${effectiveDx}px), 0, 0)`;
+        } else {
+          effectiveDx = dx > 0 ? dx * 0.16 : dx;
+          track.style.transition = "none";
+          track.style.transform = `translate3d(${effectiveDx}px, 0, 0)`;
+        }
+        modeSlideState.lastDx = effectiveDx;
+      }, { passive: false });
+
+      const finishModeSwipe = () => {
+        if (!modeSlideState.isDragging || modeSlideState.sourceMode !== fromMode) return;
+        const wasHorizontal = modeSlideState.lock === "horizontal";
+        const dx = modeSlideState.lastDx;
+        const elapsed = Math.max(1, Date.now() - modeSlideState.startTime);
+        const velocity = Math.abs(dx) / elapsed;
+
+        modeSlideState.isDragging = false;
+        modeSlideState.lock = "none";
+        modeSlideState.lastDx = 0;
+
+        if (!wasHorizontal) return;
+
+        state.ignoreNextClick = true;
+        setTimeout(() => { state.ignoreNextClick = false; }, 250);
+
+        const viewport = document.getElementById("mode-viewport");
+        const threshold = Math.min(90, (viewport ? viewport.clientWidth : 360) * 0.22);
+        const isQuickSwipe = velocity > 0.35 && Math.abs(dx) > 28;
+
+        if (fromMode === "periodic" && (dx > threshold || (isQuickSwipe && dx > 0))) {
+          switchMainMode("simple", true);
+        } else if (fromMode === "simple" && (dx < -threshold || (isQuickSwipe && dx < 0))) {
+          switchMainMode("periodic", true);
+        } else {
+          animateModeTrackTo(fromMode);
+        }
+      };
+
+      el.addEventListener("touchend", finishModeSwipe, { passive: true });
+      el.addEventListener("touchcancel", finishModeSwipe, { passive: true });
     }
-    bindSwipeLeftToPeriodic(document.getElementById("simple-mode-bar"), 40);
-    bindSwipeLeftToPeriodic(document.getElementById("view-simple-mode"), 65);
+
+    // 週期頁籤列往右滑 -> 整塊滑出簡易任務模式；簡易任務模式整頁往左滑 -> 整塊滑回週期任務模式
+    attachModeDragSwipe(document.getElementById("periodic-tabs"), "periodic");
+    attachModeDragSwipe(document.getElementById("mode-pane-simple"), "simple");
 
     // 日期切換按鈕與左右滑動手勢
     document.addEventListener("visibilitychange", () => {
