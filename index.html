@@ -854,7 +854,7 @@
       color: #92400e;
       font-weight: 700;
     }
-    .task-item.achievement-task .stamp-box:not(.stamped) {
+    .task-item.achievement-task .stamp-box {
       background: rgba(255, 255, 255, 0.55);
       border-color: #d97706;
     }
@@ -1072,17 +1072,27 @@
       background: #f8fafc;
       flex-shrink: 0;
       position: relative;
+      overflow: visible;
       user-select: none;
     }
-    .stamp-box.stamped {
-      border-style: solid;
-      border-color: transparent;
-      background: transparent;
-    }
     .stamp-box.readonly { cursor: default; opacity: 0.85; }
-    .stamp-anim {
+    .stamp-offset-wrap {
       width: 46px;
       height: 46px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .stamp-anim {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       animation: stampPop 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
     }
 
@@ -1218,7 +1228,7 @@
       background: rgba(34, 197, 94, 0.52);
     }
     .punish-overlay.expired {
-      background: rgba(239, 68, 68, 0.58);
+      background: #ef4444;
     }
     .bank-stamp-cell.punish-edit-selected {
       outline: 3px solid #16a34a;
@@ -2711,6 +2721,7 @@
       cursor: pointer;
       background: #f8fafc;
       position: relative;
+      overflow: visible;
       user-select: none;
       -webkit-touch-callout: none;
       transition: transform 0.1s, border-color 0.2s;
@@ -2722,11 +2733,6 @@
       border-color: var(--theme-color);
       background: #eff6ff;
     }
-    .simple-stamp-box.stamped {
-      border-style: solid;
-      border-color: transparent;
-      background: transparent;
-    }
     .simple-stamp-num {
       font-size: 12px;
       font-weight: 800;
@@ -2736,9 +2742,20 @@
     .simple-stamp-box.is-next .simple-stamp-num {
       color: var(--theme-color);
     }
-    .simple-stamp-inner {
+    .simple-stamp-offset {
       width: 88%;
       height: 88%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .simple-stamp-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -3310,25 +3327,42 @@
     }
 
     // === 自動清理超過保留期（7天）的已兌換隱藏圖章，並封存統計與清理未使用的軟刪除自訂圖章 ===
+    // === 蓋章點擊位置偏移設定（最大偏移百分比，可自行調整）===
+    const MAX_STAMP_OFFSET_PCT = 16;
+
+    function calcStampTapOffset(event, boxEl) {
+      if (!event || !boxEl || (event.clientX === 0 && event.clientY === 0)) {
+        return { offsetX: 0, offsetY: 0 };
+      }
+      const rect = boxEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { offsetX: 0, offsetY: 0 };
+      const relX = ((event.clientX - (rect.left + rect.width / 2)) / rect.width) * 100;
+      const relY = ((event.clientY - (rect.top + rect.height / 2)) / rect.height) * 100;
+      const clamp = (v) => Math.round(Math.max(-MAX_STAMP_OFFSET_PCT, Math.min(MAX_STAMP_OFFSET_PCT, v)) * 10) / 10;
+      return {
+        offsetX: isNaN(relX) ? 0 : clamp(relX),
+        offsetY: isNaN(relY) ? 0 : clamp(relY)
+      };
+    }
+
+    function getStampOffsetStyle(stamp) {
+      const ox = Number(stamp?.offsetX) || 0;
+      const oy = Number(stamp?.offsetY) || 0;
+      if (!ox && !oy) return "";
+      return ` style="transform:translate(${ox}%, ${oy}%);"`;
+    }
+
     function cleanupExpiredRedeemedStamps() {
       const todayStr = getTodayStr();
       const stampsMap = state.dbData.stamps || {};
       const customStampsMap = state.dbData.customStamps || {};
       const updates = {};
-
-      // 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
-      const hiddenCustomIds = new Set();
-      Object.values(customStampsMap).forEach((cs) => {
-        if (cs && cs.hidden) hiddenCustomIds.add(cs.id);
-      });
-      if (hiddenCustomIds.size === 0) return;
-
-      // 已刪除的自訂圖章：超過 30 天的歷史圖章（含已兌換）自動轉為當初蓋章關主的頭像
-      const oneMonthAgoStr = addDays(todayStr, -30);
       const convertedStampIds = new Set();
+
+      // 1. 跨日處罰圖章（紅哭臉）：若為上傳自訂圖章則轉成關主圖示並清空自訂圖章引用；內建圖章維持不變
       Object.values(stampsMap).forEach((s) => {
-        if (!s) return;
-        if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
+        if (!s || !s.punishedDate || s.punishedDate >= todayStr) return;
+        if (s.mode === "custom" || s.customStampId || s.customImage) {
           updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
           updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
           updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
@@ -3336,24 +3370,43 @@
         }
       });
 
-      // 若已隱藏（軟刪除）的自訂圖章在轉換後已無任何印章使用，則正式刪除
-      const usedCustomIds = new Set();
-      Object.values(stampsMap).forEach((s) => {
-        if (s && !convertedStampIds.has(s.id) && s.customStampId) {
-          usedCustomIds.add(s.customStampId);
-        }
-      });
+      // 2. 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
+      const hiddenCustomIds = new Set();
       Object.values(customStampsMap).forEach((cs) => {
-        if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
-          updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
-        }
+        if (cs && cs.hidden) hiddenCustomIds.add(cs.id);
       });
+
+      if (hiddenCustomIds.size > 0) {
+        // 已刪除的自訂圖章：超過 30 天的歷史圖章自動轉為當初蓋章關主的頭像
+        const oneMonthAgoStr = addDays(todayStr, -30);
+        Object.values(stampsMap).forEach((s) => {
+          if (!s || convertedStampIds.has(s.id)) return;
+          if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
+            updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
+            updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
+            updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
+            convertedStampIds.add(s.id);
+          }
+        });
+
+        // 若已隱藏的自訂圖章在轉換後已無任何有效印章使用，則正式從資料庫刪除
+        const usedCustomIds = new Set();
+        Object.values(stampsMap).forEach((s) => {
+          if (!s || convertedStampIds.has(s.id) || !s.customStampId) return;
+          if (s.punishedDate && s.punishedDate < todayStr) return;
+          usedCustomIds.add(s.customStampId);
+        });
+        Object.values(customStampsMap).forEach((cs) => {
+          if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
+            updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
+          }
+        });
+      }
 
       if (Object.keys(updates).length > 0) {
         update(ref(db), updates);
       }
     }
-
 
     // === 長按偵測與編輯模式管理 ===
     function attachLongPress(el, onLongPress) {
@@ -5482,9 +5535,8 @@
       const visibleTaskIds = new Set(tasks.map((item) => item.task.id));
       const archivedDailyCount = Number(state.dbData.archivedStats?.[state.currentKidId]?.daily?.[dateStr]) || 0;
       const dayStampCount = dayKidStamps.filter(
-        (s) => visibleTaskIds.has(s.taskId)
+        (s) => visibleTaskIds.has(s.taskId) && !s.punishedDate
       ).length + archivedDailyCount;
-
       return { today, isToday, dow, tasks, stamps, dayStampCount };
     }
 
@@ -5585,18 +5637,30 @@
         const boxesWrap = document.createElement("div");
         boxesWrap.className = "stamp-boxes-wrap";
 
+        const todayStr = getTodayStr();
         for (let slotIndex = 0; slotIndex < stampCount; slotIndex++) {
           const existingStamp = taskStamps.find((s) => (s.slotIndex ?? 0) === slotIndex);
           const box = document.createElement("div");
           box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!isToday || isEditing ? "readonly" : ""}`;
           if (existingStamp) {
-            box.innerHTML = `<div class="stamp-anim">${renderStampGraphic(existingStamp)}</div>`;
+            const isPunished = Boolean(existingStamp.punishedDate);
+            const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
+            const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
+            let innerHTML = "";
+            if (isPunishedExpired) {
+              innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
+            } else if (isPunishedToday) {
+              innerHTML = `${renderStampGraphic(existingStamp)}<div class="punish-overlay today">${getCryingFaceSVG()}</div>`;
+            } else {
+              innerHTML = renderStampGraphic(existingStamp);
+            }
+            box.innerHTML = `<div class="stamp-offset-wrap"${getStampOffsetStyle(existingStamp)}><div class="stamp-anim">${innerHTML}</div></div>`;
           }
           if (interactive && isToday && !isEditing) {
             box.onclick = (e) => {
               if (state.ignoreNextClick) return;
               e.stopPropagation();
-              handleStampClick(task, existingStamp, slotIndex);
+              handleStampClick(task, existingStamp, slotIndex, e, box);
             };
           }
           boxesWrap.appendChild(box);
@@ -5712,7 +5776,7 @@
       }
     }
 
-    function handleStampClick(task, existingStamp, slotIndex = 0) {
+    function handleStampClick(task, existingStamp, slotIndex = 0, event = null, boxEl = null) {
       const now = Date.now();
       const tapKey = `${task.id}_${state.viewDate}_${slotIndex}`;
 
@@ -5727,6 +5791,7 @@
         }
         const beforeStats = getKidLevelAndTotal(state.currentKidId);
         const stampId = `${state.currentKidId}_${task.id}_${state.viewDate}_${slotIndex}`;
+        const { offsetX, offsetY } = calcStampTapOffset(event, boxEl);
         const newStamp = {
           id: stampId,
           kidId: state.currentKidId,
@@ -5736,6 +5801,8 @@
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
+          offsetX,
+          offsetY,
           timestamp: now,
           redeemedId: null
         };
@@ -5888,13 +5955,17 @@
 
           const cell = document.createElement("div");
           cell.className = `bank-stamp-cell ${isEditSel ? "punish-edit-selected" : ""}`;
-          cell.innerHTML = `
-            ${renderStampGraphic(stamp)}
-            <div class="punish-overlay ${isPunishedToday ? "today" : "expired"}">
-              ${getCryingFaceSVG()}
-            </div>
-            ${isEditingPunished && isPunishedToday ? `<div class="punish-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}`;
-
+          cell.innerHTML = isPunishedToday
+            ? `
+              ${renderStampGraphic(stamp)}
+              <div class="punish-overlay today">
+                ${getCryingFaceSVG()}
+              </div>
+              ${isEditingPunished ? `<div class="punish-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}`
+            : `
+              <div class="punish-overlay expired">
+                ${getCryingFaceSVG()}
+              </div>`;
           if (isPunishedToday) {
             attachLongPress(cell, () => enterEditMode("punished", stamp.id));
             cell.onclick = () => {
@@ -6117,12 +6188,13 @@
       const goalCardEl = document.getElementById("simple-goal-card");
       attachLongPress(goalCardEl, () => openSimpleGoalModal(true));
 
+
       const cells = [];
       for (let i = 0; i < target; i++) {
         const st = i < stampedCount ? stamps[i] : null;
         if (st) {
           const animClass = i === state.lastSimpleStampedIdx ? " stamp-anim" : "";
-          cells.push(`<div class="simple-stamp-box stamped" data-slot="${i}"><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div>`);
+          cells.push(`<div class="simple-stamp-box stamped" data-slot="${i}"><div class="simple-stamp-offset"${getStampOffsetStyle(st)}><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div></div>`);
         } else {
           const nextClass = i === stampedCount ? " is-next" : "";
           cells.push(`<div class="simple-stamp-box${nextClass}" data-slot="${i}"><span class="simple-stamp-num">${i + 1}</span></div>`);
@@ -6137,11 +6209,11 @@
         const box = e.target.closest(".simple-stamp-box");
         if (!box) return;
         const idx = Number(box.dataset.slot);
-        if (!isNaN(idx)) handleSimpleStampClick(idx);
+        if (!isNaN(idx)) handleSimpleStampClick(idx, e, box);
       };
     }
 
-    function handleSimpleStampClick(idx) {
+    function handleSimpleStampClick(idx, event = null, boxEl = null) {
       const goal = (state.dbData.simpleGoals && state.dbData.simpleGoals[state.currentKidId]) || null;
       if (!goal || !goal.name) return;
 
@@ -6158,10 +6230,13 @@
           showToast("請先到設定選擇或上傳自訂圖章");
           return;
         }
+        const { offsetX, offsetY } = calcStampTapOffset(event, boxEl);
         const newStamp = {
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
+          offsetX,
+          offsetY,
           timestamp: now
         };
         state.lastSimpleStampedIdx = idx;
@@ -8119,11 +8194,21 @@
         const updates = {};
         const deleteSet = new Set(ids);
 
-        // 檢查所有印章（包含已兌換隱藏中的印章）是否有使用到該自訂圖章 ID
+        // 檢查所有印章是否有使用到該自訂圖章 ID（已跨日處罰的紅哭臉不再占用，並順手轉成關主圖示）
+        const todayStr = getTodayStr();
         const allStamps = Object.values(state.dbData.stamps || {});
         const usedCustomStampIds = new Set();
         allStamps.forEach((s) => {
-          if (s && s.customStampId) usedCustomStampIds.add(s.customStampId);
+          if (!s || !s.customStampId) return;
+          if (s.punishedDate && s.punishedDate < todayStr) {
+            if (deleteSet.has(s.customStampId)) {
+              updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
+              updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
+              updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
+            }
+            return;
+          }
+          usedCustomStampIds.add(s.customStampId);
         });
 
         ids.forEach((id) => {
@@ -8852,6 +8937,9 @@
         state.mainMode = mode;
       }
       prepareOppositeModePane(mode);
+      if (animate) {
+        animateModeTrackTo(mode);
+      }
       syncMainModeVisibility();
       updateRedeemBar();
       if (animate) {
