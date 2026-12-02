@@ -3329,7 +3329,7 @@
     // === 自動清理超過保留期（7天）的已兌換隱藏圖章，並封存統計與清理未使用的軟刪除自訂圖章 ===
     // === 蓋章點擊位置偏移設定（最大偏移百分比，可自行調整）===
     const MAX_STAMP_OFFSET_PCT = 10;
-    const MAX_STAMP_ROTATE_DEG = 3;
+    const MAX_STAMP_ROTATE_DEG = 5;
 
     function calcStampTapOffset(event, boxEl) {
       const rot = Math.round(((Math.random() * 2 - 1) * MAX_STAMP_ROTATE_DEG) * 10) / 10;
