@@ -1,0 +1,16 @@
+[
+  {
+    "id": "macaron-play",
+    "name": "馬卡龍童趣風",
+    "desc": "暖奶油圓點底紋、粉彩糖果卡片與深褐手繪描邊",
+    "css": "themes/macaron-play/theme.css",
+    "preview": ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"]
+  },
+  {
+    "id": "magic-princess",
+    "name": "魔法小公主風",
+    "desc": "薰衣草與玫瑰粉水彩星月塗鴉，溫馨童書手繪質感",
+    "css": "themes/magic-princess/theme.css",
+    "preview": ["#f6ebf8", "#f7bfd0", "#e6d8f8", "#fde68a"]
+  }
+]

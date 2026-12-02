@@ -1,0 +1,250 @@
+/* === 主題套件：馬卡龍童趣風 (macaron-play) === */
+:root {
+  --mp-ink: #5c3d2e;
+  --mp-cream: #fdf8ef;
+  --mp-pink: #fde2e8;
+  --mp-mint: #d8f3e5;
+  --mp-sky: #dceffc;
+  --mp-butter: #fef2c7;
+  --mp-lavender: #ede5fc;
+}
+
+body.main-page-active {
+  background-color: var(--mp-cream);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 7px, transparent 8px),
+    radial-gradient(circle, rgba(247, 224, 192, 0.36) 5px, transparent 6px);
+  background-size: 46px 46px;
+  background-position: 0 0, 23px 23px;
+  color: var(--mp-ink);
+}
+
+.sync-bar {
+  background: rgba(253, 248, 239, 0.92);
+  color: #8c6d5c;
+  border-bottom: 1.5px dashed rgba(92, 61, 46, 0.16);
+}
+
+/* 頂部 Header */
+.main-header {
+  background: rgba(255, 252, 246, 0.94);
+  border-bottom: 2.5px solid var(--mp-ink);
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.1);
+}
+
+.header-kid-name {
+  color: var(--mp-ink);
+}
+
+.lvl-badge {
+  background: linear-gradient(135deg, #f9a8d4, #f472b6);
+  color: #fff;
+  border: 2px solid var(--mp-ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+  box-shadow: 0 2px 0 rgba(92, 61, 46, 0.2);
+}
+
+.gear-btn {
+  border: 2.5px solid var(--mp-ink);
+  background: var(--mp-butter);
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.16);
+}
+
+/* 頁籤列：四色馬卡龍糖果膠囊 */
+.tabs {
+  background: rgba(255, 252, 246, 0.9);
+  padding: 8px 12px 10px;
+  gap: 7px;
+  border-bottom: 2px dashed rgba(92, 61, 46, 0.16);
+}
+
+.tab-btn {
+  border-radius: 999px;
+  border: 2px solid var(--mp-ink);
+  color: var(--mp-ink);
+  font-weight: 800;
+  padding: 8px 4px;
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.14);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.tab-btn[data-tab="tasks"] { background: var(--mp-pink); }
+.tab-btn[data-tab="bank"] { background: var(--mp-mint); }
+.tab-btn[data-tab="history"] { background: var(--mp-sky); }
+.tab-btn[data-tab="achievements"] { background: var(--mp-butter); }
+
+.tab-btn.active {
+  background: var(--theme-color);
+  color: #ffffff;
+  border-color: var(--mp-ink);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.26);
+}
+
+/* 任務牆日期列與當日總數 */
+.date-bar {
+  background: var(--mp-sky);
+  border: 2.5px solid var(--mp-ink);
+  border-radius: 999px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.14);
+}
+
+.date-text { color: var(--mp-ink); }
+.date-sub { color: #6e5244; }
+
+.date-nav-btn {
+  background: #ffffff;
+  color: var(--mp-ink);
+  border: 2px solid var(--mp-ink);
+  box-shadow: 0 2px 0 rgba(92, 61, 46, 0.16);
+}
+
+.daily-stamp-summary {
+  background: var(--mp-butter);
+  border: 2.5px solid var(--mp-ink);
+  border-radius: 999px;
+  padding: 8px 18px;
+  color: var(--mp-ink);
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.14);
+}
+
+/* 任務卡片：粉彩馬卡龍輪替 */
+.task-item {
+  border: 2.5px solid var(--mp-ink);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.15);
+  background: #ffffff;
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(4n+1) {
+  background: var(--mp-mint);
+}
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(4n+2) {
+  background: var(--mp-pink);
+}
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(4n+3) {
+  background: var(--mp-sky);
+}
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(4n+4) {
+  background: var(--mp-lavender);
+}
+
+.task-title { color: var(--mp-ink); }
+.task-meta { color: #755849; }
+
+.task-item.achievement-task {
+  background: linear-gradient(135deg, #fff6cc 0%, #fde68a 52%, #fcd34d 100%);
+  border: 2.5px solid var(--mp-ink);
+  box-shadow: 0 4px 0 rgba(180, 83, 9, 0.24);
+}
+
+.task-item.past-task {
+  background: #8c8279;
+  border-color: #5c534c;
+}
+
+.stamp-box:not(.stamped) {
+  background: rgba(255, 255, 255, 0.72);
+  border: 2.5px dashed rgba(92, 61, 46, 0.42);
+  border-radius: 16px;
+}
+
+.task-add-btn {
+  border: 2.5px dashed var(--mp-ink);
+  border-radius: 22px;
+  background: rgba(255, 252, 246, 0.86);
+  color: var(--mp-ink);
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.1);
+}
+
+/* 集點銀行、兌換紀錄與寶貝成就 */
+.bank-stats,
+.stamp-bank-grid,
+.big-reward-card,
+.quick-reward-card,
+.redemption-item {
+  border: 2.5px solid var(--mp-ink);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.14);
+}
+
+.bank-stats { background: #fffdf8; }
+.stamp-bank-grid { background: rgba(255, 253, 248, 0.94); }
+
+.bank-subtabs {
+  background: #fffdf8;
+  border: 2px solid var(--mp-ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.12);
+}
+
+.bank-subtab-btn {
+  border-radius: 999px;
+  color: var(--mp-ink);
+}
+
+.love-btn {
+  background: var(--mp-pink);
+  color: var(--mp-ink);
+  border: 2px solid var(--mp-ink);
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.16);
+}
+
+.big-reward-card { background: #fffdf6; }
+.big-reward-badge {
+  background: var(--mp-butter);
+  color: var(--mp-ink);
+  border: 1.5px solid var(--mp-ink);
+}
+
+.quick-reward-card { background: #fffdf8; }
+.quick-reward-card.empty {
+  border: 2.5px dashed rgba(92, 61, 46, 0.5);
+  background: rgba(255, 253, 248, 0.72);
+}
+.quick-reward-card.ready {
+  background: var(--mp-mint);
+  border-color: var(--mp-ink);
+}
+
+.achievement-card {
+  border: 2.5px solid var(--mp-ink);
+  border-left: 7px solid #d97706;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 rgba(92, 61, 46, 0.15);
+}
+
+/* 彈窗、按鈕與底部操作列 */
+.modal-box {
+  background: #fffdf8;
+  border: 3px solid var(--mp-ink);
+  border-radius: 24px;
+  box-shadow: 0 8px 0 rgba(92, 61, 46, 0.2), 0 18px 36px rgba(0, 0, 0, 0.22);
+}
+
+.modal-title { color: var(--mp-ink); }
+
+.menu-list-btn {
+  background: var(--mp-cream);
+  border: 2px solid rgba(92, 61, 46, 0.35);
+  border-radius: 16px;
+  color: var(--mp-ink);
+}
+
+.btn {
+  border-radius: 999px;
+  border: 2px solid var(--mp-ink);
+  box-shadow: 0 3px 0 rgba(92, 61, 46, 0.18);
+}
+
+.btn-secondary {
+  background: #f5efe6;
+  color: var(--mp-ink);
+}
+
+.redeem-bar {
+  background: #4a3228;
+  border-top: 2.5px solid var(--mp-butter);
+}

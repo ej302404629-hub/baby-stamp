@@ -2395,8 +2395,65 @@
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    
+    /* 主題風格選擇視窗卡片 */
+    .theme-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .theme-option-card {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 2px solid #e5e7eb;
+      background: #f9fafb;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s, border-color 0.2s, background-color 0.2s;
+    }
+    .theme-option-card:active { transform: scale(0.98); }
+    .theme-option-card.active {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+    }
+    .theme-option-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .theme-option-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-option-desc {
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.4;
+    }
+    .theme-swatches {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .theme-swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(92, 45, 12, 0.35);
+    }
   </style>
+  <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
+  <link id="theme-pack-link" rel="stylesheet" href="" />
 </head>
 <body>
   <div class="app-container">
@@ -2719,7 +2776,9 @@
       customStampEditSelectedIds: new Set(),
       activeModalCleanup: null,
       unlockingAchievementTaskId: null,
-      coreLoaded: false
+      coreLoaded: false,
+      themeCatalog: null,
+      activeThemeId: ""
     };
 
     // === 工具函式 ===
@@ -4020,9 +4079,19 @@
         <path d="M 51 43 C 54 27, 67 19, 83 22 C 78 39, 65 48, 51 48 Z"
           fill="#22c55e" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" />
         <path d="M 73 28 Q 63 32, 56 40" fill="none" stroke="#bbf7d0" stroke-width="3" stroke-linecap="round" />
+      </svg>`,
+
+      // 🎨 手繪調色盤（主題風格）
+      palette: `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 50 14 C 74 14, 89 29, 88 49 C 87 63, 78 70, 68 69 C 61 68, 57 72, 59 79 C 61 84, 57 88, 49 88 C 26 88, 12 72, 12 51 C 12 29, 28 14, 50 14 Z"
+          fill="#fef3c7" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="34" cy="36" r="7" fill="#f472b6" stroke="#5c2d0c" stroke-width="3.2" />
+        <circle cx="53" cy="29" r="7" fill="#fde047" stroke="#5c2d0c" stroke-width="3.2" />
+        <circle cx="70" cy="40" r="7" fill="#60a5fa" stroke="#5c2d0c" stroke-width="3.2" />
+        <circle cx="29" cy="56" r="7" fill="#4ade80" stroke="#5c2d0c" stroke-width="3.2" />
+        <circle cx="43" cy="70" r="6" fill="#fffdf5" stroke="#5c2d0c" stroke-width="3.6" />
       </svg>`
     };
-
     function getUIIcon(name, size = "md") {
       const svg = UI_ICONS[name];
       if (!svg) return "";
@@ -4234,6 +4303,67 @@
       document.documentElement.style.setProperty("--theme-bg", g.bg);
     }
 
+    // === 模組化主題風格套件（讀取 themes/themes.json，各寶貝獨立設定、全關主同步）===
+    const FALLBACK_THEME_CATALOG = [
+      {
+        id: "macaron-play",
+        name: "馬卡龍童趣風",
+        desc: "暖奶油圓點底紋、粉彩糖果卡片與深褐手繪描邊",
+        css: "themes/macaron-play/theme.css",
+        preview: ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"]
+      },
+      {
+        id: "magic-princess",
+        name: "魔法小公主風",
+        desc: "薰衣草與玫瑰粉水彩星月塗鴉，溫馨童書手繪質感",
+        css: "themes/magic-princess/theme.css",
+        preview: ["#f6ebf8", "#f7bfd0", "#e6d8f8", "#fde68a"]
+      }
+    ];
+
+    async function loadThemeCatalog(force = false) {
+      if (!force && Array.isArray(state.themeCatalog)) return state.themeCatalog;
+      try {
+        const res = await fetch(`themes/themes.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("load failed");
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          state.themeCatalog = list;
+          return state.themeCatalog;
+        }
+      } catch (e) {}
+      state.themeCatalog = FALLBACK_THEME_CATALOG;
+      return state.themeCatalog;
+    }
+
+    function applyKidThemePack(themeId = "") {
+      const targetId = typeof themeId === "string" ? themeId.trim() : "";
+      const linkEl = document.getElementById("theme-pack-link");
+      if (!linkEl) return;
+
+      if (!targetId) {
+        if (state.activeThemeId !== "" || linkEl.getAttribute("href")) {
+          linkEl.setAttribute("href", "");
+          state.activeThemeId = "";
+        }
+        delete document.documentElement.dataset.theme;
+        return;
+      }
+
+      const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      const found = catalog.find((t) => t && t.id === targetId);
+      const cssHref = (found && found.css) ? found.css : `themes/${encodeURIComponent(targetId)}/theme.css`;
+
+      if (state.activeThemeId !== targetId || linkEl.getAttribute("href") !== cssHref) {
+        linkEl.setAttribute("href", cssHref);
+        state.activeThemeId = targetId;
+      }
+      document.documentElement.dataset.theme = targetId;
+    }
+
+    // 背景預載主題清單
+    loadThemeCatalog();
+    
     // === 圖片壓縮成 Base64（WebP 格式同步至 Firebase Realtime DB）===
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
@@ -4415,6 +4545,7 @@
       if (pageName !== "main") {
         state.selectedStampIds.clear();
         updateRedeemBar();
+        applyKidThemePack("");
       }
       renderAll();
     }
@@ -4458,6 +4589,8 @@
         if (!kids[state.currentKidId]) {
           state.currentKidId = Object.keys(kids)[0] || null;
         }
+        const currentKid = state.currentKidId ? kids[state.currentKidId] : null;
+        applyKidThemePack(currentKid?.themeId || "");
         renderMainHeader();
         if (state.currentTab === "tasks") renderTaskWall();
         else if (state.currentTab === "bank") renderStampBank();
@@ -6709,6 +6842,7 @@
         <button class="menu-list-btn" id="set-switch-guardian"><span>切換關主</span><span>›</span></button>
         <button class="menu-list-btn" id="set-switch-kid"><span>切換寶貝</span><span>›</span></button>
         <button class="menu-list-btn" id="set-add-task"><span>添加任務</span><span>＋</span></button>
+        <button class="menu-list-btn" id="set-theme-pack"><span>${getUIIcon("palette")}主題風格</span><span>›</span></button>
         <button class="menu-list-btn" id="set-family-info"><span>${getUIIcon("home")}家庭資訊與邀請碼</span><span>›</span></button>
         <button class="menu-list-btn" id="set-user-guide"><span>${getUIIcon("book")}使用說明</span><span>›</span></button>
         <div class="modal-actions">
@@ -6719,9 +6853,76 @@
       document.getElementById("set-switch-guardian").onclick = openSwitchGuardianModal;
       document.getElementById("set-switch-kid").onclick = openSwitchKidModal;
       document.getElementById("set-add-task").onclick = openAddTaskModal;
+      document.getElementById("set-theme-pack").onclick = openThemePickerModal;
       document.getElementById("set-family-info").onclick = openFamilyInfoModal;
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
     }
+
+    async function openThemePickerModal() {
+      const kid = getActiveKids()[state.currentKidId];
+      if (!kid) return;
+
+      const catalog = await loadThemeCatalog(true);
+      const currentThemeId = kid.themeId || "";
+
+      const allOptions = [
+        {
+          id: "",
+          name: "預設簡約風",
+          desc: "乾淨清爽的經典介面，隨關主顏色自動變換底色",
+          preview: ["#eff6ff", "#ffffff", "#3b82f6", "#e5e7eb"]
+        },
+        ...catalog
+      ];
+
+      openModal(`
+        <h3 class="modal-title">${getUIIcon("palette")}選擇主題風格</h3>
+        <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 14px;">
+          目前設定對象：<strong>${escapeHTML(kid.name)}</strong>（全關主同步套用）
+        </p>
+        <div class="theme-picker-list" id="theme-picker-list">
+          ${allOptions.map((item) => {
+            const isActive = item.id === currentThemeId;
+            const swatches = (Array.isArray(item.preview) ? item.preview : [])
+              .slice(0, 4)
+              .map((c) => `<span class="theme-swatch-dot" style="background:${escapeHTML(c)};"></span>`)
+              .join("");
+            return `
+              <button type="button" class="theme-option-card ${isActive ? "active" : ""}" data-theme-id="${escapeHTML(item.id)}">
+                <div class="theme-option-info">
+                  <div class="theme-option-name">
+                    <span>${escapeHTML(item.name)}</span>
+                    ${isActive ? `<span style="font-size:11px; color:var(--theme-color);">✓ 使用中</span>` : ""}
+                  </div>
+                  <div class="theme-option-desc">${escapeHTML(item.desc || "")}</div>
+                </div>
+                <div class="theme-swatches">${swatches}</div>
+              </button>`;
+          }).join("")}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-theme-back">返回設定</button>
+          <button class="btn btn-primary" id="m-theme-close">完成</button>
+        </div>`);
+
+      document.querySelectorAll("#theme-picker-list .theme-option-card").forEach((btn) => {
+        btn.onclick = async () => {
+          const nextId = btn.dataset.themeId || "";
+          const targetOpt = allOptions.find((o) => o.id === nextId);
+          applyKidThemePack(nextId);
+          if (state.dbData.kids && state.dbData.kids[kid.id]) {
+            state.dbData.kids[kid.id].themeId = nextId || null;
+          }
+          await set(ref(db, `${ROOT_PATH}/kids/${kid.id}/themeId`), nextId || null);
+          showToast(`已套用：${targetOpt ? targetOpt.name : "主題風格"}`);
+          openThemePickerModal();
+        };
+      });
+
+      document.getElementById("m-theme-back").onclick = openSettingsModal;
+      document.getElementById("m-theme-close").onclick = closeModal;
+    }
+
     function openUserGuideModal() {
       const adviceHTML = `
         <div class="guide-section">

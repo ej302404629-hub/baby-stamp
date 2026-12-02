@@ -1,0 +1,269 @@
+/* === 主題套件：魔法小公主風・手繪繪本版 (magic-princess) === */
+:root {
+  --pr-ink: #5a2e3e;
+  --pr-ink-soft: #875567;
+  --pr-rose: #f6b8cb;
+  --pr-blush: #fdf0f5;
+  --pr-lavender: #f1e6fa;
+  --pr-cream: #fffdf7;
+  --pr-gold: #f5b82e;
+}
+
+body.main-page-active {
+  background-color: #f8eff8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%235a2e3e' stroke-opacity='0.26' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 24 C22 30 22 41 31 45 C37 47 43 44 45 39 C38 41 32 37 31 31 C30 28 31 25 33 23 C31 23 29 23 28 24 Z' fill='%23fde68a' fill-opacity='0.65'/%3E%3Cpath d='M120 26 L123 34 L131 35 L125 40 L127 48 L120 44 L113 48 L115 40 L109 35 L117 34 Z' fill='%23fde68a' fill-opacity='0.6'/%3E%3Cpath d='M82 88 L85 96 L93 99 L85 102 L82 110 L79 102 L71 99 L79 96 Z' fill='%23fbcfe8' fill-opacity='0.55'/%3E%3Cpath d='M134 118 L136 123 L141 125 L136 127 L134 132 L132 127 L127 125 L132 123 Z'/%3E%3Ccircle cx='54' cy='72' r='2.5'/%3E%3Ccircle cx='144' cy='68' r='2'/%3E%3Ccircle cx='24' cy='128' r='2.5'/%3E%3Cpath d='M52 130 L56 130 M54 128 L54 132'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 15% 18%, rgba(232, 212, 250, 0.72) 0%, transparent 55%),
+    radial-gradient(circle at 86% 24%, rgba(252, 214, 229, 0.72) 0%, transparent 52%),
+    radial-gradient(circle at 50% 88%, rgba(254, 236, 208, 0.65) 0%, transparent 58%),
+    linear-gradient(180deg, #f3e8fa 0%, #fbf0f5 52%, #fef5f2 100%);
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  color: var(--pr-ink);
+}
+
+.sync-bar {
+  background: rgba(255, 251, 253, 0.85);
+  color: var(--pr-ink-soft);
+  border-bottom: 1.5px dashed rgba(90, 46, 62, 0.18);
+}
+
+/* 頂部 Header */
+.main-header {
+  background: rgba(255, 250, 253, 0.86);
+  border-bottom: 2.5px solid var(--pr-ink);
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.1);
+}
+
+.header-kid-name { color: var(--pr-ink); }
+.header-guardian-tag { color: var(--pr-ink-soft); }
+
+.lvl-badge {
+  background: linear-gradient(135deg, #fef08a, #f8c66e);
+  color: var(--pr-ink);
+  border: 2px solid var(--pr-ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+  box-shadow: 0 2px 0 rgba(90, 46, 62, 0.18);
+}
+
+.gear-btn {
+  border: 2.5px solid var(--pr-ink);
+  background: var(--pr-blush);
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.16);
+}
+
+/* 頁籤列：手繪繪本圓角小牌 */
+.tabs {
+  background: rgba(255, 250, 253, 0.75);
+  padding: 8px 12px 10px;
+  gap: 7px;
+}
+
+.tab-btn {
+  background: var(--pr-cream);
+  color: var(--pr-ink);
+  border: 2.2px solid var(--pr-ink);
+  border-radius: 16px 18px 15px 19px / 18px 15px 19px 16px;
+  font-weight: 800;
+  padding: 8px 4px;
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.14);
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.tab-btn.active {
+  background: linear-gradient(180deg, #fad0de 0%, #f4a9c0 100%);
+  color: var(--pr-ink);
+  border-color: var(--pr-ink);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 rgba(90, 46, 62, 0.24);
+}
+
+/* 日期列與當日總數 */
+.date-bar {
+  background: var(--pr-cream);
+  border: 2.5px solid var(--pr-ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.14);
+}
+
+.date-text { color: var(--pr-ink); }
+.date-sub { color: var(--pr-ink-soft); }
+
+.date-nav-btn {
+  background: var(--pr-blush);
+  color: var(--pr-ink);
+  border: 2px solid var(--pr-ink);
+}
+
+.daily-stamp-summary {
+  background: rgba(255, 252, 248, 0.88);
+  border: 2px dashed rgba(90, 46, 62, 0.45);
+  border-radius: 999px;
+  padding: 8px 18px;
+  color: var(--pr-ink);
+  box-shadow: none;
+}
+
+.daily-stamp-count {
+  color: #c24170;
+}
+
+/* 任務卡片：奶油白與玫瑰水彩交替 + 角落手繪小星芒 */
+.task-item {
+  background: var(--pr-cream);
+  border: 2.5px solid var(--pr-ink);
+  border-radius: 20px 18px 22px 19px / 18px 21px 19px 20px;
+  box-shadow: 0 4px 0 rgba(90, 46, 62, 0.14);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
+  background: linear-gradient(135deg, #fff8fb 0%, #fae6f0 100%);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
+  background: linear-gradient(135deg, #fffef9 0%, #fdf6ec 100%);
+}
+
+.task-item:not(.past-task):not(.achievement-task)::after {
+  content: "✦";
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  font-size: 11px;
+  color: rgba(194, 65, 112, 0.45);
+  pointer-events: none;
+}
+
+.task-title { color: var(--pr-ink); }
+.task-meta { color: var(--pr-ink-soft); }
+
+.task-item.achievement-task {
+  background: linear-gradient(135deg, #fef9d7 0%, #fde49b 52%, #f9cc66 100%);
+  border: 2.5px solid var(--pr-ink);
+  box-shadow: 0 4px 0 rgba(90, 46, 62, 0.2);
+}
+
+.task-item.past-task {
+  background: #8b7b85;
+  border-color: #564751;
+}
+
+.stamp-box:not(.stamped) {
+  background: rgba(255, 255, 255, 0.72);
+  border: 2.5px dashed rgba(90, 46, 62, 0.45);
+  border-radius: 14px;
+}
+
+.task-add-btn {
+  border: 2.5px dashed var(--pr-ink);
+  border-radius: 20px;
+  background: rgba(255, 253, 249, 0.85);
+  color: var(--pr-ink);
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.1);
+}
+
+/* 集點銀行、兌換紀錄、成就牆 */
+.bank-stats,
+.stamp-bank-grid,
+.big-reward-card,
+.quick-reward-card,
+.redemption-item {
+  border: 2.5px solid var(--pr-ink);
+  border-radius: 20px 18px 22px 19px / 18px 21px 19px 20px;
+  box-shadow: 0 4px 0 rgba(90, 46, 62, 0.14);
+}
+
+.bank-stats { background: linear-gradient(135deg, #fffdf9 0%, #fdf2f7 100%); }
+.stat-main-num { color: #c24170; }
+.stamp-bank-grid { background: rgba(255, 252, 250, 0.92); }
+
+.bank-subtabs {
+  background: var(--pr-cream);
+  border: 2.2px solid var(--pr-ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.12);
+}
+
+.bank-subtab-btn {
+  border-radius: 999px;
+  color: var(--pr-ink);
+}
+
+.bank-subtab-btn.active {
+  background: #e2789c;
+  color: #ffffff;
+}
+
+.love-btn {
+  background: var(--pr-blush);
+  color: var(--pr-ink);
+  border: 2px solid var(--pr-ink);
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.15);
+}
+
+.big-reward-card {
+  background: linear-gradient(135deg, #fffdf8 0%, #fef4f8 100%);
+}
+
+.big-reward-badge {
+  background: #fef3c7;
+  color: var(--pr-ink);
+  border: 1.5px solid var(--pr-ink);
+}
+
+.quick-reward-card { background: var(--pr-cream); }
+.quick-reward-card.empty {
+  border: 2.5px dashed rgba(90, 46, 62, 0.45);
+  background: rgba(255, 252, 250, 0.7);
+}
+.quick-reward-card.ready {
+  background: #fef3f7;
+  border-color: #db2777;
+}
+
+.achievement-card {
+  background: linear-gradient(135deg, #fffbeb 0%, #fdecc8 100%);
+  border: 2.5px solid var(--pr-ink);
+  border-left: 7px solid #d97706;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(90, 46, 62, 0.15);
+}
+
+/* 彈窗與按鈕 */
+.modal-box {
+  background: var(--pr-cream);
+  border: 3px solid var(--pr-ink);
+  border-radius: 24px;
+  box-shadow: 0 8px 0 rgba(90, 46, 62, 0.2), 0 18px 36px rgba(90, 46, 62, 0.24);
+}
+
+.modal-title { color: var(--pr-ink); }
+
+.menu-list-btn {
+  background: var(--pr-blush);
+  border: 2px solid rgba(90, 46, 62, 0.35);
+  border-radius: 16px;
+  color: var(--pr-ink);
+}
+
+.btn {
+  border-radius: 999px;
+  border: 2px solid var(--pr-ink);
+  box-shadow: 0 3px 0 rgba(90, 46, 62, 0.18);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ec7fa6 0%, #d95c88 100%);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: #f5ebf2;
+  color: var(--pr-ink);
+}
+
+.redeem-bar {
+  background: #4e2836;
+  border-top: 2.5px solid #f7bfd0;
+}
