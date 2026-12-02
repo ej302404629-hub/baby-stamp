@@ -579,6 +579,28 @@
     .task-wall-fixed-top .daily-stamp-summary {
       margin-bottom: 0;
     }
+    .task-wall-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+    }
+    .task-wall-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform;
+    }
+    .task-wall-pane {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
     .task-wall-scroll {
       flex: 1;
       min-height: 0;
@@ -587,6 +609,118 @@
       padding: 4px 16px 90px;
     }
 
+    /* 歷史紀錄裝框收藏：手繪歪斜木框＋淺藍漸層斜光玻璃 */
+    .history-frame-box {
+      position: relative;
+      border-radius: 18px;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 6px 12px rgba(92, 45, 12, 0.18));
+    }
+    .history-frame-content {
+      position: relative;
+      z-index: 1;
+      padding: 20px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .history-frame-content .task-item:last-child {
+      margin-bottom: 0;
+    }
+    .history-frame-box .stamp-box.readonly {
+      opacity: 1;
+    }
+    .history-glass-layer {
+      position: absolute;
+      inset: 11px;
+      border-radius: 10px;
+      pointer-events: none;
+      z-index: 6;
+      background-image:
+        repeating-linear-gradient(
+          135deg,
+          transparent 0px,
+          transparent 18px,
+          rgba(255, 255, 255, 0.36) 20px,
+          rgba(255, 255, 255, 0.42) 44px,
+          transparent 46px,
+          transparent 56px,
+          rgba(255, 255, 255, 0.46) 58px,
+          rgba(255, 255, 255, 0.38) 65px,
+          transparent 67px,
+          transparent 132px,
+          rgba(255, 255, 255, 0.30) 134px,
+          rgba(255, 255, 255, 0.34) 150px,
+          transparent 152px,
+          transparent 244px,
+          rgba(255, 255, 255, 0.34) 246px,
+          rgba(255, 255, 255, 0.40) 278px,
+          transparent 280px,
+          transparent 289px,
+          rgba(255, 255, 255, 0.48) 291px,
+          rgba(255, 255, 255, 0.40) 297px,
+          transparent 299px,
+          transparent 390px
+        ),
+        linear-gradient(
+          155deg,
+          rgba(214, 238, 255, 0.32) 0%,
+          rgba(186, 226, 253, 0.18) 45%,
+          rgba(209, 237, 255, 0.26) 78%,
+          rgba(170, 216, 250, 0.30) 100%
+        );
+      box-shadow:
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.58),
+        inset 0 4px 10px rgba(56, 130, 196, 0.14),
+        inset 0 -4px 10px rgba(30, 64, 115, 0.10);
+      transition: opacity 0.2s ease;
+    }
+    .history-frame-box.is-editing .history-glass-layer {
+      opacity: 0.45;
+    }
+    .history-wood-frame {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+    }
+    .history-wood-frame svg {
+      position: absolute;
+      display: block;
+      overflow: visible;
+    }
+    .wood-rail-top {
+      top: 0;
+      left: 12px;
+      width: calc(100% - 24px);
+      height: 17px;
+    }
+    .wood-rail-bottom {
+      bottom: 0;
+      left: 12px;
+      width: calc(100% - 24px);
+      height: 17px;
+    }
+    .wood-rail-left {
+      top: 12px;
+      left: 0;
+      width: 16px;
+      height: calc(100% - 24px);
+    }
+    .wood-rail-right {
+      top: 12px;
+      right: 0;
+      width: 16px;
+      height: calc(100% - 24px);
+    }
+    .wood-corner {
+      width: 26px;
+      height: 26px;
+      z-index: 2;
+    }
+    .wood-corner-tl { top: 0; left: 0; }
+    .wood-corner-tr { top: 0; right: 0; }
+    .wood-corner-bl { bottom: 0; left: 0; }
+    .wood-corner-br { bottom: 0; right: 0; }
     /* 任務牆 */
     .date-bar {
       display: flex;
@@ -660,29 +794,7 @@
     .task-info { flex: 1; min-width: 140px; }
     .task-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
     .task-meta { font-size: 12px; color: var(--text-sub); }
-    .task-item.past-task {
-      background: #6b7280;
-      color: #f3f4f6;
-    }
-    .task-item.past-task .task-title {
-      color: #f3f4f6;
-    }
-    .task-item.past-task .task-meta {
-      color: #e5e7eb;
-    }
-    .task-item.past-task .task-drag-handle {
-      color: #e5e7eb;
-    }
-    .task-item.past-task .stamp-box:not(.stamped) {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: #cbd5e1;
-    }
-    .task-item.past-task.edit-selected .task-title {
-      color: #1f2937;
-    }
-    .task-item.past-task.edit-selected .task-meta {
-      color: #4b5563;
-    }
+
     /* 解鎖成就任務樣式 */
     .task-item.achievement-task {
       background: linear-gradient(135deg, #fef9c3 0%, #fde047 52%, #facc15 100%);
@@ -726,25 +838,7 @@
       background: rgba(255, 255, 255, 0.55);
       border-color: #d97706;
     }
-    /* 過去日期的解鎖成就任務：暗金色、無掃光 */
-    .task-item.achievement-task.past-task {
-      background: linear-gradient(135deg, #b89844 0%, #9b7d30 100%);
-      border-color: #856822;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
-    }
-    .task-item.achievement-task.past-task::before {
-      display: none;
-    }
-    .task-item.achievement-task.past-task .task-title {
-      color: #fef9c3;
-    }
-    .task-item.achievement-task.past-task .task-meta {
-      color: #fde68a;
-    }
-    .task-item.achievement-task.past-task .stamp-box:not(.stamped) {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: #e5d18c;
-    }
+
     .task-item.achievement-task.edit-selected {
       background: #fef2f2 !important;
     }
@@ -2619,9 +2713,17 @@
             <span><strong class="daily-stamp-count" id="daily-stamp-count">0</strong> 章</span>
           </div>
         </div>
-        <div class="task-wall-scroll" id="task-wall-scroll">
-          <div id="task-wall-list"></div>
-          <button type="button" class="task-add-btn" id="btn-quick-add-task" title="新增任務" aria-label="新增任務">＋</button>
+        <div class="task-wall-viewport" id="task-wall-viewport">
+          <div class="task-wall-track" id="task-wall-track">
+            <div class="task-wall-pane" id="task-wall-pane-prev"></div>
+            <div class="task-wall-pane" id="task-wall-pane-curr">
+              <div class="task-wall-scroll" id="task-wall-scroll">
+                <div id="task-wall-list"></div>
+                <button type="button" class="task-add-btn" id="btn-quick-add-task" title="新增任務" aria-label="新增任務">＋</button>
+              </div>
+            </div>
+            <div class="task-wall-pane" id="task-wall-pane-next"></div>
+          </div>
         </div>
       </div>
 
@@ -4936,42 +5038,101 @@
       reader.readAsDataURL(file);
     }
 
-    function renderTaskWall() {
+
+    const taskSlideState = {
+      isAnimating: false,
+      timer: null,
+      pendingDate: null,
+      isDragging: false,
+      lock: "none",
+      startX: 0,
+      startY: 0,
+      startTime: 0,
+      lastDx: 0,
+      panesPrepared: false
+    };
+
+    function getHistoryWoodFrameHTML() {
+      return `
+        <div class="history-glass-layer" aria-hidden="true"></div>
+        <div class="history-wood-frame" aria-hidden="true">
+          <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none">
+            <path vector-effect="non-scaling-stroke" d="M 0 4 C 54 1, 114 6, 172 2 C 228 0, 266 5, 300 2 L 300 14 C 250 17, 194 11, 136 15 C 82 18, 36 12, 0 15 Z"
+              fill="#c6854c" stroke="#5c2d0c" stroke-width="2.5" stroke-linejoin="round" />
+            <path vector-effect="non-scaling-stroke" d="M 18 6 Q 78 4, 138 7 M 166 5 Q 226 3, 284 6"
+              fill="none" stroke="#e4b07a" stroke-width="1.6" stroke-linecap="round" opacity="0.78" />
+            <path vector-effect="non-scaling-stroke" d="M 34 11 Q 98 13, 156 10 M 196 11 Q 246 13, 286 10"
+              fill="none" stroke="#8a4d20" stroke-width="1.4" stroke-linecap="round" opacity="0.78" />
+          </svg>
+          <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none">
+            <path vector-effect="non-scaling-stroke" d="M 0 4 C 62 7, 126 1, 188 5 C 240 7, 274 2, 300 5 L 300 16 C 244 13, 186 18, 124 14 C 72 12, 34 17, 0 14 Z"
+              fill="#b97740" stroke="#5c2d0c" stroke-width="2.5" stroke-linejoin="round" />
+            <path vector-effect="non-scaling-stroke" d="M 22 7 Q 86 9, 148 6 M 184 8 Q 238 6, 282 8"
+              fill="none" stroke="#dfa770" stroke-width="1.6" stroke-linecap="round" opacity="0.72" />
+            <path vector-effect="non-scaling-stroke" d="M 44 12 Q 112 10, 178 13 M 214 12 Q 258 14, 286 11"
+              fill="none" stroke="#7d431b" stroke-width="1.4" stroke-linecap="round" opacity="0.78" />
+          </svg>
+          <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none">
+            <path vector-effect="non-scaling-stroke" d="M 4 0 C 1 56, 6 116, 2 178 C 1 232, 5 268, 3 300 L 15 300 C 17 244, 12 184, 16 124 C 18 68, 13 34, 15 0 Z"
+              fill="#bd7b43" stroke="#5c2d0c" stroke-width="2.5" stroke-linejoin="round" />
+            <path vector-effect="non-scaling-stroke" d="M 7 24 Q 5 88, 8 152 M 7 182 Q 9 236, 6 282"
+              fill="none" stroke="#e2ad78" stroke-width="1.5" stroke-linecap="round" opacity="0.75" />
+            <path vector-effect="non-scaling-stroke" d="M 11 46 Q 13 108, 10 174 M 12 204 Q 10 250, 12 284"
+              fill="none" stroke="#84491d" stroke-width="1.4" stroke-linecap="round" opacity="0.75" />
+          </svg>
+          <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none">
+            <path vector-effect="non-scaling-stroke" d="M 3 0 C 6 62, 1 124, 5 186 C 7 238, 2 272, 4 300 L 15 300 C 13 240, 17 180, 14 118 C 12 66, 17 32, 14 0 Z"
+              fill="#b4713a" stroke="#5c2d0c" stroke-width="2.5" stroke-linejoin="round" />
+            <path vector-effect="non-scaling-stroke" d="M 6 32 Q 8 96, 6 164 M 7 196 Q 5 244, 8 280"
+              fill="none" stroke="#dda56e" stroke-width="1.5" stroke-linecap="round" opacity="0.72" />
+            <path vector-effect="non-scaling-stroke" d="M 11 22 Q 13 84, 10 148 M 11 182 Q 13 236, 11 276"
+              fill="none" stroke="#783f18" stroke-width="1.4" stroke-linecap="round" opacity="0.75" />
+          </svg>
+          <svg class="wood-corner wood-corner-tl" viewBox="0 0 26 26">
+            <path d="M 3 4 C 10 1, 18 2, 24 3 L 24 15 C 19 16, 16 15, 14 15 C 14 18, 15 21, 14 24 L 3 24 C 1 17, 2 10, 3 4 Z"
+              fill="#cc8b50" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 4 4 L 14 14" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+            <circle cx="9.5" cy="9.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
+          </svg>
+          <svg class="wood-corner wood-corner-tr" viewBox="0 0 26 26">
+            <path d="M 2 3 C 10 2, 17 1, 23 4 C 25 10, 24 17, 23 24 L 12 24 C 11 20, 12 17, 12 15 C 9 15, 6 16, 2 15 Z"
+              fill="#c28047" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 22 4 L 12 14" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+            <circle cx="16.5" cy="9.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
+          </svg>
+          <svg class="wood-corner wood-corner-bl" viewBox="0 0 26 26">
+            <path d="M 3 2 L 14 2 C 15 6, 14 9, 14 11 C 17 11, 20 10, 24 11 L 24 23 C 17 25, 10 24, 4 22 C 1 16, 2 9, 3 2 Z"
+              fill="#be7b42" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 4 22 L 14 12" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+            <circle cx="9.5" cy="16.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
+          </svg>
+          <svg class="wood-corner wood-corner-br" viewBox="0 0 26 26">
+            <path d="M 12 2 L 23 2 C 25 9, 24 16, 22 22 C 16 24, 9 25, 2 23 L 2 11 C 6 10, 9 11, 12 11 C 12 9, 11 6, 12 2 Z"
+              fill="#b57239" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 22 22 L 12 12" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+            <circle cx="16.5" cy="16.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
+          </svg>
+        </div>`;
+    }
+
+    function getTaskWallDataForDate(dateStr) {
       const today = getTodayStr();
-      const isToday = state.viewDate === today;
-      const dow = getDayOfWeek(state.viewDate);
-      const isEditing = state.editMode === "task";
+      const isToday = dateStr === today;
+      const dow = getDayOfWeek(dateStr);
 
-      document.getElementById("display-date").innerHTML =
-        `${state.viewDate}${!isToday ? '<span class="readonly-tag">歷史唯讀</span>' : ""}`;
-      document.getElementById("display-weekday").textContent = WEEKDAYS[dow];
-      document.getElementById("btn-next-day").disabled = isToday;
-
-      const listEl = document.getElementById("task-wall-list");
-      const formatTaskWeekdays = (weekdays) => {
-        if (!Array.isArray(weekdays) || weekdays.length === 0) return "";
-        const daysOrder = [1, 2, 3, 4, 5, 6, 0];
-        const dayNames = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 0: "日" };
-        const sorted = daysOrder.filter((d) => weekdays.includes(d));
-        const key = sorted.join(",");
-        if (key === "1,2,3,4,5") return "平日";
-        if (key === "6,0") return "假日";
-        return sorted.map((d) => dayNames[d]).join("");
-      };
-
-      const getTaskModeOnDate = (t, dateStr, dayOfWeek) => {
+      const getTaskModeOnDate = (t, targetDate, dayOfWeek) => {
         if (t.isSingle) {
-          if (t.singleDate === dateStr) return { mode: "single", weekdays: [] };
+          if (t.singleDate === targetDate) return { mode: "single", weekdays: [] };
         } else {
-          if ((!t.startDate || dateStr >= t.startDate) && Array.isArray(t.weekdays) && t.weekdays.includes(dayOfWeek)) {
+          if ((!t.startDate || targetDate >= t.startDate) && Array.isArray(t.weekdays) && t.weekdays.includes(dayOfWeek)) {
             return { mode: "routine", weekdays: t.weekdays };
           }
         }
         if (Array.isArray(t.history)) {
           for (const h of t.history) {
             if (h.isSingle) {
-              if (h.singleDate === dateStr) return { mode: "single", weekdays: [] };
-            } else if ((!h.startDate || dateStr >= h.startDate) && (!h.endDate || dateStr <= h.endDate) && Array.isArray(h.weekdays) && h.weekdays.includes(dayOfWeek)) {
+              if (h.singleDate === targetDate) return { mode: "single", weekdays: [] };
+            } else if ((!h.startDate || targetDate >= h.startDate) && (!h.endDate || targetDate <= h.endDate) && Array.isArray(h.weekdays) && h.weekdays.includes(dayOfWeek)) {
               return { mode: "routine", weekdays: h.weekdays };
             }
           }
@@ -4982,7 +5143,7 @@
       const tasks = Object.values(state.dbData.tasks || {})
         .filter((t) => t.kidIds && t.kidIds.includes(state.currentKidId))
         .map((t) => {
-          const info = getTaskModeOnDate(t, state.viewDate, dow);
+          const info = getTaskModeOnDate(t, dateStr, dow);
           return info ? { task: t, modeOnDate: info.mode, weekdaysOnDate: info.weekdays } : null;
         })
         .filter(Boolean)
@@ -4995,17 +5156,46 @@
 
       const visibleTaskIds = new Set(tasks.map((item) => item.task.id));
       const stamps = Object.values(state.dbData.stamps || {});
-      const archivedDailyCount = Number(state.dbData.archivedStats?.[state.currentKidId]?.daily?.[state.viewDate]) || 0;
+      const archivedDailyCount = Number(state.dbData.archivedStats?.[state.currentKidId]?.daily?.[dateStr]) || 0;
       const dayStampCount = stamps.filter(
-        (s) => s.kidId === state.currentKidId && s.date === state.viewDate && visibleTaskIds.has(s.taskId)
+        (s) => s.kidId === state.currentKidId && s.date === dateStr && visibleTaskIds.has(s.taskId)
       ).length + archivedDailyCount;
+
+      return { today, isToday, dow, tasks, stamps, dayStampCount };
+    }
+
+    function updateTaskWallHeaderForDate(dateStr) {
+      const { isToday, dow, dayStampCount } = getTaskWallDataForDate(dateStr);
+      document.getElementById("display-date").innerHTML =
+        `${dateStr}${!isToday ? '<span class="readonly-tag">歷史唯讀</span>' : ""}`;
+      document.getElementById("display-weekday").textContent = WEEKDAYS[dow];
+      document.getElementById("btn-next-day").disabled = isToday;
       document.getElementById("daily-stamp-count").textContent = dayStampCount;
-      const quickAddBtn = document.getElementById("btn-quick-add-task");
-      if (quickAddBtn) quickAddBtn.classList.toggle("hidden", isEditing);
+    }
+
+    function populateTaskWallInto(listEl, dateStr, { interactive = true } = {}) {
+      if (!listEl) return;
+      const { isToday, tasks, stamps } = getTaskWallDataForDate(dateStr);
+      const isEditing = interactive && state.editMode === "task";
+
+      const formatTaskWeekdays = (weekdays) => {
+        if (!Array.isArray(weekdays) || weekdays.length === 0) return "";
+        const daysOrder = [1, 2, 3, 4, 5, 6, 0];
+        const dayNames = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 0: "日" };
+        const sorted = daysOrder.filter((d) => weekdays.includes(d));
+        const key = sorted.join(",");
+        if (key === "1,2,3,4,5") return "平日";
+        if (key === "6,0") return "假日";
+        return sorted.map((d) => dayNames[d]).join("");
+      };
 
       if (tasks.length === 0) {
-        const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
-        listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
+        if (isToday) {
+          const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
+          listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
+        } else {
+          listEl.innerHTML = `<div class="empty-hint">這一天沒有安排任務紀錄喔！</div>`;
+        }
         return;
       }
 
@@ -5017,10 +5207,23 @@
       const hasSelectedRegular = selectedTaskObjs.some((t) => !t.isAchievement);
 
       listEl.innerHTML = "";
+
+      let taskParentEl = listEl;
+      if (!isToday) {
+        const frameBox = document.createElement("div");
+        frameBox.className = `history-frame-box ${isEditing ? "is-editing" : ""}`;
+        const frameContent = document.createElement("div");
+        frameContent.className = "history-frame-content";
+        frameBox.appendChild(frameContent);
+        frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
+        listEl.appendChild(frameBox);
+        taskParentEl = frameContent;
+      }
+
       tasks.forEach(({ task, modeOnDate, weekdaysOnDate }) => {
         const stampCount = Math.max(1, Number(task.stampCount) || 1);
         const taskStamps = stamps.filter(
-          (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === state.viewDate
+          (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === dateStr
         );
         const isAch = Boolean(task.isAchievement);
         const isAchUnlocked = isAch
@@ -5032,27 +5235,28 @@
         );
         const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
         const row = document.createElement("div");
-        row.className = `task-item ${isAch ? "achievement-task" : ""} ${!isToday ? "past-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${isEditDisabled ? "task-edit-disabled" : ""}`;
+        row.className = `task-item ${isAch ? "achievement-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${isEditDisabled ? "task-edit-disabled" : ""}`;
         row.dataset.taskId = task.id;
         row.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
           <div class="task-info">
             <div class="task-title">${escapeHTML(task.name)}</div>
-            <div class="task-meta">${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
+            <div class="task-meta">${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && isToday && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
           </div>`;
 
-        if (!isEditing) {
-          attachLongPress(row, () => enterEditMode("task", task.id));
-        } else {
-          row.onclick = () => {
-            if (state.ignoreNextClick || isEditDisabled) return;
-            toggleEditSelection(task.id);
-          };
-          const handle = row.querySelector(".task-drag-handle");
-          if (handle) attachTaskDragSort(row, handle, listEl);
+        if (interactive) {
+          if (!isEditing) {
+            attachLongPress(row, () => enterEditMode("task", task.id));
+          } else {
+            row.onclick = () => {
+              if (state.ignoreNextClick || isEditDisabled) return;
+              toggleEditSelection(task.id);
+            };
+            const handle = row.querySelector(".task-drag-handle");
+            if (handle) attachTaskDragSort(row, handle, taskParentEl);
+          }
         }
-
 
         const boxesWrap = document.createElement("div");
         boxesWrap.className = "stamp-boxes-wrap";
@@ -5064,7 +5268,7 @@
           if (existingStamp) {
             box.innerHTML = `<div class="stamp-anim">${renderStampGraphic(existingStamp)}</div>`;
           }
-          if (isToday && !isEditing) {
+          if (interactive && isToday && !isEditing) {
             box.onclick = (e) => {
               if (state.ignoreNextClick) return;
               e.stopPropagation();
@@ -5075,9 +5279,22 @@
         }
 
         row.appendChild(boxesWrap);
-        listEl.appendChild(row);
+        taskParentEl.appendChild(row);
       });
     }
+
+    function renderTaskWall() {
+      if (taskSlideState.isAnimating) return;
+      const isToday = state.viewDate === getTodayStr();
+      const isEditing = state.editMode === "task";
+
+      updateTaskWallHeaderForDate(state.viewDate);
+      populateTaskWallInto(document.getElementById("task-wall-list"), state.viewDate, { interactive: true });
+
+      const quickAddBtn = document.getElementById("btn-quick-add-task");
+      if (quickAddBtn) quickAddBtn.classList.toggle("hidden", isEditing || !isToday);
+    }
+
     function attachTaskDragSort(row, handle, listEl) {
       let isDragging = false;
       let pointerId = null;
@@ -7892,32 +8109,201 @@
         renderAll();
       }
     });
-    function shiftDate(delta) {
-      const target = addDays(state.viewDate, delta);
-      if (target > getTodayStr()) return;
-      state.viewDate = target;
+    function renderTaskWallPreviewPane(paneEl, dateStr) {
+      if (!paneEl) return;
+      paneEl.innerHTML = "";
+      if (!dateStr || dateStr > getTodayStr()) return;
+      const scrollWrap = document.createElement("div");
+      scrollWrap.className = "task-wall-scroll";
+      const listDiv = document.createElement("div");
+      scrollWrap.appendChild(listDiv);
+      populateTaskWallInto(listDiv, dateStr, { interactive: false });
+      if (dateStr === getTodayStr()) {
+        const previewAddBtn = document.createElement("button");
+        previewAddBtn.type = "button";
+        previewAddBtn.className = "task-add-btn";
+        previewAddBtn.textContent = "＋";
+        previewAddBtn.disabled = true;
+        scrollWrap.appendChild(previewAddBtn);
+      }
+      paneEl.appendChild(scrollWrap);
+    }
+
+    function resetTaskWallTrackInstant() {
+      const track = document.getElementById("task-wall-track");
+      const prevPane = document.getElementById("task-wall-pane-prev");
+      const nextPane = document.getElementById("task-wall-pane-next");
+      clearTimeout(taskSlideState.timer);
+      taskSlideState.timer = null;
+      taskSlideState.isAnimating = false;
+      taskSlideState.pendingDate = null;
+      taskSlideState.panesPrepared = false;
+      if (track) {
+        track.style.transition = "none";
+        track.style.transform = "translate3d(-100%, 0, 0)";
+      }
+      if (prevPane) prevPane.innerHTML = "";
+      if (nextPane) nextPane.innerHTML = "";
+    }
+
+    function commitPendingTaskSlide() {
+      if (!taskSlideState.isAnimating) return;
+      const targetDate = taskSlideState.pendingDate;
+      clearTimeout(taskSlideState.timer);
+      taskSlideState.timer = null;
+      taskSlideState.isAnimating = false;
+      taskSlideState.pendingDate = null;
+      if (targetDate) {
+        state.viewDate = targetDate;
+      }
       renderTaskWall();
       const scrollEl = document.getElementById("task-wall-scroll");
       if (scrollEl) scrollEl.scrollTop = 0;
+      resetTaskWallTrackInstant();
+    }
+
+    function animateTaskWallTo(delta) {
+      const track = document.getElementById("task-wall-track");
+      if (!track) return;
+
+      if (delta === 0) {
+        taskSlideState.isAnimating = true;
+        taskSlideState.pendingDate = null;
+        track.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = "translate3d(-100%, 0, 0)";
+        clearTimeout(taskSlideState.timer);
+        taskSlideState.timer = setTimeout(() => {
+          resetTaskWallTrackInstant();
+        }, 260);
+        return;
+      }
+
+      const targetDate = addDays(state.viewDate, delta);
+      if (targetDate > getTodayStr()) {
+        animateTaskWallTo(0);
+        return;
+      }
+
+      if (!taskSlideState.panesPrepared) {
+        if (delta < 0) {
+          renderTaskWallPreviewPane(document.getElementById("task-wall-pane-prev"), targetDate);
+        } else {
+          renderTaskWallPreviewPane(document.getElementById("task-wall-pane-next"), targetDate);
+        }
+        taskSlideState.panesPrepared = true;
+      }
+
+      taskSlideState.isAnimating = true;
+      taskSlideState.pendingDate = targetDate;
+      updateTaskWallHeaderForDate(targetDate);
+
+      track.getBoundingClientRect();
+      track.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+      track.style.transform = delta < 0 ? "translate3d(0%, 0, 0)" : "translate3d(-200%, 0, 0)";
+
+      clearTimeout(taskSlideState.timer);
+      taskSlideState.timer = setTimeout(() => {
+        commitPendingTaskSlide();
+      }, 300);
+    }
+
+    function shiftDate(delta) {
+      if (state.editMode) return;
+      if (taskSlideState.isAnimating) {
+        commitPendingTaskSlide();
+      }
+      const target = addDays(state.viewDate, delta);
+      if (target > getTodayStr()) return;
+      animateTaskWallTo(delta);
     }
     document.getElementById("btn-prev-day").onclick = () => shiftDate(-1);
     document.getElementById("btn-next-day").onclick = () => shiftDate(1);
 
-    let touchStartX = 0, touchStartY = 0;
     const taskTabEl = document.getElementById("tab-tasks");
     taskTabEl.addEventListener("touchstart", (e) => {
-      touchStartX = e.changedTouches[0].clientX;
-      touchStartY = e.changedTouches[0].clientY;
-    }, { passive: true });
-    taskTabEl.addEventListener("touchend", (e) => {
-      if (state.editMode) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 0) shiftDate(-1);
-        else shiftDate(1);
+      if (state.editMode || e.touches.length !== 1) return;
+      if (taskSlideState.isAnimating) {
+        commitPendingTaskSlide();
       }
+      taskSlideState.isDragging = true;
+      taskSlideState.lock = "none";
+      taskSlideState.startX = e.touches[0].clientX;
+      taskSlideState.startY = e.touches[0].clientY;
+      taskSlideState.startTime = Date.now();
+      taskSlideState.lastDx = 0;
+      taskSlideState.panesPrepared = false;
     }, { passive: true });
+
+    taskTabEl.addEventListener("touchmove", (e) => {
+      if (!taskSlideState.isDragging || state.editMode || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - taskSlideState.startX;
+      const dy = e.touches[0].clientY - taskSlideState.startY;
+
+      if (taskSlideState.lock === "none") {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          taskSlideState.lock = "horizontal";
+          const prevDate = addDays(state.viewDate, -1);
+          const nextDate = addDays(state.viewDate, 1);
+          renderTaskWallPreviewPane(document.getElementById("task-wall-pane-prev"), prevDate);
+          if (nextDate <= getTodayStr()) {
+            renderTaskWallPreviewPane(document.getElementById("task-wall-pane-next"), nextDate);
+          } else {
+            const nextPane = document.getElementById("task-wall-pane-next");
+            if (nextPane) nextPane.innerHTML = "";
+          }
+          taskSlideState.panesPrepared = true;
+        } else {
+          taskSlideState.lock = "vertical";
+          return;
+        }
+      }
+
+      if (taskSlideState.lock !== "horizontal") return;
+      e.preventDefault();
+
+      const track = document.getElementById("task-wall-track");
+      if (!track) return;
+
+      const canGoNext = state.viewDate < getTodayStr();
+      const effectiveDx = (!canGoNext && dx < 0) ? dx * 0.22 : dx;
+      taskSlideState.lastDx = effectiveDx;
+
+      track.style.transition = "none";
+      track.style.transform = `translate3d(calc(-100% + ${effectiveDx}px), 0, 0)`;
+    }, { passive: false });
+
+    const handleTaskSwipeEnd = () => {
+      if (!taskSlideState.isDragging) return;
+      const wasHorizontal = taskSlideState.lock === "horizontal";
+      const dx = taskSlideState.lastDx;
+      const elapsed = Math.max(1, Date.now() - taskSlideState.startTime);
+      const velocity = Math.abs(dx) / elapsed;
+
+      taskSlideState.isDragging = false;
+      taskSlideState.lock = "none";
+      taskSlideState.lastDx = 0;
+
+      if (!wasHorizontal) return;
+
+      state.ignoreNextClick = true;
+      setTimeout(() => { state.ignoreNextClick = false; }, 250);
+
+      const viewport = document.getElementById("task-wall-viewport");
+      const threshold = Math.min(85, (viewport ? viewport.clientWidth : 360) * 0.22);
+      const isQuickSwipe = velocity > 0.35 && Math.abs(dx) > 28;
+
+      if (dx > threshold || (isQuickSwipe && dx > 0)) {
+        animateTaskWallTo(-1);
+      } else if ((dx < -threshold || (isQuickSwipe && dx < 0)) && state.viewDate < getTodayStr()) {
+        animateTaskWallTo(1);
+      } else {
+        animateTaskWallTo(0);
+      }
+    };
+
+    taskTabEl.addEventListener("touchend", handleTaskSwipeEnd, { passive: true });
+    taskTabEl.addEventListener("touchcancel", handleTaskSwipeEnd, { passive: true });
     // === 手機返回鍵（上一步）攔截（鎖定上限一次緩衝，任何時候按返回皆直接跳出離開確認）===
     let isExitingApp = false;
     let isExitConfirmOpen = false;
