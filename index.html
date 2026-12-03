@@ -902,7 +902,7 @@
       user-select: none !important;
     }
     .task-item.task-pop-out {
-      animation: taskBubbleShrink 0.34s cubic-bezier(0.36, 0, 0.66, -0.4) forwards;
+      animation: taskBubbleShrink calc(0.34s * var(--midnight-scale, 1)) cubic-bezier(0.36, 0, 0.66, -0.4) forwards;
       transform-origin: center center;
       pointer-events: none;
     }
@@ -918,7 +918,7 @@
     }
     .task-item.task-pop-in,
     .task-add-btn.task-pop-in {
-      animation: taskBubbleGrow 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+      animation: taskBubbleGrow calc(0.42s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
       transform-origin: center center;
     }
     @keyframes taskBubbleGrow {
@@ -929,14 +929,14 @@
     }
     .history-frame-box.anim-frame-in .history-wood-frame,
     .history-frame-box.anim-frame-in .history-glass-layer {
-      animation: midnightFrameIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: midnightFrameIn calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes midnightFrameIn {
       0% { opacity: 0; transform: scale(1.08); }
       100% { opacity: 1; transform: scale(1); }
     }
     .history-medal-badge.anim-medal-stamp {
-      animation: midnightMedalStamp 0.42s cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
+      animation: midnightMedalStamp calc(0.42s * var(--midnight-scale, 1)) cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
     }
     @keyframes midnightMedalStamp {
       0% { opacity: 0; transform: scale(2.1) rotate(-20deg); }
@@ -974,7 +974,7 @@
       opacity: 0.9;
     }
     .zero-medal-shadow.is-animating {
-      animation: zeroShadowMeet 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: zeroShadowMeet calc(0.88s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes zeroShadowMeet {
       0% { transform: translate3d(-24px, 16px, 0) scale(0.32); opacity: 0.16; }
@@ -997,7 +997,7 @@
       transform: none;
     }
     .zero-medal-drop-wrap.is-animating {
-      animation: zeroMedalToss 0.88s cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+      animation: zeroMedalToss calc(0.88s * var(--midnight-scale, 1)) cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
     }
     @keyframes zeroMedalToss {
       0% { transform: translate3d(34px, -175px, 0) rotate(-36deg) scale(1.22); opacity: 0; }
@@ -1016,12 +1016,13 @@
     }
     .zero-medal-caption.is-animating {
       opacity: 0;
-      animation: zeroCaptionIn 0.35s ease 0.58s forwards;
+      animation: zeroCaptionIn calc(0.35s * var(--midnight-scale, 1)) ease calc(0.58s * var(--midnight-scale, 1)) forwards;
     }
     @keyframes zeroCaptionIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
     /* 任務牆 */
     .date-bar {
       display: flex;
@@ -10636,6 +10637,7 @@
     attachModeDragSwipe(document.getElementById("mode-pane-simple"), "simple");
 
     // 日期切換按鈕與左右滑動手勢
+    const MIDNIGHT_TIME_SCALE = 2; // 午夜換日動畫時間倍率（1 = 原速，2 = 延長一倍，可自由調整）
     let midnightAnimRunning = false;
     let midnightRolloverTimer = null;
 
@@ -10648,6 +10650,10 @@
       midnightAnimRunning = true;
       document.body.classList.add("midnight-lock");
       exitEditMode();
+
+      const scale = Math.max(0.2, Number(MIDNIGHT_TIME_SCALE) || 1);
+      const t = (ms) => Math.round(ms * scale);
+      document.documentElement.style.setProperty("--midnight-scale", String(scale));
 
       const listEl = document.getElementById("task-wall-list");
       const quickAddBtn = document.getElementById("btn-quick-add-task");
@@ -10670,23 +10676,24 @@
 
         if (removeRows.length > 0) {
           let maxEnd = 0;
+          const collapseMs = t(280);
           removeRows.forEach((row, idx) => {
-            const delay = idx * 85 + Math.floor(Math.random() * 40);
+            const delay = t(idx * 85 + Math.floor(Math.random() * 40));
             const h = row.getBoundingClientRect().height;
             row.style.height = `${h}px`;
             row.style.overflow = "hidden";
             setTimeout(() => {
               row.classList.add("task-pop-out");
               setTimeout(() => {
-                row.style.transition = "height 0.28s ease, margin-bottom 0.28s ease, padding-top 0.28s ease, padding-bottom 0.28s ease, border-width 0.28s ease";
+                row.style.transition = `height ${collapseMs}ms ease, margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease`;
                 row.style.height = "0px";
                 row.style.marginBottom = "0px";
                 row.style.paddingTop = "0px";
                 row.style.paddingBottom = "0px";
                 row.style.borderWidth = "0px";
-              }, 230);
+              }, t(230));
             }, delay);
-            maxEnd = Math.max(maxEnd, delay + 540);
+            maxEnd = Math.max(maxEnd, delay + t(540));
           });
           await sleepMs(maxEnd);
           removeRows.forEach((row) => row.remove());
@@ -10709,24 +10716,24 @@
           listEl.innerHTML = "";
           listEl.appendChild(frameBox);
 
-          await sleepMs(500);
+          await sleepMs(t(500));
           frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
           const medalEl = frameBox.querySelector(".history-medal-badge");
           if (medalEl) medalEl.classList.add("anim-medal-stamp");
-          await sleepMs(680);
+          await sleepMs(t(680));
         } else {
           listEl.innerHTML = getZeroMedalStageHTML(true);
-          await sleepMs(1080);
+          await sleepMs(t(1080));
         }
 
         // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
         if (nextPane) nextPane.innerHTML = `<div class="task-wall-scroll"></div>`;
         if (track) {
           track.getBoundingClientRect();
-          track.style.transition = "transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)";
+          track.style.transition = `transform ${t(480)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
           track.style.transform = "translate3d(-200%, 0, 0)";
         }
-        await sleepMs(500);
+        await sleepMs(t(500));
 
         // 4. 停在新的今日，例行任務錯開時間像泡泡一樣 Q 彈長出來
         if (!isPreview) {
@@ -10754,24 +10761,24 @@
         listEl.getBoundingClientRect();
         let maxGrowEnd = 0;
         newRows.forEach((r, idx) => {
-          const delay = idx * 80 + Math.floor(Math.random() * 35);
+          const delay = t(idx * 80 + Math.floor(Math.random() * 35));
           setTimeout(() => {
             r.classList.remove("task-pop-in-prep");
             r.classList.add("task-pop-in");
           }, delay);
-          maxGrowEnd = Math.max(maxGrowEnd, delay + 440);
+          maxGrowEnd = Math.max(maxGrowEnd, delay + t(440));
         });
 
-        const addBtnDelay = newRows.length * 80 + 50;
+        const addBtnDelay = t(newRows.length * 80 + 50);
         if (quickAddBtn) {
           setTimeout(() => {
             quickAddBtn.classList.remove("task-pop-in-prep");
             quickAddBtn.classList.add("task-pop-in");
           }, addBtnDelay);
-          maxGrowEnd = Math.max(maxGrowEnd, addBtnDelay + 440);
+          maxGrowEnd = Math.max(maxGrowEnd, addBtnDelay + t(440));
         }
 
-        await sleepMs(Math.max(320, maxGrowEnd));
+        await sleepMs(Math.max(t(320), maxGrowEnd));
         newRows.forEach((r) => r.classList.remove("task-pop-in-prep", "task-pop-in"));
         if (quickAddBtn) quickAddBtn.classList.remove("task-pop-in-prep", "task-pop-in");
       } finally {
