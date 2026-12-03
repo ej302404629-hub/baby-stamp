@@ -1844,6 +1844,55 @@
       outline-offset: 2px;
       z-index: 2;
     }
+    .palette-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      user-select: none;
+    }
+    .palette-nav-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .palette-nav-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+    .palette-nav-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+    .palette-viewport {
+      overflow: hidden;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      background: #ffffff;
+      touch-action: pan-y;
+    }
+    .palette-track {
+      display: flex;
+      width: 100%;
+      will-change: transform;
+    }
+    .palette-slide {
+      flex: 0 0 100%;
+      width: 100%;
+    }
+    .palette-slide .websafe-palette {
+      border: none;
+      border-radius: 0;
+    }
 
     /* 20個等級外框總覽卡片 Grid */
     .frames-overview-grid {
@@ -4432,6 +4481,20 @@
       "#965450", "#C2B3A3", "#B7ADA2", "#7B7584", "#A5A1A1", "#D3CED0",
       // 第 6 排
       "#6F5158", "#9D9280", "#9E9790", "#696467", "#989396", "#C6B9B4"
+    ];
+    const VIVID_COLORS = [
+      // 第 1 排
+      "#FFFFFF", "#FBF7C7", "#BBEAD0", "#BCE3F6", "#CBDDF7", "#DFCDE9",
+      // 第 2 排
+      "#FCCDB4", "#FB7F79", "#85AF91", "#3B62C6", "#B170CE", "#A675BC",
+      // 第 3 排
+      "#D096A2", "#CB3083", "#266D3F", "#1B3C6C", "#5D4B94", "#7C3B95",
+      // 第 4 排
+      "#DE315A", "#9B142C", "#375436", "#527C94", "#4B5F95", "#6B287E",
+      // 第 5 排
+      "#7C212A", "#0D646E", "#0E835F", "#183556", "#492446", "#5D5E6D",
+      // 第 6 排
+      "#964B28", "#305A32", "#3D4547", "#2D3537", "#223352", "#647076"
     ];
 
     function getWebSafeColors() {
@@ -8394,8 +8457,17 @@
           <div class="avatar-picker-grid" id="ng-avatar-grid"></div>
         </div>
         <div class="form-group">
-          <label class="form-label">選擇專屬顏色（莫蘭迪色票 36 色）</label>
-          <div class="websafe-palette" id="ng-color-palette"></div>
+          <div class="palette-header-row">
+            <button type="button" class="palette-nav-btn" id="ng-palette-prev" aria-label="上一組色票">◀</button>
+            <label class="form-label" style="margin:0;">選擇專屬顏色</label>
+            <button type="button" class="palette-nav-btn" id="ng-palette-next" aria-label="下一組色票">▶</button>
+          </div>
+          <div class="palette-viewport" id="ng-palette-viewport">
+            <div class="palette-track" id="ng-palette-track">
+              <div class="palette-slide"><div class="websafe-palette" id="ng-color-palette-0"></div></div>
+              <div class="palette-slide"><div class="websafe-palette" id="ng-color-palette-1"></div></div>
+            </div>
+          </div>
         </div>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-cancel">取消</button>
@@ -8409,7 +8481,18 @@
       const previewName = document.getElementById("ng-preview-name");
       const previewHex = document.getElementById("ng-preview-hex");
       const avatarGrid = document.getElementById("ng-avatar-grid");
-      const colorPalette = document.getElementById("ng-color-palette");
+      const paletteViewport = document.getElementById("ng-palette-viewport");
+      const paletteTrack = document.getElementById("ng-palette-track");
+      const palettePrevBtn = document.getElementById("ng-palette-prev");
+      const paletteNextBtn = document.getElementById("ng-palette-next");
+      const palettePages = [morandiColors, VIVID_COLORS];
+      const paletteEls = [
+        document.getElementById("ng-color-palette-0"),
+        document.getElementById("ng-color-palette-1")
+      ];
+      let palettePage = (!morandiColors.some((h) => h.toUpperCase() === selectedColor.toUpperCase())
+        && VIVID_COLORS.some((h) => h.toUpperCase() === selectedColor.toUpperCase())) ? 1 : 0;
+      let paletteJustSwiped = false;
 
       function updatePreview() {
         const bg = hexToSoftBg(selectedColor);
@@ -8438,22 +8521,100 @@
         });
       }
 
+      function setPalettePage(pageIdx, animate = true) {
+        palettePage = Math.max(0, Math.min(palettePages.length - 1, pageIdx));
+        paletteTrack.style.transition = animate ? "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+        paletteTrack.style.transform = `translate3d(${-palettePage * 100}%, 0, 0)`;
+        palettePrevBtn.disabled = palettePage === 0;
+        paletteNextBtn.disabled = palettePage === palettePages.length - 1;
+      }
+
       function renderColorPalette() {
-        colorPalette.innerHTML = "";
-        morandiColors.forEach((hex) => {
-          const swatch = document.createElement("div");
-          swatch.className = `color-swatch ${hex.toUpperCase() === selectedColor.toUpperCase() ? "selected" : ""}`;
-          swatch.style.backgroundColor = hex;
-          swatch.title = hex;
-          swatch.onclick = () => {
-            selectedColor = hex;
-            renderColorPalette();
-            renderAvatarPicker();
-            updatePreview();
-          };
-          colorPalette.appendChild(swatch);
+        palettePages.forEach((colors, pIdx) => {
+          const el = paletteEls[pIdx];
+          if (!el) return;
+          el.innerHTML = "";
+          colors.forEach((hex) => {
+            const swatch = document.createElement("div");
+            swatch.className = `color-swatch ${hex.toUpperCase() === selectedColor.toUpperCase() ? "selected" : ""}`;
+            swatch.style.backgroundColor = hex;
+            swatch.title = hex;
+            swatch.onclick = () => {
+              if (paletteJustSwiped) return;
+              selectedColor = hex;
+              renderColorPalette();
+              renderAvatarPicker();
+              updatePreview();
+            };
+            el.appendChild(swatch);
+          });
         });
       }
+
+      palettePrevBtn.onclick = () => setPalettePage(palettePage - 1, true);
+      paletteNextBtn.onclick = () => setPalettePage(palettePage + 1, true);
+
+      let pDrag = { active: false, lock: "none", startX: 0, startY: 0, startTime: 0, lastDx: 0 };
+      paletteViewport.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        pDrag.active = true;
+        pDrag.lock = "none";
+        pDrag.startX = e.touches[0].clientX;
+        pDrag.startY = e.touches[0].clientY;
+        pDrag.startTime = Date.now();
+        pDrag.lastDx = 0;
+      }, { passive: true });
+
+      paletteViewport.addEventListener("touchmove", (e) => {
+        if (!pDrag.active || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - pDrag.startX;
+        const dy = e.touches[0].clientY - pDrag.startY;
+        if (pDrag.lock === "none") {
+          if (Math.hypot(dx, dy) < 6) return;
+          if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+            pDrag.lock = "horizontal";
+          } else {
+            pDrag.lock = "vertical";
+            return;
+          }
+        }
+        if (pDrag.lock !== "horizontal") return;
+        e.preventDefault();
+        const atEdge = (palettePage === 0 && dx > 0) || (palettePage === palettePages.length - 1 && dx < 0);
+        const effDx = atEdge ? dx * 0.22 : dx;
+        pDrag.lastDx = effDx;
+        paletteTrack.style.transition = "none";
+        paletteTrack.style.transform = `translate3d(calc(${-palettePage * 100}% + ${effDx}px), 0, 0)`;
+      }, { passive: false });
+
+      const finishPaletteSwipe = () => {
+        if (!pDrag.active) return;
+        const wasH = pDrag.lock === "horizontal";
+        const dx = pDrag.lastDx;
+        const velocity = Math.abs(dx) / Math.max(1, Date.now() - pDrag.startTime);
+        pDrag.active = false;
+        pDrag.lock = "none";
+        pDrag.lastDx = 0;
+        if (!wasH) return;
+
+        paletteJustSwiped = true;
+        setTimeout(() => { paletteJustSwiped = false; }, 220);
+
+        const threshold = Math.min(70, (paletteViewport.clientWidth || 300) * 0.22);
+        const isQuick = velocity > 0.32 && Math.abs(dx) > 24;
+        if ((dx < -threshold || (isQuick && dx < 0)) && palettePage < palettePages.length - 1) {
+          setPalettePage(palettePage + 1, true);
+        } else if ((dx > threshold || (isQuick && dx > 0)) && palettePage > 0) {
+          setPalettePage(palettePage - 1, true);
+        } else {
+          setPalettePage(palettePage, true);
+        }
+      };
+
+      paletteViewport.addEventListener("touchend", finishPaletteSwipe, { passive: true });
+      paletteViewport.addEventListener("touchcancel", finishPaletteSwipe, { passive: true });
+      setPalettePage(palettePage, false);
+
 
       document.querySelectorAll(".avatar-cat-btn").forEach((btn) => {
         btn.onclick = () => {
