@@ -897,6 +897,131 @@
       display: block;
       overflow: visible;
     }
+    body.midnight-lock {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    .task-item.task-pop-out {
+      animation: taskBubbleShrink 0.34s cubic-bezier(0.36, 0, 0.66, -0.4) forwards;
+      transform-origin: center center;
+      pointer-events: none;
+    }
+    @keyframes taskBubbleShrink {
+      0% { transform: scale(1); opacity: 1; }
+      30% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(0.08); opacity: 0; }
+    }
+    .task-item.task-pop-in-prep,
+    .task-add-btn.task-pop-in-prep {
+      opacity: 0;
+      transform: scale(0.32);
+    }
+    .task-item.task-pop-in,
+    .task-add-btn.task-pop-in {
+      animation: taskBubbleGrow 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+      transform-origin: center center;
+    }
+    @keyframes taskBubbleGrow {
+      0% { transform: scale(0.32); opacity: 0; }
+      62% { transform: scale(1.06); opacity: 1; }
+      82% { transform: scale(0.97); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .history-frame-box.anim-frame-in .history-wood-frame,
+    .history-frame-box.anim-frame-in .history-glass-layer {
+      animation: midnightFrameIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes midnightFrameIn {
+      0% { opacity: 0; transform: scale(1.08); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .history-medal-badge.anim-medal-stamp {
+      animation: midnightMedalStamp 0.42s cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
+    }
+    @keyframes midnightMedalStamp {
+      0% { opacity: 0; transform: scale(2.1) rotate(-20deg); }
+      72% { opacity: 1; transform: scale(0.92) rotate(9deg); }
+      100% { opacity: 1; transform: scale(1) rotate(7deg); }
+    }
+
+    /* 0 章歷史紀錄與午夜丟獎章舞台（靜態與動畫落點完全吻合） */
+    .zero-medal-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 46px 16px 34px;
+      min-height: 220px;
+    }
+    .zero-medal-ground {
+      position: relative;
+      width: 120px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zero-medal-shadow {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      width: 68px;
+      height: 16px;
+      margin-left: -34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(92, 45, 12, 0.36) 0%, rgba(92, 45, 12, 0.14) 58%, transparent 78%);
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.9;
+    }
+    .zero-medal-shadow.is-animating {
+      animation: zeroShadowMeet 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes zeroShadowMeet {
+      0% { transform: translate3d(-24px, 16px, 0) scale(0.32); opacity: 0.16; }
+      52% { transform: translate3d(0, 0, 0) scale(1.12); opacity: 0.95; }
+      68% { transform: translate3d(0, 2px, 0) scale(0.84); opacity: 0.68; }
+      82% { transform: translate3d(0, 0, 0) scale(1.04); opacity: 0.92; }
+      100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+    }
+    .zero-medal-drop-wrap {
+      position: relative;
+      z-index: 2;
+      transform: translate3d(0, 0, 0) rotate(9deg);
+    }
+    .zero-medal-drop-wrap .history-medal-badge {
+      position: relative;
+      top: auto;
+      right: auto;
+      width: 78px;
+      height: 92px;
+      transform: none;
+    }
+    .zero-medal-drop-wrap.is-animating {
+      animation: zeroMedalToss 0.88s cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+    }
+    @keyframes zeroMedalToss {
+      0% { transform: translate3d(34px, -175px, 0) rotate(-36deg) scale(1.22); opacity: 0; }
+      14% { opacity: 1; }
+      52% { transform: translate3d(0, 4px, 0) rotate(13deg) scale(1.04, 0.92); opacity: 1; }
+      68% { transform: translate3d(-3px, -22px, 0) rotate(5deg) scale(0.98, 1.03); opacity: 1; }
+      82% { transform: translate3d(0, 2px, 0) rotate(10deg) scale(1.02, 0.97); opacity: 1; }
+      92% { transform: translate3d(0, -5px, 0) rotate(8deg) scale(1); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) rotate(9deg) scale(1); opacity: 1; }
+    }
+    .zero-medal-caption {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .zero-medal-caption.is-animating {
+      opacity: 0;
+      animation: zeroCaptionIn 0.35s ease 0.58s forwards;
+    }
+    @keyframes zeroCaptionIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     /* 任務牆 */
     .date-bar {
       display: flex;
@@ -3487,6 +3612,11 @@
     const MAX_CUSTOM_STAMPS = 20;
     const MAX_CUSTOM_FRAMES = 20;
     const MAX_USER_FAMILIES = 3;
+    const ADMIN_EMAIL = "ej302404629@gmail.com";
+
+    function isAdminUser() {
+      return (state.authUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL;
+    }
 
     function getCurrentUid() {
       return state.authUser?.uid || "";
@@ -6139,6 +6269,19 @@
           </svg>
         </div>`;
     }
+    function getZeroMedalStageHTML(animate = false) {
+      const animCls = animate ? " is-animating" : "";
+      return `
+        <div class="zero-medal-stage">
+          <div class="zero-medal-ground">
+            <div class="zero-medal-shadow${animCls}" aria-hidden="true"></div>
+            <div class="zero-medal-drop-wrap${animCls}">
+              ${getHistoryMedalSVG(0)}
+            </div>
+          </div>
+          <div class="zero-medal-caption${animCls}">這一天沒有集章紀錄喔！</div>
+        </div>`;
+    }
 
     function getTaskWallDataForDate(dateStr) {
       const today = getTodayStr();
@@ -6228,7 +6371,7 @@
           const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
           listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
         } else {
-          listEl.innerHTML = `<div class="empty-hint">這一天沒有集章紀錄喔！</div>`;
+          listEl.innerHTML = getZeroMedalStageHTML(false);
         }
         return;
       }
@@ -6329,7 +6472,7 @@
     }
 
     function renderTaskWall() {
-      if (taskSlideState.isAnimating) return;
+      if (taskSlideState.isAnimating || midnightAnimRunning) return;
       const isToday = state.viewDate === getTodayStr();
       const isEditing = state.editMode === "task";
 
@@ -8770,6 +8913,7 @@
         <button class="menu-list-btn" id="set-theme-pack"><span>${getUIIcon("palette")}主題風格</span><span>›</span></button>
         <button class="menu-list-btn" id="set-family-info"><span>${getUIIcon("home")}家庭資訊與邀請碼</span><span>›</span></button>
         <button class="menu-list-btn" id="set-user-guide"><span>${getUIIcon("book")}使用說明</span><span>›</span></button>
+        ${isAdminUser() ? `<button class="menu-list-btn" id="set-admin-mode" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;"><span>🛠️ 管理員模式</span><span>›</span></button>` : ""}
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-close">關閉</button>
         </div>`);
@@ -8784,6 +8928,46 @@
       document.getElementById("set-theme-pack").onclick = openThemePickerModal;
       document.getElementById("set-family-info").onclick = openFamilyInfoModal;
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
+      const adminBtn = document.getElementById("set-admin-mode");
+      if (adminBtn) adminBtn.onclick = openAdminModeModal;
+    }
+
+    function openAdminModeModal() {
+      if (!isAdminUser()) return;
+      openModal(`
+        <h3 class="modal-title">🛠️ 管理員模式</h3>
+        <p style="text-align:center; font-size:12px; color:#6b7280; margin:-8px 0 14px;">
+          僅限管理員帳號可見（${escapeHTML(state.authUser?.email || "")}）
+        </p>
+        <button class="menu-list-btn" id="adm-preview-midnight"><span>🌙 預覽午夜換日動畫（依目前任務牆）</span><span>▶</span></button>
+        <button class="menu-list-btn" id="adm-preview-midnight-zero"><span>🏅 預覽 0 章丟獎章換日動畫</span><span>▶</span></button>
+        <button class="menu-list-btn" id="adm-open-backend"><span>⚙️ 開啟後台管理（admin.html）</span><span>↗</span></button>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-adm-back">返回設定</button>
+          <button class="btn btn-primary" id="m-adm-close">關閉</button>
+        </div>`);
+
+      const runPreview = (forceZero) => {
+        closeModal();
+        if (state.mainMode !== "periodic") switchMainMode("periodic", false);
+        if (state.currentTab !== "tasks") switchMainTab("tasks");
+        const today = getTodayStr();
+        if (state.viewDate !== today) {
+          state.viewDate = today;
+          resetTaskWallTrackInstant();
+          renderTaskWall();
+        }
+        setTimeout(() => playMidnightTransition({ forceZero, isPreview: true }), 140);
+      };
+
+      document.getElementById("adm-preview-midnight").onclick = () => runPreview(false);
+      document.getElementById("adm-preview-midnight-zero").onclick = () => runPreview(true);
+      document.getElementById("adm-open-backend").onclick = () => {
+        closeModal();
+        window.open("admin.html", "_blank", "noopener");
+      };
+      document.getElementById("m-adm-back").onclick = openSettingsModal;
+      document.getElementById("m-adm-close").onclick = closeModal;
     }
 
     async function openThemePickerModal() {
@@ -10452,6 +10636,181 @@
     attachModeDragSwipe(document.getElementById("mode-pane-simple"), "simple");
 
     // 日期切換按鈕與左右滑動手勢
+    let midnightAnimRunning = false;
+    let midnightRolloverTimer = null;
+
+    function sleepMs(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function playMidnightTransition({ forceZero = false, isPreview = false } = {}) {
+      if (midnightAnimRunning) return;
+      midnightAnimRunning = true;
+      document.body.classList.add("midnight-lock");
+      exitEditMode();
+
+      const listEl = document.getElementById("task-wall-list");
+      const quickAddBtn = document.getElementById("btn-quick-add-task");
+      const track = document.getElementById("task-wall-track");
+      const nextPane = document.getElementById("task-wall-pane-next");
+      const scrollEl = document.getElementById("task-wall-scroll");
+
+      try {
+        const oldDate = state.viewDate;
+        const newDate = isPreview ? oldDate : getTodayStr();
+
+        if (quickAddBtn) quickAddBtn.classList.add("hidden");
+
+        // 1. 錯開時間 Q 彈縮小回收未蓋章任務，再平滑收合高度讓下方任務補位
+        const rows = [...listEl.querySelectorAll(".task-item")];
+        const removeRows = forceZero
+          ? rows
+          : rows.filter((row) => !row.querySelector(".stamp-box.stamped"));
+        const keptCount = rows.length - removeRows.length;
+
+        if (removeRows.length > 0) {
+          let maxEnd = 0;
+          removeRows.forEach((row, idx) => {
+            const delay = idx * 85 + Math.floor(Math.random() * 40);
+            const h = row.getBoundingClientRect().height;
+            row.style.height = `${h}px`;
+            row.style.overflow = "hidden";
+            setTimeout(() => {
+              row.classList.add("task-pop-out");
+              setTimeout(() => {
+                row.style.transition = "height 0.28s ease, margin-bottom 0.28s ease, padding-top 0.28s ease, padding-bottom 0.28s ease, border-width 0.28s ease";
+                row.style.height = "0px";
+                row.style.marginBottom = "0px";
+                row.style.paddingTop = "0px";
+                row.style.paddingBottom = "0px";
+                row.style.borderWidth = "0px";
+              }, 230);
+            }, delay);
+            maxEnd = Math.max(maxEnd, delay + 540);
+          });
+          await sleepMs(maxEnd);
+          removeRows.forEach((row) => row.remove());
+        }
+
+        // 2. 裱框＋獎章（有蓋章）或 0 章丟獎章落地（無蓋章）
+        const dayStampCount = forceZero ? 0 : getTaskWallDataForDate(oldDate).dayStampCount;
+        document.getElementById("display-date").innerHTML = `${oldDate}<span class="readonly-tag">歷史唯讀</span>`;
+        if (forceZero) document.getElementById("daily-stamp-count").textContent = "0";
+
+        if (keptCount > 0 && !forceZero) {
+          const keptRows = [...listEl.querySelectorAll(".task-item")];
+          const frameBox = document.createElement("div");
+          frameBox.className = "history-frame-box anim-frame-in";
+          const frameContent = document.createElement("div");
+          frameContent.className = "history-frame-content";
+          keptRows.forEach((r) => frameContent.appendChild(r));
+          frameBox.appendChild(frameContent);
+          frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
+          listEl.innerHTML = "";
+          listEl.appendChild(frameBox);
+
+          await sleepMs(500);
+          frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
+          const medalEl = frameBox.querySelector(".history-medal-badge");
+          if (medalEl) medalEl.classList.add("anim-medal-stamp");
+          await sleepMs(680);
+        } else {
+          listEl.innerHTML = getZeroMedalStageHTML(true);
+          await sleepMs(1080);
+        }
+
+        // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
+        if (nextPane) nextPane.innerHTML = `<div class="task-wall-scroll"></div>`;
+        if (track) {
+          track.getBoundingClientRect();
+          track.style.transition = "transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)";
+          track.style.transform = "translate3d(-200%, 0, 0)";
+        }
+        await sleepMs(500);
+
+        // 4. 停在新的今日，例行任務錯開時間像泡泡一樣 Q 彈長出來
+        if (!isPreview) {
+          state.viewDate = newDate;
+          state.lastKnownToday = newDate;
+          cleanupExpiredRedeemedStamps();
+        }
+        if (track) {
+          track.style.transition = "none";
+          track.style.transform = "translate3d(-100%, 0, 0)";
+        }
+        if (nextPane) nextPane.innerHTML = "";
+        if (scrollEl) scrollEl.scrollTop = 0;
+
+        updateTaskWallHeaderForDate(state.viewDate);
+        populateTaskWallInto(listEl, state.viewDate, { interactive: true });
+
+        const newRows = [...listEl.querySelectorAll(".task-item")];
+        newRows.forEach((r) => r.classList.add("task-pop-in-prep"));
+        if (quickAddBtn) {
+          quickAddBtn.classList.remove("hidden");
+          quickAddBtn.classList.add("task-pop-in-prep");
+        }
+
+        listEl.getBoundingClientRect();
+        let maxGrowEnd = 0;
+        newRows.forEach((r, idx) => {
+          const delay = idx * 80 + Math.floor(Math.random() * 35);
+          setTimeout(() => {
+            r.classList.remove("task-pop-in-prep");
+            r.classList.add("task-pop-in");
+          }, delay);
+          maxGrowEnd = Math.max(maxGrowEnd, delay + 440);
+        });
+
+        const addBtnDelay = newRows.length * 80 + 50;
+        if (quickAddBtn) {
+          setTimeout(() => {
+            quickAddBtn.classList.remove("task-pop-in-prep");
+            quickAddBtn.classList.add("task-pop-in");
+          }, addBtnDelay);
+          maxGrowEnd = Math.max(maxGrowEnd, addBtnDelay + 440);
+        }
+
+        await sleepMs(Math.max(320, maxGrowEnd));
+        newRows.forEach((r) => r.classList.remove("task-pop-in-prep", "task-pop-in"));
+        if (quickAddBtn) quickAddBtn.classList.remove("task-pop-in-prep", "task-pop-in");
+      } finally {
+        midnightAnimRunning = false;
+        document.body.classList.remove("midnight-lock");
+        renderTaskWall();
+      }
+    }
+
+    function scheduleMidnightRollover() {
+      clearTimeout(midnightRolloverTimer);
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 250);
+      const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+      midnightRolloverTimer = setTimeout(() => {
+        const nowToday = getTodayStr();
+        if (nowToday !== state.lastKnownToday) {
+          const onTodayTaskWall = !document.hidden
+            && state.currentPage === "main"
+            && state.mainMode === "periodic"
+            && state.currentTab === "tasks"
+            && !state.editMode
+            && document.getElementById("modal-overlay").classList.contains("hidden")
+            && state.viewDate === state.lastKnownToday;
+
+          if (onTodayTaskWall) {
+            playMidnightTransition({ forceZero: false, isPreview: false });
+          } else {
+            if (state.viewDate === state.lastKnownToday) state.viewDate = nowToday;
+            state.lastKnownToday = nowToday;
+            cleanupExpiredRedeemedStamps();
+            renderAll();
+          }
+        }
+        scheduleMidnightRollover();
+      }, delay);
+    }
+    scheduleMidnightRollover();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
       const nowToday = getTodayStr();
