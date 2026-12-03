@@ -24,6 +24,12 @@
       --text-sub: #6b7280;
       --radius: 16px;
       --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      --cd-card-bg: #e5e7eb;
+      --cd-card-border: #d1d5db;
+      --cd-fill-bg: linear-gradient(90deg, rgba(59, 130, 246, 0.25), rgba(59, 130, 246, 0.5));
+      --cd-fill-edge: rgba(59, 130, 246, 0.65);
+      --cd-text-color: #374151;
+      --cd-time-color: #1d4ed8;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -2030,6 +2036,8 @@
       gap: 8px;
     }
     .quick-reward-card {
+      position: relative;
+      overflow: hidden;
       background: rgba(255, 255, 255, 0.94);
       border-radius: 14px;
       padding: 10px 8px;
@@ -2041,7 +2049,7 @@
       flex-direction: column;
       justify-content: center;
       min-height: 76px;
-      transition: transform 0.12s;
+      transition: transform 0.12s, background-color 0.2s, border-color 0.2s;
       user-select: none;
       -webkit-touch-callout: none;
     }
@@ -2055,7 +2063,29 @@
       border-color: #22c55e;
       background: #f0fdf4;
     }
+    .quick-reward-card.is-cooldown {
+      background: var(--cd-card-bg);
+      border-color: var(--cd-card-border);
+      cursor: not-allowed;
+    }
+    .quick-reward-card.is-cooldown:active {
+      transform: none;
+    }
+    .quick-reward-cd-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--cd-progress, 0%);
+      background: var(--cd-fill-bg);
+      border-right: 2px solid var(--cd-fill-edge);
+      pointer-events: none;
+      z-index: 1;
+      transition: width 1s linear;
+    }
     .quick-reward-name {
+      position: relative;
+      z-index: 2;
       font-size: 13px;
       font-weight: 800;
       color: #111827;
@@ -2067,6 +2097,8 @@
       word-break: break-word;
     }
     .quick-reward-cost {
+      position: relative;
+      z-index: 2;
       font-size: 12px;
       font-weight: 700;
       color: var(--theme-color);
@@ -2074,6 +2106,42 @@
     .quick-reward-card.ready .quick-reward-cost {
       color: #16a34a;
     }
+    .quick-reward-card.is-cooldown .quick-reward-name {
+      color: var(--cd-text-color);
+    }
+    .quick-reward-card.is-cooldown .quick-reward-cost {
+      color: var(--cd-text-color);
+      opacity: 0.8;
+    }
+    .quick-reward-cd-time {
+      position: relative;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cd-time-color);
+      margin-top: 2px;
+    }
+    .cd-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cd-input-group {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cd-input-group .form-input {
+      text-align: center;
+    }
+    .cd-input-unit {
+      font-size: 14px;
+      font-weight: 700;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+
 
     /* 等級提升全螢幕慶祝特效 */
     .levelup-overlay {
@@ -6552,6 +6620,82 @@
       });
     }
 
+    let quickCooldownTimer = null;
+
+    function formatCooldownRemain(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m}m ${String(s).padStart(2, "0")}s`;
+      return `${s}s`;
+    }
+
+    function getQuickRewardCdInfo(q, now = Date.now()) {
+      const cdEnd = Number(q?.cooldownEndAt) || 0;
+      const cdTotalMs = Number(q?.cooldownDurationMs)
+        || (((Number(q?.cdHours) || 0) * 60 + (Number(q?.cdMinutes) || 0)) * 60 * 1000);
+      if (cdEnd > now && cdTotalMs > 0) {
+        const remainMs = cdEnd - now;
+        const elapsedMs = Math.max(0, cdTotalMs - remainMs);
+        const progressPct = Math.max(0, Math.min(100, (elapsedMs / cdTotalMs) * 100));
+        return {
+          isCooldown: true,
+          remainMs,
+          progressPct,
+          remainText: formatCooldownRemain(remainMs)
+        };
+      }
+      return { isCooldown: false, remainMs: 0, progressPct: 100, remainText: "" };
+    }
+
+    function stopQuickCooldownTimer() {
+      if (quickCooldownTimer) {
+        clearInterval(quickCooldownTimer);
+        quickCooldownTimer = null;
+      }
+    }
+
+    function syncQuickCooldownTicker() {
+      stopQuickCooldownTimer();
+      const container = document.getElementById("reward-goals-section");
+      if (!container || state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "history") {
+        return;
+      }
+      if (!container.querySelector(".quick-reward-card.is-cooldown")) return;
+
+      quickCooldownTimer = setInterval(() => {
+        if (state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "history") {
+          stopQuickCooldownTimer();
+          return;
+        }
+        const quickMap = (state.dbData.rewards && state.dbData.rewards[state.currentKidId]?.quick) || {};
+        const cdCards = container.querySelectorAll(".quick-reward-card.is-cooldown");
+        if (cdCards.length === 0) {
+          stopQuickCooldownTimer();
+          return;
+        }
+        const now = Date.now();
+        let anyUnlocked = false;
+        cdCards.forEach((card) => {
+          const slotIdx = Number(card.dataset.quickSlot);
+          const cdInfo = getQuickRewardCdInfo(quickMap[slotIdx], now);
+          if (!cdInfo.isCooldown) {
+            anyUnlocked = true;
+            return;
+          }
+          const fillEl = card.querySelector(".quick-reward-cd-fill");
+          const timeEl = card.querySelector(".quick-reward-cd-time");
+          if (fillEl) fillEl.style.setProperty("--cd-progress", `${cdInfo.progressPct.toFixed(2)}%`);
+          if (timeEl) timeEl.textContent = cdInfo.remainText;
+        });
+        if (anyUnlocked) {
+          renderRewardGoals();
+        }
+      }, 1000);
+    }
+
     function renderRewardGoals() {
       const container = document.getElementById("reward-goals-section");
       if (!container || !state.currentKidId) return;
@@ -6603,17 +6747,29 @@
           </div>`;
       }
 
+      const now = Date.now();
       let quickCardsHTML = "";
       for (let i = 0; i < 3; i++) {
         const q = quickMap[i];
         if (q && q.name && Number(q.target) > 0) {
           const target = Math.max(1, Number(q.target));
           const isReady = available >= target;
-          quickCardsHTML += `
-            <div class="quick-reward-card ${isReady ? "ready" : ""}" data-quick-slot="${i}">
-              <div class="quick-reward-name">${escapeHTML(q.name)}</div>
-              <div class="quick-reward-cost">${target} 章${isReady ? " ✓" : ""}</div>
-            </div>`;
+          const cdInfo = getQuickRewardCdInfo(q, now);
+          if (cdInfo.isCooldown) {
+            quickCardsHTML += `
+              <div class="quick-reward-card is-cooldown" data-quick-slot="${i}">
+                <div class="quick-reward-cd-fill" style="--cd-progress:${cdInfo.progressPct.toFixed(2)}%;"></div>
+                <div class="quick-reward-name">${escapeHTML(q.name)}</div>
+                <div class="quick-reward-cost">${target} 章</div>
+                <div class="quick-reward-cd-time">${escapeHTML(cdInfo.remainText)}</div>
+              </div>`;
+          } else {
+            quickCardsHTML += `
+              <div class="quick-reward-card ${isReady ? "ready" : ""}" data-quick-slot="${i}">
+                <div class="quick-reward-name">${escapeHTML(q.name)}</div>
+                <div class="quick-reward-cost">${target} 章${isReady ? " ✓" : ""}</div>
+              </div>`;
+          }
         } else {
           quickCardsHTML += `
             <div class="quick-reward-card empty" data-quick-slot="${i}">
@@ -6662,10 +6818,18 @@
           attachLongPress(card, () => openQuickRewardModal(slotIdx));
           card.onclick = () => {
             if (state.ignoreNextClick) return;
+            const latestCd = getQuickRewardCdInfo(q);
+            if (latestCd.isCooldown) {
+              showToast(`冷卻中，剩餘 ${latestCd.remainText}`);
+              return;
+            }
             openRewardRedeemConfirmModal({
               name: q.name,
               target: Math.max(1, Number(q.target)),
-              isBigReward: false
+              isBigReward: false,
+              quickSlot: slotIdx,
+              cdHours: Number(q.cdHours) || 0,
+              cdMinutes: Number(q.cdMinutes) || 0
             });
           };
         } else {
@@ -6675,13 +6839,14 @@
           };
         }
       });
+
+      syncQuickCooldownTicker();
     }
 
-    function openRewardRedeemConfirmModal({ name, target, isBigReward, image = "" }) {
+    function openRewardRedeemConfirmModal({ name, target, isBigReward, image = "", quickSlot = null, cdHours = 0, cdMinutes = 0 }) {
       const available = getKidAvailableStampCount(state.currentKidId);
       const isEnough = available >= target;
       const lack = Math.max(0, target - available);
-
 
       openModal(`
         <h3 class="modal-title">${isBigReward ? `${getUIIcon("trophy")}兌換大獎勵` : "確認兌換獎勵"}</h3>
@@ -6703,6 +6868,15 @@
 
       document.getElementById("m-cancel").onclick = closeModal;
       document.getElementById("m-confirm-reward-redeem").onclick = () => {
+        if (!isBigReward && quickSlot !== null) {
+          const latestQuick = state.dbData.rewards?.[state.currentKidId]?.quick?.[quickSlot];
+          const latestCd = getQuickRewardCdInfo(latestQuick);
+          if (latestCd.isCooldown) {
+            showToast(`此獎勵冷卻中，剩餘 ${latestCd.remainText}`);
+            closeModal();
+            return;
+          }
+        }
         const availableStamps = Object.values(state.dbData.stamps || {})
           .filter((s) => s.kidId === state.currentKidId && !s.redeemedId && !s.punishedDate)
           .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
@@ -6717,6 +6891,7 @@
         const redId = uid("red");
         const today = getTodayStr();
         const expireDate = addDays(today, 7);
+        const nowTs = Date.now();
         const updates = {};
 
         updates[`${ROOT_PATH}/redemptions/${redId}`] = {
@@ -6726,8 +6901,9 @@
           count: stampIds.length,
           stampIds,
           date: today,
-          timestamp: Date.now(),
-          guardianId: state.currentGuardianId
+          timestamp: nowTs,
+          guardianId: state.currentGuardianId,
+          quickSlot: (!isBigReward && quickSlot !== null) ? quickSlot : null
         };
 
         stampIds.forEach((sid) => {
@@ -6739,6 +6915,13 @@
 
         if (isBigReward) {
           updates[`${ROOT_PATH}/rewards/${state.currentKidId}/big`] = null;
+        } else if (quickSlot !== null) {
+          const cdDurationMs = ((Number(cdHours) || 0) * 60 + (Number(cdMinutes) || 0)) * 60 * 1000;
+          if (cdDurationMs > 0) {
+            updates[`${ROOT_PATH}/rewards/${state.currentKidId}/quick/${quickSlot}/cooldownDurationMs`] = cdDurationMs;
+            updates[`${ROOT_PATH}/rewards/${state.currentKidId}/quick/${quickSlot}/cooldownEndAt`] = nowTs + cdDurationMs;
+            updates[`${ROOT_PATH}/rewards/${state.currentKidId}/quick/${quickSlot}/lastRedeemId`] = redId;
+          }
         }
 
         update(ref(db), updates);
@@ -6828,6 +7011,8 @@
     function openQuickRewardModal(slotIdx) {
       const kidRewards = (state.dbData.rewards && state.dbData.rewards[state.currentKidId]) || {};
       const q = (kidRewards.quick && kidRewards.quick[slotIdx]) || {};
+      const initCdHours = Math.max(0, Math.floor(Number(q.cdHours) || 0));
+      const initCdMinutes = Math.max(0, Math.min(59, Math.floor(Number(q.cdMinutes) || 0)));
 
       openModal(`
         <h3 class="modal-title">設定常用獎勵 #${slotIdx + 1}</h3>
@@ -6839,6 +7024,19 @@
           <label class="form-label">所需圖章數</label>
           <input type="number" id="quick-reward-target-input" class="form-input" min="1" placeholder="例如：5" />
         </div>
+        <div class="form-group">
+          <label class="form-label">冷卻時間（CD，預設 0h 0m）</label>
+          <div class="cd-input-row">
+            <div class="cd-input-group">
+              <input type="number" id="quick-reward-cd-hours" class="form-input" min="0" max="999" value="${initCdHours}" />
+              <span class="cd-input-unit">小時</span>
+            </div>
+            <div class="cd-input-group">
+              <input type="number" id="quick-reward-cd-minutes" class="form-input" min="0" max="59" value="${initCdMinutes}" />
+              <span class="cd-input-unit">分</span>
+            </div>
+          </div>
+        </div>
         <div class="modal-actions">
           ${q.name ? `<button class="btn btn-danger" id="m-clear-quick">刪除</button>` : ""}
           <button class="btn btn-secondary" id="m-cancel">取消</button>
@@ -6847,6 +7045,8 @@
 
       const nameInput = document.getElementById("quick-reward-name-input");
       const targetInput = document.getElementById("quick-reward-target-input");
+      const cdHoursInput = document.getElementById("quick-reward-cd-hours");
+      const cdMinutesInput = document.getElementById("quick-reward-cd-minutes");
       nameInput.value = q.name || "";
       targetInput.value = q.target || "";
 
@@ -6862,11 +7062,21 @@
       document.getElementById("m-save-quick").onclick = () => {
         const name = nameInput.value.trim();
         const target = Math.floor(Number(targetInput.value));
+        const cdHours = Math.max(0, Math.floor(Number(cdHoursInput.value) || 0));
+        const cdMinutes = Math.max(0, Math.min(59, Math.floor(Number(cdMinutesInput.value) || 0)));
         if (!name) return showToast("請輸入獎勵名稱");
         if (!target || target < 1) return showToast("請輸入正確的圖章數量");
+
+        const hasCdSetting = cdHours > 0 || cdMinutes > 0;
+        const keepActiveCd = hasCdSetting && Number(q.cooldownEndAt) > Date.now();
         set(ref(db, `${ROOT_PATH}/rewards/${state.currentKidId}/quick/${slotIdx}`), {
           name,
-          target
+          target,
+          cdHours,
+          cdMinutes,
+          cooldownEndAt: keepActiveCd ? Number(q.cooldownEndAt) : null,
+          cooldownDurationMs: keepActiveCd ? (Number(q.cooldownDurationMs) || null) : null,
+          lastRedeemId: keepActiveCd ? (q.lastRedeemId || null) : null
         });
         closeModal();
         showToast("已儲存常用獎勵！");
@@ -7261,6 +7471,14 @@
         updates[`${ROOT_PATH}/stamps/${sid}/redeemedDate`] = null;
         updates[`${ROOT_PATH}/stamps/${sid}/redeemExpireDate`] = null;
       });
+      if (rec.quickSlot !== undefined && rec.quickSlot !== null) {
+        const q = state.dbData.rewards?.[rec.kidId]?.quick?.[rec.quickSlot];
+        if (q && q.lastRedeemId === rec.id) {
+          updates[`${ROOT_PATH}/rewards/${rec.kidId}/quick/${rec.quickSlot}/cooldownEndAt`] = null;
+          updates[`${ROOT_PATH}/rewards/${rec.kidId}/quick/${rec.quickSlot}/cooldownDurationMs`] = null;
+          updates[`${ROOT_PATH}/rewards/${rec.kidId}/quick/${rec.quickSlot}/lastRedeemId`] = null;
+        }
+      }
       update(ref(db), updates);
       showToast("已取消兌換並退回圖章");
     }
@@ -9067,6 +9285,9 @@
         state.lastKnownToday = nowToday;
         cleanupExpiredRedeemedStamps();
         renderAll();
+      }
+      else if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
+        renderRewardGoals();
       }
     });
     function renderTaskWallPreviewPane(paneEl, dateStr) {
