@@ -76,7 +76,7 @@
     }
     .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--theme-color); color: #fff; }
+    .btn-primary { background: var(--theme-color); color: var(--theme-btn-text, #fff); border: 1px solid var(--theme-btn-border, transparent); }
     .btn-secondary { background: #e5e7eb; color: #374151; }
     .btn-danger { background: #ef4444; color: #fff; }
     .btn-punish { background: #fff; color: #ef4444; border: 1.5px solid #ef4444; }
@@ -150,6 +150,156 @@
       align-items: center;
       justify-content: center;
       color: #4b5563;
+    }
+    .guardian-section-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #6b7280;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .other-guardian-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .other-guardian-card {
+      width: 78px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow);
+      position: relative;
+      user-select: none;
+      -webkit-touch-callout: none;
+      cursor: default;
+    }
+    .other-guardian-card.is-owner-editable {
+      cursor: pointer;
+    }
+    .other-guardian-card.is-locked-edit {
+      opacity: 0.45;
+      filter: grayscale(0.7);
+    }
+    .other-guardian-avatar {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 4px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .other-guardian-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .guardian-unbound-tag {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .family-row-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .family-row-wrap .menu-list-btn {
+      flex: 1;
+      margin-bottom: 0;
+      min-width: 0;
+    }
+    .owner-tag-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      vertical-align: middle;
+    }
+    .btn-transfer-sm {
+      background: #f59e0b;
+      color: #ffffff;
+      padding: 0 10px;
+      font-size: 13px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .btn-del-fam-sm {
+      background: #ef4444;
+      color: #ffffff;
+      padding: 0 10px;
+      font-size: 13px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .transfer-member-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      border: 2px solid #e5e7eb;
+      background: #f9fafb;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .transfer-member-btn.eligible {
+      color: #16a34a;
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+    .transfer-member-btn.eligible.selected {
+      border-color: #16a34a;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+    }
+    .transfer-member-btn.ineligible {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+      cursor: not-allowed;
+      opacity: 0.78;
+    }
+    .verify-code-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .verify-code-display {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 2px dashed #ef4444;
+      color: #b91c1c;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: none;
+      flex-shrink: 0;
     }
 
     /* 頁面 2：選擇寶貝 */
@@ -545,7 +695,7 @@
     }
     .tab-btn.active {
       background: var(--theme-color);
-      color: #fff;
+      color: var(--theme-btn-text, #fff);
     }
 
     .tab-content {
@@ -840,18 +990,18 @@
       content: "";
       position: absolute;
       top: -20%;
-      left: -65%;
-      width: 42%;
+      left: 0;
+      width: 45%;
       height: 140%;
       background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.58) 50%, rgba(255, 255, 255, 0) 100%);
-      transform: skewX(-22deg);
+      will-change: transform;
       animation: achievementSheen 3.2s ease-in-out infinite;
       pointer-events: none;
       z-index: 0;
     }
     @keyframes achievementSheen {
-      0% { left: -65%; }
-      55%, 100% { left: 135%; }
+      0% { transform: translate3d(-160%, 0, 0) skewX(-22deg); }
+      55%, 100% { transform: translate3d(340%, 0, 0) skewX(-22deg); }
     }
     .task-item.achievement-task .task-title {
       color: #78350f;
@@ -1171,7 +1321,7 @@
     }
     .bank-subtab-btn.active {
       background: var(--theme-color);
-      color: #fff;
+      color: var(--theme-btn-text, #fff);
     }
     .bank-subtab-btn[data-bank-tab="punished"].active {
       background: #ef4444;
@@ -1493,7 +1643,7 @@
       height: 20px;
       border-radius: 50%;
       background: var(--theme-color);
-      color: #fff;
+      color: var(--theme-btn-text, #fff);
       font-size: 12px;
       font-weight: 900;
       display: flex;
@@ -1557,7 +1707,7 @@
       height: 22px;
       border-radius: 50%;
       background: var(--theme-color);
-      color: #fff;
+      color: var(--theme-btn-text, #fff);
       font-size: 13px;
       font-weight: 900;
       display: flex;
@@ -1637,8 +1787,9 @@
     .avatar-cat-btn.active {
       background: var(--theme-color);
       border-color: var(--theme-color);
-      color: #fff;
+      color: var(--theme-btn-text, #fff);
     }
+
     .avatar-picker-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1672,30 +1823,28 @@
     }
     .websafe-palette {
       display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 4px;
-      max-height: 148px;
-      overflow-y: auto;
-      padding: 8px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px;
       border: 1.5px solid #e5e7eb;
-      border-radius: 12px;
-      background: #fafafa;
+      border-radius: 14px;
+      background: #ffffff;
     }
     .color-swatch {
       width: 100%;
       aspect-ratio: 1 / 1;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 0, 0, 0.14);
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 0, 0, 0.12);
       cursor: pointer;
-      transition: transform 0.1s;
+      transition: transform 0.12s, box-shadow 0.12s;
     }
     .color-swatch.selected {
-      transform: scale(1.18);
-      outline: 2.5px solid #111827;
-      outline-offset: 1px;
+      transform: scale(1.14);
+      outline: 3px solid #111827;
+      outline-offset: 2px;
       z-index: 2;
     }
-    
+
     /* 20個等級外框總覽卡片 Grid */
     .frames-overview-grid {
       display: grid;
@@ -2312,7 +2461,7 @@
     }
     .guide-tab-btn.active {
       background: var(--theme-color);
-      color: #ffffff;
+      color: var(--theme-btn-text, #ffffff);
     }
     .guide-link {
       color: var(--theme-color);
@@ -2918,6 +3067,21 @@
     .ach-filter-input:checked ~ .ach-filter-text {
       color: #4b5563;
     }
+    /* 淺色莫蘭迪色票在白底上的可讀文字色覆寫 */
+    .invite-code-num,
+    .header-guardian-tag,
+    .daily-stamp-count,
+    .stat-main-num,
+    .setting-select,
+    .big-reward-remain:not(.done),
+    .quick-reward-card:not(.ready):not(.is-cooldown) .quick-reward-cost,
+    .guide-link,
+    .guide-section-title,
+    .guide-table td:nth-child(2),
+    .simple-goal-days:not(.overdue),
+    .simple-stamp-box.is-next .simple-stamp-num {
+      color: var(--theme-text-color, var(--theme-color));
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -2995,9 +3159,16 @@
     <!-- 頁面 1：選擇關主 -->
     <section id="page-guardian" class="page-section hidden">
       <h1 class="page-title">請選擇關主身份</h1>
-      <p class="page-subtitle">選擇身分後，背景會切換成專屬顏色（長按可刪除）</p>
+      <p class="page-subtitle">點擊自己的關主圖示直接進入（長按可修改或刪除）</p>
+      <div class="guardian-section-label">
+        <span>我的關主</span>
+        <span id="guardian-count-tag">0 / 20</span>
+      </div>
       <div class="guardian-grid" id="guardian-grid"></div>
-      <button class="btn btn-primary btn-block" id="btn-confirm-guardian">確認進入</button>
+      <div id="other-guardians-section" class="hidden">
+        <div class="guardian-section-label"><span>家庭其他成員</span></div>
+        <div class="other-guardian-grid" id="other-guardian-grid"></div>
+      </div>
       <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-guardian-switch-family"><span data-ui-icon="home"></span>切換 / 新增家庭</button>
       <button class="btn btn-secondary btn-block" style="margin-top:10px;" id="btn-guardian-logout">登出 Google 帳號</button>
     </section>
@@ -3178,6 +3349,7 @@
     <div class="redeem-bar-count">已選 <span id="edit-selected-count">0</span> 項</div>
     <div class="redeem-bar-actions">
       <button class="btn btn-secondary" style="padding:8px 12px; font-size:14px;" id="btn-cancel-edit">返回</button>
+      <button class="btn hidden" style="padding:8px 12px; font-size:14px; background:#f59e0b; color:#fff;" id="btn-edit-guardian">修改</button>
       <button class="btn hidden" style="padding:8px 10px; font-size:14px; background:#f59e0b; color:#fff;" id="btn-rename-task">改名稱</button>
       <button class="btn hidden" style="padding:8px 10px; font-size:14px; background:#10b981; color:#fff;" id="btn-edit-task-stamps">修改章數</button>
       <button class="btn btn-primary hidden" style="padding:8px 12px; font-size:14px;" id="btn-toggle-task-type">變更週期</button>
@@ -3261,12 +3433,46 @@
     };
 
     const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    const MAX_GUARDIANS = 20;
+    const MAX_KIDS = 5;
+    const MAX_CUSTOM_STAMPS = 20;
+    const MAX_CUSTOM_FRAMES = 20;
+    const MAX_USER_FAMILIES = 3;
+
+    function getCurrentUid() {
+      return state.authUser?.uid || "";
+    }
+
+    function isFamilyOwner(fid = FAMILY_KEY) {
+      const uidVal = getCurrentUid();
+      if (!uidVal || !fid) return false;
+      if (fid === FAMILY_KEY && state.dbData.meta?.ownerUid) {
+        return state.dbData.meta.ownerUid === uidVal;
+      }
+      const famInfo = state.userFamilies?.[fid];
+      return famInfo?.role === "owner";
+    }
+
+    function getGuardianOwnerUid(g) {
+      return (g && typeof g.ownerUid === "string") ? g.ownerUid : "";
+    }
+
+    function canCurrentUserEditGuardian(g) {
+      const myUid = getCurrentUid();
+      const gOwner = getGuardianOwnerUid(g);
+      return Boolean(myUid && g && gOwner === myUid);
+    }
+
+    function getMyGuardiansList() {
+      const myUid = getCurrentUid();
+      return Object.values(getAllGuardians()).filter((g) => getGuardianOwnerUid(g) === myUid);
+    }
 
     // === 應用程式狀態 ===
     const state = {
       authUser: null,
       userFamilies: {},
-      dbData: { meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
       currentGuardianId: "",
       currentKidId: null,
       currentPage: "login",
@@ -3288,6 +3494,7 @@
       activeModalCleanup: null,
       unlockingAchievementTaskId: null,
       coreLoaded: false,
+      loadedNodes: new Set(),
       themeCatalog: null,
       activeThemeId: ""
     };
@@ -3431,9 +3638,11 @@
       const updates = {};
       const convertedStampIds = new Set();
 
+      const simpleGoalsMap = state.dbData.simpleGoals || {};
+
       // 1. 跨日處罰圖章（紅哭臉）：若為上傳自訂圖章則轉成關主圖示並清空自訂圖章引用；內建圖章維持不變
       Object.values(stampsMap).forEach((s) => {
-        if (!s || !s.punishedDate || s.punishedDate >= todayStr) return;
+        if (!s || !s.id || !s.punishedDate || s.punishedDate >= todayStr) return;
         if (s.mode === "custom" || s.customStampId || s.customImage) {
           updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
           updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
@@ -3445,14 +3654,17 @@
       // 2. 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
       const hiddenCustomIds = new Set();
       Object.values(customStampsMap).forEach((cs) => {
-        if (cs && cs.hidden) hiddenCustomIds.add(cs.id);
+        if (cs && cs.id && cs.hidden) hiddenCustomIds.add(cs.id);
       });
 
       if (hiddenCustomIds.size > 0) {
         // 已刪除的自訂圖章：超過 30 天的歷史圖章自動轉為當初蓋章關主的頭像
         const oneMonthAgoStr = addDays(todayStr, -30);
+        const oneMonthAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const convertedSimpleKeys = new Set();
+
         Object.values(stampsMap).forEach((s) => {
-          if (!s || convertedStampIds.has(s.id)) return;
+          if (!s || !s.id || convertedStampIds.has(s.id)) return;
           if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
             updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
             updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
@@ -3461,22 +3673,39 @@
           }
         });
 
-        // 若已隱藏的自訂圖章在轉換後已無任何有效印章使用，則正式從資料庫刪除
+        Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+          Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
+            if (!st || !st.customStampId || !hiddenCustomIds.has(st.customStampId)) return;
+            if (st.timestamp && st.timestamp < oneMonthAgoMs) {
+              updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/mode`] = "avatar";
+              updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/customStampId`] = null;
+              convertedSimpleKeys.add(`${kidId}_${slotKey}`);
+            }
+          });
+        });
+
+        // 若已隱藏的自訂圖章在轉換後已無任何有效印章（含目標模式）使用，則正式從資料庫刪除
         const usedCustomIds = new Set();
         Object.values(stampsMap).forEach((s) => {
-          if (!s || convertedStampIds.has(s.id) || !s.customStampId) return;
+          if (!s || !s.id || convertedStampIds.has(s.id) || !s.customStampId) return;
           if (s.punishedDate && s.punishedDate < todayStr) return;
           usedCustomIds.add(s.customStampId);
         });
+        Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+          Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
+            if (!st || !st.customStampId || convertedSimpleKeys.has(`${kidId}_${slotKey}`)) return;
+            usedCustomIds.add(st.customStampId);
+          });
+        });
         Object.values(customStampsMap).forEach((cs) => {
-          if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
+          if (cs && cs.id && cs.hidden && !usedCustomIds.has(cs.id)) {
             updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
           }
         });
       }
 
       if (Object.keys(updates).length > 0) {
-        update(ref(db), updates);
+        update(ref(db), updates).catch(() => {});
       }
     }
 
@@ -3544,6 +3773,7 @@
       const count = state.editSelectedIds.size;
       document.getElementById("edit-selected-count").textContent = count;
 
+      const isGuardianEdit = state.editMode === "guardian";
       const isTaskEdit = state.editMode === "task";
       const isPunishedEdit = state.editMode === "punished";
 
@@ -3554,6 +3784,19 @@
       const restoreBtn = document.getElementById("btn-restore-punished");
       restoreBtn.classList.toggle("hidden", !isPunishedEdit);
       restoreBtn.disabled = count === 0;
+
+      const editGuardianBtn = document.getElementById("btn-edit-guardian");
+      if (editGuardianBtn) {
+        let canEditSelectedGuardian = false;
+        if (isGuardianEdit && count === 1) {
+          const selId = [...state.editSelectedIds][0];
+          const selG = getAllGuardians()[selId];
+          canEditSelectedGuardian = canCurrentUserEditGuardian(selG);
+        }
+        editGuardianBtn.classList.toggle("hidden", !isGuardianEdit);
+        editGuardianBtn.disabled = !canEditSelectedGuardian;
+      }
+
       const renameBtn = document.getElementById("btn-rename-task");
       renameBtn.classList.toggle("hidden", !isTaskEdit);
       renameBtn.disabled = count !== 1;
@@ -3567,11 +3810,11 @@
       const toggleBtn = document.getElementById("btn-toggle-task-type");
       toggleBtn.classList.toggle("hidden", !isTaskEdit || hasSelectedAchievement);
       toggleBtn.disabled = count === 0;
-
       toggleBtn.textContent = "變更週期";
 
       bar.classList.toggle("hidden", !state.editMode);
     }
+
     function openRenameTaskModal() {
       const ids = [...state.editSelectedIds];
       if (ids.length !== 1) return;
@@ -3659,6 +3902,18 @@
         if (newCount === currentCount) {
           closeModal();
           return;
+        }
+        if (newCount < currentCount) {
+          const redeemedCountByKid = {};
+          Object.values(state.dbData.stamps || {}).forEach((s) => {
+            if (s && s.taskId === task.id && s.date === state.viewDate && s.redeemedId) {
+              redeemedCountByKid[s.kidId] = (redeemedCountByKid[s.kidId] || 0) + 1;
+            }
+          });
+          const maxRedeemed = Math.max(0, ...Object.values(redeemedCountByKid));
+          if (newCount < maxRedeemed) {
+            return showToast(`此任務今日已有 ${maxRedeemed} 個圖章已兌換，章數不可少於 ${maxRedeemed}`);
+          }
         }
 
         const updates = {};
@@ -3925,11 +4180,52 @@
           <button class="btn btn-secondary" id="m-cancel">取消</button>
           <button class="btn btn-danger" id="m-confirm-delete">確認刪除</button>
         </div>`);
-
       document.getElementById("m-cancel").onclick = closeModal;
-      document.getElementById("m-confirm-delete").onclick = () => {
+      document.getElementById("m-confirm-delete").onclick = async () => {
         const updates = {};
         if (state.editMode === "guardian") {
+          const allG = getAllGuardians();
+          const myUid = getCurrentUid();
+          const amOwner = isFamilyOwner();
+          const deleteSet = new Set(ids);
+
+          // 權限檢查：非 owner 只能刪自己的關主
+          if (!amOwner) {
+            const invalid = ids.some((id) => !canCurrentUserEditGuardian(allG[id]));
+            if (invalid) return showToast("只能刪除自己建立的關主");
+          }
+
+          // 統計每個帳號在刪除後還會剩幾個關主
+          const affectedOwners = new Set();
+          ids.forEach((id) => {
+            const oUid = getGuardianOwnerUid(allG[id]);
+            if (oUid) affectedOwners.add(oUid);
+          });
+
+          const remainCountByUid = {};
+          affectedOwners.forEach((u) => { remainCountByUid[u] = 0; });
+          Object.values(allG).forEach((g) => {
+            const oUid = getGuardianOwnerUid(g);
+            if (oUid && affectedOwners.has(oUid) && !deleteSet.has(g.id)) {
+              remainCountByUid[oUid] = (remainCountByUid[oUid] || 0) + 1;
+            }
+          });
+
+          // 家庭 Owner 至少要保留一個關主
+          const familyOwnerUid = state.dbData.meta?.ownerUid || (amOwner ? myUid : "");
+          if (familyOwnerUid && affectedOwners.has(familyOwnerUid) && remainCountByUid[familyOwnerUid] === 0) {
+            showToast("家庭 Owner 至少需保留一個關主，請先新增關主再刪除");
+            return;
+          }
+
+          // 若非 Owner 刪除自己最後一個關主，跳出確認提示
+          const selfWillLeave = !amOwner && affectedOwners.has(myUid) && remainCountByUid[myUid] === 0;
+          if (selfWillLeave) {
+            if (!confirm("刪除最後一個關主後，您將自動退出此家庭（需重新輸入邀請碼才能加入），確定要繼續嗎？")) {
+              return;
+            }
+          }
+
           ids.forEach((id) => {
             if (isLegacyDefaultFamily() && DEFAULT_GUARDIANS[id]) {
               updates[`${ROOT_PATH}/guardians/${id}`] = { id, deleted: true };
@@ -3937,7 +4233,44 @@
               updates[`${ROOT_PATH}/guardians/${id}`] = null;
             }
           });
-        } else if (state.editMode === "kid") {
+
+          // 針對底下關主被清空的非 Owner 帳號，自動解除家庭成員資格
+          affectedOwners.forEach((targetUid) => {
+            if (targetUid === familyOwnerUid) return;
+            if (remainCountByUid[targetUid] === 0) {
+              updates[`${ROOT_PATH}/members/${targetUid}`] = null;
+              updates[`users/${targetUid}/families/${FAMILY_KEY}`] = null;
+              if (targetUid === myUid) {
+                const otherFid = getActiveUserFamilyEntries().find(([fid]) => fid !== FAMILY_KEY)?.[0] || null;
+                updates[`users/${targetUid}/lastFamilyId`] = otherFid;
+                updates[`users/${targetUid}/familyId`] = otherFid;
+              }
+            }
+          });
+
+          const confirmBtn = document.getElementById("m-confirm-delete");
+          if (confirmBtn) confirmBtn.disabled = true;
+          try {
+            if (selfWillLeave) detachFamilyListeners();
+            await update(ref(db), updates);
+            closeModal();
+            exitEditMode();
+            if (selfWillLeave) {
+              showToast("已刪除最後一個關主並退出家庭");
+              setTimeout(() => window.location.reload(), 600);
+            } else {
+              showToast(`已刪除 ${ids.length} 個關主`);
+            }
+          } catch (err) {
+            if (confirmBtn) confirmBtn.disabled = false;
+            if (selfWillLeave && FAMILY_KEY) startFamilySession(FAMILY_KEY);
+            showToast(`刪除失敗：${err.message}`);
+          }
+
+          return;
+        }
+
+        if (state.editMode === "kid") {
           const deleteKidSet = new Set(ids);
           const deletingStampIds = new Set();
 
@@ -3988,6 +4321,12 @@
               usedCustomIds.add(s.customStampId);
             }
           });
+          Object.entries(state.dbData.simpleGoals || {}).forEach(([kId, goal]) => {
+            if (deleteKidSet.has(kId)) return;
+            Object.values(goal?.stamps || {}).forEach((st) => {
+              if (st && st.customStampId) usedCustomIds.add(st.customStampId);
+            });
+          });
           Object.values(state.dbData.customStamps || {}).forEach((cs) => {
             if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
               updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
@@ -4013,10 +4352,17 @@
           });
         }
 
-        update(ref(db), updates);
-        closeModal();
-        exitEditMode();
-        showToast(`已刪除 ${ids.length} 個${targetLabel}`);
+        const confirmBtn = document.getElementById("m-confirm-delete");
+        if (confirmBtn) confirmBtn.disabled = true;
+        try {
+          await update(ref(db), updates);
+          closeModal();
+          exitEditMode();
+          showToast(`已刪除 ${ids.length} 個${targetLabel}`);
+        } catch (err) {
+          if (confirmBtn) confirmBtn.disabled = false;
+          showToast(`刪除失敗：${err.message}`);
+        }
       };
     }
 
@@ -4073,18 +4419,25 @@
       ]
     };
 
+    const MORANDI_COLORS = [
+      // 第 1 排
+      "#FAF6F5", "#FAF5E8", "#F1E8E6", "#EFECEB", "#EFEAE6", "#EFE6E4",
+      // 第 2 排
+      "#E8C9CE", "#F2DFCD", "#B7C4B1", "#BFC7D8", "#D8D8D2", "#ECE2F2",
+      // 第 3 排
+      "#DEC4C8", "#F7E5D0", "#97A38E", "#9CA3B7", "#C9C5C3", "#C7B9CE",
+      // 第 4 排
+      "#A37E80", "#D8C1A8", "#76826E", "#878FA6", "#949191", "#BCB8BA",
+      // 第 5 排
+      "#965450", "#C2B3A3", "#B7ADA2", "#7B7584", "#A5A1A1", "#D3CED0",
+      // 第 6 排
+      "#6F5158", "#9D9280", "#9E9790", "#696467", "#989396", "#C6B9B4"
+    ];
+
     function getWebSafeColors() {
-      const steps = ["00", "33", "66", "99", "CC", "FF"];
-      const colors = [];
-      for (const r of steps) {
-        for (const g of steps) {
-          for (const b of steps) {
-            colors.push(`#${r}${g}${b}`);
-          }
-        }
-      }
-      return colors;
+      return MORANDI_COLORS;
     }
+
 
     function hexToSoftBg(hex) {
       const clean = (hex || "#3399FF").replace("#", "");
@@ -4521,11 +4874,14 @@
       return FRAME_LEVEL_NAMES[lvl - 1] || `等級 ${lvl}`;
     }
 
+    let frameSvgSeq = 0;
+
     function getFrameSVG(lvl) {
       const customFrame = state.dbData.customFrames && state.dbData.customFrames[lvl];
       if (customFrame && customFrame.image) {
         return `<img src="${customFrame.image}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
       }
+      const gid = `gf_${lvl}_${++frameSvgSeq}`;
       if (lvl <= 1) {
         // Lv 1: 基礎木框
         return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#8B5A2B" stroke-width="4.5" stroke-dasharray="32 4"/></svg>`;
@@ -4544,67 +4900,67 @@
       }
       if (lvl === 5) {
         // Lv 5: 白銀騎士
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E5E7EB"/><stop offset="50%" stop-color="#9CA3AF"/><stop offset="100%" stop-color="#374151"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#g5)" stroke-width="6.5"/><path d="M50 4 L56 16 H44 Z" fill="#E5E7EB"/><circle cx="16" cy="74" r="3" fill="#9CA3AF"/><circle cx="84" cy="74" r="3" fill="#9CA3AF"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E5E7EB"/><stop offset="50%" stop-color="#9CA3AF"/><stop offset="100%" stop-color="#374151"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#${gid})" stroke-width="6.5"/><path d="M50 4 L56 16 H44 Z" fill="#E5E7EB"/><circle cx="16" cy="74" r="3" fill="#9CA3AF"/><circle cx="84" cy="74" r="3" fill="#9CA3AF"/></svg>`;
       }
       if (lvl === 6) {
         // Lv 6: 鎢金
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1F2937"/><stop offset="50%" stop-color="#4B5563"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#g6)" stroke-width="7"/><circle cx="50" cy="50" r="40" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="8 8"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1F2937"/><stop offset="50%" stop-color="#4B5563"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#${gid})" stroke-width="7"/><circle cx="50" cy="50" r="40" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="8 8"/></svg>`;
       }
       if (lvl === 7) {
         // Lv 7: 黃金
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="50%" stop-color="#CA8A04"/><stop offset="100%" stop-color="#854D0E"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#g7)" stroke-width="7"/><path d="M50 3 L57 15 L50 11 L43 15 Z M15 75 L10 82 L19 82 Z M85 75 L90 82 L81 82 Z" fill="#FDE047"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="50%" stop-color="#CA8A04"/><stop offset="100%" stop-color="#854D0E"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#${gid})" stroke-width="7"/><path d="M50 3 L57 15 L50 11 L43 15 Z M15 75 L10 82 L19 82 Z M85 75 L90 82 L81 82 Z" fill="#FDE047"/></svg>`;
       }
       if (lvl === 8) {
         // Lv 8: 翡翠
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g8" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="50%" stop-color="#047857"/><stop offset="100%" stop-color="#064E3B"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#g8)" stroke-width="7.5"/><path d="M50 4 L53 14 H47 Z" fill="#6EE7B7"/><circle cx="20" cy="20" r="4" fill="#34D399"/><circle cx="80" cy="20" r="4" fill="#34D399"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="50%" stop-color="#047857"/><stop offset="100%" stop-color="#064E3B"/></linearGradient></defs><circle cx="50" cy="50" r="44" fill="none" stroke="url(#${gid})" stroke-width="7.5"/><path d="M50 4 L53 14 H47 Z" fill="#6EE7B7"/><circle cx="20" cy="20" r="4" fill="#34D399"/><circle cx="80" cy="20" r="4" fill="#34D399"/></svg>`;
       }
       if (lvl === 9) {
         // Lv 9: 紫晶
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g9" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#6D28D9"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#g9)" stroke-width="8"/><rect x="46" y="2" width="8" height="8" transform="rotate(45 50 6)" fill="#C084FC"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#6D28D9"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#${gid})" stroke-width="8"/><rect x="46" y="2" width="8" height="8" transform="rotate(45 50 6)" fill="#C084FC"/></svg>`;
       }
       if (lvl === 10) {
         // Lv 10: 皇家寶石
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g10" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="50%" stop-color="#1D4ED8"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#g10)" stroke-width="8"/><path d="M50 2 L56 12 H44 Z M10 50 L18 45 V55 Z M90 50 L82 45 V55 Z" fill="#60A5FA"/><circle cx="50" cy="94" r="4.5" fill="#60A5FA"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="50%" stop-color="#1D4ED8"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#${gid})" stroke-width="8"/><path d="M50 2 L56 12 H44 Z M10 50 L18 45 V55 Z M90 50 L82 45 V55 Z" fill="#60A5FA"/><circle cx="50" cy="94" r="4.5" fill="#60A5FA"/></svg>`;
       }
       if (lvl === 11) {
         // Lv 11: 熾熱熔岩
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g11" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#EF4444"/><stop offset="50%" stop-color="#B91C1C"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#g11)" stroke-width="8.5"/><path d="M50 3 L57 14 H43 Z M25 90 L30 80 L20 82 Z M75 90 L70 80 L80 82 Z" fill="#F87171"/><path d="M40 93 Q50 90 60 93" fill="none" stroke="#F59E0B" stroke-width="3"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#EF4444"/><stop offset="50%" stop-color="#B91C1C"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#${gid})" stroke-width="8.5"/><path d="M50 3 L57 14 H43 Z M25 90 L30 80 L20 82 Z M75 90 L70 80 L80 82 Z" fill="#F87171"/><path d="M40 93 Q50 90 60 93" fill="none" stroke="#F59E0B" stroke-width="3"/></svg>`;
       }
       if (lvl === 12) {
         // Lv 12: 幻影星辰
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g12" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366F1"/><stop offset="50%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#312E81"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#g12)" stroke-width="9"/><polygon points="50,1 52,7 58,7 53,11 55,17 50,13 45,17 47,11 42,7 48,7" fill="#A5B4FC"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366F1"/><stop offset="50%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#312E81"/></linearGradient></defs><circle cx="50" cy="50" r="43" fill="none" stroke="url(#${gid})" stroke-width="9"/><polygon points="50,1 52,7 58,7 53,11 55,17 50,13 45,17 47,11 42,7 48,7" fill="#A5B4FC"/></svg>`;
       }
       if (lvl === 13) {
         // Lv 13: 不朽黎明
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g13" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#78350F"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#g13)" stroke-width="9.5"/><path d="M42 3 L50 9 L58 3 L55 12 H45 Z" fill="#FBBF24"/><circle cx="16" cy="30" r="4.5" fill="#FBBF24"/><circle cx="84" cy="30" r="4.5" fill="#FBBF24"/><path d="M12 50 A 38 38 0 0 0 88 50" fill="none" stroke="#F59E0B" stroke-width="1.5"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#78350F"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#${gid})" stroke-width="9.5"/><path d="M42 3 L50 9 L58 3 L55 12 H45 Z" fill="#FBBF24"/><circle cx="16" cy="30" r="4.5" fill="#FBBF24"/><circle cx="84" cy="30" r="4.5" fill="#FBBF24"/><path d="M12 50 A 38 38 0 0 0 88 50" fill="none" stroke="#F59E0B" stroke-width="1.5"/></svg>`;
       }
       if (lvl === 14) {
         // Lv 14: 魔幻雷霆
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g14" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#4C1D95"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#g14)" stroke-width="10" stroke-dasharray="14 4 4 4"/><path d="M50 3 L43 14 H57 L50 25" fill="#A78BFA"/><polygon points="46,12 54,12 48,22 56,22 43,36" fill="#22D3EE"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#4C1D95"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#${gid})" stroke-width="10" stroke-dasharray="14 4 4 4"/><path d="M50 3 L43 14 H57 L50 25" fill="#A78BFA"/><polygon points="46,12 54,12 48,22 56,22 43,36" fill="#22D3EE"/></svg>`;
       }
       if (lvl === 15) {
         // Lv 15: 極致星空 (璀璨裝飾與重裝)
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g15" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EC4899"/><stop offset="50%" stop-color="#6366F1"/><stop offset="100%" stop-color="#1E1B4B"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#g15)" stroke-width="10.5"/><path d="M40 4 L50 14 L60 4 L55 18 H45 Z M10 40 L4 50 L10 60 Z M90 40 L96 50 L90 60 Z" fill="#F472B6"/><circle cx="20" cy="80" r="3.5" fill="#818CF8"/><circle cx="80" cy="80" r="3.5" fill="#818CF8"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EC4899"/><stop offset="50%" stop-color="#6366F1"/><stop offset="100%" stop-color="#1E1B4B"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="url(#${gid})" stroke-width="10.5"/><path d="M40 4 L50 14 L60 4 L55 18 H45 Z M10 40 L4 50 L10 60 Z M90 40 L96 50 L90 60 Z" fill="#F472B6"/><circle cx="20" cy="80" r="3.5" fill="#818CF8"/><circle cx="80" cy="80" r="3.5" fill="#818CF8"/></svg>`;
       }
       if (lvl === 16) {
         // Lv 16: 神話龍魂 (帶角/翅、重金屬與雙角)
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g16" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F43F5E"/><stop offset="50%" stop-color="#9F1239"/><stop offset="100%" stop-color="#4C0519"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="url(#g16)" stroke-width="11"/><path d="M30 4 Q50 20 70 4 L65 14 H35 Z" fill="#FB7185"/><path d="M6 36 C10 24 24 16 26 26 C20 30 14 42 12 50 Z M94 36 C90 24 76 16 74 26 C80 30 86 42 88 50 Z" fill="#FDA4AF"/><circle cx="50" cy="93" r="5" fill="#F43F5E"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F43F5E"/><stop offset="50%" stop-color="#9F1239"/><stop offset="100%" stop-color="#4C0519"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="url(#${gid})" stroke-width="11"/><path d="M30 4 Q50 20 70 4 L65 14 H35 Z" fill="#FB7185"/><path d="M6 36 C10 24 24 16 26 26 C20 30 14 42 12 50 Z M94 36 C90 24 76 16 74 26 C80 30 86 42 88 50 Z" fill="#FDA4AF"/><circle cx="50" cy="93" r="5" fill="#F43F5E"/></svg>`;
       }
       if (lvl === 17) {
         // Lv 17: 聖域羽翼
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g17" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="30%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="url(#g17)" stroke-width="11.5"/><path d="M50 2 L58 13 L50 9 L42 13 Z M3 50 A 42 42 0 0 0 97 50" fill="none" stroke="#60A5FA" stroke-width="2.5"/><path d="M12 40 C6 28 6 15 15 25 C14 34 18 40 22 45 Z M88 40 C94 28 94 15 85 25 C86 34 82 40 78 45 Z" fill="#93C5FD"/><polygon points="45,95 50,90 55,95" fill="#3B82F6"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="30%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs><circle cx="50" cy="50" r="41" fill="none" stroke="url(#${gid})" stroke-width="11.5"/><path d="M50 2 L58 13 L50 9 L42 13 Z M3 50 A 42 42 0 0 0 97 50" fill="none" stroke="#60A5FA" stroke-width="2.5"/><path d="M12 40 C6 28 6 15 15 25 C14 34 18 40 22 45 Z M88 40 C94 28 94 15 85 25 C86 34 82 40 78 45 Z" fill="#93C5FD"/><polygon points="45,95 50,90 55,95" fill="#3B82F6"/></svg>`;
       }
       if (lvl === 18) {
         // Lv 18: 秩序史詩
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g18" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FBBF24"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="none" stroke="url(#g18)" stroke-width="12"/><path d="M50 1 L58 14 H42 Z M8 50 L1 45 L5 60 Z M92 50 L99 45 L95 60 Z M50 99 L56 90 H44 Z" fill="#FCD34D"/><circle cx="22" cy="22" r="5" fill="#F59E0B"/><circle cx="78" cy="22" r="5" fill="#F59E0B"/><circle cx="22" cy="78" r="5" fill="#0284C7"/><circle cx="78" cy="78" r="5" fill="#0284C7"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FBBF24"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#0284C7"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="none" stroke="url(#${gid})" stroke-width="12"/><path d="M50 1 L58 14 H42 Z M8 50 L1 45 L5 60 Z M92 50 L99 45 L95 60 Z M50 99 L56 90 H44 Z" fill="#FCD34D"/><circle cx="22" cy="22" r="5" fill="#F59E0B"/><circle cx="78" cy="22" r="5" fill="#F59E0B"/><circle cx="22" cy="78" r="5" fill="#0284C7"/><circle cx="78" cy="78" r="5" fill="#0284C7"/></svg>`;
       }
       if (lvl === 19) {
         // Lv 19: 永恆主宰 (重甲包覆與魔幻流光)
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g19" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#D946EF"/><stop offset="50%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="none" stroke="url(#g19)" stroke-width="12"/><path d="M34 2 L50 14 L66 2 L56 16 H44 Z" fill="#F472B6"/><path d="M2 30 C12 12 24 16 16 32 C12 40 8 50 10 65 Z M98 30 C88 12 76 16 84 32 C88 40 92 50 90 65 Z" fill="#818CF8"/><path d="M40 94 L50 84 L60 94 Z" fill="#3B82F6"/><circle cx="50" cy="50" r="33" fill="none" stroke="#F472B6" stroke-width="1" stroke-dasharray="6 6"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#D946EF"/><stop offset="50%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="none" stroke="url(#${gid})" stroke-width="12"/><path d="M34 2 L50 14 L66 2 L56 16 H44 Z" fill="#F472B6"/><path d="M2 30 C12 12 24 16 16 32 C12 40 8 50 10 65 Z M98 30 C88 12 76 16 84 32 C88 40 92 50 90 65 Z" fill="#818CF8"/><path d="M40 94 L50 84 L60 94 Z" fill="#3B82F6"/><circle cx="50" cy="50" r="33" fill="none" stroke="#F472B6" stroke-width="1" stroke-dasharray="6 6"/></svg>`;
       }
       if (lvl >= 20) {
         // Lv 20: 終極至尊 (尊爵金紅，帶全翼、寶石與神聖光芒)
-        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g20" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="35%" stop-color="#F59E0B"/><stop offset="70%" stop-color="#D97706"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><circle cx="50" cy="50" r="39" fill="none" stroke="url(#g20)" stroke-width="13"/><path d="M24 2 Q50 15 76 2 L65 17 H35 Z" fill="#FDE047"/><path d="M4 25 Q18 6 12 36 Q4 54 8 72 Z M96 25 Q82 6 88 36 Q96 54 92 72 Z" fill="#F87171"/><path d="M32 94 Q50 82 68 94 L50 82 Z" fill="#F59E0B"/><polygon points="50,9 53,16 60,16 55,20 57,27 50,23 43,27 45,20 40,16 47,16" fill="#FFFFFF"/><circle cx="16" cy="50" r="3.5" fill="#FFFFFF"/><circle cx="84" cy="50" r="3.5" fill="#FFFFFF"/></svg>`;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="35%" stop-color="#F59E0B"/><stop offset="70%" stop-color="#D97706"/><stop offset="100%" stop-color="#7F1D1D"/></linearGradient></defs><circle cx="50" cy="50" r="39" fill="none" stroke="url(#${gid})" stroke-width="13"/><path d="M24 2 Q50 15 76 2 L65 17 H35 Z" fill="#FDE047"/><path d="M4 25 Q18 6 12 36 Q4 54 8 72 Z M96 25 Q82 6 88 36 Q96 54 92 72 Z" fill="#F87171"/><path d="M32 94 Q50 82 68 94 L50 82 Z" fill="#F59E0B"/><polygon points="50,9 53,16 60,16 55,20 57,27 50,23 43,27 45,20 40,16 47,16" fill="#FFFFFF"/><circle cx="16" cy="50" r="3.5" fill="#FFFFFF"/><circle cx="84" cy="50" r="3.5" fill="#FFFFFF"/></svg>`;
       }
     }
 
@@ -4671,10 +5027,32 @@
       return state.dbData.kids || {};
     }
 
+    function getReadableTextColor(hex) {
+      const clean = (hex || "#3b82f6").replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16) || 0;
+      const g = parseInt(clean.slice(2, 4), 16) || 0;
+      const b = parseInt(clean.slice(4, 6), 16) || 0;
+      const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+      if (brightness <= 155) return `#${clean}`;
+      const factor = brightness > 220 ? 0.48 : 0.62;
+      const toHex = (n) => Math.max(0, Math.min(255, Math.round(n * factor))).toString(16).padStart(2, "0");
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
     function applyGuardianTheme(guardianId) {
       const g = getGuardianForDisplay(guardianId);
+      const hex = (g.color || "#3b82f6").replace("#", "");
+      const r = parseInt(hex.slice(0, 2), 16) || 0;
+      const gCh = parseInt(hex.slice(2, 4), 16) || 0;
+      const b = parseInt(hex.slice(4, 6), 16) || 0;
+      const brightness = (r * 299 + gCh * 587 + b * 114) / 1000;
+      const isLightColor = brightness > 185;
+
       document.documentElement.style.setProperty("--theme-color", g.color);
       document.documentElement.style.setProperty("--theme-bg", g.bg);
+      document.documentElement.style.setProperty("--theme-text-color", getReadableTextColor(g.color));
+      document.documentElement.style.setProperty("--theme-btn-text", isLightColor ? "#374151" : "#ffffff");
+      document.documentElement.style.setProperty("--theme-btn-border", isLightColor ? "rgba(55, 65, 81, 0.2)" : "transparent");
     }
 
     // === 模組化主題風格套件（讀取 themes/themes.json，各寶貝獨立設定、全關主同步）===
@@ -4946,11 +5324,20 @@
     // === 渲染函式 ===
     function renderAll() {
       const guardians = getAllGuardians();
-      const guardianKeys = Object.keys(guardians);
-      if (guardianKeys.length === 0) {
-        state.currentGuardianId = "";
-      } else if (!guardians[state.currentGuardianId]) {
-        state.currentGuardianId = guardianKeys[0];
+      const myGuardians = getMyGuardiansList();
+      const curG = guardians[state.currentGuardianId];
+      const isCurValidForMe = Boolean(curG && canCurrentUserEditGuardian(curG));
+
+      if (!isCurValidForMe) {
+        if (state.currentPage === "main" || state.currentPage === "kid") {
+          state.currentGuardianId = myGuardians[0]?.id || "";
+          if (!state.currentGuardianId) {
+            showPage("guardian");
+            return;
+          }
+        } else {
+          state.currentGuardianId = myGuardians[0]?.id || Object.keys(guardians)[0] || "";
+        }
       }
       applyGuardianTheme(state.currentGuardianId);
 
@@ -4958,10 +5345,14 @@
         renderGuardianPage();
       } else if (state.currentPage === "kid") {
         renderKidPage();
-      } else if (state.currentPage === "main" && state.currentKidId) {
+      } else if (state.currentPage === "main") {
         const kids = getActiveKids();
         if (!kids[state.currentKidId]) {
           state.currentKidId = Object.keys(kids)[0] || null;
+        }
+        if (!state.currentKidId) {
+          showPage("kid");
+          return;
         }
         const currentKid = state.currentKidId ? kids[state.currentKidId] : null;
         applyKidThemePack(currentKid?.themeId || "");
@@ -4982,43 +5373,158 @@
     }
 
 
+    function enterWithGuardian(guardianId) {
+      if (!state.coreLoaded) return showToast("寶貝資料載入中，請稍候...");
+      state.currentGuardianId = guardianId;
+      applyGuardianTheme(guardianId);
+      saveLastGuardian(guardianId);
+      playGuardianWelcomeAnimation({ fromCenter: false });
+    }
+
+    function openBindLegacyGuardianModal(g) {
+      const userLabel = state.authUser?.displayName || state.authUser?.email || "目前帳號";
+      openModal(`
+        <h3 class="modal-title">綁定關主帳號</h3>
+        <div style="display:flex; flex-direction:column; align-items:center; margin:6px 0 12px;">
+          <div style="width:72px; height:72px;">${getGuardianSVG(g)}</div>
+          <div style="font-size:17px; font-weight:800; margin-top:6px;">${escapeHTML(g.name)}</div>
+        </div>
+        <p style="text-align:center; font-size:14px; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+          此關主尚未綁定帳號，確定要將「<strong>${escapeHTML(g.name)}</strong>」綁定到您的帳號（<strong>${escapeHTML(userLabel)}</strong>）嗎？
+        </p>
+        <p style="text-align:center; font-size:12px; color:#6b7280; margin:0;">
+          綁定後僅限您的帳號可選取與修改此關主。
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-bind-cancel">取消</button>
+          <button class="btn btn-primary" id="m-bind-confirm">確認綁定並進入</button>
+        </div>`);
+
+      document.getElementById("m-bind-cancel").onclick = closeModal;
+      document.getElementById("m-bind-confirm").onclick = async () => {
+        const myUid = getCurrentUid();
+        if (!myUid) return;
+        const confirmBtn = document.getElementById("m-bind-confirm");
+        if (confirmBtn) confirmBtn.disabled = true;
+        try {
+          const latestSnap = await get(ref(db, `${ROOT_PATH}/guardians/${g.id}`));
+          const latestG = latestSnap.val();
+          if (latestG && latestG.ownerUid && latestG.ownerUid !== myUid) {
+            closeModal();
+            showToast("此關主剛已被其他家人綁定");
+            renderGuardianPage();
+            return;
+          }
+          const payload = { ...g, ownerUid: myUid };
+          await set(ref(db, `${ROOT_PATH}/guardians/${g.id}`), payload);
+          if (!state.dbData.guardians) state.dbData.guardians = {};
+          state.dbData.guardians[g.id] = payload;
+          closeModal();
+          showToast(`已綁定關主：${g.name}`);
+          enterWithGuardian(g.id);
+        } catch (err) {
+          if (confirmBtn) confirmBtn.disabled = false;
+          showToast(`綁定失敗：${err.message}`);
+        }
+      };
+
+    }
+
     function renderGuardianPage() {
       const grid = document.getElementById("guardian-grid");
-      const guardians = getAllGuardians();
+      const otherSection = document.getElementById("other-guardians-section");
+      const otherGrid = document.getElementById("other-guardian-grid");
+      const countTag = document.getElementById("guardian-count-tag");
+
+      const allGuardians = Object.values(getAllGuardians());
+      const myUid = getCurrentUid();
+      const amOwner = isFamilyOwner();
       const isEditing = state.editMode === "guardian";
+
+      const myAndUnbound = allGuardians.filter((g) => {
+        const oUid = getGuardianOwnerUid(g);
+        return !oUid || oUid === myUid;
+      });
+      const otherMembers = allGuardians.filter((g) => {
+        const oUid = getGuardianOwnerUid(g);
+        return Boolean(oUid && oUid !== myUid);
+      });
+
+      if (countTag) countTag.textContent = `${allGuardians.length} / ${MAX_GUARDIANS}`;
+
       grid.innerHTML = "";
-
-      Object.values(guardians).forEach((g) => {
+      myAndUnbound.forEach((g) => {
+        const isUnbound = !getGuardianOwnerUid(g);
         const isEditSel = isEditing && state.editSelectedIds.has(g.id);
+        const canSelectInEdit = isUnbound ? amOwner : true;
         const card = document.createElement("div");
-        card.className = `guardian-card ${!isEditing && g.id === state.currentGuardianId ? "selected" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+        card.className = `guardian-card ${!isEditing && g.id === state.currentGuardianId ? "selected" : ""} ${isEditing && canSelectInEdit ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+        card.dataset.gid = g.id;
         card.innerHTML = `
-          ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
+          ${isEditing && canSelectInEdit ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
           <div class="guardian-avatar">${getGuardianSVG(g)}</div>
-          <div class="guardian-name">${escapeHTML(g.name)}</div>`;
+          <div class="guardian-name">${escapeHTML(g.name)}</div>
+          ${isUnbound ? `<span class="guardian-unbound-tag">待綁定</span>` : ""}`;
 
-        attachLongPress(card, () => enterEditMode("guardian", g.id));
+        if (canSelectInEdit) {
+          attachLongPress(card, () => enterEditMode("guardian", g.id));
+        }
         card.onclick = () => {
           if (state.ignoreNextClick) return;
           if (isEditing) {
+            if (!canSelectInEdit) return showToast("請先點擊綁定後再編輯");
             toggleEditSelection(g.id);
+            return;
+          }
+          if (isUnbound) {
+            openBindLegacyGuardianModal(g);
             return;
           }
           state.currentGuardianId = g.id;
           applyGuardianTheme(g.id);
-          renderGuardianPage();
+          enterWithGuardian(g.id);
         };
         grid.appendChild(card);
       });
 
-      const addCard = document.createElement("div");
-      addCard.className = "guardian-card add-card";
-      addCard.innerHTML = `<div style="font-size:32px; line-height:1;">＋</div><div class="guardian-name" style="margin-top:6px;">新增身分</div>`;
-      addCard.onclick = () => {
-        if (isEditing) exitEditMode();
-        openAddGuardianModal();
-      };
-      grid.appendChild(addCard);
+      // 未滿 20 個關主才顯示「＋ 新增身分」
+      if (allGuardians.length < MAX_GUARDIANS) {
+        const addCard = document.createElement("div");
+        addCard.className = "guardian-card add-card";
+        addCard.innerHTML = `<div style="font-size:32px; line-height:1;">＋</div><div class="guardian-name" style="margin-top:6px;">新增身分</div>`;
+        addCard.onclick = () => {
+          if (isEditing) exitEditMode();
+          openAddGuardianModal(null);
+        };
+        grid.appendChild(addCard);
+      }
+
+      // 下方：其他成員小圖示
+      if (otherSection && otherGrid) {
+        otherSection.classList.toggle("hidden", otherMembers.length === 0);
+        otherGrid.innerHTML = "";
+        otherMembers.forEach((g) => {
+          const isEditSel = isEditing && amOwner && state.editSelectedIds.has(g.id);
+          const card = document.createElement("div");
+          card.className = `other-guardian-card ${amOwner ? "is-owner-editable" : ""} ${isEditing && !amOwner ? "is-locked-edit" : ""} ${isEditing && amOwner ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+          card.innerHTML = `
+            ${isEditing && amOwner ? `<div class="edit-check-badge" style="top:4px;right:4px;width:20px;height:20px;font-size:12px;">${isEditSel ? "✓" : ""}</div>` : ""}
+            <div class="other-guardian-avatar">${getGuardianSVG(g)}</div>
+            <div class="other-guardian-name">${escapeHTML(g.name)}</div>`;
+
+          if (amOwner) {
+            attachLongPress(card, () => enterEditMode("guardian", g.id));
+          }
+          card.onclick = () => {
+            if (state.ignoreNextClick) return;
+            if (isEditing) {
+              if (!amOwner) return showToast("非 Owner 無法選取其他成員關主");
+              toggleEditSelection(g.id);
+            }
+          };
+          otherGrid.appendChild(card);
+        });
+      }
     }
 
     function renderKidPage() {
@@ -5028,6 +5534,11 @@
       list.innerHTML = "";
 
       const kidArr = Object.values(kids);
+      const addKidBtn = document.getElementById("btn-open-add-kid");
+      if (addKidBtn) {
+        addKidBtn.classList.toggle("hidden", kidArr.length >= MAX_KIDS);
+      }
+
       if (kidArr.length === 0) {
         list.innerHTML = `<div class="empty-hint">目前沒有寶貝資料，請點下方「＋ 新增寶貝」</div>`;
         return;
@@ -5074,13 +5585,18 @@
 
       const { lvl } = getKidLevelAndTotal(state.currentKidId);
 
-      // 左上角頭像：加入等級外框包覆，內圈顯示原頭像
+      // 左上角頭像：僅在寶貝、頭像、等級或自訂外框變更時才更新 DOM，避免 GIF 動圖重繪閃爍
+      const customFrameImg = (state.dbData.customFrames && state.dbData.customFrames[lvl]?.image) || "";
+      const avatarRenderKey = `${kid.id}|${kid.avatar || ""}|${lvl}|${customFrameImg}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
-      avatarContainer.innerHTML = `
-        <div class="header-avatar-inner">
-          ${renderKidAvatarHTML(kid)}
-        </div>
-        <div class="avatar-frame">${getFrameSVG(lvl)}</div>`;
+      if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
+        avatarContainer.dataset.renderKey = avatarRenderKey;
+        avatarContainer.innerHTML = `
+          <div class="header-avatar-inner">
+            ${renderKidAvatarHTML(kid)}
+          </div>
+          <div class="avatar-frame">${getFrameSVG(lvl)}</div>`;
+      }
 
       document.getElementById("header-kid-name").textContent = kid.name;
       
@@ -5091,9 +5607,15 @@
       document.getElementById("header-guardian-tag").textContent = `關主：${guardian.name}`;
       const stampPreviewEl = document.getElementById("header-stamp-preview");
       if (stampPreviewEl) {
-        stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
+        const gSettings = getGuardianStampSettings(state.currentGuardianId);
+        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.customStampImage}`;
+        if (stampPreviewEl.dataset.renderKey !== stampKey) {
+          stampPreviewEl.dataset.renderKey = stampKey;
+          stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
+        }
       }
     }
+
     // 確認是否更換頭貼 Modal
     let editKidProfileDraft = null;
 
@@ -5126,7 +5648,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">生日</label>
-          <input type="date" id="edit-kid-birth-input" class="form-input" />
+          <input type="date" id="edit-kid-birth-input" class="form-input" max="${getTodayStr()}" />
         </div>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-edit-kid-back">返回</button>
@@ -5435,6 +5957,7 @@
             }
           };
         };
+        img.onerror = () => showToast("圖片格式不支援或檔案損毀，請換一張圖片");
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
@@ -5669,7 +6192,7 @@
       }
 
       tasks.forEach(({ task, modeOnDate, weekdaysOnDate }) => {
-        const stampCount = Math.max(1, Number(task.stampCount) || 1);
+        const stampCount = Math.max(1, Math.min(20, Number(task.stampCount) || 1));
         const taskStamps = stamps.filter(
           (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === dateStr
         );
@@ -5692,8 +6215,7 @@
             <div class="task-title">${escapeHTML(task.name)}</div>
             <div class="task-meta">${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && isToday && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
           </div>`;
-
-        if (interactive) {
+        if (interactive && isToday) {
           if (!isEditing) {
             attachLongPress(row, () => enterEditMode("task", task.id));
           } else {
@@ -5849,10 +6371,26 @@
     }
 
     function handleStampClick(task, existingStamp, slotIndex = 0, event = null, boxEl = null) {
+      const actualToday = getTodayStr();
+      if (!state.loadedNodes.has("stamps")) {
+        showToast("雲端圖章資料同步中，請稍候...");
+        return;
+      }
+      if (state.viewDate !== actualToday) {
+        state.viewDate = actualToday;
+        state.lastKnownToday = actualToday;
+        renderTaskWall();
+        showToast("日期已跨日，畫面已自動更新至今天");
+        return;
+      }
       const now = Date.now();
       const tapKey = `${task.id}_${state.viewDate}_${slotIndex}`;
 
       if (!existingStamp) {
+        const pendingKey = `${state.currentKidId}_${tapKey}`;
+        if (handleStampClick._pendingKey === pendingKey && now - (handleStampClick._pendingAt || 0) < 500) {
+          return;
+        }
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
         const mode = gSettings.stampMode;
         const customStampId = gSettings.selectedCustomStampId;
@@ -5862,7 +6400,12 @@
           return;
         }
         const beforeStats = getKidLevelAndTotal(state.currentKidId);
-        const stampId = `${state.currentKidId}_${task.id}_${state.viewDate}_${slotIndex}`;
+        let stampId = `${state.currentKidId}_${task.id}_${state.viewDate}_${slotIndex}`;
+        if (state.dbData.stamps && state.dbData.stamps[stampId]) {
+          stampId = uid("st");
+        }
+        handleStampClick._pendingKey = pendingKey;
+        handleStampClick._pendingAt = now;
         const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
         const newStamp = {
           id: stampId,
@@ -6262,39 +6805,73 @@
       attachLongPress(goalCardEl, () => openSimpleGoalModal(true));
 
 
-      const cells = [];
-      for (let i = 0; i < target; i++) {
-        const st = i < stampedCount ? stamps[i] : null;
+      const buildCellSig = (i, st) => {
+        if (st) {
+          const g = getGuardianForDisplay(st.guardianId);
+          const csImg = (st.mode === "custom" && st.customStampId && state.dbData.customStamps?.[st.customStampId]?.image) || "";
+          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}`;
+        }
+        return i === stampedCount ? "N" : "E";
+      };
+
+      const renderCellInner = (i, st) => {
         if (st) {
           const animClass = i === state.lastSimpleStampedIdx ? " stamp-anim" : "";
-          cells.push(`<div class="simple-stamp-box stamped" data-slot="${i}"><div class="simple-stamp-offset"${getStampOffsetStyle(st)}><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div></div>`);
-        } else {
-          const nextClass = i === stampedCount ? " is-next" : "";
-          cells.push(`<div class="simple-stamp-box${nextClass}" data-slot="${i}"><span class="simple-stamp-num">${i + 1}</span></div>`);
+          return `<div class="simple-stamp-offset"${getStampOffsetStyle(st)}><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div>`;
+        }
+        return `<span class="simple-stamp-num">${i + 1}</span>`;
+      };
+
+      let gridEl = document.getElementById("simple-stamp-grid");
+      if (!gridEl || gridEl.dataset.kidId !== state.currentKidId || Number(gridEl.dataset.target) !== target || gridEl.children.length !== target) {
+        const cells = [];
+        for (let i = 0; i < target; i++) {
+          const st = i < stampedCount ? stamps[i] : null;
+          const sig = buildCellSig(i, st);
+          const cls = st ? "simple-stamp-box stamped" : `simple-stamp-box${i === stampedCount ? " is-next" : ""}`;
+          cells.push(`<div class="${cls}" data-slot="${i}" data-sig="${escapeHTML(sig)}">${renderCellInner(i, st)}</div>`);
+        }
+        gridWrap.innerHTML = `<div class="simple-stamp-grid" id="simple-stamp-grid" data-kid-id="${escapeHTML(state.currentKidId)}" data-target="${target}">${cells.join("")}</div>`;
+        gridEl = document.getElementById("simple-stamp-grid");
+        gridEl.onclick = (e) => {
+          if (state.ignoreNextClick) return;
+          const box = e.target.closest(".simple-stamp-box");
+          if (!box) return;
+          const idx = Number(box.dataset.slot);
+          if (!isNaN(idx)) handleSimpleStampClick(idx, e, box);
+        };
+      } else {
+        for (let i = 0; i < target; i++) {
+          const st = i < stampedCount ? stamps[i] : null;
+          const sig = buildCellSig(i, st);
+          const box = gridEl.children[i];
+          if (box && box.dataset.sig !== sig) {
+            box.dataset.sig = sig;
+            box.className = st ? "simple-stamp-box stamped" : `simple-stamp-box${i === stampedCount ? " is-next" : ""}`;
+            box.innerHTML = renderCellInner(i, st);
+          }
         }
       }
       state.lastSimpleStampedIdx = -1;
-
-      gridWrap.innerHTML = `<div class="simple-stamp-grid" id="simple-stamp-grid">${cells.join("")}</div>`;
-      const gridEl = document.getElementById("simple-stamp-grid");
-      gridEl.onclick = (e) => {
-        if (state.ignoreNextClick) return;
-        const box = e.target.closest(".simple-stamp-box");
-        if (!box) return;
-        const idx = Number(box.dataset.slot);
-        if (!isNaN(idx)) handleSimpleStampClick(idx, e, box);
-      };
     }
 
     function handleSimpleStampClick(idx, event = null, boxEl = null) {
       const goal = (state.dbData.simpleGoals && state.dbData.simpleGoals[state.currentKidId]) || null;
       if (!goal || !goal.name) return;
+      if (!state.loadedNodes.has("simpleGoals")) {
+        showToast("雲端目標資料同步中，請稍候...");
+        return;
+      }
 
       const target = Math.max(1, Math.min(1000, Number(goal.target) || 1));
       const stampedCount = getSimpleGoalCount(goal);
       const now = Date.now();
 
       if (idx === stampedCount) {
+        const pendingKey = `${state.currentKidId}_${idx}`;
+        if (handleSimpleStampClick._pendingKey === pendingKey && now - (handleSimpleStampClick._pendingAt || 0) < 500) {
+          return;
+        }
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
         const mode = gSettings.stampMode;
         const customStampId = gSettings.selectedCustomStampId;
@@ -6314,6 +6891,8 @@
           timestamp: now
         };
         state.lastSimpleStampedIdx = idx;
+        handleSimpleStampClick._pendingKey = pendingKey;
+        handleSimpleStampClick._pendingAt = now;
         set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${idx}`), newStamp);
         if (idx + 1 >= target) {
           playSimpleGoalCompleteModal(goal.name, target);
@@ -6432,6 +7011,11 @@
           const today = getTodayStr();
           const gid = goal.goalId || uid("sg");
           const achId = `simple_${state.currentKidId}_${gid}`;
+          if (state.dbData.achievements && state.dbData.achievements[achId]) {
+            showToast("此目標紀錄已保存至成就牆囉！");
+            closeModal();
+            return;
+          }
           const updates = {};
           updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/goalId`] = gid;
           updates[`${ROOT_PATH}/achievements/${achId}`] = {
@@ -6505,11 +7089,11 @@
           if (!goal.goalId) {
             updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/goalId`] = uid("sg");
           }
-          if (target < stampedCount) {
-            for (let i = target; i < stampedCount; i++) {
-              updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${i}`] = null;
+          Object.keys(goal.stamps || {}).forEach((k) => {
+            if (Number(k) >= target) {
+              updates[`${ROOT_PATH}/simpleGoals/${state.currentKidId}/stamps/${k}`] = null;
             }
-          }
+          });
           update(ref(db), updates);
         } else {
           set(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}`), {
@@ -6851,7 +7435,7 @@
       openModal(`
         <h3 class="modal-title">${isBigReward ? `${getUIIcon("trophy")}兌換大獎勵` : "確認兌換獎勵"}</h3>
         <p style="text-align:center; font-size:16px; color:#1f2937; line-height:1.6; margin:0 0 10px;">
-          是否確認使用 <strong style="color:var(--theme-color); font-size:20px;">${target}</strong> 章兌換<br/>
+          是否確認使用 <strong style="color:var(--theme-text-color, var(--theme-color)); font-size:20px;">${target}</strong> 章兌換<br/>
           「<strong>${escapeHTML(name)}</strong>」？
         </p>
         ${isEnough
@@ -6867,7 +7451,11 @@
         </div>`);
 
       document.getElementById("m-cancel").onclick = closeModal;
-      document.getElementById("m-confirm-reward-redeem").onclick = () => {
+      const confirmRedeemBtn = document.getElementById("m-confirm-reward-redeem");
+      confirmRedeemBtn.onclick = async () => {
+        if (confirmRedeemBtn.disabled) return;
+        confirmRedeemBtn.disabled = true;
+
         if (!isBigReward && quickSlot !== null) {
           const latestQuick = state.dbData.rewards?.[state.currentKidId]?.quick?.[quickSlot];
           const latestCd = getQuickRewardCdInfo(latestQuick);
@@ -6924,19 +7512,25 @@
           }
         }
 
-        update(ref(db), updates);
-        closeModal();
-        if (isBigReward) {
-          playBigRewardCelebration({
-            kidId: state.currentKidId,
-            name,
-            target,
-            image
-          });
-        } else {
-          showToast(`已兌換「${name}」！`);
+        try {
+          await update(ref(db), updates);
+          closeModal();
+          if (isBigReward) {
+            playBigRewardCelebration({
+              kidId: state.currentKidId,
+              name,
+              target,
+              image
+            });
+          } else {
+            showToast(`已兌換「${name}」！`);
+          }
+        } catch (err) {
+          confirmRedeemBtn.disabled = false;
+          showToast(`兌換失敗：${err.message}`);
         }
       };
+
     }
 
     function openBigRewardModal() {
@@ -6997,7 +7591,7 @@
         const name = nameInput.value.trim();
         const target = Math.floor(Number(targetInput.value));
         if (!name) return showToast("請輸入獎勵名稱");
-        if (!target || target < 1) return showToast("請輸入正確的圖章數量");
+        if (!target || target < 1 || target > 10000) return showToast("請輸入 1 ～ 10000 之間的圖章數量");
         set(ref(db, `${ROOT_PATH}/rewards/${state.currentKidId}/big`), {
           name,
           target,
@@ -7062,10 +7656,10 @@
       document.getElementById("m-save-quick").onclick = () => {
         const name = nameInput.value.trim();
         const target = Math.floor(Number(targetInput.value));
-        const cdHours = Math.max(0, Math.floor(Number(cdHoursInput.value) || 0));
+        const cdHours = Math.max(0, Math.min(999, Math.floor(Number(cdHoursInput.value) || 0)));
         const cdMinutes = Math.max(0, Math.min(59, Math.floor(Number(cdMinutesInput.value) || 0)));
         if (!name) return showToast("請輸入獎勵名稱");
-        if (!target || target < 1) return showToast("請輸入正確的圖章數量");
+        if (!target || target < 1 || target > 10000) return showToast("請輸入 1 ～ 10000 之間的圖章數量");
 
         const hasCdSetting = cdHours > 0 || cdMinutes > 0;
         const keepActiveCd = hasCdSetting && Number(q.cooldownEndAt) > Date.now();
@@ -7196,7 +7790,7 @@
     // === 兌換大獎勵互動慶祝動畫（圖章匯聚 -> 寶貝親手點開寶箱 -> 煙火與大獎勵登場）===
     let bigRewardAnimId = null;
     let bigRewardCloseTimer = null;
-
+    let bigRewardStallTimer = null;
     function getHandDrawnSwipeUpArrowSVG() {
       return `<svg class="bigreward-swipe-arrow" viewBox="0 0 90 128" aria-hidden="true">
         <!-- 手繪風格雙層描邊向上箭頭 -->
@@ -7273,6 +7867,7 @@
       }
 
       clearTimeout(bigRewardCloseTimer);
+      clearTimeout(bigRewardStallTimer);
       overlay.classList.add("fade-out");
       bigRewardCloseTimer = setTimeout(() => {
         overlay.classList.add("hidden");
@@ -7324,8 +7919,16 @@
         }
         video.play().catch(() => {
           video.muted = true;
-          video.play().catch(() => {});
+          video.play().catch(() => {
+            revealBigReward();
+          });
         });
+        clearTimeout(bigRewardStallTimer);
+        bigRewardStallTimer = setTimeout(() => {
+          if (!overlay.classList.contains("hidden") && phase === "opening") {
+            revealBigReward();
+          }
+        }, 4000);
       }
 
       function showSwipePrompt() {
@@ -7387,6 +7990,7 @@
       function revealBigReward() {
         if (phase === "revealed") return;
         phase = "revealed";
+        clearTimeout(bigRewardStallTimer);
         if (bigRewardAnimId) {
           cancelAnimationFrame(bigRewardAnimId);
           bigRewardAnimId = null;
@@ -7460,6 +8064,12 @@
       }
 
       bigRewardAnimId = requestAnimationFrame(tick);
+      clearTimeout(bigRewardStallTimer);
+      bigRewardStallTimer = setTimeout(() => {
+        if (!overlay.classList.contains("hidden") && phase === "intro" && video.currentTime < 0.1) {
+          revealBigReward();
+        }
+      }, 4000);
     }
 
     function cancelRedemption(rec) {
@@ -7508,6 +8118,75 @@
     };
 
     // 等級外框全覽 Modal（支援點擊任一外框上傳替換、無限新增與恢復/刪除）
+    function getUploadedCustomFrameLevels() {
+      const cf = state.dbData.customFrames || {};
+      return Object.entries(cf)
+        .filter(([, item]) => item && item.image)
+        .map(([lvl]) => Number(lvl))
+        .filter((n) => !isNaN(n))
+        .sort((a, b) => a - b);
+    }
+
+    function openFrameUploadWithLimitCheck(targetLvl, onUploaded) {
+      const uploadedLevels = getUploadedCustomFrameLevels();
+      const isOverwrite = uploadedLevels.includes(targetLvl);
+      const willExceed = !isOverwrite && uploadedLevels.length >= MAX_CUSTOM_FRAMES;
+
+      const launchEditor = () => {
+        openFrameEditorModal(async (dataUrl, customName) => {
+          try {
+            const finalName = (customName && customName.trim()) || "已自訂";
+            const frameData = {
+              level: targetLvl,
+              name: finalName,
+              image: dataUrl,
+              timestamp: Date.now()
+            };
+            const updates = {};
+            updates[`${ROOT_PATH}/customFrames/${targetLvl}`] = frameData;
+
+            const latestUploaded = getUploadedCustomFrameLevels();
+            let removedLowestLvl = null;
+            if (!latestUploaded.includes(targetLvl) && latestUploaded.length >= MAX_CUSTOM_FRAMES) {
+              removedLowestLvl = latestUploaded[0];
+              updates[`${ROOT_PATH}/customFrames/${removedLowestLvl}`] = null;
+            }
+
+            await update(ref(db), updates);
+            if (!state.dbData.customFrames) state.dbData.customFrames = {};
+            state.dbData.customFrames[targetLvl] = frameData;
+            if (removedLowestLvl !== null) {
+              delete state.dbData.customFrames[removedLowestLvl];
+              showToast(`已上傳 LVL ${targetLvl}，並自動刪除最低等級自訂頭框（LVL ${removedLowestLvl}）`);
+            } else {
+              showToast(`已更新 LVL ${targetLvl} 外框「${finalName}」！`);
+            }
+            if (typeof onUploaded === "function") onUploaded();
+          } catch (err) {
+            showToast(err?.message || "外框上傳失敗，請重試");
+          }
+        });
+      };
+
+      if (willExceed) {
+        openModal(`
+          <h3 class="modal-title" style="color:#d97706;">自訂頭框已達上限</h3>
+          <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+            已達上限（${MAX_CUSTOM_FRAMES} 個），上傳後會自動刪除最低等級的自訂頭框（LVL ${uploadedLevels[0]}）。
+          </p>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" id="m-frame-limit-cancel">取消</button>
+            <button class="btn btn-primary" id="m-frame-limit-go">繼續上傳</button>
+          </div>`);
+        document.getElementById("m-frame-limit-cancel").onclick = () => openLevelFramesModal();
+        document.getElementById("m-frame-limit-go").onclick = () => {
+          closeModal();
+          launchEditor();
+        };
+      } else {
+        launchEditor();
+      }
+    }
     function openLevelFramesModal() {
       const kid = getActiveKids()[state.currentKidId];
       if (!kid) return;
@@ -7580,24 +8259,7 @@
 
       // 點擊「＋」新增下一級自訂外框
       document.getElementById("btn-add-custom-frame").onclick = () => {
-        openFrameEditorModal(async (dataUrl, frameName) => {
-          try {
-            const finalName = (frameName && frameName.trim()) || "已自訂";
-            const frameData = {
-              level: nextLevel,
-              name: finalName,
-              image: dataUrl,
-              timestamp: Date.now()
-            };
-            await set(ref(db, `${ROOT_PATH}/customFrames/${nextLevel}`), frameData);
-            if (!state.dbData.customFrames) state.dbData.customFrames = {};
-            state.dbData.customFrames[nextLevel] = frameData;
-            showToast(`已新增 LVL ${nextLevel} 外框「${finalName}」！`);
-            openLevelFramesModal();
-          } catch (err) {
-            showToast(err?.message || "外框上傳失敗，請重試");
-          }
-        });
+        openFrameUploadWithLimitCheck(nextLevel, openLevelFramesModal);
       };
 
 
@@ -7618,7 +8280,7 @@
       });
 
       document.getElementById("m-lvl-confirm").onclick = () => {
-        const inputVal = Number(document.getElementById("m-lvl-threshold-input").value) || 50;
+        const inputVal = Math.max(1, Math.floor(Number(document.getElementById("m-lvl-threshold-input").value) || 50));
         const currentThreshold = Number(state.dbData.settings?.lvlThreshold) || 50;
         if (inputVal !== currentThreshold) {
           set(ref(db, `${ROOT_PATH}/settings/lvlThreshold`), inputVal);
@@ -7691,40 +8353,31 @@
 
       document.getElementById("m-preview-back").onclick = openLevelFramesModal;
       document.getElementById("m-preview-upload").onclick = () => {
-        openFrameEditorModal(async (dataUrl, customName) => {
-          try {
-            const finalName = (customName && customName.trim()) || "已自訂";
-            const frameData = {
-              level: currentLvl,
-              name: finalName,
-              image: dataUrl,
-              timestamp: Date.now()
-            };
-            await set(ref(db, `${ROOT_PATH}/customFrames/${currentLvl}`), frameData);
-            if (!state.dbData.customFrames) state.dbData.customFrames = {};
-            state.dbData.customFrames[currentLvl] = frameData;
-            showToast(`已更新 LVL ${currentLvl} 外框「${finalName}」！`);
-            openFramePreviewModal(currentLvl);
-          } catch (err) {
-            showToast(err?.message || "外框上傳失敗，請重試");
-          }
-        });
+        openFrameUploadWithLimitCheck(currentLvl, () => openFramePreviewModal(currentLvl));
       };
+
     }
 
     // 新增關主 Modal
-    function openAddGuardianModal() {
-      let selectedAvatar = "dad";
-      let selectedCategory = "humans";
-      let selectedColor = "#3399FF";
-      const webSafeColors = getWebSafeColors();
+    function openAddGuardianModal(editGuardian = null) {
+      const isEdit = Boolean(editGuardian && editGuardian.id);
+      if (!isEdit && Object.keys(getAllGuardians()).length >= MAX_GUARDIANS) {
+        showToast(`一個家庭最多只能有 ${MAX_GUARDIANS} 個關主`);
+        return;
+      }
+
+      let selectedAvatar = isEdit ? (editGuardian.avatarType || "dad") : "dad";
+      const isAnimalAvatar = GUARDIAN_AVATAR_OPTIONS.animals.some((a) => a.type === selectedAvatar);
+      let selectedCategory = isAnimalAvatar ? "animals" : "humans";
+      let selectedColor = isEdit ? (editGuardian.color || MORANDI_COLORS[14]) : MORANDI_COLORS[14];
+      const morandiColors = getWebSafeColors();
 
       openModal(`
-        <h3 class="modal-title">新增關主身分</h3>
+        <h3 class="modal-title">${isEdit ? "修改關主資料" : "新增關主身分"}</h3>
         <div class="guardian-preview-box" id="ng-preview-box">
           <div class="guardian-preview-avatar" id="ng-preview-avatar"></div>
           <div>
-            <div style="font-size:15px; font-weight:800;" id="ng-preview-name">新關主</div>
+            <div style="font-size:15px; font-weight:800;" id="ng-preview-name">${isEdit ? escapeHTML(editGuardian.name) : "新關主"}</div>
             <div style="font-size:12px; color:#6b7280; margin-top:2px;">專屬色：<strong id="ng-preview-hex">${selectedColor}</strong></div>
           </div>
         </div>
@@ -7735,21 +8388,22 @@
         <div class="form-group">
           <label class="form-label">選擇 Q 版頭像（25 款）</label>
           <div class="avatar-cat-tabs">
-            <button type="button" class="avatar-cat-btn active" data-cat="humans">人物 (15)</button>
-            <button type="button" class="avatar-cat-btn" data-cat="animals">動物 (10)</button>
+            <button type="button" class="avatar-cat-btn ${selectedCategory === "humans" ? "active" : ""}" data-cat="humans">人物 (15)</button>
+            <button type="button" class="avatar-cat-btn ${selectedCategory === "animals" ? "active" : ""}" data-cat="animals">動物 (10)</button>
           </div>
           <div class="avatar-picker-grid" id="ng-avatar-grid"></div>
         </div>
         <div class="form-group">
-          <label class="form-label">選擇專屬顏色（網路安全色票 216 色）</label>
+          <label class="form-label">選擇專屬顏色（莫蘭迪色票 36 色）</label>
           <div class="websafe-palette" id="ng-color-palette"></div>
         </div>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-cancel">取消</button>
-          <button class="btn btn-primary" id="m-save">新增</button>
+          <button class="btn btn-primary" id="m-save">${isEdit ? "儲存修改" : "新增"}</button>
         </div>`);
 
       const nameInput = document.getElementById("new-guardian-name");
+      if (isEdit) nameInput.value = editGuardian.name || "";
       const previewBox = document.getElementById("ng-preview-box");
       const previewAvatar = document.getElementById("ng-preview-avatar");
       const previewName = document.getElementById("ng-preview-name");
@@ -7764,7 +8418,7 @@
         previewAvatar.innerHTML = getGuardianSVG({ avatarType: selectedAvatar, color: selectedColor });
         previewName.textContent = nameInput.value.trim() || "新關主";
         previewHex.textContent = selectedColor;
-        previewHex.style.color = selectedColor;
+        previewHex.style.color = getReadableTextColor(selectedColor);
       }
 
       function renderAvatarPicker() {
@@ -7786,9 +8440,9 @@
 
       function renderColorPalette() {
         colorPalette.innerHTML = "";
-        webSafeColors.forEach((hex) => {
+        morandiColors.forEach((hex) => {
           const swatch = document.createElement("div");
-          swatch.className = `color-swatch ${hex === selectedColor ? "selected" : ""}`;
+          swatch.className = `color-swatch ${hex.toUpperCase() === selectedColor.toUpperCase() ? "selected" : ""}`;
           swatch.style.backgroundColor = hex;
           swatch.title = hex;
           swatch.onclick = () => {
@@ -7819,19 +8473,39 @@
       document.getElementById("m-save").onclick = () => {
         const name = nameInput.value.trim();
         if (!name) return showToast("請輸入關主稱呼");
-        const id = uid("g");
-        set(ref(db, `${ROOT_PATH}/guardians/${id}`), {
-          id,
-          name,
-          color: selectedColor,
-          bg: hexToSoftBg(selectedColor),
-          avatarType: selectedAvatar
-        });
-        state.currentGuardianId = id;
-        closeModal();
-        showToast(`已新增關主：${name}`);
+        if (isEdit) {
+          const updated = {
+            ...editGuardian,
+            name,
+            color: selectedColor,
+            bg: hexToSoftBg(selectedColor),
+            avatarType: selectedAvatar,
+            ownerUid: getGuardianOwnerUid(editGuardian) || getCurrentUid()
+          };
+          set(ref(db, `${ROOT_PATH}/guardians/${editGuardian.id}`), updated);
+          closeModal();
+          exitEditMode();
+          showToast(`已更新關主：${name}`);
+        } else {
+          if (Object.keys(getAllGuardians()).length >= MAX_GUARDIANS) {
+            return showToast(`一個家庭最多只能有 ${MAX_GUARDIANS} 個關主`);
+          }
+          const id = uid("g");
+          set(ref(db, `${ROOT_PATH}/guardians/${id}`), {
+            id,
+            name,
+            color: selectedColor,
+            bg: hexToSoftBg(selectedColor),
+            avatarType: selectedAvatar,
+            ownerUid: getCurrentUid()
+          });
+          state.currentGuardianId = id;
+          closeModal();
+          showToast(`已新增關主：${name}`);
+        }
       };
     }
+
 
     // 新增寶貝 Modal
     function openAddKidModal(draft = {}) {
@@ -7844,7 +8518,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">生日</label>
-          <input type="date" id="kid-birth-input" class="form-input" />
+          <input type="date" id="kid-birth-input" class="form-input" max="${getTodayStr()}" />
         </div>
         <div class="form-group">
           <label class="form-label">頭像照片上傳（支援 GIF 動圖，限 1MB 內）</label>
@@ -7911,6 +8585,9 @@
         const name = nameInput.value.trim();
         const birthday = birthInput.value;
         if (!name) return showToast("請輸入寶貝姓名");
+        if (Object.keys(getActiveKids()).length >= MAX_KIDS) {
+          return showToast(`一個家庭最多只能新增 ${MAX_KIDS} 位寶貝`);
+        }
         const id = uid("kid");
         set(ref(db, `${ROOT_PATH}/kids/${id}`), {
           id, name, birthday, avatar: uploadedBase64 || ""
@@ -7926,7 +8603,7 @@
       exitEditMode();
       openModal(`
         <h3 class="modal-title">設定選單</h3>
-        <button class="menu-list-btn" id="set-switch-guardian"><span>切換關主</span><span>›</span></button>
+        <button class="menu-list-btn" id="set-switch-guardian"><span>返回選擇關主</span><span>›</span></button>
         <button class="menu-list-btn" id="set-switch-kid"><span>切換寶貝</span><span>›</span></button>
         <button class="menu-list-btn" id="set-add-task"><span>添加任務</span><span>＋</span></button>
         <button class="menu-list-btn" id="set-theme-pack"><span>${getUIIcon("palette")}主題風格</span><span>›</span></button>
@@ -7937,7 +8614,10 @@
         </div>`);
 
       document.getElementById("m-close").onclick = closeModal;
-      document.getElementById("set-switch-guardian").onclick = openSwitchGuardianModal;
+      document.getElementById("set-switch-guardian").onclick = () => {
+        closeModal();
+        showPage("guardian");
+      };
       document.getElementById("set-switch-kid").onclick = openSwitchKidModal;
       document.getElementById("set-add-task").onclick = openAddTaskModal;
       document.getElementById("set-theme-pack").onclick = openThemePickerModal;
@@ -7979,7 +8659,7 @@
                 <div class="theme-option-info">
                   <div class="theme-option-name">
                     <span>${escapeHTML(item.name)}</span>
-                    ${isActive ? `<span style="font-size:11px; color:var(--theme-color);">✓ 使用中</span>` : ""}
+                    ${isActive ? `<span style="font-size:11px; color:var(--theme-text-color, var(--theme-color));">✓ 使用中</span>` : ""}
                   </div>
                   <div class="theme-option-desc">${escapeHTML(item.desc || "")}</div>
                 </div>
@@ -8053,7 +8733,7 @@
         <div class="guide-section">
           <div class="guide-section-title">2. 關主與寶貝設定</div>
           <ul class="guide-list">
-            <li><strong>關主身分：</strong>選擇關主後介面會切換為專屬主題色；點「＋ 新增身分」可自訂稱呼、25 款 Q 版頭像與 216 色專屬主題色。</li>
+            <li><strong>關主身分：</strong>選擇關主後介面會切換為專屬主題色；點「＋ 新增身分」可自訂稱呼、25 款 Q 版頭像與莫蘭迪 36 色專屬主題色。</li>
             <li><strong>寶貝頭像：</strong>支援上傳照片（可圓形拖曳縮放裁切）、直接上傳 <strong>GIF 動圖（限 1MB 內）</strong>，或使用內建工具「${getUIIcon("movie", "sm")}製作 GIF 動圖」。</li>
             <li><strong>批次刪除：</strong>在關主頁或寶貝頁<strong>長按</strong>卡片可進入編輯模式刪除（刪除寶貝會同步清除其圖章與紀錄）。</li>
           </ul>
@@ -8181,28 +8861,257 @@
       document.getElementById("m-guide-close").onclick = closeModal;
     }
 
+    async function generateUniqueInviteCode() {
+      for (let i = 0; i < 15; i++) {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const snap = await get(ref(db, `inviteCodes/${code}`));
+        if (!snap.exists()) return code;
+      }
+      throw new Error("產生邀請碼逾時，請稍後再試");
+    }
+
+    async function rerollCurrentInviteCode() {
+      if (!isFamilyOwner()) return showToast("僅限家庭 Owner 可重抽邀請碼");
+      try {
+        const oldCode = state.dbData.meta?.inviteCode || "";
+        const newCode = await generateUniqueInviteCode();
+        const updates = {};
+        if (oldCode) updates[`inviteCodes/${oldCode}`] = null;
+        updates[`inviteCodes/${newCode}`] = FAMILY_KEY;
+        updates[`${ROOT_PATH}/meta/inviteCode`] = newCode;
+        await update(ref(db), updates);
+        if (!state.dbData.meta) state.dbData.meta = {};
+        state.dbData.meta.inviteCode = newCode;
+        showToast(`已重抽邀請碼：${newCode}`);
+        openFamilyInfoModal();
+      } catch (err) {
+        showToast(`重抽失敗：${err.message}`);
+      }
+    }
+
+    async function openTransferOwnerModal(targetFid, famDisplayName) {
+      const myUid = getCurrentUid();
+      let membersObj = {};
+      if (targetFid === FAMILY_KEY) {
+        membersObj = state.dbData.members || {};
+      } else {
+        const snap = await get(ref(db, `families/${targetFid}/members`));
+        membersObj = snap.val() || {};
+      }
+
+      const otherUids = Object.keys(membersObj).filter((u) => u && u !== myUid && membersObj[u] && membersObj[u]?.role !== "archived_owner");
+      if (otherUids.length === 0) {
+        showToast("目前沒有其他家庭成員可以轉讓");
+        return;
+      }
+
+      // 查詢每位成員是否已經是別的家庭 Owner
+      const candidates = await Promise.all(otherUids.map(async (u) => {
+        const info = typeof membersObj[u] === "object" ? membersObj[u] : {};
+        let alreadyOwner = false;
+        try {
+          const ownSnap = await get(ref(db, `users/${u}/ownedFamilyId`));
+          alreadyOwner = Boolean(ownSnap.val());
+        } catch (e) {}
+        return {
+          uid: u,
+          name: info.name || info.email || u,
+          email: info.email || "",
+          alreadyOwner
+        };
+      }));
+
+      let selectedUid = "";
+      openModal(`
+        <h3 class="modal-title">轉讓家庭擁有權</h3>
+        <p style="text-align:center; font-size:13px; color:#4b5563; margin:-8px 0 12px;">
+          家庭：<strong>${escapeHTML(famDisplayName)}</strong><br/>
+          綠色為可轉讓對象，紅色為已是其他家庭 Owner（不可選取）
+        </p>
+        <div id="transfer-member-list"></div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-tr-cancel">取消</button>
+          <button class="btn btn-primary" id="m-tr-confirm" disabled>確認轉讓</button>
+        </div>`);
+
+      const listEl = document.getElementById("transfer-member-list");
+      const confirmBtn = document.getElementById("m-tr-confirm");
+
+      const renderList = () => {
+        listEl.innerHTML = "";
+        candidates.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `transfer-member-btn ${c.alreadyOwner ? "ineligible" : "eligible"} ${selectedUid === c.uid ? "selected" : ""}`;
+          btn.disabled = c.alreadyOwner;
+          btn.innerHTML = `
+            <strong style="font-size:15px;">${escapeHTML(c.name)}</strong>
+            ${c.email && c.email !== c.name ? `<span style="font-size:12px; opacity:0.85;">${escapeHTML(c.email)}</span>` : ""}
+            <span style="font-size:11px; font-weight:700;">${c.alreadyOwner ? "已是其他家庭 Owner（不可轉讓）" : "可轉讓"}</span>`;
+          if (!c.alreadyOwner) {
+            btn.onclick = () => {
+              selectedUid = c.uid;
+              confirmBtn.disabled = false;
+              renderList();
+            };
+          }
+          listEl.appendChild(btn);
+        });
+      };
+      renderList();
+
+      document.getElementById("m-tr-cancel").onclick = openFamilyInfoModal;
+      confirmBtn.onclick = async () => {
+        if (!selectedUid) return;
+        const target = candidates.find((c) => c.uid === selectedUid);
+        if (!confirm(`確定要將「${famDisplayName}」轉讓給 ${target?.name || selectedUid} 嗎？轉讓後您將轉為一般成員，程式將重新啟動。`)) return;
+        try {
+          confirmBtn.disabled = true;
+          const [recheckOwnSnap, recheckMemSnap] = await Promise.all([
+            get(ref(db, `users/${selectedUid}/ownedFamilyId`)),
+            get(ref(db, `families/${targetFid}/members/${selectedUid}`))
+          ]);
+          if (!recheckMemSnap.exists() || recheckMemSnap.val()?.role === "archived_owner") {
+            confirmBtn.disabled = false;
+            return showToast("對方已不在家庭成員名單中，無法轉讓");
+          }
+          if (recheckOwnSnap.val()) {
+            confirmBtn.disabled = false;
+            return showToast("對方剛已成為其他家庭 Owner，無法轉讓");
+          }
+          const updates = {};
+          updates[`families/${targetFid}/meta/ownerUid`] = selectedUid;
+          updates[`families/${targetFid}/members/${myUid}/role`] = "member";
+          updates[`families/${targetFid}/members/${selectedUid}/role`] = "owner";
+          updates[`users/${myUid}/families/${targetFid}/role`] = "member";
+          updates[`users/${myUid}/ownedFamilyId`] = null;
+          updates[`users/${selectedUid}/families/${targetFid}/role`] = "owner";
+          updates[`users/${selectedUid}/ownedFamilyId`] = targetFid;
+          await update(ref(db), updates);
+          showToast("轉讓成功，正在重新啟動...");
+          setTimeout(() => window.location.reload(), 600);
+        } catch (err) {
+          confirmBtn.disabled = false;
+          showToast(`轉讓失敗：${err.message}`);
+        }
+      };
+    }
+
+    function openSoftDeleteFamilyModal(targetFid, famDisplayName) {
+      const verifyCode = String(Math.floor(1000 + Math.random() * 9000));
+      openModal(`
+        <h3 class="modal-title" style="color:#dc2626;">⚠️ 刪除家庭警告</h3>
+        <p style="text-align:center; font-size:15px; font-weight:800; color:#b91c1c; line-height:1.6; margin:0 0 10px;">
+          此動作將永久刪除家庭中所有寶貝資料，不可恢復，確定要執行嗎？
+        </p>
+        <p style="text-align:center; font-size:13px; color:#4b5563; margin:0 0 12px;">
+          目標家庭：<strong>${escapeHTML(famDisplayName)}</strong>
+        </p>
+        <div class="form-group">
+          <label class="form-label">請輸入右側 4 位數認證碼以確認刪除</label>
+          <div class="verify-code-box">
+            <input type="text" id="del-fam-code-input" class="form-input" placeholder="輸入 4 位數字" inputmode="numeric" maxlength="4" />
+            <div class="verify-code-display">${verifyCode}</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-delfam-cancel">取消</button>
+          <button class="btn btn-danger" id="m-delfam-confirm" disabled>確認刪除</button>
+        </div>`);
+
+      const codeInput = document.getElementById("del-fam-code-input");
+      const confirmBtn = document.getElementById("m-delfam-confirm");
+      codeInput.oninput = () => {
+        confirmBtn.disabled = codeInput.value.trim() !== verifyCode;
+      };
+      document.getElementById("m-delfam-cancel").onclick = openFamilyInfoModal;
+      confirmBtn.onclick = async () => {
+        if (codeInput.value.trim() !== verifyCode) return;
+        const myUid = getCurrentUid();
+        try {
+          confirmBtn.disabled = true;
+          const [metaSnap, memSnap] = await Promise.all([
+            get(ref(db, `families/${targetFid}/meta`)),
+            get(ref(db, `families/${targetFid}/members`))
+          ]);
+          const famMeta = metaSnap.val() || {};
+          const famMembers = memSnap.val() || {};
+          const updates = {};
+
+          // 1. 家庭設為隱藏（軟刪除），並撤銷邀請碼
+          updates[`families/${targetFid}/meta/hidden`] = true;
+          updates[`families/${targetFid}/meta/deletedAt`] = Date.now();
+          if (famMeta.inviteCode) {
+            updates[`inviteCodes/${famMeta.inviteCode}`] = null;
+            updates[`families/${targetFid}/meta/inviteCode`] = null;
+          }
+
+          // 2. 移除其他成員；保留 owner 並標註為 archived_owner 以釋放名額
+          Object.keys(famMembers).forEach((u) => {
+            if (u === myUid) {
+              const ownerInfo = typeof famMembers[u] === "object"
+                ? { ...famMembers[u], role: "archived_owner" }
+                : { name: state.authUser?.displayName || "", email: state.authUser?.email || "", role: "archived_owner" };
+              updates[`families/${targetFid}/members/${u}`] = ownerInfo;
+            } else {
+              updates[`families/${targetFid}/members/${u}`] = null;
+              updates[`users/${u}/families/${targetFid}`] = null;
+            }
+          });
+
+          updates[`users/${myUid}/families/${targetFid}/role`] = "archived_owner";
+          updates[`users/${myUid}/families/${targetFid}/hidden`] = true;
+          updates[`users/${myUid}/ownedFamilyId`] = null;
+
+          const nextActiveFid = (targetFid !== FAMILY_KEY && FAMILY_KEY)
+            ? FAMILY_KEY
+            : (getActiveUserFamilyEntries().find(([fid]) => fid !== targetFid)?.[0] || null);
+          updates[`users/${myUid}/lastFamilyId`] = nextActiveFid;
+          updates[`users/${myUid}/familyId`] = nextActiveFid;
+
+          if (targetFid === FAMILY_KEY) detachFamilyListeners();
+          await update(ref(db), updates);
+          closeModal();
+          showToast("已刪除家庭，正在重新載入...");
+          setTimeout(() => window.location.reload(), 600);
+        } catch (err) {
+          confirmBtn.disabled = false;
+          if (targetFid === FAMILY_KEY && FAMILY_KEY) startFamilySession(FAMILY_KEY);
+          showToast(`刪除失敗：${err.message}`);
+        }
+      };
+    }
+
     function openFamilyInfoModal() {
       const meta = state.dbData.meta || {};
       const famName = meta.name || (FAMILY_KEY === "0000" ? "預設家庭" : "我的家庭");
       const inviteCode = meta.inviteCode || "尚未設定";
       const userEmail = state.authUser?.email || "";
-      const famEntries = Object.entries(state.userFamilies || {});
+      const amCurrentOwner = isFamilyOwner(FAMILY_KEY);
+      const famEntries = Object.entries(state.userFamilies || {}).filter(
+        ([, info]) => info && info.role !== "archived_owner" && !info.hidden
+      );
 
-  
       openModal(`
         <h3 class="modal-title">${getUIIcon("home")}家庭資訊與切換</h3>
-        <p style="text-align:center; font-size:15px; font-weight:800; margin:0 0 4px;">${escapeHTML(famName)}</p>
+        <p style="text-align:center; font-size:15px; font-weight:800; margin:0 0 4px;">
+          ${escapeHTML(famName)}${amCurrentOwner ? `<span class="owner-tag-badge">owner</span>` : ""}
+        </p>
         <p style="text-align:center; font-size:12px; color:#6b7280; margin:0 0 10px;">目前登入：${escapeHTML(userEmail)}</p>
         <div class="invite-code-box">
           <div style="font-size:12px; color:#4b5563; margin-bottom:4px;">家人加入邀請碼</div>
           <div class="invite-code-num">${escapeHTML(inviteCode)}</div>
-          ${meta.inviteCode ? `<button class="btn btn-primary" id="btn-copy-invite" style="margin-top:10px; padding:8px 16px; font-size:13px;">複製邀請碼</button>` : ""}
+          <div style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            ${meta.inviteCode ? `<button class="btn btn-primary" id="btn-copy-invite" style="padding:8px 14px; font-size:13px;">複製邀請碼</button>` : ""}
+            ${amCurrentOwner ? `<button class="btn btn-secondary" id="btn-reroll-invite" style="padding:8px 14px; font-size:13px;">重抽邀請碼</button>` : ""}
+          </div>
         </div>
-        <div style="margin:14px 0 8px; font-size:13px; font-weight:800; color:#4b5563;">我的家庭列表（共 ${famEntries.length} 個）</div>
+        <div style="margin:14px 0 8px; font-size:13px; font-weight:800; color:#4b5563;">我的家庭列表（${famEntries.length} / ${MAX_USER_FAMILIES}）</div>
         <div id="my-families-switch-list"></div>
-        <button class="btn btn-block" id="btn-add-another-family" style="margin-top:8px; background:#eff6ff; color:var(--theme-color); border:1.5px dashed var(--theme-color);">
-          ＋ 建立 / 加入其他家庭
-        </button>
+        ${famEntries.length < MAX_USER_FAMILIES ? `
+          <button class="btn btn-block" id="btn-add-another-family" style="margin-top:8px; background:#eff6ff; color:var(--theme-text-color, var(--theme-color)); border:1.5px dashed var(--theme-text-color, var(--theme-color));">
+            ＋ 建立 / 加入其他家庭
+          </button>` : `<p style="text-align:center; font-size:12px; color:#6b7280; margin:8px 0 0;">已達家庭上限（最多 ${MAX_USER_FAMILIES} 個家庭）</p>`}
         <div class="modal-actions">
           <button class="btn btn-danger" id="btn-modal-logout">登出帳號</button>
           <button class="btn btn-secondary" id="m-close">關閉</button>
@@ -8211,15 +9120,21 @@
       const listEl = document.getElementById("my-families-switch-list");
       famEntries.forEach(([fid, info]) => {
         const isCurrent = fid === FAMILY_KEY;
+        const isOwnerOfRow = isFamilyOwner(fid);
         const displayName = isCurrent ? famName : (info?.name || (fid === "0000" ? "預設家庭" : fid));
+
+        const rowWrap = document.createElement("div");
+        rowWrap.className = "family-row-wrap";
+
         const btn = document.createElement("button");
         btn.className = "menu-list-btn";
-        btn.style.marginBottom = "8px";
         btn.style.borderColor = isCurrent ? "var(--theme-color)" : "#e5e7eb";
         btn.style.background = isCurrent ? "#eff6ff" : "#f9fafb";
         btn.innerHTML = `
-          <span>${escapeHTML(displayName)}</span>
-          <span style="font-size:12px; color:${isCurrent ? "var(--theme-color)" : "#6b7280"};">${isCurrent ? "目前使用" : "點擊切換 ›"}</span>`;
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            ${escapeHTML(displayName)}${isOwnerOfRow ? `<span class="owner-tag-badge">owner</span>` : ""}
+          </span>
+          <span style="font-size:12px; flex-shrink:0; color:${isCurrent ? "var(--theme-text-color, var(--theme-color))" : "#6b7280"};">${isCurrent ? "目前" : "切換 ›"}</span>`;
         btn.onclick = async () => {
           if (isCurrent) return;
           closeModal();
@@ -8233,7 +9148,25 @@
           showToast(`已切換至：${displayName}`);
           startFamilySession(fid);
         };
-        listEl.appendChild(btn);
+        rowWrap.appendChild(btn);
+
+        if (isOwnerOfRow) {
+          const transferBtn = document.createElement("button");
+          transferBtn.type = "button";
+          transferBtn.className = "btn btn-transfer-sm";
+          transferBtn.textContent = "轉讓";
+          transferBtn.onclick = () => openTransferOwnerModal(fid, displayName);
+          rowWrap.appendChild(transferBtn);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-del-fam-sm";
+          delBtn.textContent = "刪除";
+          delBtn.onclick = () => openSoftDeleteFamilyModal(fid, displayName);
+          rowWrap.appendChild(delBtn);
+        }
+
+        listEl.appendChild(rowWrap);
       });
 
       const copyBtn = document.getElementById("btn-copy-invite");
@@ -8244,12 +9177,19 @@
             .catch(() => prompt("請手動複製邀請碼：", inviteCode));
         };
       }
-      document.getElementById("btn-add-another-family").onclick = () => {
-        closeModal();
-        document.getElementById("setup-user-info").textContent = `已登入：${userEmail}`;
-        document.getElementById("btn-setup-back").classList.toggle("hidden", !FAMILY_KEY);
-        showPage("family-setup");
-      };
+      const rerollBtn = document.getElementById("btn-reroll-invite");
+      if (rerollBtn) {
+        rerollBtn.onclick = rerollCurrentInviteCode;
+      }
+      const addAnotherBtn = document.getElementById("btn-add-another-family");
+      if (addAnotherBtn) {
+        addAnotherBtn.onclick = () => {
+          closeModal();
+          document.getElementById("setup-user-info").textContent = `已登入：${userEmail}`;
+          document.getElementById("btn-setup-back").classList.toggle("hidden", !FAMILY_KEY);
+          showPage("family-setup");
+        };
+      }
       document.getElementById("btn-modal-logout").onclick = () => {
         openConfirmLogoutModal({ onCancel: openFamilyInfoModal });
       };
@@ -8372,7 +9312,7 @@
         grid.appendChild(cell);
       });
 
-      if (!isEditing) {
+      if (!isEditing && stampsList.length < MAX_CUSTOM_STAMPS) {
         const addBtn = document.createElement("div");
         addBtn.className = "custom-stamp-item custom-stamp-add";
         addBtn.title = "新增自訂圖章";
@@ -8433,6 +9373,11 @@
             return;
           }
           usedCustomStampIds.add(s.customStampId);
+        });
+        Object.values(state.dbData.simpleGoals || {}).forEach((goal) => {
+          Object.values(goal?.stamps || {}).forEach((st) => {
+            if (st && st.customStampId) usedCustomStampIds.add(st.customStampId);
+          });
         });
 
         ids.forEach((id) => {
@@ -8612,6 +9557,12 @@
 
           document.getElementById("crop-cancel").onclick = openCustomStampsModal;
           document.getElementById("crop-save").onclick = () => {
+            const activeCustomCount = Object.values(state.dbData.customStamps || {}).filter((item) => item && !item.hidden).length;
+            if (activeCustomCount >= MAX_CUSTOM_STAMPS) {
+              showToast(`自訂圖章已達上限（最多 ${MAX_CUSTOM_STAMPS} 個）`);
+              openCustomStampsModal();
+              return;
+            }
             const outCanvas = document.createElement("canvas");
             outCanvas.width = OUT_SIZE;
             outCanvas.height = OUT_SIZE;
@@ -8647,6 +9598,7 @@
             openCustomStampsModal();
           };
         };
+        img.onerror = () => showToast("圖片格式不支援或檔案損毀，請換一張圖片");
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
@@ -8785,6 +9737,11 @@
           kidIds,
           order: nextOrder
         });
+        if (state.currentPage === "main" && state.currentTab === "tasks" && state.viewDate !== today) {
+          state.viewDate = today;
+          resetTaskWallTrackInstant();
+          renderTaskWall();
+        }
         closeModal();
         showToast(isAchievement ? "已新增解鎖成就任務！" : "已新增任務！");
       };
@@ -8798,15 +9755,18 @@
 
       const archivedGuardians = state.dbData.archivedStats?.[state.currentKidId]?.guardians || {};
       Object.entries(archivedGuardians).forEach(([gid, cnt]) => {
-        counts[gid] = (counts[gid] || 0) + (Number(cnt) || 0);
+        if (guardians[gid]) {
+          counts[gid] = (counts[gid] || 0) + (Number(cnt) || 0);
+        }
       });
 
       Object.values(state.dbData.stamps || {})
         .filter((s) => s.kidId === state.currentKidId)
         .forEach((s) => {
-          counts[s.guardianId] = (counts[s.guardianId] || 0) + 1;
+          if (guardians[s.guardianId]) {
+            counts[s.guardianId] = (counts[s.guardianId] || 0) + 1;
+          }
         });
-
       const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
       openModal(`
         <h3 class="modal-title">${getUIIcon("heart")}誰最疼我排行榜</h3>
@@ -8819,7 +9779,7 @@
                   <div style="width:36px;height:36px;">${getGuardianSVG(g)}</div>
                   <strong>${escapeHTML(g.name)}</strong>
                 </div>
-                <strong style="font-size:18px;color:${g.color};">${cnt} 章</strong>
+                <strong style="font-size:18px;color:${getReadableTextColor(g.color)};">${cnt} 章</strong>
               </div>`;
           }).join("")}
         </div>
@@ -8843,10 +9803,24 @@
           <button class="btn btn-primary" id="m-confirm">確認</button>
         </div>`);
       document.getElementById("m-cancel").onclick = closeModal;
-      document.getElementById("m-confirm").onclick = () => {
+      const confirmBtn = document.getElementById("m-confirm");
+      confirmBtn.onclick = async () => {
+        if (confirmBtn.disabled) return;
         const itemName = document.getElementById("redeem-item-input").value.trim();
         if (!itemName) return showToast("請輸入兌換項目名稱");
-        const stampIds = [...state.selectedStampIds];
+        confirmBtn.disabled = true;
+
+        const stampsMap = state.dbData.stamps || {};
+        const stampIds = [...state.selectedStampIds].filter((sid) => {
+          const s = stampsMap[sid];
+          return s && s.kidId === state.currentKidId && !s.redeemedId && !s.punishedDate;
+        });
+        if (stampIds.length === 0) {
+          state.selectedStampIds.clear();
+          closeModal();
+          renderStampBank();
+          return showToast("所選圖章狀態已變更，請重新選取");
+        }
         const redId = uid("red");
         const today = getTodayStr();
         const expireDate = addDays(today, 7);
@@ -8866,10 +9840,15 @@
           updates[`${ROOT_PATH}/stamps/${sid}/redeemedDate`] = today;
           updates[`${ROOT_PATH}/stamps/${sid}/redeemExpireDate`] = expireDate;
         });
-        update(ref(db), updates);
-        state.selectedStampIds.clear();
-        closeModal();
-        showToast("兌換成功！");
+        try {
+          await update(ref(db), updates);
+          state.selectedStampIds.clear();
+          closeModal();
+          showToast("兌換成功！");
+        } catch (err) {
+          confirmBtn.disabled = false;
+          showToast(`兌換失敗：${err.message}`);
+        }
       };
     }
 
@@ -8890,8 +9869,22 @@
           <button class="btn btn-danger" id="m-confirm-punish">確認處罰</button>
         </div>`);
       document.getElementById("m-cancel").onclick = closeModal;
-      document.getElementById("m-confirm-punish").onclick = () => {
-        const stampIds = [...state.selectedStampIds];
+      const confirmBtn = document.getElementById("m-confirm-punish");
+      confirmBtn.onclick = async () => {
+        if (confirmBtn.disabled) return;
+        confirmBtn.disabled = true;
+
+        const stampsMap = state.dbData.stamps || {};
+        const stampIds = [...state.selectedStampIds].filter((sid) => {
+          const s = stampsMap[sid];
+          return s && s.kidId === state.currentKidId && !s.redeemedId && !s.punishedDate;
+        });
+        if (stampIds.length === 0) {
+          state.selectedStampIds.clear();
+          closeModal();
+          renderStampBank();
+          return showToast("所選圖章狀態已變更，請重新選取");
+        }
         const today = getTodayStr();
         const now = Date.now();
         const updates = {};
@@ -8899,10 +9892,15 @@
           updates[`${ROOT_PATH}/stamps/${sid}/punishedDate`] = today;
           updates[`${ROOT_PATH}/stamps/${sid}/punishedTimestamp`] = now;
         });
-        update(ref(db), updates);
-        state.selectedStampIds.clear();
-        closeModal();
-        showToast(`已處罰扣除 ${stampIds.length} 個圖章`);
+        try {
+          await update(ref(db), updates);
+          state.selectedStampIds.clear();
+          closeModal();
+          showToast(`已處罰扣除 ${stampIds.length} 個圖章`);
+        } catch (err) {
+          confirmBtn.disabled = false;
+          showToast(`處罰失敗：${err.message}`);
+        }
       };
     }
 
@@ -8964,6 +9962,26 @@
 
 
     let isPlayingWelcome = false;
+    let welcomeTimers = [];
+    let welcomeHiddenAvatar = null;
+
+    function cancelGuardianWelcomeAnimation() {
+      welcomeTimers.forEach((t) => clearTimeout(t));
+      welcomeTimers = [];
+      if (welcomeHiddenAvatar) {
+        welcomeHiddenAvatar.style.visibility = "";
+        welcomeHiddenAvatar = null;
+      }
+      const overlay = document.getElementById("guardian-welcome-overlay");
+      const greetingEl = document.getElementById("welcome-greeting");
+      const pageGuardian = document.getElementById("page-guardian");
+      if (overlay) overlay.classList.add("hidden");
+      if (overlay) overlay.classList.remove("fade-out");
+      if (greetingEl) greetingEl.classList.remove("show");
+      if (pageGuardian) pageGuardian.classList.remove("fading-out");
+      isPlayingWelcome = false;
+    }
+
     function playGuardianWelcomeAnimation({ fromCenter = false } = {}) {
       if (isPlayingWelcome) return;
       isPlayingWelcome = true;
@@ -8982,7 +10000,7 @@
       greetingEl.classList.remove("show");
       overlay.classList.remove("hidden", "fade-out");
 
-      let hiddenSrcAvatar = null;
+      welcomeHiddenAvatar = null;
 
       if (fromCenter) {
         pageGuardian.classList.add("hidden");
@@ -8994,7 +10012,7 @@
         avatarEl.style.opacity = "1";
         avatarEl.style.transform = "translate(0px, 0px) scale(1)";
       } else {
-        const srcAvatar = document.querySelector("#guardian-grid .guardian-card.selected .guardian-avatar");
+        const srcAvatar = document.querySelector(`#guardian-grid .guardian-card[data-gid="${state.currentGuardianId}"] .guardian-avatar`);
         let dx = 0, dy = 0, startScale = 0.45;
         if (srcAvatar) {
           const rect = srcAvatar.getBoundingClientRect();
@@ -9002,7 +10020,7 @@
           dy = rect.top + rect.height / 2 - window.innerHeight / 2;
           startScale = rect.width / 140;
           srcAvatar.style.visibility = "hidden";
-          hiddenSrcAvatar = srcAvatar;
+          welcomeHiddenAvatar = srcAvatar;
         }
         pageGuardian.classList.add("fading-out");
 
@@ -9014,36 +10032,34 @@
         avatarEl.style.transform = "translate(0px, 0px) scale(1)";
       }
 
-      // 圖示快到中心時淡入「Hi <關主名稱>」（0.4s 後完全顯示）
-      setTimeout(() => {
+      welcomeTimers.push(setTimeout(() => {
         greetingEl.classList.add("show");
-      }, 420);
+      }, 420));
 
-      // 完全顯示後停留 1.5 秒（420 + 400 + 1500 = 2320ms），再進入選擇寶貝頁
       const finishWelcome = () => {
+        if (!isPlayingWelcome || !state.authUser) return;
         if (!state.coreLoaded) {
-          setTimeout(finishWelcome, 120);
+          welcomeTimers.push(setTimeout(finishWelcome, 120));
           return;
         }
         overlay.classList.add("fade-out");
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("fade-out");
-          greetingEl.classList.remove("show");
-          pageGuardian.classList.remove("fading-out");
-          if (hiddenSrcAvatar) hiddenSrcAvatar.style.visibility = "";
-          isPlayingWelcome = false;
-          showPage("kid");
-        }, 280);
+        welcomeTimers.push(setTimeout(() => {
+          cancelGuardianWelcomeAnimation();
+          if (state.authUser && FAMILY_KEY) showPage("kid");
+        }, 280));
       };
-      setTimeout(finishWelcome, 2320);
+      welcomeTimers.push(setTimeout(finishWelcome, 2320));
     }
 
-    document.getElementById("btn-confirm-guardian").onclick = () => {
-      if (!state.coreLoaded) return showToast("寶貝資料載入中，請稍候...");
-      if (Object.keys(getAllGuardians()).length === 0) return showToast("請先新增至少一位關主");
-      saveLastGuardian(state.currentGuardianId);
-      playGuardianWelcomeAnimation({ fromCenter: false });
+    document.getElementById("btn-edit-guardian").onclick = () => {
+      if (state.editMode !== "guardian" || state.editSelectedIds.size !== 1) return;
+      const selId = [...state.editSelectedIds][0];
+      const g = getAllGuardians()[selId];
+      if (!canCurrentUserEditGuardian(g)) {
+        showToast("只能修改自己建立的關主");
+        return;
+      }
+      openAddGuardianModal(g);
     };
 
     document.getElementById("btn-back-guardian").onclick = () => showPage("guardian");
@@ -9576,6 +10592,7 @@
     }
 
     function detachFamilyListeners() {
+      cancelGuardianWelcomeAnimation();
       activeUnsubscribers.forEach((unsub) => {
         try { unsub(); } catch (e) {}
       });
@@ -9584,7 +10601,7 @@
 
     function resetDbData() {
       state.dbData = {
-        meta: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
+        meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
         redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {},
         archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
       };
@@ -9592,6 +10609,7 @@
       state.currentKidId = null;
       state.selectedStampIds.clear();
       state.coreLoaded = false;
+      state.loadedNodes = new Set();
     }
 
     function saveCoreCache() {
@@ -9677,6 +10695,7 @@
       resetDbData();
       FAMILY_KEY = familyId;
       ROOT_PATH = `families/${FAMILY_KEY}`;
+      const sessionFamilyId = familyId;
 
       // 1. 讀取本機快取
       try {
@@ -9691,9 +10710,13 @@
       } catch (e) {}
 
       updateConfirmBtnState();
+      const myUid = getCurrentUid();
       const savedGuardianId = getSavedGuardianId();
       const initialGuardians = getAllGuardians();
-      if (savedGuardianId && initialGuardians[savedGuardianId]) {
+      const savedGuardian = savedGuardianId ? initialGuardians[savedGuardianId] : null;
+
+      // 僅在該關主已綁定於目前登入帳號時，才自動跳過選擇頁進入歡迎動畫
+      if (savedGuardian && getGuardianOwnerUid(savedGuardian) === myUid) {
         state.currentGuardianId = savedGuardianId;
         document.getElementById("page-login").classList.add("hidden");
         document.getElementById("page-family-setup").classList.add("hidden");
@@ -9706,6 +10729,7 @@
       }
 
       Promise.all([idbGet("customFrames"), idbGet("customStamps")]).then(([frames, stamps]) => {
+        if (FAMILY_KEY !== sessionFamilyId) return;
         let updated = false;
         if (frames && Object.keys(state.dbData.customFrames).length === 0) {
           state.dbData.customFrames = frames;
@@ -9718,14 +10742,14 @@
         if (updated) scheduleRender();
       });
 
-      // 2. 分流監聽此家庭的 Firebase 節點
+      // 2. 分流監聽此家庭的 Firebase 節點（新增 members 即時監聽）
       const loadedPaths = new Set();
-      const corePaths = ["meta", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats"];
+      const corePaths = ["meta", "members", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats"];
       const heavyPaths = ["customStamps", "customFrames"];
 
       function updateSyncStatus() {
         const el = document.getElementById("sync-status");
-        const readyCore = ["meta", "guardians", "kids"].every((k) => loadedPaths.has(k));
+        const readyCore = ["meta", "members", "guardians", "kids"].every((k) => loadedPaths.has(k));
         const readyHeavy = heavyPaths.every((k) => loadedPaths.has(k));
         if (readyCore && !state.coreLoaded) {
           state.coreLoaded = true;
@@ -9737,15 +10761,81 @@
           el.textContent = "雲端已同步（背景載入外框中...）";
         }
       }
+      let handledRevocation = false;
+      let syncedMemberProfile = false;
 
       function bindNode(key, isHeavy = false) {
         const unsub = onValue(ref(db, `${ROOT_PATH}/${key}`), (snapshot) => {
+          if (FAMILY_KEY !== sessionFamilyId) return;
           const val = snapshot.val();
           state.dbData[key] = key === "settings"
             ? { ...DEFAULT_SETTINGS, ...(val || {}) }
             : (val || {});
 
           loadedPaths.add(key);
+          state.loadedNodes.add(key);
+
+          // 同步最新 owner 角色至本地 userFamilies，避免被轉讓成為 Owner 後未重整就誤繞過 1 Owner 上限
+          if (key === "meta" && myUid && state.userFamilies[FAMILY_KEY]) {
+            const ownerUid = state.dbData.meta?.ownerUid || "";
+            if (ownerUid) {
+              state.userFamilies[FAMILY_KEY].role = ownerUid === myUid ? "owner" : "member";
+            }
+          }
+          // 確認家庭存在且未隱藏後，再背景同步最新 Google 顯示名稱與 Email 至 members（避免建立幽靈家庭節點）
+          if (key === "meta" && !syncedMemberProfile && myUid && state.authUser && !state.dbData.meta?.hidden && Object.keys(state.dbData.meta || {}).length > 0) {
+            syncedMemberProfile = true;
+            const myRole = isFamilyOwner(FAMILY_KEY) ? "owner" : "member";
+            set(ref(db, `${ROOT_PATH}/members/${myUid}`), buildMemberProfile(state.authUser, myRole)).catch(() => {});
+            if (myRole === "owner" && !state.dbData.meta?.ownerUid) {
+              set(ref(db, `${ROOT_PATH}/meta/ownerUid`), myUid).catch(() => {});
+            }
+          }
+
+          // 若家庭被 Owner 軟刪除，清除本地關聯後再重新載入（避免無限重整迴圈）
+          if (key === "meta" && state.dbData.meta?.hidden) {
+            if (handledRevocation) return;
+            handledRevocation = true;
+            showToast("此家庭已被刪除");
+            detachFamilyListeners();
+            if (myUid) {
+              const cleanUpdates = {};
+              if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
+                cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
+              }
+              const nextFid = getActiveUserFamilyEntries().find(([fid]) => fid !== FAMILY_KEY)?.[0] || null;
+              cleanUpdates[`users/${myUid}/lastFamilyId`] = nextFid;
+              cleanUpdates[`users/${myUid}/familyId`] = nextFid;
+              update(ref(db), cleanUpdates).catch(() => {}).finally(() => {
+                setTimeout(() => window.location.reload(), 500);
+              });
+            } else {
+              setTimeout(() => window.location.reload(), 700);
+            }
+            return;
+          }
+
+          // 若目前帳號已被移出成員名單（例如最後一個關主被 Owner 刪除），清除本地關聯後自動退出
+          if (key === "members" && myUid) {
+            const myMember = state.dbData.members[myUid];
+            if (!myMember || myMember.role === "archived_owner") {
+              if (handledRevocation) return;
+              handledRevocation = true;
+              showToast("您已不在此家庭成員名單中");
+              detachFamilyListeners();
+              const cleanUpdates = {};
+              if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
+                cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
+              }
+              const nextFid = getActiveUserFamilyEntries().find(([fid]) => fid !== FAMILY_KEY)?.[0] || null;
+              cleanUpdates[`users/${myUid}/lastFamilyId`] = nextFid;
+              cleanUpdates[`users/${myUid}/familyId`] = nextFid;
+              update(ref(db), cleanUpdates).catch(() => {}).finally(() => {
+                setTimeout(() => window.location.reload(), 500);
+              });
+              return;
+            }
+          }
 
           if (["meta", "guardians", "kids", "settings"].includes(key)) {
             saveCoreCache();
@@ -9755,12 +10845,36 @@
 
           updateSyncStatus();
 
-          if (["stamps", "redemptions", "archivedStats", "customStamps"].every((k) => loadedPaths.has(k))) {
+          const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStamps", "simpleGoals"];
+          if (cleanupDeps.includes(key) && cleanupDeps.every((k) => loadedPaths.has(k))) {
             cleanupExpiredRedeemedStamps();
           }
 
           scheduleRender();
         }, (err) => {
+          if (FAMILY_KEY !== sessionFamilyId) return;
+          const msg = String(err?.code || err?.message || "").toLowerCase();
+          if (msg.includes("permission_denied")) {
+            if (handledRevocation) return;
+            handledRevocation = true;
+            detachFamilyListeners();
+            showToast("您已不在此家庭成員名單中，正在重新整理...");
+            if (myUid) {
+              const cleanUpdates = {};
+              if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
+                cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
+              }
+              const nextFid = getActiveUserFamilyEntries().find(([fid]) => fid !== FAMILY_KEY)?.[0] || null;
+              cleanUpdates[`users/${myUid}/lastFamilyId`] = nextFid;
+              cleanUpdates[`users/${myUid}/familyId`] = nextFid;
+              update(ref(db), cleanUpdates).catch(() => {}).finally(() => {
+                setTimeout(() => window.location.reload(), 600);
+              });
+            } else {
+              setTimeout(() => window.location.reload(), 600);
+            }
+            return;
+          }
           document.getElementById("sync-status").textContent = `連線錯誤：${err.message}`;
         });
         activeUnsubscribers.push(unsub);
@@ -9830,17 +10944,36 @@
       if (FAMILY_KEY) showPage("guardian");
     };
 
-    async function generateUniqueInviteCode(maxAttempts = 10) {
-      for (let i = 0; i < maxAttempts; i++) {
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        const snap = await get(ref(db, `inviteCodes/${code}`));
-        if (!snap.exists()) return code;
-      }
-      throw new Error("邀請碼產生繁忙，請稍後再試");
+    function getActiveUserFamilyEntries() {
+      return Object.entries(state.userFamilies || {}).filter(
+        ([, info]) => info && info.role !== "archived_owner" && !info.hidden
+      );
+    }
+
+    function getOwnedActiveFamilyId() {
+      const found = getActiveUserFamilyEntries().find(([, info]) => info.role === "owner");
+      return found ? found[0] : "";
+    }
+
+    function buildMemberProfile(user, role = "member") {
+      return {
+        name: user?.displayName || user?.email || "家長",
+        email: user?.email || "",
+        role,
+        updatedAt: Date.now()
+      };
     }
 
     document.getElementById("btn-create-my-family").onclick = async () => {
       if (!state.authUser) return;
+      const activeFams = getActiveUserFamilyEntries();
+      if (activeFams.length >= MAX_USER_FAMILIES) {
+        return showToast(`一個帳號最多同時只能在 ${MAX_USER_FAMILIES} 個家庭中`);
+      }
+      if (getOwnedActiveFamilyId()) {
+        return showToast("一個帳號同時只能擁有一個家庭（Owner）");
+      }
+
       const createBtn = document.getElementById("btn-create-my-family");
       const nameInput = document.getElementById("setup-family-name");
       const famName = nameInput.value.trim() || "我們家";
@@ -9848,6 +10981,10 @@
 
       createBtn.disabled = true;
       try {
+        const latestOwnedSnap = await get(ref(db, `users/${user.uid}/ownedFamilyId`));
+        if (latestOwnedSnap.val()) {
+          return showToast("一個帳號同時只能擁有一個家庭（Owner）");
+        }
         const MAX_RETRIES = 5;
         for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
           const famId = `fam_${Math.random().toString(36).slice(2, 10)}`;
@@ -9862,10 +10999,11 @@
             noDefaultGuardians: true,
             createdAt: now
           };
-          updates[`families/${famId}/members/${user.uid}`] = true;
+          updates[`families/${famId}/members/${user.uid}`] = buildMemberProfile(user, "owner");
           updates[`inviteCodes/${inviteCode}`] = famId;
           updates[`users/${user.uid}/email`] = user.email || "";
           updates[`users/${user.uid}/name`] = user.displayName || "家長";
+          updates[`users/${user.uid}/ownedFamilyId`] = famId;
           updates[`users/${user.uid}/lastFamilyId`] = famId;
           updates[`users/${user.uid}/familyId`] = famId;
           updates[`users/${user.uid}/role`] = "owner";
@@ -9898,31 +11036,58 @@
 
     document.getElementById("btn-join-family").onclick = async () => {
       if (!state.authUser) return;
+      const joinBtn = document.getElementById("btn-join-family");
       const codeInput = document.getElementById("setup-invite-code");
       const code = codeInput.value.trim();
       if (!code) return showToast("請輸入邀請碼");
+      if (!/^[a-zA-Z0-9_-]+$/.test(code)) return showToast("邀請碼格式不正確，請重新確認");
 
+      joinBtn.disabled = true;
       try {
         let targetFamId = null;
         const codeSnap = await get(ref(db, `inviteCodes/${code}`));
         if (codeSnap.exists()) {
           targetFamId = codeSnap.val();
-        } 
+        }
         if (!targetFamId) {
           return showToast("找不到此邀請碼，請確認是否輸入正確");
         }
 
+        const activeFams = getActiveUserFamilyEntries();
+        const alreadyInFamily = activeFams.some(([fid]) => fid === targetFamId);
+        if (alreadyInFamily) {
+          const user = state.authUser;
+          await update(ref(db, `users/${user.uid}`), {
+            lastFamilyId: targetFamId,
+            familyId: targetFamId,
+            updatedAt: Date.now()
+          });
+          codeInput.value = "";
+          showToast("您已在此家庭中，已為您切換");
+          startFamilySession(targetFamId);
+          return;
+        }
+        if (activeFams.length >= MAX_USER_FAMILIES) {
+          return showToast(`一個帳號最多同時只能在 ${MAX_USER_FAMILIES} 個家庭中`);
+        }
+
         const user = state.authUser;
         const now = Date.now();
-        await set(ref(db, `families/${targetFamId}/members/${user.uid}`), true);
+        await set(ref(db, `families/${targetFamId}/members/${user.uid}`), buildMemberProfile(user, "member"));
 
-        let targetName = targetFamId === "0000" ? "預設家庭" : targetFamId;
-        try {
-          const metaSnap = await get(ref(db, `families/${targetFamId}/meta/name`));
-          if (metaSnap.exists() && metaSnap.val()) targetName = metaSnap.val();
-        } catch (e) {}
+        const metaSnap = await get(ref(db, `families/${targetFamId}/meta`));
+        const targetMeta = metaSnap.val() || {};
+        if (!metaSnap.exists() || targetMeta.hidden) {
+          await remove(ref(db, `families/${targetFamId}/members/${user.uid}`)).catch(() => {});
+          return showToast("此家庭已關閉或不存在，無法加入");
+        }
 
-        const existingRole = state.userFamilies[targetFamId]?.role || "member";
+        const targetName = targetMeta.name || (targetFamId === "0000" ? "預設家庭" : targetFamId);
+        const finalRole = targetMeta.ownerUid === user.uid ? "owner" : "member";
+        if (finalRole === "owner") {
+          await set(ref(db, `families/${targetFamId}/members/${user.uid}/role`), "owner");
+        }
+
         const updates = {};
         updates[`users/${user.uid}/email`] = user.email || "";
         updates[`users/${user.uid}/name`] = user.displayName || "家長";
@@ -9931,19 +11096,20 @@
         updates[`users/${user.uid}/updatedAt`] = now;
         updates[`users/${user.uid}/families/${targetFamId}`] = {
           name: targetName,
-          role: existingRole,
+          role: finalRole,
           joinedAt: now
         };
         await update(ref(db), updates);
-        state.userFamilies[targetFamId] = { name: targetName, role: existingRole, joinedAt: now };
+        state.userFamilies[targetFamId] = { name: targetName, role: finalRole, joinedAt: now };
         codeInput.value = "";
         showToast(`成功加入家庭：${targetName}`);
         startFamilySession(targetFamId);
       } catch (err) {
         showToast(`加入失敗：${err.message}`);
+      } finally {
+        joinBtn.disabled = false;
       }
     };
-
     onAuthStateChanged(auth, async (user) => {
       state.authUser = user;
       const syncEl = document.getElementById("sync-status");
@@ -9966,26 +11132,48 @@
       syncEl.textContent = "驗證家庭綁定中...";
       try {
         const userSnap = await get(ref(db, `users/${user.uid}`));
+        if (state.authUser?.uid !== user.uid) return;
         const userData = userSnap.val() || {};
         const famMap = { ...(userData.families || {}) };
 
-        // 相容舊版單一 familyId 欄位，自動補進 families 清單
-        if (userData.familyId && !famMap[userData.familyId]) {
-          famMap[userData.familyId] = {
-            name: userData.familyId === "0000" ? "預設家庭" : userData.familyId,
-            role: userData.role || "member"
-          };
-          await set(ref(db, `users/${user.uid}/families/${userData.familyId}`), famMap[userData.familyId]);
+        // 僅對尚未升級過 V2 的舊帳號執行一次單一 familyId 相容移轉，避免已退出或軟刪除的家庭復活
+        if (!userData.migratedV2) {
+          const migUpdates = {};
+          migUpdates[`users/${user.uid}/migratedV2`] = true;
+          if (userData.familyId && !famMap[userData.familyId]) {
+            famMap[userData.familyId] = {
+              name: userData.familyId === "0000" ? "預設家庭" : userData.familyId,
+              role: userData.role || "member"
+            };
+            migUpdates[`users/${user.uid}/families/${userData.familyId}`] = famMap[userData.familyId];
+          }
+          await update(ref(db), migUpdates);
         }
 
         state.userFamilies = famMap;
-        const famIds = Object.keys(famMap);
-        const activeFamId = (userData.lastFamilyId && famMap[userData.lastFamilyId])
+
+        // 過濾掉已軟刪除隱藏的家庭（archived_owner / hidden）
+        const activeEntries = getActiveUserFamilyEntries();
+        const activeMap = Object.fromEntries(activeEntries);
+        const activeIds = activeEntries.map(([fid]) => fid);
+
+        // 自動同步 ownedFamilyId（供轉讓視窗紅／綠字判斷）
+        const ownedFid = getOwnedActiveFamilyId() || null;
+        if ((userData.ownedFamilyId || null) !== ownedFid) {
+          await set(ref(db, `users/${user.uid}/ownedFamilyId`), ownedFid);
+        }
+
+        const activeFamId = (userData.lastFamilyId && activeMap[userData.lastFamilyId])
           ? userData.lastFamilyId
-          : (userData.familyId && famMap[userData.familyId] ? userData.familyId : famIds[0]);
+          : (userData.familyId && activeMap[userData.familyId] ? userData.familyId : activeIds[0]);
+        if (state.authUser?.uid !== user.uid) return;
 
         if (activeFamId) {
-          await set(ref(db, `families/${activeFamId}/members/${user.uid}`), true);
+          // 僅對首次升級 V2 的舊帳號補寫一次成員節點；之後一律於 startFamilySession 驗證 meta 有效後才同步
+          if (!userData.migratedV2) {
+            const myRole = activeMap[activeFamId]?.role || "member";
+            await set(ref(db, `families/${activeFamId}/members/${user.uid}`), buildMemberProfile(user, myRole));
+          }
           startFamilySession(activeFamId);
         } else {
           detachFamilyListeners();
@@ -9993,7 +11181,7 @@
           FAMILY_KEY = "";
           ROOT_PATH = "";
           document.getElementById("setup-user-info").textContent = `已登入：${user.email || user.displayName || ""}`;
-          document.getElementById("btn-setup-back").classList.add("hidden");
+          document.getElementById("btn-setup-back").classList.toggle("hidden", true);
           syncEl.textContent = "請建立或加入家庭";
           showPage("family-setup");
         }
