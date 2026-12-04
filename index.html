@@ -3486,8 +3486,8 @@
         <div class="header-actions">
           <button class="stamp-style-btn" id="btn-open-stamp-style" title="圖章樣式" aria-label="圖章樣式">
             <svg class="stamp-style-btn-svg" viewBox="0 0 100 121" aria-hidden="true">
-              <!-- 圓形印章握把與肩部外框 -->
-              <path d="M11 64 L22 42 Q29 37 38 35 C39 29 37 26 28 25 C20 24 19 16 27 10 C35 4 65 4 73 10 C81 16 80 24 72 25 C63 26 61 29 62 35 Q71 37 78 42 L89 64 Z"
+              <!-- 圓形印章蘑菇型把手 -->
+              <path d="M37 44 C38 34 38 28 29 26 C19 24 19 15 27 10 C35 5 65 5 73 10 C81 15 81 24 71 26 C62 28 62 34 63 44 Z"
                 fill="#CFA8A3" stroke="#7A7267" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
               <!-- 握把小亮點 -->
               <path d="M35 12 Q45 9 54 11" fill="none" stroke="#F7F4EF" stroke-width="3" stroke-linecap="round" />
@@ -11576,8 +11576,12 @@
       const initialGuardians = getAllGuardians();
       const savedGuardian = savedGuardianId ? initialGuardians[savedGuardianId] : null;
 
-      // 僅在該關主已綁定於目前登入帳號時，才自動跳過選擇頁進入歡迎動畫
-      if (savedGuardian && getGuardianOwnerUid(savedGuardian) === myUid) {
+      const myInitialGuardians = getMyGuardiansList();
+      let autoEnteredFromCache = false;
+
+      // 僅在該帳號於此家庭只有 1 個關主且符合上次紀錄時，才自動跳過選擇頁進入歡迎動畫
+      if (myInitialGuardians.length === 1 && savedGuardian && getGuardianOwnerUid(savedGuardian) === myUid) {
+        autoEnteredFromCache = true;
         state.currentGuardianId = savedGuardianId;
         document.getElementById("page-login").classList.add("hidden");
         document.getElementById("page-family-setup").classList.add("hidden");
@@ -11635,6 +11639,14 @@
 
           loadedPaths.add(key);
           state.loadedNodes.add(key);
+          // 若雲端同步後發現此帳號有 2 個以上關主，且剛才因本機舊快取自動進入歡迎動畫，立即退回選擇關主頁
+          if (key === "guardians" && autoEnteredFromCache) {
+            autoEnteredFromCache = false;
+            if (getMyGuardiansList().length >= 2 && isPlayingWelcome) {
+              cancelGuardianWelcomeAnimation();
+              showPage("guardian");
+            }
+          }
 
           // 同步最新 owner 角色至本地 userFamilies，避免被轉讓成為 Owner 後未重整就誤繞過 1 Owner 上限
           if (key === "meta" && myUid && state.userFamilies[FAMILY_KEY]) {
