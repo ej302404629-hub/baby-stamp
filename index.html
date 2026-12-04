@@ -772,6 +772,7 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       padding: 4px 16px 90px;
     }
@@ -938,13 +939,113 @@
       82% { transform: scale(0.97); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .history-frame-box.anim-frame-in .history-wood-frame,
-    .history-frame-box.anim-frame-in .history-glass-layer {
-      animation: midnightFrameIn calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .history-frame-box.anim-frame-staging {
+      margin-top: 0;
+      filter: drop-shadow(0 0 0 rgba(92, 45, 12, 0));
+      transition:
+        margin-top calc(0.42s * var(--midnight-scale, 1)) cubic-bezier(0.34, 1.25, 0.64, 1),
+        filter calc(0.42s * var(--midnight-scale, 1)) ease;
     }
-    @keyframes midnightFrameIn {
-      0% { opacity: 0; transform: scale(1.08); }
-      100% { opacity: 1; transform: scale(1); }
+    .history-frame-box.anim-frame-staging .history-frame-content {
+      padding: 0;
+      background: rgba(255, 255, 255, 0);
+      transition:
+        padding calc(0.42s * var(--midnight-scale, 1)) cubic-bezier(0.34, 1.25, 0.64, 1),
+        background-color calc(0.42s * var(--midnight-scale, 1)) ease;
+    }
+    .history-frame-box.anim-frame-staging.anim-frame-shrunk {
+      margin-top: 10px;
+      filter: drop-shadow(0 6px 12px rgba(92, 45, 12, 0.18));
+    }
+    .history-frame-box.anim-frame-staging.anim-frame-shrunk .history-frame-content {
+      padding: 20px 18px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .history-frame-box.anim-frame-staging .wood-rail-top,
+    .history-frame-box.anim-frame-staging .wood-rail-bottom {
+      opacity: 0;
+      transform-origin: center center;
+      transform: scaleX(0);
+    }
+    .history-frame-box.anim-frame-staging .wood-rail-left,
+    .history-frame-box.anim-frame-staging .wood-rail-right {
+      opacity: 0;
+      transform-origin: center center;
+      transform: scaleY(0);
+    }
+    .history-frame-box.anim-frame-staging .wood-corner {
+      opacity: 0;
+      transform-origin: center center;
+      transform: scale(0.5);
+    }
+    .history-frame-box.anim-frame-staging .history-glass-layer {
+      opacity: 0;
+    }
+    .history-frame-box.anim-rails-grow .wood-rail-top,
+    .history-frame-box.anim-rails-grow .wood-rail-bottom {
+      animation: woodRailGrowX calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+    }
+    .history-frame-box.anim-rails-grow .wood-rail-left,
+    .history-frame-box.anim-rails-grow .wood-rail-right {
+      animation: woodRailGrowY calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+    }
+    @keyframes woodRailGrowX {
+      0% { opacity: 0.25; transform: scaleX(0); }
+      20% { opacity: 1; }
+      68% { opacity: 1; transform: scaleX(1.04); }
+      84% { opacity: 1; transform: scaleX(0.985); }
+      100% { opacity: 1; transform: scaleX(1); }
+    }
+    @keyframes woodRailGrowY {
+      0% { opacity: 0.25; transform: scaleY(0); }
+      20% { opacity: 1; }
+      68% { opacity: 1; transform: scaleY(1.04); }
+      84% { opacity: 1; transform: scaleY(0.985); }
+      100% { opacity: 1; transform: scaleY(1); }
+    }
+    .history-frame-box.anim-corners-installed .wood-corner {
+      opacity: 1;
+      transform: scale(1);
+      transition:
+        opacity calc(0.14s * var(--midnight-scale, 1)) ease,
+        transform calc(0.2s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+    .wood-corner-flash {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      pointer-events: none;
+      z-index: 10;
+      transform-origin: center center;
+      animation: cornerSparkFlash calc(0.44s * var(--midnight-scale, 1)) ease-out forwards;
+    }
+    .wood-corner-flash svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .wood-corner-flash.flash-tl { top: -11px; left: -11px; }
+    .wood-corner-flash.flash-tr { top: -11px; right: -11px; }
+    .wood-corner-flash.flash-bl { bottom: -11px; left: -11px; }
+    .wood-corner-flash.flash-br { bottom: -11px; right: -11px; }
+    @keyframes cornerSparkFlash {
+      0% { opacity: 0; transform: scale(0.2) rotate(-24deg); }
+      34% { opacity: 1; transform: scale(1.24) rotate(8deg); }
+      58% { opacity: 0.92; transform: scale(1.02) rotate(20deg); }
+      100% { opacity: 0; transform: scale(0.35) rotate(44deg); }
+    }
+    .history-frame-box.anim-glass-in .history-glass-layer {
+      transform-origin: center center;
+      animation: glassSlideTiltIn calc(0.72s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes glassSlideTiltIn {
+      0% { opacity: 0; transform: translate3d(-160%, -14px, 0) rotate(-20deg); }
+      10% { opacity: 1; }
+      58% { opacity: 1; transform: translate3d(-14%, -4px, 0) rotate(-18deg); }
+      80% { opacity: 1; transform: translate3d(2%, 0, 0) rotate(2.5deg); }
+      92% { opacity: 1; transform: translate3d(-0.5%, 0, 0) rotate(-0.8deg); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
     }
     .history-medal-badge.anim-medal-stamp {
       animation: midnightMedalStamp calc(0.42s * var(--midnight-scale, 1)) cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
@@ -9622,9 +9723,13 @@
       const copyBtn = document.getElementById("btn-copy-invite");
       if (copyBtn) {
         copyBtn.onclick = () => {
-          navigator.clipboard?.writeText(inviteCode)
-            .then(() => showToast(`已複製邀請碼：${inviteCode}`))
-            .catch(() => prompt("請手動複製邀請碼：", inviteCode));
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(inviteCode)
+              .then(() => showToast(`已複製邀請碼：${inviteCode}`))
+              .catch(() => prompt("請手動複製邀請碼：", inviteCode));
+          } else {
+            prompt("請手動複製邀請碼：", inviteCode);
+          }
         };
       }
       const rerollBtn = document.getElementById("btn-reroll-invite");
@@ -10749,6 +10854,45 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
+    function smoothScrollToTop(el, durationMs) {
+      if (!el || el.scrollTop <= 0) return Promise.resolve();
+      const startTop = el.scrollTop;
+      const dur = Math.max(120, Number(durationMs) || 400);
+      const startTime = performance.now();
+      return new Promise((resolve) => {
+        const step = (now) => {
+          const progress = Math.min(1, (now - startTime) / dur);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.scrollTop = Math.min(el.scrollTop, startTop * (1 - eased));
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            el.scrollTop = 0;
+            resolve();
+          }
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    function getCornerFlashSVG(idx = 0) {
+      const gradId = `cornerGlowGrad_${idx}`;
+      return `
+        <svg viewBox="0 0 60 60" aria-hidden="true">
+          <defs>
+            <radialGradient id="${gradId}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="42%" stop-color="#fef08a" stop-opacity="0.92" />
+              <stop offset="75%" stop-color="#f59e0b" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="30" cy="30" r="24" fill="url(#${gradId})" />
+          <path d="M30 2 L34.5 24 L58 30 L34.5 36 L30 58 L25.5 36 L2 30 L25.5 24 Z" fill="#fffbeb" />
+          <path d="M30 10 L32.5 26.5 L50 30 L32.5 33.5 L30 50 L27.5 33.5 L10 30 L27.5 26.5 Z" fill="#ffffff" />
+        </svg>`;
+    }
+
     async function playMidnightTransition({ forceZero = false, isPreview = false } = {}) {
       if (midnightAnimRunning) return;
       midnightAnimRunning = true;
@@ -10771,14 +10915,16 @@
 
         if (quickAddBtn) quickAddBtn.classList.add("hidden");
 
-        // 1. 錯開時間 Q 彈縮小回收未蓋章任務，再平滑收合高度讓下方任務補位
+        // 1. 同時平滑往上滑到頂端＋錯開時間 Q 彈縮小回收未蓋章任務
         const rows = [...listEl.querySelectorAll(".task-item")];
         const removeRows = forceZero
           ? rows
           : rows.filter((row) => !row.querySelector(".stamp-box.stamped"));
         const keptCount = rows.length - removeRows.length;
 
-        if (removeRows.length > 0) {
+        const scrollPromise = smoothScrollToTop(scrollEl, t(520));
+        const removePromise = (async () => {
+          if (removeRows.length === 0) return;
           let maxEnd = 0;
           const collapseMs = t(280);
           removeRows.forEach((row, idx) => {
@@ -10801,7 +10947,10 @@
           });
           await sleepMs(maxEnd);
           removeRows.forEach((row) => row.remove());
-        }
+        })();
+
+        await Promise.all([scrollPromise, removePromise]);
+        if (scrollEl) scrollEl.scrollTop = 0;
 
         // 2. 裱框＋獎章（有蓋章）或 0 章丟獎章落地（無蓋章）
         const dayStampCount = forceZero ? 0 : getTaskWallDataForDate(oldDate).dayStampCount;
@@ -10811,7 +10960,7 @@
         if (keptCount > 0 && !forceZero) {
           const keptRows = [...listEl.querySelectorAll(".task-item")];
           const frameBox = document.createElement("div");
-          frameBox.className = "history-frame-box anim-frame-in";
+          frameBox.className = "history-frame-box anim-frame-staging";
           const frameContent = document.createElement("div");
           frameContent.className = "history-frame-content";
           keptRows.forEach((r) => frameContent.appendChild(r));
@@ -10820,7 +10969,35 @@
           listEl.innerHTML = "";
           listEl.appendChild(frameBox);
 
-          await sleepMs(t(500));
+          // 2a. 剩餘有蓋章任務集體縮小一點，空出與最終裱框結果一致的空間
+          frameBox.getBoundingClientRect();
+          frameBox.classList.add("anim-frame-shrunk");
+          await sleepMs(t(450));
+
+          // 2b. 四邊中點 Q 彈長出木頭邊框
+          frameBox.classList.add("anim-rails-grow");
+          await sleepMs(t(330));
+
+          // 2c. 長到四角交接時，四角閃出亮光特效，特效結束時四角角框已裝好
+          const flashClasses = ["flash-tl", "flash-tr", "flash-bl", "flash-br"];
+          const flashEls = flashClasses.map((cls, idx) => {
+            const el = document.createElement("div");
+            el.className = `wood-corner-flash ${cls}`;
+            el.setAttribute("aria-hidden", "true");
+            el.innerHTML = getCornerFlashSVG(idx);
+            frameBox.appendChild(el);
+            return el;
+          });
+          await sleepMs(t(150));
+          frameBox.classList.add("anim-corners-installed");
+          await sleepMs(t(310));
+          flashEls.forEach((el) => el.remove());
+
+          // 2d. 玻璃從螢幕左邊外向左歪斜約 20 度滑入，快到定位後轉正停在框中間
+          frameBox.classList.add("anim-glass-in");
+          await sleepMs(t(740));
+
+          // 2e. 接著原本的獎章動畫
           frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
           const medalEl = frameBox.querySelector(".history-medal-badge");
           if (medalEl) medalEl.classList.add("anim-medal-stamp");
@@ -10923,7 +11100,7 @@
     }
     scheduleMidnightRollover();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
+      if (document.hidden || midnightAnimRunning) return;
       const nowToday = getTodayStr();
       if (nowToday !== state.lastKnownToday) {
         if (state.viewDate === state.lastKnownToday) {
