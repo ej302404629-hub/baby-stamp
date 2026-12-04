@@ -3710,15 +3710,6 @@
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
-    // === 預設資料（僅供舊家庭 0000 相容使用，新建立的家庭不套用）===
-    const DEFAULT_GUARDIANS = {
-      dad: { id: "dad", name: "爸爸", color: "#3b82f6", bg: "#dbeafe", avatarType: "dad" },
-      mom: { id: "mom", name: "媽媽", color: "#ec4899", bg: "#fce7f3", avatarType: "mom" },
-      grandpa: { id: "grandpa", name: "爺爺", color: "#14b8a6", bg: "#ccfbf1", avatarType: "grandpa" },
-      grandma: { id: "grandma", name: "奶奶", color: "#a855f7", bg: "#f3e8ff", avatarType: "grandma" },
-      aunt: { id: "aunt", name: "阿姨", color: "#f97316", bg: "#ffedd5", avatarType: "aunt" }
-    };
-
     const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
     const MAX_GUARDIANS = 20;
     const MAX_KIDS = 5;
@@ -4519,11 +4510,7 @@
           }
 
           ids.forEach((id) => {
-            if (isLegacyDefaultFamily() && DEFAULT_GUARDIANS[id]) {
-              updates[`${ROOT_PATH}/guardians/${id}`] = { id, deleted: true };
-            } else {
-              updates[`${ROOT_PATH}/guardians/${id}`] = null;
-            }
+            updates[`${ROOT_PATH}/guardians/${id}`] = null;
           });
 
           // 針對底下關主被清空的非 Owner 帳號，自動解除家庭成員資格
@@ -5270,14 +5257,9 @@
       }
     }
 
-    function isLegacyDefaultFamily() {
-      return FAMILY_KEY === "0000" && !state.dbData.meta?.noDefaultGuardians;
-    }
-
     function getGuardianForDisplay(id) {
       const custom = (state.dbData.guardians || {})[id];
       if (custom && !custom.deleted) return custom;
-      if (isLegacyDefaultFamily() && DEFAULT_GUARDIANS[id]) return DEFAULT_GUARDIANS[id];
       return { id: id || "", name: "尚未選擇關主", color: "#3b82f6", bg: "#eff6ff", avatarType: "custom" };
     }
 
@@ -5319,11 +5301,8 @@
 
     // === 取得合併後的資料 ===
     function getAllGuardians() {
-      const merged = isLegacyDefaultFamily()
-        ? { ...DEFAULT_GUARDIANS, ...(state.dbData.guardians || {}) }
-        : { ...(state.dbData.guardians || {}) };
       const active = {};
-      Object.values(merged).forEach((g) => {
+      Object.values(state.dbData.guardians || {}).forEach((g) => {
         if (g && !g.deleted) active[g.id] = g;
       });
       return active;
@@ -9640,7 +9619,7 @@
 
     function openFamilyInfoModal() {
       const meta = state.dbData.meta || {};
-      const famName = meta.name || (FAMILY_KEY === "0000" ? "預設家庭" : "我的家庭");
+      const famName = meta.name || "我的家庭";
       const inviteCode = meta.inviteCode || "尚未設定";
       const userEmail = state.authUser?.email || "";
       const amCurrentOwner = isFamilyOwner(FAMILY_KEY);
@@ -9677,7 +9656,7 @@
       famEntries.forEach(([fid, info]) => {
         const isCurrent = fid === FAMILY_KEY;
         const isOwnerOfRow = isFamilyOwner(fid);
-        const displayName = isCurrent ? famName : (info?.name || (fid === "0000" ? "預設家庭" : fid));
+        const displayName = isCurrent ? famName : (info?.name || fid);
 
         const rowWrap = document.createElement("div");
         rowWrap.className = "family-row-wrap";
@@ -11895,7 +11874,7 @@
           return showToast("此家庭已關閉或不存在，無法加入");
         }
 
-        const targetName = targetMeta.name || (targetFamId === "0000" ? "預設家庭" : targetFamId);
+        const targetName = targetMeta.name || targetFamId;
         const finalRole = targetMeta.ownerUid === user.uid ? "owner" : "member";
         if (finalRole === "owner") {
           await set(ref(db, `families/${targetFamId}/members/${user.uid}/role`), "owner");
@@ -11955,7 +11934,7 @@
           migUpdates[`users/${user.uid}/migratedV2`] = true;
           if (userData.familyId && !famMap[userData.familyId]) {
             famMap[userData.familyId] = {
-              name: userData.familyId === "0000" ? "預設家庭" : userData.familyId,
+              name: userData.familyId,
               role: userData.role || "member"
             };
             migUpdates[`users/${user.uid}/families/${userData.familyId}`] = famMap[userData.familyId];
