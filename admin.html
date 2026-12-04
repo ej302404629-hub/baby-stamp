@@ -49,8 +49,19 @@
       z-index: 30;
     }
     .topbar-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .topbar-user { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .topbar-user { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
     .topbar-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3); }
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .role-pill.primary { background: #fef3c7; color: #92400e; }
+    .role-pill.temp { background: #dbeafe; color: #1e40af; }
 
     .container { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
 
@@ -234,6 +245,18 @@
       line-height: 1;
     }
 
+    .primary-admin-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--warn-soft);
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
     .size-bars {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -272,6 +295,7 @@
   <header class="topbar">
     <div class="topbar-title">🛠️ 寶貝集章後台管理</div>
     <div class="topbar-user hidden" id="topbar-user">
+      <span id="user-role-pill" class="role-pill hidden"></span>
       <img id="user-photo" class="topbar-avatar" alt="" />
       <div>
         <div id="user-name" style="font-weight:700;"></div>
@@ -286,17 +310,23 @@
     <!-- 尚未登入 -->
     <section id="view-login" class="card login-box">
       <h1>管理員登入</h1>
-      <p>請使用授權的 Google 帳號登入後台。<br/>僅限指定管理員帳號可檢視與操作資料庫。</p>
+      <p>請使用授權的 Google 帳號登入後台。<br/>僅限資料庫設定的優先管理員與臨時管理員可存取。</p>
       <button class="btn btn-primary" id="btn-google-login" style="width:100%; padding:12px;">
         使用 Google 帳號登入
       </button>
       <p id="login-error" style="color:var(--danger); margin-top:14px; font-size:13px;" class="hidden"></p>
     </section>
 
+    <!-- 驗證權限中 -->
+    <section id="view-checking" class="card login-box hidden">
+      <h1>驗證管理員權限中...</h1>
+      <p>正在從雲端資料庫核對您的管理員身分，請稍候。</p>
+    </section>
+
     <!-- 非管理員擋牆 -->
     <section id="view-denied" class="card login-box hidden">
       <h1 style="color:var(--danger);">沒有管理權限</h1>
-      <p>您目前登入的帳號（<span class="mono" id="denied-email"></span>）沒有權限存取此後台。</p>
+      <p id="denied-reason">您目前登入的帳號（<span class="mono" id="denied-email"></span>）沒有權限存取此後台。</p>
       <button class="btn btn-danger" id="btn-denied-logout">登出切換帳號</button>
     </section>
 
@@ -328,6 +358,7 @@
       <nav class="tabs">
         <button class="tab-btn active" data-tab="families">🏠 家庭與成員管理</button>
         <button class="tab-btn tab-danger" data-tab="trash" id="tab-btn-trash">🗑️ 軟刪除家庭 (0)</button>
+        <button class="tab-btn" data-tab="admins" id="tab-btn-admins">🔑 管理員權限 (0)</button>
         <button class="tab-btn" data-tab="themes">🎨 主題管理</button>
         <button class="tab-btn" data-tab="users">👤 帳號綁定總表</button>
         <button class="tab-btn" data-tab="backup">💾 備份與還原</button>
@@ -375,7 +406,44 @@
         </div>
       </div>
 
-      <!-- Tab 3: 主題管理 -->
+      <!-- Tab 3: 管理員權限管理 -->
+      <div id="tab-admins" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">👑 優先管理員（唯讀）</h2>
+            <span class="badge badge-warn">程式不可修改</span>
+          </div>
+          <div class="primary-admin-box">
+            <div>
+              <div style="font-size:12px; color:#92400e; font-weight:700;">資料庫路徑：<span class="mono">config/primaryAdminEmail</span></div>
+              <div style="font-size:16px; font-weight:800; color:#78350f; margin-top:4px;" id="primary-admin-display">尚未設定</div>
+            </div>
+            <span class="badge badge-warn">僅限手動於 Firebase Console 修改</span>
+          </div>
+          <p style="font-size:12px; color:var(--sub); margin:10px 0 0;">
+            優先管理員受資料庫安全規則保護（<span class="mono">.write: false</span>），前後台程式皆僅能讀取，確保最高權限不會被誤刪或篡改。
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🛡️ 臨時管理員名單（可新增／移除）</h2>
+          </div>
+          <p style="font-size:13px; color:var(--sub); margin-top:0;">
+            臨時管理員與優先管理員擁有相同的後台管理與主程式「🛠️ 管理員模式」權限，可隨時在此新增或移除；移除後將立即失效。
+          </p>
+          <div class="form-row">
+            <div class="form-field">
+              <label>臨時管理員 Google 信箱</label>
+              <input type="email" id="new-temp-admin-email" class="input" placeholder="例如：partner@gmail.com" />
+            </div>
+            <button class="btn btn-primary" id="btn-add-temp-admin">＋ 新增臨時管理員</button>
+          </div>
+          <div id="temp-admins-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: 主題管理 -->
       <div id="tab-themes" class="hidden">
         <div class="card">
           <div class="card-header">
@@ -472,7 +540,7 @@
         </div>
       </div>
 
-      <!-- Tab 4: 帳號綁定總表 -->
+      <!-- Tab 5: 帳號綁定總表 -->
       <div id="tab-users" class="hidden">
         <div class="card">
           <div class="card-header"><h2 class="card-title">手動新增 / 綁定帳號到家庭（支援多家庭）</h2></div>
@@ -511,7 +579,7 @@
         </div>
       </div>
 
-      <!-- Tab 5: 備份與還原 -->
+      <!-- Tab 6: 備份與還原 -->
       <div id="tab-backup" class="hidden">
         <div class="card">
           <div class="card-header"><h2 class="card-title">一鍵匯出 JSON 備份</h2></div>
@@ -533,7 +601,7 @@
           <div class="form-row">
             <div class="form-field">
               <label>目標家庭 ID（可填既有的或新的 ID）</label>
-              <input type="text" id="import-target-id" class="input" placeholder="例如：0000 或 fam_restore_test" />
+              <input type="text" id="import-target-id" class="input" placeholder="例如：fam_restore_test" />
             </div>
             <div class="form-field">
               <label>選擇備份 JSON 檔案</label>
@@ -544,7 +612,7 @@
         </div>
       </div>
 
-      <!-- Tab 6: 資料搬家工具 -->
+      <!-- Tab 7: 資料搬家工具 -->
       <div id="tab-migrate" class="hidden">
         <div class="card">
           <div class="card-header"><h2 class="card-title">家庭資料搬家（複製節點並切換成員）</h2></div>
@@ -573,7 +641,7 @@
         </div>
       </div>
 
-      <!-- Tab 7: 容量監控與清理 -->
+      <!-- Tab 8: 容量監控與清理 -->
       <div id="tab-storage" class="hidden">
         <div class="card">
           <div class="card-header"><h2 class="card-title">各家庭容量分析與孤兒圖片清理</h2></div>
@@ -588,7 +656,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, onValue, update, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update, remove, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyA4rjiN-kY3x-p8PA-nu0iFwixbgjblA7o",
@@ -601,7 +669,6 @@
       measurementId: "G-8KRQ90NX5S"
     };
 
-    const ALLOWED_ADMIN_EMAIL = "ej302404629@gmail.com";
     const GH_CFG_KEY = "baby_stamp_admin_gh_cfg";
 
     const app = initializeApp(firebaseConfig);
@@ -612,11 +679,21 @@
 
     const state = {
       user: null,
+      primaryAdminEmail: "",
+      selfIsTempAdmin: false,
+      adminPrimaryLoaded: false,
+      adminSelfTempLoaded: false,
+      isAuthorized: false,
+      tempAdminEmails: {},
       families: {},
       users: {},
       themes: [],
       editingThemeIdx: -1,
       currentTab: "families",
+      unsubAdminPrimary: null,
+      unsubAdminSelfTemp: null,
+      unsubDataPrimary: null,
+      unsubTempAdmins: null,
       unsubFamilies: null,
       unsubUsers: null
     };
@@ -626,6 +703,34 @@
       return String(str ?? "")
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function sanitizeHexColor(val, fallback = "#ffffff") {
+      return typeof val === "string" && /^#[0-9a-fA-F]{3,8}$/.test(val.trim()) ? val.trim() : fallback;
+    }
+
+    function encodeEmailKey(email) {
+      return String(email || "").trim().toLowerCase().replace(/\./g, ",");
+    }
+
+    function isValidEmailFormat(email) {
+      return /^[^\s@.,$#\[\]\/]+(\.[^\s@.,$#\[\]\/]+)*@[^\s@.,$#\[\]\/]+(\.[^\s@.,$#\[\]\/]+)+$/.test(email);
+    }
+
+    function isValidThemeCssPath(path) {
+      return /^themes\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+\.css$/.test(path) && !path.includes("..");
+    }
+
+    function isPrimaryAdminUser() {
+      if (!state.user?.emailVerified) return false;
+      const cur = (state.user?.email || "").trim().toLowerCase();
+      const target = (state.primaryAdminEmail || "").trim().toLowerCase();
+      return Boolean(cur && target && cur === target);
+    }
+
+    function isAuthorizedAdmin() {
+      if (!state.user?.emailVerified) return false;
+      return isPrimaryAdminUser() || Boolean(state.user?.email && state.selfIsTempAdmin);
     }
 
     function showToast(msg) {
@@ -638,13 +743,27 @@
 
     function copyText(text, label = "已複製") {
       if (!text) return;
-      navigator.clipboard?.writeText(text)
-        .then(() => showToast(`${label}：${text}`))
-        .catch(() => prompt("請手動複製：", text));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(`${label}：${text}`))
+          .catch(() => prompt("請手動複製：", text));
+      } else {
+        prompt("請手動複製：", text);
+      }
     }
 
     function randomFamilyId() { return "fam_" + Math.random().toString(36).slice(2, 10); }
     function randomInviteCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+
+    async function generateUniqueInviteCode() {
+      for (let i = 0; i < 15; i++) {
+        const code = randomInviteCode();
+        const snap = await get(ref(db, `inviteCodes/${code}`));
+        if (!snap.exists()) return code;
+      }
+      throw new Error("產生邀請碼逾時，請稍後再試");
+    }
+
     function getByteSize(obj) { return obj ? new Blob([JSON.stringify(obj)]).size : 0; }
 
     function formatBytes(bytes) {
@@ -698,13 +817,62 @@
     }
 
     // === 認證與權限 ===
-    function detachListeners() {
+    function detachAdminAuthListeners() {
+      if (typeof state.unsubAdminPrimary === "function") { state.unsubAdminPrimary(); state.unsubAdminPrimary = null; }
+      if (typeof state.unsubAdminSelfTemp === "function") { state.unsubAdminSelfTemp(); state.unsubAdminSelfTemp = null; }
+      state.primaryAdminEmail = "";
+      state.selfIsTempAdmin = false;
+      state.adminPrimaryLoaded = false;
+      state.adminSelfTempLoaded = false;
+    }
+
+    function detachDataListeners() {
       if (typeof state.unsubFamilies === "function") { state.unsubFamilies(); state.unsubFamilies = null; }
       if (typeof state.unsubUsers === "function") { state.unsubUsers(); state.unsubUsers = null; }
+      if (typeof state.unsubTempAdmins === "function") { state.unsubTempAdmins(); state.unsubTempAdmins = null; }
+      if (typeof state.unsubDataPrimary === "function") { state.unsubDataPrimary(); state.unsubDataPrimary = null; }
+      state.families = {};
+      state.users = {};
+      state.tempAdminEmails = {};
+      state.isAuthorized = false;
+    }
+
+    function showAuthView(mode, deniedMsg = "") {
+      document.getElementById("view-login").classList.toggle("hidden", mode !== "login");
+      document.getElementById("view-checking").classList.toggle("hidden", mode !== "checking");
+      document.getElementById("view-denied").classList.toggle("hidden", mode !== "denied");
+      document.getElementById("view-admin").classList.toggle("hidden", mode !== "admin");
+      if (mode === "denied") {
+        const email = state.user?.email || "未知帳號";
+        const reasonEl = document.getElementById("denied-reason");
+        reasonEl.innerHTML = deniedMsg
+          ? escapeHTML(deniedMsg)
+          : `您目前登入的帳號（<span class="mono">${escapeHTML(email)}</span>）沒有權限存取此後台。`;
+      }
+    }
+
+    function updateRolePill() {
+      const pill = document.getElementById("user-role-pill");
+      if (!pill) return;
+      if (!state.isAuthorized) {
+        pill.className = "role-pill hidden";
+        pill.textContent = "";
+        return;
+      }
+      if (isPrimaryAdminUser()) {
+        pill.className = "role-pill primary";
+        pill.textContent = "👑 優先管理員";
+      } else {
+        pill.className = "role-pill temp";
+        pill.textContent = "🛡️ 臨時管理員";
+      }
     }
 
     function startDatabaseListeners() {
-      detachListeners();
+      detachDataListeners();
+      state.isAuthorized = true;
+      updateRolePill();
+
       const errBanner = document.getElementById("db-error-banner");
       errBanner.classList.add("hidden");
 
@@ -712,6 +880,13 @@
         errBanner.innerHTML = `<strong>資料庫讀取失敗：</strong>${escapeHTML(err.message)}`;
         errBanner.classList.remove("hidden");
       };
+
+      state.unsubDataPrimary = onValue(ref(db, "config/primaryAdminEmail"), (snap) => {
+        const val = snap.val();
+        state.primaryAdminEmail = typeof val === "string" ? val.trim().toLowerCase() : "";
+        updateRolePill();
+        renderAdminsSection();
+      }, onDbError);
 
       state.unsubFamilies = onValue(ref(db, "families"), (snap) => {
         state.families = snap.val() || {};
@@ -722,21 +897,81 @@
         state.users = snap.val() || {};
         renderAll();
       }, onDbError);
+
+      state.unsubTempAdmins = onValue(ref(db, "config/tempAdminEmails"), (snap) => {
+        state.tempAdminEmails = snap.val() || {};
+        renderAdminsSection();
+      }, onDbError);
+
+      renderAdminsSection();
+    }
+
+    function evaluateAdminAccess() {
+      if (!state.user) return;
+      if (!state.adminPrimaryLoaded || !state.adminSelfTempLoaded) return;
+
+      if (isAuthorizedAdmin()) {
+        const wasAuthorized = state.isAuthorized;
+        showAuthView("admin");
+        if (!wasAuthorized) {
+          startDatabaseListeners();
+          loadThemesCatalog();
+        } else {
+          updateRolePill();
+          renderAdminsSection();
+        }
+      } else {
+        const wasAuthorized = state.isAuthorized;
+        detachDataListeners();
+        updateRolePill();
+        showAuthView("denied");
+        if (wasAuthorized) {
+          showToast("您的管理員權限已被移除");
+        }
+      }
+    }
+
+    function startAdminAuthListeners(user) {
+      detachAdminAuthListeners();
+      const email = (user?.email || "").trim().toLowerCase();
+      if (!email) {
+        showAuthView("denied", "此 Google 帳號缺少信箱資訊，無法驗證權限。");
+        return;
+      }
+
+      const emailKey = encodeEmailKey(email);
+      state.unsubAdminPrimary = onValue(ref(db, "config/primaryAdminEmail"), (snap) => {
+        const val = snap.val();
+        state.primaryAdminEmail = typeof val === "string" ? val.trim().toLowerCase() : "";
+        state.adminPrimaryLoaded = true;
+        evaluateAdminAccess();
+      }, () => {
+        state.primaryAdminEmail = "";
+        state.adminPrimaryLoaded = true;
+        evaluateAdminAccess();
+      });
+
+      state.unsubAdminSelfTemp = onValue(ref(db, `config/tempAdminEmails/${emailKey}`), (snap) => {
+        state.selfIsTempAdmin = Boolean(snap.exists() && snap.val());
+        state.adminSelfTempLoaded = true;
+        evaluateAdminAccess();
+      }, () => {
+        state.selfIsTempAdmin = false;
+        state.adminSelfTempLoaded = true;
+        evaluateAdminAccess();
+      });
     }
 
     onAuthStateChanged(auth, (user) => {
       state.user = user;
       const topbarUser = document.getElementById("topbar-user");
-      const viewLogin = document.getElementById("view-login");
-      const viewDenied = document.getElementById("view-denied");
-      const viewAdmin = document.getElementById("view-admin");
 
       if (!user) {
-        detachListeners();
+        detachAdminAuthListeners();
+        detachDataListeners();
+        updateRolePill();
         topbarUser.classList.add("hidden");
-        viewLogin.classList.remove("hidden");
-        viewDenied.classList.add("hidden");
-        viewAdmin.classList.add("hidden");
+        showAuthView("login");
         return;
       }
 
@@ -744,20 +979,17 @@
       document.getElementById("user-name").textContent = user.displayName || "管理員";
       document.getElementById("user-email").textContent = user.email || "";
       topbarUser.classList.remove("hidden");
-      viewLogin.classList.add("hidden");
 
-      if ((user.email || "").trim().toLowerCase() !== ALLOWED_ADMIN_EMAIL.toLowerCase()) {
-        detachListeners();
-        document.getElementById("denied-email").textContent = user.email || "未知帳號";
-        viewDenied.classList.remove("hidden");
-        viewAdmin.classList.add("hidden");
+      if (!user.emailVerified) {
+        detachAdminAuthListeners();
+        detachDataListeners();
+        updateRolePill();
+        showAuthView("denied", `您的 Google 帳號（${user.email || "未知帳號"}）尚未完成信箱驗證，無法登入後台。`);
         return;
       }
 
-      viewDenied.classList.add("hidden");
-      viewAdmin.classList.remove("hidden");
-      startDatabaseListeners();
-      loadThemesCatalog();
+      showAuthView("checking");
+      startAdminAuthListeners(user);
     });
 
     document.getElementById("btn-google-login").onclick = async () => {
@@ -777,7 +1009,7 @@
     document.getElementById("btn-copy-uid").onclick = () => copyText(state.user?.uid, "已複製 UID");
 
     // === 頁籤切換 ===
-    const ALL_TABS = ["families", "trash", "themes", "users", "backup", "migrate", "storage"];
+    const ALL_TABS = ["families", "trash", "admins", "themes", "users", "backup", "migrate", "storage"];
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => {
         state.currentTab = btn.dataset.tab;
@@ -794,6 +1026,7 @@
       renderFamilySelects();
       renderFamiliesList();
       renderTrashFamiliesList();
+      renderAdminsSection();
       renderUsersTable();
       renderStorageList();
     }
@@ -824,7 +1057,7 @@
       const makeOpts = (ids) => ids.length > 0
         ? ids.map((id) => {
             const fam = state.families[id];
-            const name = fam?.meta?.name || (id === "0000" ? "預設舊家庭" : "未命名家庭");
+            const name = fam?.meta?.name || "未命名家庭";
             const tag = isSoftDeletedFamily(fam) ? " [已軟刪除]" : "";
             return `<option value="${escapeHTML(id)}">${escapeHTML(id)}（${escapeHTML(name)}${tag}）</option>`;
           }).join("")
@@ -843,11 +1076,127 @@
       });
     }
 
+    // === 管理員權限管理（優先管理員唯讀 + 臨時管理員增刪）===
+    function findUserNameByEmail(email) {
+      const target = String(email || "").trim().toLowerCase();
+      if (!target) return "";
+      const found = Object.values(state.users || {}).find(
+        (u) => u && String(u.email || "").trim().toLowerCase() === target
+      );
+      return found?.name || "";
+    }
+
+    function renderAdminsSection() {
+      const primaryEl = document.getElementById("primary-admin-display");
+      const listEl = document.getElementById("temp-admins-list");
+      const tabBtn = document.getElementById("tab-btn-admins");
+      if (!primaryEl || !listEl) return;
+
+      const primaryEmail = state.primaryAdminEmail || "";
+      const primaryName = findUserNameByEmail(primaryEmail);
+      primaryEl.textContent = primaryEmail
+        ? (primaryName ? `${primaryEmail}（${primaryName}）` : primaryEmail)
+        : "尚未於資料庫設定";
+
+      const entries = Object.entries(state.tempAdminEmails || {})
+        .filter(([, val]) => Boolean(val))
+        .map(([k, val]) => [k, typeof val === "string" && val.trim() ? val.trim().toLowerCase() : k.replace(/,/g, ".")])
+        .sort((a, b) => a[1].localeCompare(b[1]));
+
+      if (tabBtn) {
+        tabBtn.textContent = `🔑 管理員權限 (${entries.length})`;
+      }
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:14px 0;">目前尚未新增任何臨時管理員。</p>`;
+        return;
+      }
+
+      const myEmail = (state.user?.email || "").trim().toLowerCase();
+      listEl.innerHTML = "";
+      entries.forEach(([emailKey, emailStr]) => {
+        const displayName = findUserNameByEmail(emailStr);
+        const isSelf = emailStr === myEmail;
+
+        const row = document.createElement("div");
+        row.className = "family-card";
+        row.style.marginBottom = "10px";
+        row.innerHTML = `
+          <div class="family-top" style="margin-bottom:0; align-items:center;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="font-size:15px;">${escapeHTML(emailStr)}</strong>
+                ${displayName ? `<span class="badge badge-green">${escapeHTML(displayName)}</span>` : ""}
+                ${isSelf ? `<span class="badge badge-blue">目前登入</span>` : ""}
+              </div>
+              <div class="family-meta">
+                <span>資料庫鍵名：<span class="mono">${escapeHTML(emailKey)}</span></span>
+              </div>
+            </div>
+            <div class="family-actions">
+              <button class="btn btn-danger btn-sm" data-remove-temp="${escapeHTML(emailKey)}">移除權限</button>
+            </div>
+          </div>`;
+
+        row.querySelector("[data-remove-temp]").onclick = async () => {
+          const confirmMsg = isSelf
+            ? `⚠️ 您正在移除自己（${emailStr}）的臨時管理員權限！\n移除後將立刻退出後台且無法再次登入，確定要繼續嗎？`
+            : `確定要移除「${emailStr}」的臨時管理員權限嗎？`;
+          if (!confirm(confirmMsg)) return;
+          try {
+            await remove(ref(db, `config/tempAdminEmails/${emailKey}`));
+            showToast(`已移除臨時管理員：${emailStr}`);
+          } catch (err) {
+            showToast(`移除失敗：${err.message}`);
+          }
+        };
+
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("btn-add-temp-admin").onclick = async () => {
+      const input = document.getElementById("new-temp-admin-email");
+      const btn = document.getElementById("btn-add-temp-admin");
+      const normalized = input.value.trim().toLowerCase();
+
+      if (!normalized) return showToast("請輸入臨時管理員的 Google 信箱");
+      if (!isValidEmailFormat(normalized)) return showToast("信箱格式不正確，請重新確認");
+      if (state.primaryAdminEmail && normalized === state.primaryAdminEmail.toLowerCase()) {
+        return showToast("此帳號已是優先管理員，無須加入臨時管理員");
+      }
+
+      const emailKey = encodeEmailKey(normalized);
+      if (state.tempAdminEmails && state.tempAdminEmails[emailKey]) {
+        return showToast("此帳號已在臨時管理員名單中");
+      }
+
+      btn.disabled = true;
+      try {
+        await set(ref(db, `config/tempAdminEmails/${emailKey}`), normalized);
+        input.value = "";
+        showToast(`已新增臨時管理員：${normalized}`);
+      } catch (err) {
+        showToast(`新增失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("new-temp-admin-email").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("btn-add-temp-admin").click();
+    });
+
     async function permanentlyDeleteFamily(famId) {
       const fam = state.families[famId] || {};
       const updates = {};
       updates[`families/${famId}`] = null;
-      if (fam.meta?.inviteCode) updates[`inviteCodes/${fam.meta.inviteCode}`] = null;
+      if (fam.meta?.inviteCode) {
+        const codeSnap = await get(ref(db, `inviteCodes/${fam.meta.inviteCode}`)).catch(() => null);
+        if (!codeSnap || codeSnap.val() === famId) {
+          updates[`inviteCodes/${fam.meta.inviteCode}`] = null;
+        }
+      }
 
       Object.entries(state.users).forEach(([uid, u]) => {
         const fids = getUserFamilyIds(u);
@@ -867,16 +1216,25 @@
       if (!uid || !targetFamilyId) return;
       const updates = {};
       const existing = state.users[uid] || {};
-      const famName = state.families[targetFamilyId]?.meta?.name || (targetFamilyId === "0000" ? "預設家庭" : targetFamilyId);
+      const fam = state.families[targetFamilyId] || {};
+      const famName = fam?.meta?.name || targetFamilyId;
       const now = Date.now();
+      const canAutoAssignOwner = !fam?.meta?.ownerUid && !existing.ownedFamilyId;
+      const assignedRole = extraProfile.role
+        || existing.families?.[targetFamilyId]?.role
+        || (canAutoAssignOwner ? "owner" : "member");
 
       if (extraProfile.name) updates[`users/${uid}/name`] = extraProfile.name;
       if (extraProfile.email) updates[`users/${uid}/email`] = extraProfile.email;
       updates[`users/${uid}/families/${targetFamilyId}`] = {
         name: famName,
-        role: extraProfile.role || existing.families?.[targetFamilyId]?.role || "member",
+        role: assignedRole,
         joinedAt: existing.families?.[targetFamilyId]?.joinedAt || now
       };
+      if (assignedRole === "owner" && canAutoAssignOwner) {
+        updates[`families/${targetFamilyId}/meta/ownerUid`] = uid;
+        updates[`users/${uid}/ownedFamilyId`] = targetFamilyId;
+      }
       if (!existing.lastFamilyId && !existing.familyId) {
         updates[`users/${uid}/lastFamilyId`] = targetFamilyId;
         updates[`users/${uid}/familyId`] = targetFamilyId;
@@ -885,7 +1243,7 @@
       updates[`families/${targetFamilyId}/members/${uid}`] = {
         name: extraProfile.name || existing.name || existing.email || "家長",
         email: extraProfile.email || existing.email || "",
-        role: extraProfile.role || existing.families?.[targetFamilyId]?.role || "member",
+        role: assignedRole,
         updatedAt: now
       };
       await update(ref(db), updates);
@@ -898,6 +1256,9 @@
       const nextFam = remaining[0] || null;
 
       updates[`families/${targetFamilyId}/members/${uid}`] = null;
+      if (state.families[targetFamilyId]?.meta?.ownerUid === uid) {
+        updates[`families/${targetFamilyId}/meta/ownerUid`] = null;
+      }
       updates[`users/${uid}/families/${targetFamilyId}`] = null;
       if (u.lastFamilyId === targetFamilyId) updates[`users/${uid}/lastFamilyId`] = nextFam;
       if (u.familyId === targetFamilyId) updates[`users/${uid}/familyId`] = nextFam;
@@ -919,7 +1280,7 @@
       famIds.forEach((famId) => {
         const fam = state.families[famId] || {};
         const meta = fam.meta || {};
-        const famName = meta.name || (famId === "0000" ? "預設舊家庭" : "未命名家庭");
+        const famName = meta.name || "未命名家庭";
         const inviteCode = meta.inviteCode || "未設定";
         const kidsCount = Object.keys(fam.kids || {}).length;
         const tasksCount = Object.keys(fam.tasks || {}).length;
@@ -960,8 +1321,9 @@
               : memberUids.map((uid) => {
                   const u = state.users[uid] || membersMap[uid] || {};
                   const label = u.name || u.email || uid;
+                  const isOwner = meta.ownerUid === uid;
                   return `<span class="member-chip" title="${escapeHTML(uid)}">
-                    <span>${escapeHTML(label)}</span>
+                    <span>${escapeHTML(label)}${isOwner ? ' <span class="badge badge-warn">Owner</span>' : ""}</span>
                     <button type="button" data-kick-uid="${escapeHTML(uid)}" title="移出此家庭">×</button>
                   </span>`;
                 }).join("")}
@@ -972,24 +1334,41 @@
           if (nextName === null) return;
           const trimmed = nextName.trim();
           if (!trimmed) return showToast("名稱不能為空");
-          const updates = {};
-          updates[`families/${famId}/meta/name`] = trimmed;
-          memberUids.forEach((uid) => {
-            if (state.users[uid]?.families?.[famId]) updates[`users/${uid}/families/${famId}/name`] = trimmed;
-          });
-          await update(ref(db), updates);
-          showToast("已更新家庭名稱");
+          try {
+            const updates = {};
+            updates[`families/${famId}/meta/name`] = trimmed;
+            memberUids.forEach((uid) => {
+              if (state.users[uid]?.families?.[famId]) updates[`users/${uid}/families/${famId}/name`] = trimmed;
+            });
+            await update(ref(db), updates);
+            showToast("已更新家庭名稱");
+          } catch (err) {
+            showToast(`改名失敗：${err.message}`);
+          }
         };
 
-        card.querySelector('[data-act="reset-code"]').onclick = async () => {
-          const oldCode = meta.inviteCode;
-          const code = randomInviteCode();
-          const updates = {};
-          if (oldCode) updates[`inviteCodes/${oldCode}`] = null;
-          updates[`families/${famId}/meta/inviteCode`] = code;
-          updates[`inviteCodes/${code}`] = famId;
-          await update(ref(db), updates);
-          showToast(`已重設邀請碼為：${code}`);
+        const resetCodeBtn = card.querySelector('[data-act="reset-code"]');
+        resetCodeBtn.onclick = async () => {
+          resetCodeBtn.disabled = true;
+          try {
+            const oldCode = meta.inviteCode;
+            const code = await generateUniqueInviteCode();
+            const updates = {};
+            if (oldCode) {
+              const oldSnap = await get(ref(db, `inviteCodes/${oldCode}`)).catch(() => null);
+              if (!oldSnap || oldSnap.val() === famId) {
+                updates[`inviteCodes/${oldCode}`] = null;
+              }
+            }
+            updates[`families/${famId}/meta/inviteCode`] = code;
+            updates[`inviteCodes/${code}`] = famId;
+            await update(ref(db), updates);
+            showToast(`已重設邀請碼為：${code}`);
+          } catch (err) {
+            showToast(`重設失敗：${err.message}`);
+          } finally {
+            resetCodeBtn.disabled = false;
+          }
         };
 
         card.querySelector('[data-act="export"]').onclick = () => {
@@ -1000,16 +1379,30 @@
         card.querySelector('[data-act="delete"]').onclick = async () => {
           const check = prompt(`⚠️ 危險操作！這將永久刪除家庭「${famId}」的所有資料。\n請輸入家庭 ID「${famId}」以確認刪除：`);
           if (check !== famId) return showToast("已取消刪除");
-          await permanentlyDeleteFamily(famId);
-          showToast(`已刪除家庭 ${famId}`);
+          try {
+            await permanentlyDeleteFamily(famId);
+            showToast(`已刪除家庭 ${famId}`);
+          } catch (err) {
+            showToast(`刪除失敗：${err.message}`);
+          }
         };
 
         card.querySelectorAll("[data-kick-uid]").forEach((btn) => {
           btn.onclick = async () => {
             const targetUid = btn.dataset.kickUid;
-            if (!confirm(`確定要將帳號 ${targetUid} 移出家庭 ${famId} 嗎？`)) return;
-            await removeUserFromFamily(targetUid, famId);
-            showToast("已將成員移出家庭");
+            const isOwner = meta.ownerUid === targetUid;
+            const msg = isOwner
+              ? `⚠️ 此帳號為家庭「${famName}」的 Owner！移出後將同步解除其 Owner 權限，確定要移出嗎？`
+              : `確定要將帳號 ${targetUid} 移出家庭 ${famId} 嗎？`;
+            if (!confirm(msg)) return;
+            btn.disabled = true;
+            try {
+              await removeUserFromFamily(targetUid, famId);
+              showToast("已將成員移出家庭");
+            } catch (err) {
+              btn.disabled = false;
+              showToast(`移出失敗：${err.message}`);
+            }
           };
         });
 
@@ -1073,25 +1466,38 @@
         };
         card.querySelector('[data-act="purge"]').onclick = async () => {
           if (!confirm(`確定要永久刪除已軟刪除的家庭「${famName}（${famId}）」嗎？\n此動作無法復原，將會釋放 ${sizeStr} 空間。`)) return;
-          await permanentlyDeleteFamily(famId);
-          showToast(`已永久刪除家庭 ${famId}`);
+          try {
+            await permanentlyDeleteFamily(famId);
+            showToast(`已永久刪除家庭 ${famId}`);
+          } catch (err) {
+            showToast(`永久刪除失敗：${err.message}`);
+          }
         };
         container.appendChild(card);
       });
     }
 
     document.getElementById("btn-purge-all-trash").onclick = async () => {
+      const btn = document.getElementById("btn-purge-all-trash");
       const trashIds = Object.keys(state.families).filter((id) => isSoftDeletedFamily(state.families[id]));
       if (trashIds.length === 0) return;
       const check = prompt(`⚠️ 確定要永久清空全部 ${trashIds.length} 個軟刪除家庭嗎？\n請輸入 DELETE 以確認：`);
       if (check !== "DELETE") return showToast("已取消清空");
-      for (const famId of trashIds) {
-        await permanentlyDeleteFamily(famId);
+      btn.disabled = true;
+      try {
+        for (const famId of trashIds) {
+          await permanentlyDeleteFamily(famId);
+        }
+        showToast(`已永久清空 ${trashIds.length} 個軟刪除家庭`);
+      } catch (err) {
+        showToast(`清空失敗：${err.message}`);
+      } finally {
+        btn.disabled = Object.keys(state.families).filter((id) => isSoftDeletedFamily(state.families[id])).length === 0;
       }
-      showToast(`已永久清空 ${trashIds.length} 個軟刪除家庭`);
     };
 
     document.getElementById("btn-create-family").onclick = async () => {
+      const btn = document.getElementById("btn-create-family");
       const idInput = document.getElementById("new-fam-id");
       const nameInput = document.getElementById("new-fam-name");
       const famId = idInput.value.trim() || randomFamilyId();
@@ -1099,22 +1505,30 @@
       if (!/^[a-zA-Z0-9_-]+$/.test(famId)) return showToast("家庭 ID 僅允許英文字母、數字、底線與連字號");
       if (state.families[famId]) return showToast(`家庭 ID「${famId}」已存在`);
 
-      const code = randomInviteCode();
-      const updates = {};
-      updates[`families/${famId}/meta`] = { name: famName, inviteCode: code, noDefaultGuardians: true, createdAt: Date.now() };
-      updates[`inviteCodes/${code}`] = famId;
-      await update(ref(db), updates);
-      idInput.value = "";
-      nameInput.value = "";
-      showToast(`已建立家庭 ${famId}（邀請碼 ${code}）`);
+      btn.disabled = true;
+      try {
+        const code = await generateUniqueInviteCode();
+        const updates = {};
+        updates[`families/${famId}/meta`] = { name: famName, inviteCode: code, noDefaultGuardians: true, createdAt: Date.now() };
+        updates[`inviteCodes/${code}`] = famId;
+        await update(ref(db), updates);
+        idInput.value = "";
+        nameInput.value = "";
+        showToast(`已建立家庭 ${famId}（邀請碼 ${code}）`);
+      } catch (err) {
+        showToast(`建立失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
     };
 
     document.getElementById("btn-refresh-all").onclick = () => {
+      if (!isAuthorizedAdmin()) return;
       startDatabaseListeners();
       showToast("已重新連線同步資料");
     };
 
-    // === 3. 主題管理（themes/themes.json 與 themes/<id>/theme.css）===
+    // === 4. 主題管理（themes/themes.json 與 themes/<id>/theme.css）===
     function loadGhConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || "{}");
@@ -1156,6 +1570,12 @@
     async function pushFileToGitHub(relativePath, contentText, commitMessage) {
       const { repo, branch, basePath, token } = getGhConfig();
       if (!repo || !token) throw new Error("請先填寫 GitHub 倉庫與 Token");
+      if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
+        throw new Error("GitHub 倉庫格式必須為 owner/repo");
+      }
+      if (basePath && (basePath.includes("..") || !/^[a-zA-Z0-9_./-]+$/.test(basePath))) {
+        throw new Error("上層路徑格式不正確");
+      }
       const fullPath = basePath ? `${basePath}/${relativePath}` : relativePath;
       const apiUrl = `https://api.github.com/repos/${repo}/contents/${fullPath}`;
       const headers = {
@@ -1260,10 +1680,11 @@
       const name = document.getElementById("th-name").value.trim();
       const desc = document.getElementById("th-desc").value.trim();
       const css = document.getElementById("th-css-path").value.trim() || `themes/${id}/theme.css`;
-      const preview = [0, 1, 2, 3].map((i) => document.getElementById(`th-c${i}`).value);
+      const preview = [0, 1, 2, 3].map((i) => sanitizeHexColor(document.getElementById(`th-c${i}`).value));
 
       if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return showToast("主題 ID 僅允許英數字、底線與連字號");
       if (!name) return showToast("請輸入主題名稱");
+      if (!isValidThemeCssPath(css)) return showToast("CSS 路徑必須為 themes/<主題資料夾>/<檔名>.css");
 
       const item = { id, name, desc, css, preview };
       if (state.editingThemeIdx >= 0) {
@@ -1292,16 +1713,22 @@
     };
 
     document.getElementById("btn-theme-push-css").onclick = async () => {
+      const btn = document.getElementById("btn-theme-push-css");
       const id = document.getElementById("th-id").value.trim();
       const cssPath = document.getElementById("th-css-path").value.trim() || (id ? `themes/${id}/theme.css` : "");
       const cssText = document.getElementById("th-css-content").value;
       if (!cssPath) return showToast("請先填寫主題 ID 或 CSS 路徑");
+      if (!isValidThemeCssPath(cssPath)) return showToast("CSS 路徑必須為 themes/<主題資料夾>/<檔名>.css");
       if (!cssText.trim()) return showToast("CSS 內容為空");
+
+      btn.disabled = true;
       try {
         const pushed = await pushFileToGitHub(cssPath, cssText, `Update ${cssPath} via admin`);
         showToast(`已推送至 GitHub：${pushed}`);
       } catch (err) {
         showToast(`推送失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
       }
     };
 
@@ -1334,12 +1761,16 @@
     };
 
     document.getElementById("btn-theme-push-json").onclick = async () => {
+      const btn = document.getElementById("btn-theme-push-json");
+      btn.disabled = true;
       try {
         const jsonText = JSON.stringify(state.themes, null, 2) + "\n";
         const pushed = await pushFileToGitHub("themes/themes.json", jsonText, "Update themes/themes.json via admin");
         showToast(`已推送至 GitHub：${pushed}`);
       } catch (err) {
         showToast(`推送失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
       }
     };
 
@@ -1359,7 +1790,10 @@
         card.className = "family-card";
         card.style.marginBottom = "10px";
         const dots = (Array.isArray(th.preview) ? th.preview : [])
-          .map((c) => `<span class="swatch-dot" style="background:${escapeHTML(c)};" title="${escapeHTML(c)}"></span>`)
+          .map((c) => {
+            const safeHex = sanitizeHexColor(c);
+            return `<span class="swatch-dot" style="background:${safeHex};" title="${escapeHTML(safeHex)}"></span>`;
+          })
           .join("");
         card.innerHTML = `
           <div class="family-top" style="margin-bottom:0;">
@@ -1400,12 +1834,12 @@
           document.getElementById("th-desc").value = th.desc || "";
           const colors = Array.isArray(th.preview) ? th.preview : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
           [0, 1, 2, 3].forEach((i) => {
-            const hex = colors[i] || "#ffffff";
+            const hex = sanitizeHexColor(colors[i], "#ffffff");
             document.getElementById(`th-c${i}`).value = hex;
             document.getElementById(`th-c${i}-hex`).textContent = hex;
           });
           document.getElementById("th-css-content").value = "";
-          if (th.css) {
+          if (th.css && isValidThemeCssPath(th.css)) {
             try {
               const r = await fetch(`${th.css}?t=${Date.now()}`, { cache: "no-store" });
               if (r.ok) document.getElementById("th-css-content").value = await r.text();
@@ -1424,12 +1858,14 @@
       });
     }
 
-    // === 4. 帳號綁定總表 ===
+    // === 5. 帳號綁定總表 ===
     document.getElementById("btn-manual-bind").onclick = async () => {
+      const btn = document.getElementById("btn-manual-bind");
       const uid = document.getElementById("bind-uid-input").value.trim();
       const name = document.getElementById("bind-name-input").value.trim();
       const famId = document.getElementById("bind-family-select").value;
       if (!uid) return showToast("請輸入 Google UID");
+      if (!/^[a-zA-Z0-9_-]+$/.test(uid)) return showToast("UID 格式不正確（僅允許英數字、底線與連字號）");
       if (!famId) return showToast("請選擇目標家庭");
 
       const extra = {};
@@ -1437,12 +1873,19 @@
       if (uid === state.user?.uid && !state.users[uid]?.email) {
         extra.email = state.user.email || "";
         if (!extra.name) extra.name = state.user.displayName || "管理員";
-        extra.role = "owner";
       }
-      await addUserToFamily(uid, famId, extra);
-      document.getElementById("bind-uid-input").value = "";
-      document.getElementById("bind-name-input").value = "";
-      showToast(`已將帳號加入家庭 ${famId}`);
+
+      btn.disabled = true;
+      try {
+        await addUserToFamily(uid, famId, extra);
+        document.getElementById("bind-uid-input").value = "";
+        document.getElementById("bind-name-input").value = "";
+        showToast(`已將帳號加入家庭 ${famId}`);
+      } catch (err) {
+        showToast(`綁定失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
     };
 
     function renderUsersTable() {
@@ -1494,24 +1937,41 @@
         tr.querySelectorAll("[data-unbind-fid]").forEach((btn) => {
           btn.onclick = async () => {
             const targetFid = btn.dataset.unbindFid;
-            if (!confirm(`確定要解除此帳號與家庭「${targetFid}」的綁定嗎？`)) return;
-            await removeUserFromFamily(uid, targetFid);
-            showToast(`已解除綁定：${targetFid}`);
+            const isOwner = state.families[targetFid]?.meta?.ownerUid === uid;
+            const msg = isOwner
+              ? `⚠️ 此帳號為家庭「${targetFid}」的 Owner！解除後將同步清空該家庭的 Owner，確定要繼續嗎？`
+              : `確定要解除此帳號與家庭「${targetFid}」的綁定嗎？`;
+            if (!confirm(msg)) return;
+            btn.disabled = true;
+            try {
+              await removeUserFromFamily(uid, targetFid);
+              showToast(`已解除綁定：${targetFid}`);
+            } catch (err) {
+              btn.disabled = false;
+              showToast(`解除綁定失敗：${err.message}`);
+            }
           };
         });
 
         const selectEl = tr.querySelector("select");
-        tr.querySelector("[data-add-bind]").onclick = async () => {
+        const addBindBtn = tr.querySelector("[data-add-bind]");
+        addBindBtn.onclick = async () => {
           const nextFam = selectEl.value;
           if (!nextFam) return;
-          await addUserToFamily(uid, nextFam);
-          showToast(`已加入綁定：${nextFam}`);
+          addBindBtn.disabled = true;
+          try {
+            await addUserToFamily(uid, nextFam);
+            showToast(`已加入綁定：${nextFam}`);
+          } catch (err) {
+            addBindBtn.disabled = false;
+            showToast(`加入綁定失敗：${err.message}`);
+          }
         };
         tbody.appendChild(tr);
       });
     }
 
-    // === 5. 備份與還原 ===
+    // === 6. 備份與還原 ===
     document.getElementById("btn-export-family").onclick = () => {
       const famId = document.getElementById("export-family-select").value;
       if (!famId || !state.families[famId]) return showToast("請選擇有效的家庭");
@@ -1522,6 +1982,10 @@
     document.getElementById("btn-export-full").onclick = () => {
       downloadJSON(`backup_full_db_${getTodayStamp()}.json`, {
         exportedAt: new Date().toISOString(),
+        config: {
+          primaryAdminEmail: state.primaryAdminEmail,
+          tempAdminEmails: state.tempAdminEmails
+        },
         families: state.families,
         users: state.users
       });
@@ -1529,11 +1993,13 @@
     };
 
     document.getElementById("btn-import-family").onclick = async () => {
+      const btn = document.getElementById("btn-import-family");
       const targetId = document.getElementById("import-target-id").value.trim();
       const file = document.getElementById("import-file-input").files[0];
       if (!targetId || !/^[a-zA-Z0-9_-]+$/.test(targetId)) return showToast("請輸入有效的目標家庭 ID");
       if (!file) return showToast("請先選擇 JSON 備份檔案");
 
+      btn.disabled = true;
       try {
         const parsed = JSON.parse(await file.text());
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return showToast("JSON 格式不正確");
@@ -1543,23 +2009,52 @@
         const existsMsg = state.families[targetId] ? `（將完全覆蓋現有的 ${targetId}！）` : `（將建立新家庭 ${targetId}）`;
         if (!confirm(`確定要將備份檔還原至家庭「${targetId}」嗎？${existsMsg}`)) return;
 
+        const restoreData = { ...parsed };
         const updates = {};
-        updates[`families/${targetId}`] = parsed;
-        if (parsed.meta?.inviteCode) updates[`inviteCodes/${parsed.meta.inviteCode}`] = targetId;
+        const oldCode = state.families[targetId]?.meta?.inviteCode;
+        let finalCode = typeof restoreData.meta?.inviteCode === "string" ? restoreData.meta.inviteCode.trim() : "";
+        let rerolledMsg = "";
+
+        if (finalCode) {
+          const validCodeFormat = /^[a-zA-Z0-9_-]+$/.test(finalCode);
+          let occupiedByOther = false;
+          if (validCodeFormat) {
+            const codeSnap = await get(ref(db, `inviteCodes/${finalCode}`));
+            occupiedByOther = Boolean(codeSnap.exists() && codeSnap.val() !== targetId);
+          }
+          if (!validCodeFormat || occupiedByOther) {
+            finalCode = await generateUniqueInviteCode();
+            restoreData.meta = { ...(restoreData.meta || {}), inviteCode: finalCode };
+            rerolledMsg = `（原邀請碼衝突，已重抽為 ${finalCode}）`;
+          }
+        }
+
+        if (oldCode && oldCode !== finalCode) {
+          const oldSnap = await get(ref(db, `inviteCodes/${oldCode}`)).catch(() => null);
+          if (!oldSnap || oldSnap.val() === targetId) {
+            updates[`inviteCodes/${oldCode}`] = null;
+          }
+        }
+        updates[`families/${targetId}`] = restoreData;
+        if (finalCode) updates[`inviteCodes/${finalCode}`] = targetId;
+
         await update(ref(db), updates);
         document.getElementById("import-file-input").value = "";
-        showToast(`已成功還原至家庭 ${targetId}`);
+        showToast(`已成功還原至家庭 ${targetId}${rerolledMsg}`);
       } catch (err) {
         showToast(`還原失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
       }
     };
 
-    // === 6. 資料搬家 ===
+    // === 7. 資料搬家 ===
     document.getElementById("btn-gen-migrate-id").onclick = () => {
       document.getElementById("migrate-dst-id").value = randomFamilyId();
     };
 
     document.getElementById("btn-run-migrate").onclick = async () => {
+      const btn = document.getElementById("btn-run-migrate");
       const srcId = document.getElementById("migrate-src-select").value;
       const dstId = document.getElementById("migrate-dst-id").value.trim();
       const updateUsers = document.getElementById("migrate-update-users").checked;
@@ -1570,23 +2065,39 @@
       if (srcId === dstId) return showToast("來源與目標 ID 不能相同");
       if (state.families[dstId] && !confirm(`目標家庭「${dstId}」已存在，確定要覆蓋嗎？`)) return;
 
-      if (!confirm(`將複製「${srcId}」→「${dstId}」${updateUsers ? "\n• 更新成員綁定" : ""}${deleteSrc ? "\n• ⚠️ 刪除來源家庭" : ""}`)) return;
+      if (!confirm(`將複製「${srcId}」→「${dstId}」${updateUsers ? "\n• 成員改綁定至新家庭" : ""}${deleteSrc ? "\n• ⚠️ 刪除來源家庭" : ""}`)) return;
 
+      btn.disabled = true;
       try {
         const srcSnap = await get(ref(db, `families/${srcId}`));
         const srcData = srcSnap.val();
         if (!srcData) return showToast("來源家庭資料為空");
 
+        const dstData = { ...srcData, meta: { ...(srcData.meta || {}) } };
         const updates = {};
-        updates[`families/${dstId}`] = srcData;
-        if (srcData.meta?.inviteCode) updates[`inviteCodes/${srcData.meta.inviteCode}`] = dstId;
+
+        const oldDstCode = state.families[dstId]?.meta?.inviteCode;
+        let dstCode = dstData.meta.inviteCode || "";
+        if (!deleteSrc && dstCode) {
+          dstCode = await generateUniqueInviteCode();
+          dstData.meta.inviteCode = dstCode;
+        }
+        if (oldDstCode && oldDstCode !== dstCode) {
+          const oldSnap = await get(ref(db, `inviteCodes/${oldDstCode}`)).catch(() => null);
+          if (!oldSnap || oldSnap.val() === dstId) {
+            updates[`inviteCodes/${oldDstCode}`] = null;
+          }
+        }
+
+        updates[`families/${dstId}`] = dstData;
+        if (dstCode) updates[`inviteCodes/${dstCode}`] = dstId;
 
         if (updateUsers) {
           Object.entries(state.users).forEach(([uid, u]) => {
             if (getUserFamilyIds(u).includes(srcId)) {
-              const famEntry = u?.families?.[srcId] || { name: srcData.meta?.name || dstId, role: u?.role || "member" };
+              const famEntry = u?.families?.[srcId] || { name: dstData.meta?.name || dstId, role: u?.role || "member" };
               updates[`users/${uid}/families/${dstId}`] = famEntry;
-              if (deleteSrc) updates[`users/${uid}/families/${srcId}`] = null;
+              updates[`users/${uid}/families/${srcId}`] = null;
               if (u.lastFamilyId === srcId) updates[`users/${uid}/lastFamilyId`] = dstId;
               if (u.familyId === srcId) updates[`users/${uid}/familyId`] = dstId;
               if (u.ownedFamilyId === srcId) updates[`users/${uid}/ownedFamilyId`] = dstId;
@@ -1597,13 +2108,15 @@
 
         await update(ref(db), updates);
         document.getElementById("migrate-dst-id").value = "";
-        showToast(`資料搬家完成！新家庭 ID：${dstId}`);
+        showToast(`資料搬家完成！新家庭 ID：${dstId}${!deleteSrc && dstCode ? `（新邀請碼：${dstCode}）` : ""}`);
       } catch (err) {
         showToast(`搬家失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
       }
     };
 
-    // === 7. 容量監控與清理 ===
+    // === 8. 容量監控與清理 ===
     function renderStorageList() {
       const container = document.getElementById("storage-list");
       const famIds = Object.keys(state.families).sort();
@@ -1653,10 +2166,14 @@
         if (cleanBtn) {
           cleanBtn.onclick = async () => {
             if (!confirm(`確定要清除家庭「${famId}」中 ${orphanCustomStamps.length} 個不再使用的舊自訂圖章嗎？`)) return;
-            const updates = {};
-            orphanCustomStamps.forEach((cs) => { updates[`families/${famId}/customStamps/${cs.id}`] = null; });
-            await update(ref(db), updates);
-            showToast(`已清理 ${orphanCustomStamps.length} 個閒置自訂圖章`);
+            try {
+              const updates = {};
+              orphanCustomStamps.forEach((cs) => { updates[`families/${famId}/customStamps/${cs.id}`] = null; });
+              await update(ref(db), updates);
+              showToast(`已清理 ${orphanCustomStamps.length} 個閒置自訂圖章`);
+            } catch (err) {
+              showToast(`清理失敗：${err.message}`);
+            }
           };
         }
         container.appendChild(box);

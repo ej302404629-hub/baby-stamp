@@ -3716,10 +3716,71 @@
     const MAX_CUSTOM_STAMPS = 20;
     const MAX_CUSTOM_FRAMES = 20;
     const MAX_USER_FAMILIES = 3;
-    const ADMIN_EMAIL = "ej302404629@gmail.com";
+    let primaryAdminEmail = "";
+    let isTempAdmin = false;
+    let adminConfigUnsubscribers = [];
+
+    function encodeEmailKey(email) {
+      return String(email || "").trim().toLowerCase().replace(/\./g, ",");
+    }
+
+    function isPrimaryAdminUser() {
+      if (!state.authUser?.emailVerified) return false;
+      const currentEmail = (state.authUser?.email || "").trim().toLowerCase();
+      const targetEmail = (primaryAdminEmail || "").trim().toLowerCase();
+      return Boolean(currentEmail && targetEmail && currentEmail === targetEmail);
+    }
 
     function isAdminUser() {
-      return (state.authUser?.email || "").trim().toLowerCase() === ADMIN_EMAIL;
+      if (!state.authUser?.emailVerified) return false;
+      return isPrimaryAdminUser() || Boolean(state.authUser?.email && isTempAdmin);
+    }
+
+    function detachAdminConfigListeners() {
+      adminConfigUnsubscribers.forEach((unsub) => {
+        try { unsub(); } catch (e) {}
+      });
+      adminConfigUnsubscribers = [];
+      primaryAdminEmail = "";
+      isTempAdmin = false;
+    }
+
+    function refreshSettingsModalIfOpen() {
+      if (state.currentPage === "main" && !document.getElementById("modal-overlay")?.classList.contains("hidden")) {
+        const modalTitle = document.querySelector("#modal-content .modal-title")?.textContent || "";
+        if (modalTitle.includes("設定選單")) {
+          openSettingsModal();
+        } else if (modalTitle.includes("管理員模式") && !isAdminUser()) {
+          closeModal();
+          showToast("管理員權限已變更");
+        }
+      }
+    }
+
+    function bindAdminConfigListeners(user) {
+      detachAdminConfigListeners();
+      const email = (user?.email || "").trim().toLowerCase();
+      if (!email) return;
+
+      const unsubPrimary = onValue(ref(db, "config/primaryAdminEmail"), (snapshot) => {
+        const val = snapshot.val();
+        primaryAdminEmail = typeof val === "string" ? val.trim().toLowerCase() : "";
+        refreshSettingsModalIfOpen();
+      }, () => {
+        primaryAdminEmail = "";
+        refreshSettingsModalIfOpen();
+      });
+
+      const emailKey = encodeEmailKey(email);
+      const unsubTemp = onValue(ref(db, `config/tempAdminEmails/${emailKey}`), (snapshot) => {
+        isTempAdmin = Boolean(snapshot.exists() && snapshot.val());
+        refreshSettingsModalIfOpen();
+      }, () => {
+        isTempAdmin = false;
+        refreshSettingsModalIfOpen();
+      });
+
+      adminConfigUnsubscribers.push(unsubPrimary, unsubTemp);
     }
 
     function getCurrentUid() {
@@ -3845,6 +3906,13 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+    function isSafeImageDataUrl(url) {
+      return typeof url === "string" && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(url.trim());
+    }
+
+    function sanitizeHexColor(val, fallback = "#3b82f6") {
+      return typeof val === "string" && /^#[0-9a-fA-F]{3,8}$/.test(val.trim()) ? val.trim() : fallback;
     }
 
     function getLastGuardianKey() {
@@ -5144,8 +5212,8 @@
     }
 
     function renderKidAvatarHTML(kid) {
-      if (kid.avatar && kid.avatar.startsWith("data:image")) {
-        return `<img src="${kid.avatar}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
+      if (isSafeImageDataUrl(kid.avatar)) {
+        return `<img src="${kid.avatar.trim()}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
       }
       return getDefaultKidSVG();
     }
@@ -5171,8 +5239,8 @@
 
     function getFrameSVG(lvl) {
       const customFrame = state.dbData.customFrames && state.dbData.customFrames[lvl];
-      if (customFrame && customFrame.image) {
-        return `<img src="${customFrame.image}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+      if (customFrame && isSafeImageDataUrl(customFrame.image)) {
+        return `<img src="${customFrame.image.trim()}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
       }
       const gid = `gf_${lvl}_${++frameSvgSeq}`;
       if (lvl <= 1) {
@@ -5259,7 +5327,11 @@
 
     function getGuardianForDisplay(id) {
       const custom = (state.dbData.guardians || {})[id];
-      if (custom && !custom.deleted) return custom;
+      if (custom && !custom.deleted) {
+        const safeColor = sanitizeHexColor(custom.color, "#3b82f6");
+        const safeBg = sanitizeHexColor(custom.bg, hexToSoftBg(safeColor));
+        return { ...custom, color: safeColor, bg: safeBg };
+      }
       return { id: id || "", name: "尚未選擇關主", color: "#3b82f6", bg: "#eff6ff", avatarType: "custom" };
     }
 
@@ -5281,10 +5353,11 @@
         const csObj = stamp.customStampId && state.dbData.customStamps ? state.dbData.customStamps[stamp.customStampId] : null;
         const gSet = getGuardianStampSettings(stamp.guardianId);
         const imgSrc = (csObj && csObj.image) || stamp.customImage || gSet.customStampImage || (state.dbData.settings && state.dbData.settings.customStampImage);
-        if (imgSrc) {
-          return `<img src="${imgSrc}" alt="自訂圖章" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
+        if (isSafeImageDataUrl(imgSrc)) {
+          return `<img src="${imgSrc.trim()}" alt="自訂圖章" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
         }
       }
+
       return getGuardianSVG(g);
     }
 
@@ -5505,21 +5578,22 @@
     };
 
     window.addEventListener("message", (e) => {
+      if (e.origin !== window.location.origin) return;
       const data = e.data;
       if (!data || typeof data !== "object") return;
       if (data.type === "GIF_MAKER_CLOSE") {
         closeGifMakerModal();
-      } else if (data.type === "GIF_MAKER_RESULT" && typeof data.dataUrl === "string") {
+      } else if (data.type === "GIF_MAKER_RESULT" && isSafeImageDataUrl(data.dataUrl)) {
         const cb = gifMakerCallback;
         closeGifMakerModal();
-        if (typeof cb === "function") cb(data.dataUrl);
+        if (typeof cb === "function") cb(data.dataUrl.trim());
       } else if (data.type === "FRAME_EDITOR_CLOSE") {
         closeFrameEditorModal();
-      } else if (data.type === "FRAME_EDITOR_RESULT" && typeof data.dataUrl === "string") {
+      } else if (data.type === "FRAME_EDITOR_RESULT" && isSafeImageDataUrl(data.dataUrl)) {
         const cb = frameEditorCallback;
         const customName = typeof data.frameName === "string" ? data.frameName.trim() : "";
         closeFrameEditorModal();
-        if (typeof cb === "function") cb(data.dataUrl, customName || "已自訂");
+        if (typeof cb === "function") cb(data.dataUrl.trim(), customName || "已自訂");
       }
     });
 
@@ -7596,8 +7670,8 @@
         const isDone = remain === 0;
         bigBodyHTML = `
           <div class="big-reward-body">
-            <div class="big-reward-img-box ${big.image ? "has-img" : ""}">
-              ${big.image ? `<img src="${big.image}" alt="${escapeHTML(big.name)}" />` : "尚未上傳<br/>圖片"}
+            <div class="big-reward-img-box ${isSafeImageDataUrl(big.image) ? "has-img" : ""}">
+              ${isSafeImageDataUrl(big.image) ? `<img src="${big.image.trim()}" alt="${escapeHTML(big.name)}" />` : "尚未上傳<br/>圖片"}
             </div>
             <div class="big-reward-info">
               <div class="big-reward-name">${escapeHTML(big.name)}</div>
@@ -7834,7 +7908,7 @@
     function openBigRewardModal() {
       const kidRewards = (state.dbData.rewards && state.dbData.rewards[state.currentKidId]) || {};
       const big = kidRewards.big || {};
-      let uploadedImg = big.image || "";
+      let uploadedImg = isSafeImageDataUrl(big.image) ? big.image.trim() : "";
 
       openModal(`
         <h3 class="modal-title">設定大獎勵</h3>
@@ -8308,7 +8382,7 @@
                 <div class="bigreward-ornate-glow"></div>
                 <div class="bigreward-ornate-frame">
                   <div class="bigreward-ornate-photo">
-                    ${image ? `<img src="${image}" alt="${escapeHTML(name)}" />` : trophySVG}
+                    ${isSafeImageDataUrl(image) ? `<img src="${image.trim()}" alt="${escapeHTML(name)}" />` : trophySVG}
                   </div>
                   ${getOrnateRewardFrameSVG()}
                 </div>
@@ -9816,7 +9890,7 @@
         cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
         cell.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
-          <img src="${item.image}" alt="自訂圖章" />`;
+          ${isSafeImageDataUrl(item.image) ? `<img src="${item.image.trim()}" alt="自訂圖章" />` : ""}`;
 
         attachLongPress(cell, () => {
           state.customStampEditMode = true;
@@ -11865,7 +11939,10 @@
 
         const user = state.authUser;
         const now = Date.now();
-        await set(ref(db, `families/${targetFamId}/members/${user.uid}`), buildMemberProfile(user, "member"));
+        await set(ref(db, `families/${targetFamId}/members/${user.uid}`), {
+          ...buildMemberProfile(user, "member"),
+          inviteCode: code
+        });
 
         const metaSnap = await get(ref(db, `families/${targetFamId}/meta`));
         const targetMeta = metaSnap.val() || {};
@@ -11908,6 +11985,7 @@
 
       if (!user) {
         detachFamilyListeners();
+        detachAdminConfigListeners();
         resetDbData();
         state.userFamilies = {};
         FAMILY_KEY = "";
@@ -11921,6 +11999,7 @@
       if (state.currentPage === "login") {
         setLoginViewMode("loading", "登入中...", "正在讀取家庭集章資料");
       }
+      bindAdminConfigListeners(user);
       syncEl.textContent = "驗證家庭綁定中...";
       try {
         const userSnap = await get(ref(db, `users/${user.uid}`));
