@@ -237,22 +237,33 @@
       border: 1px solid #f59e0b;
       vertical-align: middle;
     }
-    .btn-transfer-sm {
-      background: #f59e0b;
-      color: #ffffff;
-      padding: 0 10px;
-      font-size: 13px;
+    .btn-fam-settings {
+      background: #bbf7d0;
+      border: 1.5px solid #86efac;
+      width: 44px;
+      padding: 0;
       border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       flex-shrink: 0;
     }
-    .btn-del-fam-sm {
-      background: #ef4444;
-      color: #ffffff;
-      padding: 0 10px;
-      font-size: 13px;
-      border-radius: 12px;
-      flex-shrink: 0;
+    .fam-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2563eb;
+      display: inline-block;
+      pointer-events: none;
     }
+    .fam-owner-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
     .transfer-member-btn {
       width: 100%;
       text-align: left;
@@ -6969,7 +6980,7 @@
               <span>0 / 0 章</span>
             </div>
           </div>`;
-        gridWrap.innerHTML = `<div class="empty-hint">設定「我的目標」後，這裡會顯示專屬的蓋章格子喔！</div>`;
+        gridWrap.innerHTML = `<div class="empty-hint">幫寶貝設定一個短期目標，例如：「看完十本書」。看完一本就蓋一章，當完成目標時，選擇"保存記錄"，就會在寶貝成就牆上留下記錄喔！</div>`;
         document.getElementById("simple-goal-card").onclick = () => {
           if (state.ignoreNextClick) return;
           openSimpleGoalModal(false);
@@ -9427,6 +9438,104 @@
         }
       };
     }
+    function openRenameFamilyModal(targetFid, currentName) {
+      if (!isFamilyOwner(targetFid)) return showToast("僅限家庭 Owner 可修改家庭名稱");
+      openModal(`
+        <h3 class="modal-title">修改家庭名稱</h3>
+        <div class="form-group">
+          <label class="form-label">新的家庭名稱</label>
+          <input type="text" id="rename-fam-input" class="form-input" maxlength="24" placeholder="請輸入家庭名稱（例如：我們家）" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-renfam-cancel">取消</button>
+          <button class="btn btn-primary" id="m-renfam-confirm">確認修改</button>
+        </div>`);
+
+      const input = document.getElementById("rename-fam-input");
+      const confirmBtn = document.getElementById("m-renfam-confirm");
+      input.value = currentName || "";
+      input.focus();
+      input.select();
+
+      const submitRename = async () => {
+        const newName = input.value.trim();
+        if (!newName) return showToast("請輸入家庭名稱");
+        if (newName === currentName) {
+          openFamilyInfoModal();
+          return;
+        }
+        const myUid = getCurrentUid();
+        confirmBtn.disabled = true;
+        try {
+          const primaryUpdates = {};
+          primaryUpdates[`families/${targetFid}/meta/name`] = newName;
+          if (myUid) {
+            primaryUpdates[`users/${myUid}/families/${targetFid}/name`] = newName;
+          }
+          await update(ref(db), primaryUpdates);
+
+          if (targetFid === FAMILY_KEY) {
+            if (!state.dbData.meta) state.dbData.meta = {};
+            state.dbData.meta.name = newName;
+            saveCoreCache();
+            const syncEl = document.getElementById("sync-status");
+            if (syncEl && syncEl.textContent.startsWith("雲端已即時同步")) {
+              syncEl.textContent = `雲端已即時同步 · ${newName}`;
+            }
+          }
+          if (state.userFamilies[targetFid]) {
+            state.userFamilies[targetFid].name = newName;
+          }
+
+          // 盡力同步更新其他成員列表中的家庭名稱（若權限受限也不影響改名成功）
+          const membersObj = targetFid === FAMILY_KEY
+            ? (state.dbData.members || {})
+            : ((await get(ref(db, `families/${targetFid}/members`)).catch(() => null))?.val() || {});
+          const memberUpdates = {};
+          Object.entries(membersObj).forEach(([u, info]) => {
+            if (u && u !== myUid && info && info.role !== "archived_owner") {
+              memberUpdates[`users/${u}/families/${targetFid}/name`] = newName;
+            }
+          });
+          if (Object.keys(memberUpdates).length > 0) {
+            update(ref(db), memberUpdates).catch(() => {});
+          }
+
+          showToast(`已將家庭改名為「${newName}」`);
+          openFamilyInfoModal();
+        } catch (err) {
+          confirmBtn.disabled = false;
+          showToast(`改名失敗：${err.message}`);
+        }
+      };
+
+      document.getElementById("m-renfam-cancel").onclick = openFamilyInfoModal;
+      confirmBtn.onclick = submitRename;
+      input.onkeydown = (e) => {
+        if (e.key === "Enter") submitRename();
+      };
+    }
+    function openFamilyOwnerActionsModal(targetFid, famDisplayName) {
+      if (!isFamilyOwner(targetFid)) return showToast("僅限家庭 Owner 可管理家庭設定");
+      openModal(`
+        <h3 class="modal-title">家庭管理設定</h3>
+        <p style="text-align:center; font-size:14px; font-weight:700; color:#4b5563; margin:-6px 0 14px;">
+          ${escapeHTML(famDisplayName)}
+        </p>
+        <div class="fam-owner-actions-stack">
+          <button type="button" class="btn btn-block" id="m-fam-act-rename" style="background:#3b82f6; color:#ffffff;">改名</button>
+          <button type="button" class="btn btn-block" id="m-fam-act-transfer" style="background:#f59e0b; color:#ffffff;">轉讓</button>
+          <button type="button" class="btn btn-block" id="m-fam-act-delete" style="background:#ef4444; color:#ffffff;">刪除</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-fam-act-back">返回</button>
+        </div>`);
+
+      document.getElementById("m-fam-act-rename").onclick = () => openRenameFamilyModal(targetFid, famDisplayName);
+      document.getElementById("m-fam-act-transfer").onclick = () => openTransferOwnerModal(targetFid, famDisplayName);
+      document.getElementById("m-fam-act-delete").onclick = () => openSoftDeleteFamilyModal(targetFid, famDisplayName);
+      document.getElementById("m-fam-act-back").onclick = openFamilyInfoModal;
+    }
 
     function openFamilyInfoModal() {
       const meta = state.dbData.meta || {};
@@ -9497,19 +9606,14 @@
         rowWrap.appendChild(btn);
 
         if (isOwnerOfRow) {
-          const transferBtn = document.createElement("button");
-          transferBtn.type = "button";
-          transferBtn.className = "btn btn-transfer-sm";
-          transferBtn.textContent = "轉讓";
-          transferBtn.onclick = () => openTransferOwnerModal(fid, displayName);
-          rowWrap.appendChild(transferBtn);
-
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "btn btn-del-fam-sm";
-          delBtn.textContent = "刪除";
-          delBtn.onclick = () => openSoftDeleteFamilyModal(fid, displayName);
-          rowWrap.appendChild(delBtn);
+          const settingsBtn = document.createElement("button");
+          settingsBtn.type = "button";
+          settingsBtn.className = "btn btn-fam-settings";
+          settingsBtn.title = "家庭管理設定";
+          settingsBtn.setAttribute("aria-label", "家庭管理設定");
+          settingsBtn.innerHTML = `<span class="fam-dot"></span><span class="fam-dot"></span><span class="fam-dot"></span>`;
+          settingsBtn.onclick = () => openFamilyOwnerActionsModal(fid, displayName);
+          rowWrap.appendChild(settingsBtn);
         }
 
         listEl.appendChild(rowWrap);
@@ -11307,6 +11411,11 @@
             const ownerUid = state.dbData.meta?.ownerUid || "";
             if (ownerUid) {
               state.userFamilies[FAMILY_KEY].role = ownerUid === myUid ? "owner" : "member";
+            }
+            const latestFamName = state.dbData.meta?.name || "";
+            if (latestFamName && state.userFamilies[FAMILY_KEY].name !== latestFamName) {
+              state.userFamilies[FAMILY_KEY].name = latestFamName;
+              set(ref(db, `users/${myUid}/families/${FAMILY_KEY}/name`), latestFamName).catch(() => {});
             }
           }
           // 確認家庭存在且未隱藏後，再背景同步最新 Google 顯示名稱與 Email 至 members（避免建立幽靈家庭節點）
