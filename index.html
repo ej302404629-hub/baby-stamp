@@ -983,25 +983,25 @@
     }
     .history-frame-box.anim-rails-grow .wood-rail-top,
     .history-frame-box.anim-rails-grow .wood-rail-bottom {
-      animation: woodRailGrowX calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+      animation: woodRailGrowX calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .history-frame-box.anim-rails-grow .wood-rail-left,
     .history-frame-box.anim-rails-grow .wood-rail-right {
-      animation: woodRailGrowY calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+      animation: woodRailGrowY calc(0.48s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes woodRailGrowX {
-      0% { opacity: 0.25; transform: scaleX(0); }
+      0% { opacity: 0.25; transform: scale(0, 0.72); }
       20% { opacity: 1; }
-      68% { opacity: 1; transform: scaleX(1.04); }
-      84% { opacity: 1; transform: scaleX(0.985); }
-      100% { opacity: 1; transform: scaleX(1); }
+      68% { opacity: 1; transform: scale(1, 1.16); }
+      84% { opacity: 1; transform: scale(1, 0.94); }
+      100% { opacity: 1; transform: scale(1, 1); }
     }
     @keyframes woodRailGrowY {
-      0% { opacity: 0.25; transform: scaleY(0); }
+      0% { opacity: 0.25; transform: scale(0.72, 0); }
       20% { opacity: 1; }
-      68% { opacity: 1; transform: scaleY(1.04); }
-      84% { opacity: 1; transform: scaleY(0.985); }
-      100% { opacity: 1; transform: scaleY(1); }
+      68% { opacity: 1; transform: scale(1.16, 1); }
+      84% { opacity: 1; transform: scale(0.94, 1); }
+      100% { opacity: 1; transform: scale(1, 1); }
     }
     .history-frame-box.anim-corners-installed .wood-corner {
       opacity: 1;
