@@ -1036,9 +1036,10 @@
       100% { opacity: 0; transform: scale(0.35) rotate(44deg); }
     }
     .history-frame-box.anim-glass-in .history-glass-layer {
-      transform-origin: center center;
+      transform-origin: 50% var(--glass-origin-y, 100%);
       animation: glassSlideTiltIn calc(0.72s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
     @keyframes glassSlideTiltIn {
       0% { opacity: 0; transform: translate3d(-160%, -14px, 0) rotate(-20deg); }
       10% { opacity: 1; }
@@ -11544,6 +11545,14 @@
           flashEls.forEach((el) => el.remove());
 
           // 2d. 玻璃從螢幕左邊外向左歪斜約 20 度滑入，快到定位後轉正停在框中間
+          const glassEl = frameBox.querySelector(".history-glass-layer");
+          if (glassEl) {
+            const glassRect = glassEl.getBoundingClientRect();
+            const viewportBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
+            const originY = Math.max(0, Math.min(glassRect.height, viewportBottom - glassRect.top));
+            glassEl.style.setProperty("--glass-origin-y", `${Math.round(originY)}px`);
+          }
+
           frameBox.classList.add("anim-glass-in");
           await sleepMs(t(740));
 
