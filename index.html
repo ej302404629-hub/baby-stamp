@@ -1056,14 +1056,71 @@
       100% { opacity: 1; transform: scale(1) rotate(7deg); }
     }
 
-    /* 0 章歷史紀錄與午夜丟獎章舞台（靜態與動畫落點完全吻合） */
+    /* 0 章歷史紀錄與午夜隨風飄入獎章舞台（靜態與動畫落點完全吻合） */
     .zero-medal-stage {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 46px 16px 34px;
       min-height: 220px;
+      overflow: visible;
+    }
+    .zero-wind-svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 380px;
+      height: 220px;
+      transform: translate(-50%, -58%);
+      pointer-events: none;
+      z-index: 3;
+      overflow: visible;
+    }
+    .zero-wind-path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .zero-wind-main {
+      stroke: #9ca3af;
+      stroke-width: 5.5;
+      stroke-dasharray: 32 120;
+      stroke-dashoffset: 34;
+      animation: zeroWindFlow calc(1.35s * var(--midnight-scale, 1)) cubic-bezier(0.28, 0.08, 0.32, 1) forwards;
+    }
+    .zero-wind-sub {
+      stroke: #b8bec8;
+      stroke-width: 3.2;
+      stroke-dasharray: 24 120;
+      stroke-dashoffset: 26;
+      animation: zeroWindFlowSub calc(1.28s * var(--midnight-scale, 1)) cubic-bezier(0.28, 0.08, 0.32, 1) calc(0.06s * var(--midnight-scale, 1)) forwards;
+    }
+    .zero-wind-tail {
+      stroke: #cbd5e1;
+      stroke-width: 2.8;
+      stroke-dasharray: 20 120;
+      stroke-dashoffset: 22;
+      animation: zeroWindFlowTail calc(1.18s * var(--midnight-scale, 1)) ease-out calc(0.12s * var(--midnight-scale, 1)) forwards;
+    }
+    @keyframes zeroWindFlow {
+      0% { stroke-dashoffset: 34; opacity: 0; }
+      8% { opacity: 0.88; }
+      78% { opacity: 0.82; }
+      100% { stroke-dashoffset: -102; opacity: 0; }
+    }
+    @keyframes zeroWindFlowSub {
+      0% { stroke-dashoffset: 26; opacity: 0; }
+      10% { opacity: 0.68; }
+      76% { opacity: 0.62; }
+      100% { stroke-dashoffset: -102; opacity: 0; }
+    }
+    @keyframes zeroWindFlowTail {
+      0% { stroke-dashoffset: 22; opacity: 0; }
+      12% { opacity: 0.58; }
+      75% { opacity: 0.48; }
+      100% { stroke-dashoffset: -102; opacity: 0; }
     }
     .zero-medal-ground {
       position: relative;
@@ -1086,13 +1143,17 @@
       opacity: 0.9;
     }
     .zero-medal-shadow.is-animating {
-      animation: zeroShadowMeet calc(0.88s * var(--midnight-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: zeroShadowMeet calc(1.45s * var(--midnight-scale, 1)) ease-out forwards;
     }
     @keyframes zeroShadowMeet {
-      0% { transform: translate3d(-24px, 16px, 0) scale(0.32); opacity: 0.16; }
-      52% { transform: translate3d(0, 0, 0) scale(1.12); opacity: 0.95; }
-      68% { transform: translate3d(0, 2px, 0) scale(0.84); opacity: 0.68; }
-      82% { transform: translate3d(0, 0, 0) scale(1.04); opacity: 0.92; }
+      0% { transform: translate3d(130px, 8px, 0) scale(0.22); opacity: 0; }
+      16% { transform: translate3d(76px, 6px, 0) scale(0.32); opacity: 0.22; }
+      35% { transform: translate3d(-26px, 5px, 0) scale(0.42); opacity: 0.32; }
+      46% { transform: translate3d(-6px, 8px, 0) scale(0.34); opacity: 0.24; }
+      57% { transform: translate3d(26px, 5px, 0) scale(0.48); opacity: 0.38; }
+      77% { transform: translate3d(0, 0, 0) scale(1.12); opacity: 0.95; }
+      86% { transform: translate3d(-2px, 2px, 0) scale(0.84); opacity: 0.68; }
+      94% { transform: translate3d(0, 0, 0) scale(1.04); opacity: 0.92; }
       100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
     }
     .zero-medal-drop-wrap {
@@ -1109,16 +1170,20 @@
       transform: none;
     }
     .zero-medal-drop-wrap.is-animating {
-      animation: zeroMedalToss calc(0.88s * var(--midnight-scale, 1)) cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+      animation: zeroMedalWindFloat calc(1.45s * var(--midnight-scale, 1)) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
     }
-    @keyframes zeroMedalToss {
-      0% { transform: translate3d(34px, -175px, 0) rotate(-36deg) scale(1.22); opacity: 0; }
-      14% { opacity: 1; }
-      52% { transform: translate3d(0, 4px, 0) rotate(13deg) scale(1.04, 0.92); opacity: 1; }
-      68% { transform: translate3d(-3px, -22px, 0) rotate(5deg) scale(0.98, 1.03); opacity: 1; }
-      82% { transform: translate3d(0, 2px, 0) rotate(10deg) scale(1.02, 0.97); opacity: 1; }
-      92% { transform: translate3d(0, -5px, 0) rotate(8deg) scale(1); opacity: 1; }
-      100% { transform: translate3d(0, 0, 0) rotate(9deg) scale(1); opacity: 1; }
+    @keyframes zeroMedalWindFloat {
+      0% { transform: translate3d(180px, -108px, 0) rotate(-35deg) scale(0.86); opacity: 0; }
+      10% { transform: translate3d(126px, -64px, 0) rotate(-20deg) scale(0.94); opacity: 1; }
+      24% { transform: translate3d(26px, -10px, 0) rotate(-14deg) scale(1); opacity: 1; }
+      35% { transform: translate3d(-34px, -22px, 0) rotate(-78deg) scale(1.02); opacity: 1; }
+      46% { transform: translate3d(-8px, -62px, 0) rotate(-185deg) scale(1.04); opacity: 1; }
+      57% { transform: translate3d(34px, -32px, 0) rotate(-288deg) scale(1.01); opacity: 1; }
+      67% { transform: translate3d(6px, -6px, 0) rotate(-344deg) scale(1); opacity: 1; }
+      77% { transform: translate3d(0, 5px, 0) rotate(-350deg) scale(1.06, 0.91); opacity: 1; }
+      86% { transform: translate3d(-2px, -14px, 0) rotate(-354deg) scale(0.97, 1.04); opacity: 1; }
+      94% { transform: translate3d(0, 2px, 0) rotate(-350deg) scale(1.02, 0.98); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) rotate(-351deg) scale(1); opacity: 1; }
     }
     .zero-medal-caption {
       margin-top: 12px;
@@ -1128,7 +1193,7 @@
     }
     .zero-medal-caption.is-animating {
       opacity: 0;
-      animation: zeroCaptionIn calc(0.35s * var(--midnight-scale, 1)) ease calc(0.58s * var(--midnight-scale, 1)) forwards;
+      animation: zeroCaptionIn calc(0.35s * var(--midnight-scale, 1)) ease calc(1.08s * var(--midnight-scale, 1)) forwards;
     }
     @keyframes zeroCaptionIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -6437,8 +6502,18 @@
     }
     function getZeroMedalStageHTML(animate = false) {
       const animCls = animate ? " is-animating" : "";
+      const windSVG = animate ? `
+        <svg class="zero-wind-svg" viewBox="0 0 380 220" aria-hidden="true">
+          <path class="zero-wind-path zero-wind-main" pathLength="100"
+            d="M 378 20 C 318 46, 260 100, 206 116 C 176 125, 144 116, 140 88 C 136 62, 168 48, 194 60 C 222 73, 224 106, 194 126 C 154 152, 74 152, -20 166" />
+          <path class="zero-wind-path zero-wind-sub" pathLength="100"
+            d="M 382 6 C 324 30, 274 74, 224 84 C 194 90, 174 72, 186 52 C 198 34, 224 44, 218 66 C 210 92, 148 122, 74 134 C 36 140, 6 144, -22 148" />
+          <path class="zero-wind-path zero-wind-tail" pathLength="100"
+            d="M 366 56 C 304 88, 242 132, 170 144 C 106 154, 42 162, -22 178" />
+        </svg>` : "";
       return `
         <div class="zero-medal-stage">
+          ${windSVG}
           <div class="zero-medal-ground">
             <div class="zero-medal-shadow${animCls}" aria-hidden="true"></div>
             <div class="zero-medal-drop-wrap${animCls}">
@@ -11057,7 +11132,7 @@
           await sleepMs(t(680));
         } else {
           listEl.innerHTML = getZeroMedalStageHTML(true);
-          await sleepMs(t(1080));
+          await sleepMs(t(1680));
         }
 
         // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
