@@ -1471,13 +1471,28 @@
       cursor: grabbing;
       color: var(--theme-color);
     }
-    .task-item.dragging {
-      opacity: 0.92;
-      transform: scale(1.02);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-      border-color: var(--theme-color) !important;
-      z-index: 30;
+    body.task-drag-sorting {
+      user-select: none;
+      -webkit-user-select: none;
     }
+    .task-item.dragging {
+      position: fixed !important;
+      margin: 0 !important;
+      pointer-events: none !important;
+      opacity: 0.96;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+      border-color: var(--theme-color) !important;
+      z-index: 95;
+      will-change: transform;
+    }
+    .task-drag-placeholder {
+      border: 2.5px dashed var(--theme-color);
+      border-radius: var(--radius);
+      background: rgba(59, 130, 246, 0.08);
+      margin-bottom: 12px;
+      pointer-events: none;
+    }
+
     .task-add-btn {
       width: 100%;
       border: 2px dashed #9ca3af;
@@ -4161,12 +4176,14 @@
     }
 
     function exitEditMode() {
+      if (typeof activeTaskDragCancel === "function") activeTaskDragCancel();
       if (!state.editMode) return;
       state.editMode = null;
       state.editSelectedIds.clear();
       updateEditBar();
       renderAll();
     }
+
 
     function toggleEditSelection(id) {
       if (state.editSelectedIds.has(id)) state.editSelectedIds.delete(id);
@@ -5273,6 +5290,83 @@
       }
       return getDefaultKidSVG();
     }
+
+    // === GIF 轉靜態縮圖快取（外框總覽專用，逐張排隊解碼不卡頓，不覆寫雲端原圖）===
+    const staticGifThumbCache = new Map();
+    const staticGifThumbQueue = [];
+    const staticGifThumbPending = new Map();
+    let isDecodingGifThumb = false;
+
+    function isGifDataUrl(url) {
+      return typeof url === "string" && /^data:image\/gif;base64,/i.test(url.trim());
+    }
+
+    function getStaticThumbKey(src, size) {
+      return `${size}|${src.length}|${src.slice(0, 64)}|${src.slice(-32)}`;
+    }
+
+    function processStaticGifThumbQueue() {
+      if (isDecodingGifThumb || staticGifThumbQueue.length === 0) return;
+      isDecodingGifThumb = true;
+      const task = staticGifThumbQueue.shift();
+      const finish = (thumbUrl) => {
+        const callbacks = staticGifThumbPending.get(task.cacheKey) || [];
+        staticGifThumbPending.delete(task.cacheKey);
+        if (thumbUrl) {
+          staticGifThumbCache.set(task.cacheKey, thumbUrl);
+          callbacks.forEach((cb) => {
+            try { cb(thumbUrl); } catch (e) {}
+          });
+        }
+        isDecodingGifThumb = false;
+        if (staticGifThumbQueue.length > 0) {
+          requestAnimationFrame(processStaticGifThumbQueue);
+        }
+      };
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = task.size;
+          canvas.height = task.size;
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, task.size, task.size);
+          const scale = Math.min(task.size / img.width, task.size / img.height);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          ctx.drawImage(img, (task.size - drawW) / 2, (task.size - drawH) / 2, drawW, drawH);
+          let thumbUrl = canvas.toDataURL("image/webp", 0.82);
+          if (!thumbUrl.startsWith("data:image/webp")) {
+            thumbUrl = canvas.toDataURL("image/png");
+          }
+          finish(thumbUrl);
+        } catch (e) {
+          finish("");
+        }
+      };
+      img.onerror = () => finish("");
+      img.src = task.src;
+    }
+
+    function requestStaticGifThumb(src, size, onReady) {
+      if (!isSafeImageDataUrl(src)) return "";
+      const cleanSrc = src.trim();
+      if (!isGifDataUrl(cleanSrc)) return cleanSrc;
+      const cacheKey = getStaticThumbKey(cleanSrc, size);
+      const cached = staticGifThumbCache.get(cacheKey);
+      if (cached) return cached;
+
+      if (staticGifThumbPending.has(cacheKey)) {
+        if (typeof onReady === "function") staticGifThumbPending.get(cacheKey).push(onReady);
+      } else {
+        staticGifThumbPending.set(cacheKey, typeof onReady === "function" ? [onReady] : []);
+        staticGifThumbQueue.push({ src: cleanSrc, size, cacheKey });
+        requestAnimationFrame(processStaticGifThumbQueue);
+      }
+      return "";
+    }
+
 
 
     // === 20 個級別的裝飾外框 SVG 獲取函式 (隨著等級越高越厲害，加入動態、漸變與細節) ===
@@ -6625,10 +6719,13 @@
       document.getElementById("daily-stamp-count").textContent = dayStampCount;
     }
 
+    let activeTaskDragCancel = null;
+
     function populateTaskWallInto(listEl, dateStr, { interactive = true } = {}) {
       if (!listEl) return;
       const { isToday, tasks, stamps, dayStampCount } = getTaskWallDataForDate(dateStr);
       const isEditing = interactive && state.editMode === "task";
+      const todayStr = getTodayStr();
 
       const formatTaskWeekdays = (weekdays) => {
         if (!Array.isArray(weekdays) || weekdays.length === 0) return "";
@@ -6641,7 +6738,38 @@
         return sorted.map((d) => dayNames[d]).join("");
       };
 
+      const buildStampBoxView = (existingStamp) => {
+        if (!existingStamp) {
+          return { sig: "EMPTY", html: "" };
+        }
+        const g = getGuardianForDisplay(existingStamp.guardianId);
+        const csImg = (existingStamp.mode === "custom" && existingStamp.customStampId && state.dbData.customStamps?.[existingStamp.customStampId]?.image) || "";
+        const isPunished = Boolean(existingStamp.punishedDate);
+        const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
+        const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
+        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}`;
+        let innerHTML = "";
+        if (isPunishedExpired) {
+          innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
+        } else if (isPunishedToday) {
+          innerHTML = `${renderStampGraphic(existingStamp)}<div class="punish-overlay today">${getCryingFaceSVG()}</div>`;
+        } else {
+          innerHTML = renderStampGraphic(existingStamp);
+        }
+        return {
+          sig,
+          html: `<div class="stamp-offset-wrap"${getStampOffsetStyle(existingStamp)}><div class="stamp-anim">${innerHTML}</div></div>`
+        };
+      };
+
+      const buildTaskMetaView = (modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, stampedLen) => {
+        const sig = `${isAch ? (isAchUnlocked ? "AU" : "AL") : `${modeOnDate}:${scheduleText}`}|${stampCount}|${!isEditing && isToday && stampedLen > 0 ? 1 : 0}`;
+        const html = `${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && isToday && stampedLen > 0 ? " · 連點兩下可取消" : ""}`;
+        return { sig, html };
+      };
+
       if (tasks.length === 0) {
+        listEl.dataset.wallStructKey = "";
         if (isToday) {
           const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
           listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
@@ -6649,6 +6777,55 @@
           listEl.innerHTML = getZeroMedalStageHTML(false);
         }
         return;
+      }
+
+      // 今日任務牆非編輯狀態：若任務清單結構未變，只局部更新變動的章格與文字，避免整頁重畫
+      const wallStructKey = (interactive && isToday && !isEditing)
+        ? `${state.currentKidId}|${dateStr}|${tasks.map(({ task, modeOnDate }) => `${task.id}:${Math.max(1, Math.min(20, Number(task.stampCount) || 1))}:${task.isAchievement ? 1 : 0}:${modeOnDate}`).join(",")}`
+        : "";
+
+      if (wallStructKey && listEl.dataset.wallStructKey === wallStructKey) {
+        const existingRows = [...listEl.children].filter((el) => el.classList.contains("task-item"));
+        if (existingRows.length === tasks.length) {
+          tasks.forEach(({ task, modeOnDate, weekdaysOnDate }, idx) => {
+            const row = existingRows[idx];
+            const stampCount = Math.max(1, Math.min(20, Number(task.stampCount) || 1));
+            const taskStamps = stamps.filter(
+              (s) => s.kidId === state.currentKidId && s.taskId === task.id && s.date === dateStr
+            );
+            const isAch = Boolean(task.isAchievement);
+            const isAchUnlocked = isAch
+              && state.unlockingAchievementTaskId !== task.id
+              && (taskStamps.length >= stampCount || Boolean(state.dbData.achievements && state.dbData.achievements[`${state.currentKidId}_${task.id}`]));
+            const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
+
+            const titleEl = row.querySelector(".task-title");
+            if (titleEl && titleEl.textContent !== task.name) {
+              titleEl.textContent = task.name;
+            }
+
+            const metaEl = row.querySelector(".task-meta");
+            const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, taskStamps.length);
+            if (metaEl && metaEl.dataset.metaSig !== metaView.sig) {
+              metaEl.dataset.metaSig = metaView.sig;
+              metaEl.innerHTML = metaView.html;
+            }
+
+            const boxes = row.querySelectorAll(".stamp-box");
+            for (let slotIndex = 0; slotIndex < stampCount; slotIndex++) {
+              const box = boxes[slotIndex];
+              if (!box) continue;
+              const existingStamp = taskStamps.find((s) => (s.slotIndex ?? 0) === slotIndex);
+              const boxView = buildStampBoxView(existingStamp);
+              if (box.dataset.stampSig !== boxView.sig) {
+                box.dataset.stampSig = boxView.sig;
+                box.className = `stamp-box ${existingStamp ? "stamped" : ""}`;
+                box.innerHTML = boxView.html;
+              }
+            }
+          });
+          return;
+        }
       }
 
       const allTasksMap = state.dbData.tasks || {};
@@ -6659,6 +6836,7 @@
       const hasSelectedRegular = selectedTaskObjs.some((t) => !t.isAchievement);
 
       listEl.innerHTML = "";
+      listEl.dataset.wallStructKey = wallStructKey;
 
       let taskParentEl = listEl;
       if (!isToday) {
@@ -6686,6 +6864,7 @@
           hasSelectedAchievement || (hasSelectedRegular && isAch)
         );
         const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
+        const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, taskStamps.length);
         const row = document.createElement("div");
         row.className = `task-item ${isAch ? "achievement-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${isEditDisabled ? "task-edit-disabled" : ""}`;
         row.dataset.taskId = task.id;
@@ -6694,7 +6873,7 @@
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
           <div class="task-info">
             <div class="task-title">${escapeHTML(task.name)}</div>
-            <div class="task-meta">${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && isToday && taskStamps.length > 0 ? " · 連點兩下可取消" : ""}</div>
+            <div class="task-meta" data-meta-sig="${escapeHTML(metaView.sig)}">${metaView.html}</div>
           </div>`;
         if (interactive && isToday) {
           if (!isEditing) {
@@ -6712,30 +6891,26 @@
         const boxesWrap = document.createElement("div");
         boxesWrap.className = "stamp-boxes-wrap";
 
-        const todayStr = getTodayStr();
         for (let slotIndex = 0; slotIndex < stampCount; slotIndex++) {
           const existingStamp = taskStamps.find((s) => (s.slotIndex ?? 0) === slotIndex);
+          const boxView = buildStampBoxView(existingStamp);
           const box = document.createElement("div");
           box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!isToday || isEditing ? "readonly" : ""}`;
-          if (existingStamp) {
-            const isPunished = Boolean(existingStamp.punishedDate);
-            const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
-            const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
-            let innerHTML = "";
-            if (isPunishedExpired) {
-              innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
-            } else if (isPunishedToday) {
-              innerHTML = `${renderStampGraphic(existingStamp)}<div class="punish-overlay today">${getCryingFaceSVG()}</div>`;
-            } else {
-              innerHTML = renderStampGraphic(existingStamp);
-            }
-            box.innerHTML = `<div class="stamp-offset-wrap"${getStampOffsetStyle(existingStamp)}><div class="stamp-anim">${innerHTML}</div></div>`;
-          }
+          box.dataset.stampSig = boxView.sig;
+          box.innerHTML = boxView.html;
           if (interactive && isToday && !isEditing) {
+            const taskIdForClick = task.id;
+            const slotForClick = slotIndex;
+            const dateForClick = dateStr;
             box.onclick = (e) => {
               if (state.ignoreNextClick) return;
               e.stopPropagation();
-              handleStampClick(task, existingStamp, slotIndex, e, box);
+              const latestTask = (state.dbData.tasks || {})[taskIdForClick];
+              if (!latestTask) return;
+              const latestStamp = Object.values(state.dbData.stamps || {}).find(
+                (s) => s && s.kidId === state.currentKidId && s.taskId === taskIdForClick && s.date === dateForClick && (s.slotIndex ?? 0) === slotForClick
+              );
+              handleStampClick(latestTask, latestStamp, slotForClick, e, box);
             };
           }
           boxesWrap.appendChild(box);
@@ -6747,7 +6922,7 @@
     }
 
     function renderTaskWall() {
-      if (taskSlideState.isAnimating || midnightAnimRunning) return;
+      if (taskSlideState.isAnimating || midnightAnimRunning || document.body.classList.contains("task-drag-sorting")) return;
       const today = getTodayStr();
       const minDate = getKidMinDate();
       if (state.viewDate < minDate) state.viewDate = minDate;
@@ -6765,58 +6940,232 @@
     function attachTaskDragSort(row, handle, listEl) {
       let isDragging = false;
       let pointerId = null;
+      let placeholder = null;
+      let originalNextSibling = null;
+      let startClientY = 0;
+      let lastClientY = 0;
+      let startTop = 0;
+      let rowHeight = 0;
+      let visibleTop = 0;
+      let visibleBottom = 0;
+      let edgeZone = 60;
+      let needsMoveUpdate = false;
+      let dragRaf = null;
+      let scrollEl = null;
+
+      const updatePlaceholderPosition = () => {
+        if (!isDragging || !placeholder) return;
+        const dragCenterY = startTop + (lastClientY - startClientY) + rowHeight / 2;
+        const siblings = [...listEl.querySelectorAll(".task-item")];
+
+        let targetSib = null;
+        for (const sib of siblings) {
+          const rect = sib.getBoundingClientRect();
+          if (dragCenterY < rect.top + rect.height / 2) {
+            targetSib = sib;
+            break;
+          }
+        }
+
+        const shouldMove = targetSib
+          ? placeholder.nextElementSibling !== targetSib
+          : listEl.lastElementChild !== placeholder;
+
+        if (!shouldMove) return;
+
+        // 批次讀取舊位置 → 交換節點 → 批次讀取新位置 → 單次觸發重排
+        const prevTops = siblings.map((sib) => sib.getBoundingClientRect().top);
+
+        if (targetSib) {
+          listEl.insertBefore(placeholder, targetSib);
+        } else {
+          listEl.appendChild(placeholder);
+        }
+
+        const moved = [];
+        siblings.forEach((sib, i) => {
+          const deltaY = prevTops[i] - sib.getBoundingClientRect().top;
+          if (Math.abs(deltaY) > 0.5) {
+            sib.style.transition = "none";
+            sib.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+            moved.push(sib);
+          }
+        });
+
+        if (moved.length > 0) {
+          listEl.offsetHeight;
+          moved.forEach((sib) => {
+            sib.style.transition = "transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)";
+            sib.style.transform = "";
+          });
+        }
+      };
+
+      const dragLoop = () => {
+        if (!isDragging) return;
+        let scrolled = false;
+        if (scrollEl) {
+          const maxSpeed = 12;
+          let scrollDelta = 0;
+          if (lastClientY < visibleTop + edgeZone && scrollEl.scrollTop > 0) {
+            const ratio = Math.min(1, Math.max(0, (visibleTop + edgeZone - lastClientY) / edgeZone));
+            scrollDelta = -Math.ceil(2 + ratio * maxSpeed);
+          } else if (
+            lastClientY > visibleBottom - edgeZone
+            && scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 1
+          ) {
+            const ratio = Math.min(1, Math.max(0, (lastClientY - (visibleBottom - edgeZone)) / edgeZone));
+            scrollDelta = Math.ceil(2 + ratio * maxSpeed);
+          }
+
+          if (scrollDelta !== 0) {
+            const prevTop = scrollEl.scrollTop;
+            scrollEl.scrollTop += scrollDelta;
+            scrolled = scrollEl.scrollTop !== prevTop;
+          }
+        }
+
+        if (needsMoveUpdate || scrolled) {
+          needsMoveUpdate = false;
+          const dy = lastClientY - startClientY;
+          row.style.transform = `translate3d(0, ${dy}px, 0) scale(1.03)`;
+          updatePlaceholderPosition();
+        }
+        dragRaf = requestAnimationFrame(dragLoop);
+      };
 
       const onPointerMove = (e) => {
         if (!isDragging || e.pointerId !== pointerId) return;
         e.preventDefault();
-
-        const siblings = [...listEl.querySelectorAll(".task-item:not(.dragging)")];
-        let inserted = false;
-        for (const sib of siblings) {
-          const rect = sib.getBoundingClientRect();
-          const midY = rect.top + rect.height / 2;
-          if (e.clientY < midY) {
-            listEl.insertBefore(row, sib);
-            inserted = true;
-            break;
-          }
-        }
-        if (!inserted) {
-          listEl.appendChild(row);
-        }
+        lastClientY = e.clientY;
+        needsMoveUpdate = true;
       };
 
-      const finishDrag = (e) => {
-        if (!isDragging || e.pointerId !== pointerId) return;
+      const onTouchMove = (e) => {
+        if (isDragging) e.preventDefault();
+      };
+
+      const cleanupDrag = ({ commit = true } = {}) => {
+        if (!isDragging) return;
         isDragging = false;
-        row.classList.remove("dragging");
+        activeTaskDragCancel = null;
+        if (dragRaf) {
+          cancelAnimationFrame(dragRaf);
+          dragRaf = null;
+        }
+
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", finishDrag);
         window.removeEventListener("pointercancel", finishDrag);
+        window.removeEventListener("touchmove", onTouchMove);
+
+        try {
+          if (pointerId !== null && handle.hasPointerCapture?.(pointerId)) {
+            handle.releasePointerCapture(pointerId);
+          }
+        } catch (err) {}
+
+        row.classList.remove("dragging");
+
+        row.style.left = "";
+        row.style.top = "";
+        row.style.width = "";
+        row.style.height = "";
+        row.style.transform = "";
+        document.body.classList.remove("task-drag-sorting");
+
+        if (commit && placeholder && placeholder.parentNode) {
+          placeholder.parentNode.insertBefore(row, placeholder);
+          placeholder.remove();
+        } else {
+          if (placeholder && placeholder.parentNode) placeholder.remove();
+          if (originalNextSibling && originalNextSibling.parentNode === listEl) {
+            listEl.insertBefore(row, originalNextSibling);
+          } else if (row.parentNode !== listEl) {
+            listEl.appendChild(row);
+          }
+        }
+        placeholder = null;
+        originalNextSibling = null;
+
+        listEl.querySelectorAll(".task-item").forEach((sib) => {
+          sib.style.transition = "";
+          sib.style.transform = "";
+        });
 
         state.ignoreNextClick = true;
         setTimeout(() => { state.ignoreNextClick = false; }, 250);
 
-        saveTaskOrderFromDOM(listEl);
+        if (commit) saveTaskOrderFromDOM(listEl);
+      };
+
+      const finishDrag = (e) => {
+        if (!isDragging || (e && e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+        cleanupDrag({ commit: true });
       };
 
       handle.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         e.preventDefault();
+        if (isDragging) return;
+
+        const rect = row.getBoundingClientRect();
+        const cs = window.getComputedStyle(row);
+        scrollEl = listEl.closest(".task-wall-scroll") || document.getElementById("task-wall-scroll");
+        if (scrollEl) {
+          const scrollRect = scrollEl.getBoundingClientRect();
+          const editBar = document.getElementById("edit-bar");
+          const editBarH = (editBar && !editBar.classList.contains("hidden"))
+            ? editBar.getBoundingClientRect().height
+            : 0;
+          visibleTop = scrollRect.top;
+          visibleBottom = scrollRect.bottom - editBarH;
+          edgeZone = Math.min(84, Math.max(44, (visibleBottom - visibleTop) * 0.22));
+        }
+
         isDragging = true;
         pointerId = e.pointerId;
+        startClientY = e.clientY;
+        lastClientY = e.clientY;
+        startTop = rect.top;
+        rowHeight = rect.height;
+        needsMoveUpdate = false;
+        originalNextSibling = row.nextElementSibling;
+        activeTaskDragCancel = () => cleanupDrag({ commit: false });
+
+        placeholder = document.createElement("div");
+        placeholder.className = "task-drag-placeholder";
+        placeholder.style.height = `${rect.height}px`;
+        placeholder.style.marginBottom = cs.marginBottom || "12px";
+        listEl.insertBefore(placeholder, row);
+
+        const dragHost = document.querySelector(".app-container") || document.body;
+        dragHost.appendChild(row);
+        row.style.left = `${rect.left}px`;
+        row.style.top = `${rect.top}px`;
+        row.style.width = `${rect.width}px`;
+        row.style.height = `${rect.height}px`;
+        row.style.transform = "translate3d(0, 0, 0) scale(1.03)";
         row.classList.add("dragging");
+        document.body.classList.add("task-drag-sorting");
+
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
         if (navigator.vibrate) navigator.vibrate(20);
+
 
         window.addEventListener("pointermove", onPointerMove, { passive: false });
         window.addEventListener("pointerup", finishDrag);
         window.addEventListener("pointercancel", finishDrag);
+        window.addEventListener("touchmove", onTouchMove, { passive: false });
+
+        dragRaf = requestAnimationFrame(dragLoop);
       });
 
       handle.addEventListener("click", (e) => e.stopPropagation());
       handle.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
       handle.addEventListener("mousedown", (e) => e.stopPropagation());
     }
+
 
     function saveTaskOrderFromDOM(listEl) {
       const visibleIds = [...listEl.querySelectorAll(".task-item")]
@@ -8682,24 +9031,59 @@
       const maxLevel = Math.max(20, ...customLevels);
       const nextLevel = maxLevel + 1;
 
+      const kidIsGif = isSafeImageDataUrl(kid.avatar) && isGifDataUrl(kid.avatar);
+      const kidStaticThumb = kidIsGif
+        ? requestStaticGifThumb(kid.avatar, 96, (thumbUrl) => {
+            document.querySelectorAll(".overview-kid-thumb").forEach((imgEl) => {
+              imgEl.src = thumbUrl;
+              imgEl.style.opacity = "1";
+            });
+          })
+        : "";
+      const overviewKidHTML = kidIsGif
+        ? (kidStaticThumb
+            ? `<img class="overview-kid-thumb" src="${kidStaticThumb}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`
+            : `<img class="overview-kid-thumb" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;opacity:0;" />`)
+        : renderKidAvatarHTML(kid);
+
       let gridHTML = "";
       for (let i = 1; i <= maxLevel; i++) {
         const isCurrent = i === lvl;
-        const hasCustom = Boolean(customFrames[i] && customFrames[i].image);
+        const customImg = customFrames[i] && isSafeImageDataUrl(customFrames[i].image) ? customFrames[i].image.trim() : "";
+        const hasCustom = Boolean(customImg);
         const name = escapeHTML(getFrameDisplayName(i));
+
+        let frameThumbHTML = "";
+        if (hasCustom && isGifDataUrl(customImg)) {
+          const targetLvl = i;
+          const cachedFrameThumb = requestStaticGifThumb(customImg, 120, (thumbUrl) => {
+            const imgEl = document.querySelector(`.overview-frame-thumb[data-frame-lvl="${targetLvl}"]`);
+            if (imgEl) {
+              imgEl.src = thumbUrl;
+              imgEl.style.opacity = "1";
+            }
+          });
+          frameThumbHTML = cachedFrameThumb
+            ? `<img class="overview-frame-thumb" data-frame-lvl="${i}" src="${cachedFrameThumb}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`
+            : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;" />`;
+        } else {
+          frameThumbHTML = getFrameSVG(i);
+        }
+
         gridHTML += `
           <div class="frame-overview-card ${isCurrent ? 'active-current' : ''}" data-lvl="${i}" title="點擊上傳圖片替換 LVL ${i} 外框">
             ${hasCustom ? `<button type="button" class="del-custom-frame-btn" data-lvl="${i}" title="${i <= 20 ? '恢復預設外框' : '刪除此自訂外框'}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;font-weight:900;cursor:pointer;z-index:5;line-height:1;">×</button>` : ""}
             <div class="frame-overview-display">
               <div class="frame-overview-display-inner">
-                ${renderKidAvatarHTML(kid)}
+                ${overviewKidHTML}
               </div>
-              <div class="avatar-frame" style="width:48px; height:48px;">${getFrameSVG(i)}</div>
+              <div class="avatar-frame" style="width:48px; height:48px;">${frameThumbHTML}</div>
             </div>
             <div class="frame-overview-title" style="${isCurrent ? 'color:#f59e0b;' : ''}">LVL ${i}</div>
             <div class="frame-overview-desc">${name}</div>
           </div>`;
       }
+
 
       // 結尾加入「＋ 新增外框」卡片（支援超過 20 級無限新增）
       gridHTML += `
@@ -11265,8 +11649,33 @@
       }, delay);
     }
     scheduleMidnightRollover();
+    function resetAllTouchAndDragStates() {
+      if (typeof activeTaskDragCancel === "function") {
+        activeTaskDragCancel();
+      }
+      if (modeSlideState.isDragging) {
+        modeSlideState.isDragging = false;
+        modeSlideState.lock = "none";
+        modeSlideState.lastDx = 0;
+        syncMainModeVisibility();
+      }
+      if (taskSlideState.isDragging) {
+        taskSlideState.isDragging = false;
+        taskSlideState.lock = "none";
+        taskSlideState.lastDx = 0;
+        resetTaskWallTrackInstant();
+      }
+      state.ignoreNextClick = false;
+    }
+
+    window.addEventListener("blur", resetAllTouchAndDragStates);
+
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || midnightAnimRunning) return;
+      if (document.hidden) {
+        resetAllTouchAndDragStates();
+        return;
+      }
+      if (midnightAnimRunning) return;
       const nowToday = getTodayStr();
       if (nowToday !== state.lastKnownToday) {
         if (state.viewDate === state.lastKnownToday) {
@@ -11280,6 +11689,7 @@
         renderRewardGoals();
       }
     });
+
     function renderTaskWallPreviewPane(paneEl, dateStr) {
       if (!paneEl) return;
       paneEl.innerHTML = "";
@@ -11652,28 +12062,47 @@
       state.loadedNodes = new Set();
     }
 
+    let saveCoreCacheTimer = null;
+
     function saveCoreCache() {
       if (!FAMILY_KEY) return;
-      const payload = {
-        meta: state.dbData.meta,
-        guardians: state.dbData.guardians,
-        kids: state.dbData.kids,
-        settings: state.dbData.settings
-      };
-      try {
-        localStorage.setItem(getCoreCacheKey(), JSON.stringify(payload));
-      } catch (e) {
+      const targetFamKey = FAMILY_KEY;
+      const cacheKey = getCoreCacheKey();
+      clearTimeout(saveCoreCacheTimer);
+      saveCoreCacheTimer = setTimeout(() => {
+        if (FAMILY_KEY !== targetFamKey) return;
+        const lightKids = {};
+        const heavyAvatars = {};
+        let hasHeavyAvatar = false;
+
+        Object.entries(state.dbData.kids || {}).forEach(([id, k]) => {
+          if (!k) return;
+          const isLargeAvatar = typeof k.avatar === "string" && k.avatar.length > 40000;
+          if (isLargeAvatar) {
+            lightKids[id] = { ...k, avatar: "" };
+            heavyAvatars[id] = k.avatar;
+            hasHeavyAvatar = true;
+          } else {
+            lightKids[id] = k;
+          }
+        });
+
+        const payload = {
+          meta: state.dbData.meta,
+          guardians: state.dbData.guardians,
+          kids: lightKids,
+          settings: state.dbData.settings
+        };
         try {
-          const lightKids = {};
-          Object.entries(state.dbData.kids || {}).forEach(([id, k]) => {
-            if (!k) return;
-            const isLargeAvatar = typeof k.avatar === "string" && k.avatar.length > 150000;
-            lightKids[id] = isLargeAvatar ? { ...k, avatar: "" } : k;
-          });
-          localStorage.setItem(getCoreCacheKey(), JSON.stringify({ ...payload, kids: lightKids }));
-        } catch (err) {}
-      }
+          localStorage.setItem(cacheKey, JSON.stringify(payload));
+        } catch (e) {}
+
+        if (hasHeavyAvatar) {
+          idbSet("kidAvatars", heavyAvatars);
+        }
+      }, 450);
     }
+
 
     function openMediaDB() {
       if (!FAMILY_KEY) return Promise.resolve(null);
@@ -11772,7 +12201,7 @@
         showPage("guardian");
       }
 
-      Promise.all([idbGet("customFrames"), idbGet("customStamps")]).then(([frames, stamps]) => {
+      Promise.all([idbGet("customFrames"), idbGet("customStamps"), idbGet("kidAvatars")]).then(([frames, stamps, kidAvatars]) => {
         if (FAMILY_KEY !== sessionFamilyId) return;
         let updated = false;
         if (frames && Object.keys(state.dbData.customFrames).length === 0) {
@@ -11783,8 +12212,17 @@
           state.dbData.customStamps = stamps;
           updated = true;
         }
+        if (kidAvatars && state.dbData.kids) {
+          Object.entries(kidAvatars).forEach(([kidId, avatar]) => {
+            if (state.dbData.kids[kidId] && !state.dbData.kids[kidId].avatar && avatar) {
+              state.dbData.kids[kidId].avatar = avatar;
+              updated = true;
+            }
+          });
+        }
         if (updated) scheduleRender();
       });
+
 
       // 2. 分流監聽此家庭的 Firebase 節點（新增 members 即時監聽）
       const loadedPaths = new Set();
