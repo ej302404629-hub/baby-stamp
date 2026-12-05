@@ -5315,10 +5315,11 @@
         staticGifThumbPending.delete(task.cacheKey);
         if (thumbUrl) {
           staticGifThumbCache.set(task.cacheKey, thumbUrl);
-          callbacks.forEach((cb) => {
-            try { cb(thumbUrl); } catch (e) {}
-          });
         }
+        const finalUrl = thumbUrl || task.src;
+        callbacks.forEach((cb) => {
+          try { cb(finalUrl); } catch (e) {}
+        });
         isDecodingGifThumb = false;
         if (staticGifThumbQueue.length > 0) {
           requestAnimationFrame(processStaticGifThumbQueue);
@@ -12106,7 +12107,7 @@
           localStorage.setItem(cacheKey, JSON.stringify(payload));
         } catch (e) {}
 
-        if (hasHeavyAvatar) {
+        if (hasHeavyAvatar || state.loadedNodes.has("kids")) {
           idbSet("kidAvatars", heavyAvatars);
         }
       }, 450);
@@ -12161,13 +12162,6 @@
       });
     }
 
-    function updateConfirmBtnState() {
-      const btn = document.getElementById("btn-confirm-guardian");
-      if (!btn) return;
-      btn.disabled = !state.coreLoaded;
-      btn.textContent = state.coreLoaded ? "確認進入" : "載入寶貝資料中...";
-    }
-
     function startFamilySession(familyId) {
       detachFamilyListeners();
       resetDbData();
@@ -12187,7 +12181,6 @@
         }
       } catch (e) {}
 
-      updateConfirmBtnState();
       const myUid = getCurrentUid();
       const savedGuardianId = getSavedGuardianId();
       const initialGuardians = getAllGuardians();
@@ -12244,8 +12237,8 @@
         const readyHeavy = heavyPaths.every((k) => loadedPaths.has(k));
         if (readyCore && !state.coreLoaded) {
           state.coreLoaded = true;
-          updateConfirmBtnState();
         }
+
         if (readyCore && readyHeavy) {
           el.textContent = `雲端已即時同步 · ${state.dbData.meta?.name || FAMILY_KEY}`;
         } else if (readyCore) {
