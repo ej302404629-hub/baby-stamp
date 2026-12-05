@@ -1241,7 +1241,14 @@
       cursor: pointer;
     }
     .date-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .date-display { text-align: center; }
+    .date-display {
+      text-align: center;
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+    }
+    .date-display:active { background-color: #f3f4f6; }
     .date-text { font-size: 17px; font-weight: 800; }
     .date-sub { font-size: 12px; color: var(--text-sub); }
     .readonly-tag {
@@ -6582,11 +6589,57 @@
       return { today, isToday, dow, tasks, stamps, dayStampCount };
     }
 
+    function getKidMinDate(kidId = state.currentKidId) {
+      const today = getTodayStr();
+      const kid = kidId ? getActiveKids()[kidId] : null;
+      if (!kid) return today;
+
+      const isValidDateStr = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+      const tsToDateStr = (ts) => {
+        const d = new Date(Number(ts));
+        if (isNaN(d.getTime())) return "";
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+
+      const candidates = [];
+      if (isValidDateStr(kid.createdDate)) {
+        candidates.push(kid.createdDate);
+      } else {
+        if (kid.createdAt) {
+          const dStr = tsToDateStr(kid.createdAt);
+          if (dStr) candidates.push(dStr);
+        }
+        const idMatch = /^kid_(\d{13})_/.exec(kid.id || "");
+        if (idMatch) {
+          const dStr = tsToDateStr(idMatch[1]);
+          if (dStr) candidates.push(dStr);
+        }
+        Object.values(state.dbData.stamps || {}).forEach((s) => {
+          if (s && s.kidId === kid.id && isValidDateStr(s.date)) candidates.push(s.date);
+        });
+        Object.keys(state.dbData.archivedStats?.[kid.id]?.daily || {}).forEach((dStr) => {
+          if (isValidDateStr(dStr)) candidates.push(dStr);
+        });
+        Object.values(state.dbData.redemptions || {}).forEach((r) => {
+          if (r && r.kidId === kid.id && isValidDateStr(r.date)) candidates.push(r.date);
+        });
+        Object.values(state.dbData.achievements || {}).forEach((a) => {
+          if (a && a.kidId === kid.id && isValidDateStr(a.date)) candidates.push(a.date);
+        });
+      }
+
+      if (candidates.length === 0) return today;
+      candidates.sort();
+      return candidates[0] > today ? today : candidates[0];
+    }
+
     function updateTaskWallHeaderForDate(dateStr) {
       const { isToday, dow, dayStampCount } = getTaskWallDataForDate(dateStr);
+      const minDate = getKidMinDate();
       document.getElementById("display-date").innerHTML =
         `${dateStr}${!isToday ? '<span class="readonly-tag">歷史唯讀</span>' : ""}`;
       document.getElementById("display-weekday").textContent = WEEKDAYS[dow];
+      document.getElementById("btn-prev-day").disabled = dateStr <= minDate;
       document.getElementById("btn-next-day").disabled = isToday;
       document.getElementById("daily-stamp-count").textContent = dayStampCount;
     }
@@ -6714,7 +6767,11 @@
 
     function renderTaskWall() {
       if (taskSlideState.isAnimating || midnightAnimRunning) return;
-      const isToday = state.viewDate === getTodayStr();
+      const today = getTodayStr();
+      const minDate = getKidMinDate();
+      if (state.viewDate < minDate) state.viewDate = minDate;
+      if (state.viewDate > today) state.viewDate = today;
+      const isToday = state.viewDate === today;
       const isEditing = state.editMode === "task";
 
       updateTaskWallHeaderForDate(state.viewDate);
@@ -9135,7 +9192,7 @@
         }
         const id = uid("kid");
         set(ref(db, `${ROOT_PATH}/kids/${id}`), {
-          id, name, birthday, avatar: uploadedBase64 || ""
+          id, name, birthday, avatar: uploadedBase64 || "", createdDate: getTodayStr()
         });
         closeModal();
         showToast(`已新增寶貝：${name}`);
@@ -11245,7 +11302,7 @@
     function renderTaskWallPreviewPane(paneEl, dateStr) {
       if (!paneEl) return;
       paneEl.innerHTML = "";
-      if (!dateStr || dateStr > getTodayStr()) return;
+      if (!dateStr || dateStr > getTodayStr() || dateStr < getKidMinDate()) return;
       const scrollWrap = document.createElement("div");
       scrollWrap.className = "task-wall-scroll";
       const listDiv = document.createElement("div");
@@ -11312,7 +11369,7 @@
       }
 
       const targetDate = addDays(state.viewDate, delta);
-      if (targetDate > getTodayStr()) {
+      if (targetDate > getTodayStr() || targetDate < getKidMinDate()) {
         animateTaskWallTo(0);
         return;
       }
@@ -11346,11 +11403,69 @@
         commitPendingTaskSlide();
       }
       const target = addDays(state.viewDate, delta);
-      if (target > getTodayStr()) return;
+      if (target > getTodayStr() || target < getKidMinDate()) return;
       animateTaskWallTo(delta);
     }
+
+    function openJumpDateModal() {
+      if (state.editMode || midnightAnimRunning) return;
+      if (taskSlideState.isAnimating) commitPendingTaskSlide();
+
+      const today = getTodayStr();
+      const minDate = getKidMinDate();
+      const isFirstDay = minDate >= today;
+
+      openModal(`
+        <h3 class="modal-title">選擇查詢日期</h3>
+        <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 14px;">
+          ${isFirstDay
+            ? `此寶貝於今天（${minDate}）建立，尚無歷史紀錄`
+            : `可查詢範圍：<strong>${minDate}</strong> ～ <strong>${today}</strong>`}
+        </p>
+        <div class="form-group">
+          <label class="form-label">指定日期</label>
+          <input type="date" id="jump-date-input" class="form-input" min="${minDate}" max="${today}" value="${state.viewDate}" />
+        </div>
+        ${state.viewDate !== today ? `
+          <button type="button" class="btn btn-secondary btn-block" id="m-jump-today" style="margin-bottom:10px;">
+            回到今天（${today}）
+          </button>` : ""}
+        <div class="modal-actions" style="margin-top:8px;">
+          <button class="btn btn-secondary" id="m-jump-cancel">取消</button>
+          <button class="btn btn-primary" id="m-jump-confirm">前往日期</button>
+        </div>`);
+
+      const dateInput = document.getElementById("jump-date-input");
+      const jumpTo = (targetDate) => {
+        if (!targetDate || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+          return showToast("請選擇有效日期");
+        }
+        if (targetDate < minDate) {
+          return showToast(`最早只能查詢至寶貝建立日（${minDate}）`);
+        }
+        if (targetDate > today) {
+          return showToast("無法查詢未來的日期");
+        }
+        state.viewDate = targetDate;
+        resetTaskWallTrackInstant();
+        renderTaskWall();
+        const scrollEl = document.getElementById("task-wall-scroll");
+        if (scrollEl) scrollEl.scrollTop = 0;
+        closeModal();
+      };
+
+      const todayBtn = document.getElementById("m-jump-today");
+      if (todayBtn) todayBtn.onclick = () => jumpTo(today);
+      document.getElementById("m-jump-cancel").onclick = closeModal;
+      document.getElementById("m-jump-confirm").onclick = () => jumpTo(dateInput.value);
+    }
+
     document.getElementById("btn-prev-day").onclick = () => shiftDate(-1);
     document.getElementById("btn-next-day").onclick = () => shiftDate(1);
+    document.querySelector("#date-swipe-area .date-display")?.addEventListener("click", () => {
+      if (state.ignoreNextClick || state.editMode) return;
+      openJumpDateModal();
+    });
 
     const taskTabEl = document.getElementById("tab-tasks");
     taskTabEl.addEventListener("touchstart", (e) => {
@@ -11378,7 +11493,13 @@
           taskSlideState.lock = "horizontal";
           const prevDate = addDays(state.viewDate, -1);
           const nextDate = addDays(state.viewDate, 1);
-          renderTaskWallPreviewPane(document.getElementById("task-wall-pane-prev"), prevDate);
+          const minDate = getKidMinDate();
+          if (prevDate >= minDate) {
+            renderTaskWallPreviewPane(document.getElementById("task-wall-pane-prev"), prevDate);
+          } else {
+            const prevPane = document.getElementById("task-wall-pane-prev");
+            if (prevPane) prevPane.innerHTML = "";
+          }
           if (nextDate <= getTodayStr()) {
             renderTaskWallPreviewPane(document.getElementById("task-wall-pane-next"), nextDate);
           } else {
@@ -11398,8 +11519,9 @@
       const track = document.getElementById("task-wall-track");
       if (!track) return;
 
+      const canGoPrev = state.viewDate > getKidMinDate();
       const canGoNext = state.viewDate < getTodayStr();
-      const effectiveDx = (!canGoNext && dx < 0) ? dx * 0.22 : dx;
+      const effectiveDx = ((!canGoNext && dx < 0) || (!canGoPrev && dx > 0)) ? dx * 0.22 : dx;
       taskSlideState.lastDx = effectiveDx;
 
       track.style.transition = "none";
@@ -11426,7 +11548,7 @@
       const threshold = Math.min(85, (viewport ? viewport.clientWidth : 360) * 0.22);
       const isQuickSwipe = velocity > 0.35 && Math.abs(dx) > 28;
 
-      if (dx > threshold || (isQuickSwipe && dx > 0)) {
+      if ((dx > threshold || (isQuickSwipe && dx > 0)) && state.viewDate > getKidMinDate()) {
         animateTaskWallTo(-1);
       } else if ((dx < -threshold || (isQuickSwipe && dx < 0)) && state.viewDate < getTodayStr()) {
         animateTaskWallTo(1);
@@ -11434,6 +11556,7 @@
         animateTaskWallTo(0);
       }
     };
+
 
     taskTabEl.addEventListener("touchend", handleTaskSwipeEnd, { passive: true });
     taskTabEl.addEventListener("touchcancel", handleTaskSwipeEnd, { passive: true });
