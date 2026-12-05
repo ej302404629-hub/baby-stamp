@@ -1089,7 +1089,7 @@
       stroke-dasharray: 28 120;
       stroke-dashoffset: 30;
       will-change: stroke-dashoffset, opacity;
-      animation: zeroWindFlow calc(1.38s * var(--midnight-scale, 1)) linear forwards;
+      animation: zeroWindFlow calc(0.69s * var(--midnight-scale, 1)) linear forwards;
     }
     @keyframes zeroWindFlow {
       0% { stroke-dashoffset: 30; opacity: 0; }
@@ -1119,7 +1119,7 @@
     }
     .zero-medal-shadow.is-animating {
       will-change: transform, opacity;
-      animation: zeroShadowMeet calc(1.45s * var(--midnight-scale, 1)) linear forwards;
+      animation: zeroShadowMeet calc(0.725s * var(--midnight-scale, 1)) linear forwards;
     }
     @keyframes zeroShadowMeet {
       0% { transform: translate3d(135px, 8px, 0) scale(0.22); opacity: 0; }
@@ -1149,7 +1149,7 @@
     }
     .zero-medal-drop-wrap.is-animating {
       will-change: transform, opacity;
-      animation: zeroMedalWindFloat calc(1.45s * var(--midnight-scale, 1)) linear forwards;
+      animation: zeroMedalWindFloat calc(0.725s * var(--midnight-scale, 1)) linear forwards;
     }
     @keyframes zeroMedalWindFloat {
       0% { transform: translate3d(185px, -104px, 0) rotate(22deg) scale(0.86); opacity: 0; }
@@ -1177,7 +1177,7 @@
     }
     .zero-medal-caption.is-animating {
       opacity: 0;
-      animation: zeroCaptionIn calc(0.35s * var(--midnight-scale, 1)) ease calc(1.08s * var(--midnight-scale, 1)) forwards;
+      animation: zeroCaptionIn calc(0.18s * var(--midnight-scale, 1)) ease calc(0.54s * var(--midnight-scale, 1)) forwards;
     }
     @keyframes zeroCaptionIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -11170,7 +11170,7 @@
           await sleepMs(t(680));
         } else {
           listEl.innerHTML = getZeroMedalStageHTML(true);
-          await sleepMs(t(1680));
+          await sleepMs(t(840));
         }
 
         // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
