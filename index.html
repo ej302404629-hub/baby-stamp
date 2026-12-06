@@ -3888,7 +3888,11 @@
     const state = {
       authUser: null,
       userFamilies: {},
-      dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      mediaCache: { avatars: {}, frames: {}, stamps: {} },
+      mediaInFlight: new Map(),
+      historyStampsCache: {},
+      stampIndex: { byKid: {}, byKidDate: {}, availableCountByKid: {}, punishedCountByKid: {} },
       currentGuardianId: "",
       currentKidId: null,
       currentPage: "login",
@@ -3907,6 +3911,8 @@
       customStampModalOpen: false,
       customStampEditMode: false,
       customStampEditSelectedIds: new Set(),
+      levelFramesModalOpen: false,
+      framePreviewModalLvl: null,
       activeModalCleanup: null,
       unlockingAchievementTaskId: null,
       coreLoaded: false,
@@ -4002,6 +4008,102 @@
         return "";
       }
     }
+    // === 圖片與動圖按需分流快取管理器（Meta 版本比對 + IndexedDB 單張快取）===
+    function getMediaBucket(type) {
+      if (type === "avatar") return "avatars";
+      if (type === "frame") return "frames";
+      return "stamps";
+    }
+
+    function cacheMediaLocal(type, id, ver, image) {
+      const key = String(id || "");
+      if (!key || !isSafeImageDataUrl(image)) return;
+      const bucket = getMediaBucket(type);
+      const entry = { ver: Number(ver) || Date.now(), image: image.trim() };
+      state.mediaCache[bucket][key] = entry;
+      idbSet(`${type}:${key}`, entry);
+    }
+
+    function removeMediaLocal(type, id) {
+      const key = String(id || "");
+      if (!key) return;
+      const bucket = getMediaBucket(type);
+      delete state.mediaCache[bucket][key];
+      idbDelete(`${type}:${key}`);
+    }
+
+    function ensureMediaAsset(type, id, cloudVer) {
+      const key = String(id || "");
+      const ver = Number(cloudVer) || 0;
+      if (!FAMILY_KEY || !key || !ver) return;
+      const bucket = getMediaBucket(type);
+      const mem = state.mediaCache[bucket][key];
+      if (mem && mem.ver === ver && isSafeImageDataUrl(mem.image)) return;
+
+      const inflightKey = `${FAMILY_KEY}|${type}|${key}|${ver}`;
+      if (state.mediaInFlight.has(inflightKey)) return;
+
+      const targetFam = FAMILY_KEY;
+      const dbPath = type === "avatar"
+        ? `${ROOT_PATH}/kidAvatars/${key}`
+        : (type === "frame" ? `${ROOT_PATH}/customFramesData/${key}` : `${ROOT_PATH}/customStampsData/${key}`);
+
+      const task = (async () => {
+        try {
+          const cached = await idbGet(`${type}:${key}`);
+          if (FAMILY_KEY !== targetFam) return;
+          if (cached && Number(cached.ver) === ver && isSafeImageDataUrl(cached.image)) {
+            state.mediaCache[bucket][key] = { ver, image: cached.image.trim() };
+            scheduleRender();
+            return;
+          }
+          const snap = await get(ref(db, dbPath));
+          if (FAMILY_KEY !== targetFam) return;
+          const img = snap.val();
+          if (isSafeImageDataUrl(img)) {
+            cacheMediaLocal(type, key, ver, img.trim());
+            scheduleRender();
+          }
+        } catch (e) {
+        } finally {
+          state.mediaInFlight.delete(inflightKey);
+        }
+      })();
+      state.mediaInFlight.set(inflightKey, task);
+    }
+
+    function getKidAvatarUrl(kid) {
+      if (!kid || !kid.id) return "";
+      const ver = Number(kid.avatarVer) || 0;
+      if (ver) {
+        const mem = state.mediaCache.avatars[kid.id];
+        if (mem && mem.ver === ver && isSafeImageDataUrl(mem.image)) return mem.image;
+        ensureMediaAsset("avatar", kid.id, ver);
+        return "";
+      }
+      if (isSafeImageDataUrl(kid.avatar)) return kid.avatar.trim();
+      return "";
+    }
+
+    function getCustomFrameImage(lvl) {
+      const meta = state.dbData.customFramesMeta?.[lvl];
+      if (!meta || !meta.ver) return "";
+      const key = String(lvl);
+      const mem = state.mediaCache.frames[key];
+      if (mem && mem.ver === Number(meta.ver) && isSafeImageDataUrl(mem.image)) return mem.image;
+      ensureMediaAsset("frame", key, meta.ver);
+      return "";
+    }
+
+    function getCustomStampImage(id) {
+      if (!id) return "";
+      const meta = state.dbData.customStampsMeta?.[id];
+      if (!meta || !meta.ver) return "";
+      const mem = state.mediaCache.stamps[id];
+      if (mem && mem.ver === Number(meta.ver) && isSafeImageDataUrl(mem.image)) return mem.image;
+      ensureMediaAsset("stamp", id, meta.ver);
+      return "";
+    }
 
 
     // === 取得各關主獨立的蓋章模式設定（未設定過預設關主圖示）===
@@ -4010,11 +4112,11 @@
       const gSet = allModes[guardianId];
       if (gSet) {
         const selId = gSet.selectedCustomStampId || "";
-        const csObj = selId && state.dbData.customStamps ? state.dbData.customStamps[selId] : null;
+        const csImg = selId ? getCustomStampImage(selId) : "";
         return {
           stampMode: gSet.stampMode || "avatar",
           selectedCustomStampId: selId,
-          customStampImage: (csObj && csObj.image) || gSet.customStampImage || ""
+          customStampImage: csImg || gSet.customStampImage || ""
         };
       }
       return {
@@ -4054,41 +4156,56 @@
       return ` style="transform:translate(${ox}%, ${oy}%) rotate(${rot}deg);"`;
     }
 
-    function cleanupExpiredRedeemedStamps() {
-      const todayStr = getTodayStr();
-      const stampsMap = state.dbData.stamps || {};
-      const customStampsMap = state.dbData.customStamps || {};
-      const updates = {};
-      const convertedStampIds = new Set();
+    let isArchivingStamps = false;
 
-      const simpleGoalsMap = state.dbData.simpleGoals || {};
+    async function cleanupExpiredRedeemedStamps() {
+      if (isArchivingStamps || !FAMILY_KEY) return;
+      isArchivingStamps = true;
+      const targetFam = FAMILY_KEY;
+      try {
+        const todayStr = getTodayStr();
+        const archiveCutoffStr = addDays(todayStr, -30);
+        const stampsMap = state.dbData.stamps || {};
+        const customStampsMap = state.dbData.customStampsMeta || {};
+        const simpleGoalsMap = state.dbData.simpleGoals || {};
+        const updates = {};
+        const convertedStampIds = new Set();
 
-      // 1. 跨日處罰圖章（紅哭臉）：若為上傳自訂圖章則轉成關主圖示並清空自訂圖章引用；內建圖章維持不變
-      Object.values(stampsMap).forEach((s) => {
-        if (!s || !s.id || !s.punishedDate || s.punishedDate >= todayStr) return;
-        if (s.mode === "custom" || s.customStampId || s.customImage) {
-          updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
-          updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
-          updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
-          convertedStampIds.add(s.id);
-        }
-      });
+        // 1. 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
+        const hiddenCustomIds = new Set();
+        Object.values(customStampsMap).forEach((cs) => {
+          if (cs && cs.id && cs.hidden) hiddenCustomIds.add(cs.id);
+        });
 
-      // 2. 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
-      const hiddenCustomIds = new Set();
-      Object.values(customStampsMap).forEach((cs) => {
-        if (cs && cs.id && cs.hidden) hiddenCustomIds.add(cs.id);
-      });
-
-      if (hiddenCustomIds.size > 0) {
-        // 已刪除的自訂圖章：超過 30 天的歷史圖章自動轉為當初蓋章關主的頭像
-        const oneMonthAgoStr = addDays(todayStr, -30);
-        const oneMonthAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
-        const convertedSimpleKeys = new Set();
+        // 2. 篩選出可按月歸檔的「終態舊圖章」（> 30 天，且已兌換超過 7 天不可退回，或已處罰跨日）
+        const archiveBuckets = {}; // `${kidId}|${YYYY-MM}` -> [stampObj]
+        const archivingIds = new Set();
 
         Object.values(stampsMap).forEach((s) => {
-          if (!s || !s.id || convertedStampIds.has(s.id)) return;
-          if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < oneMonthAgoStr) {
+          if (!s || !s.id || !s.kidId || !s.date) return;
+          const isPunishedExpired = Boolean(s.punishedDate && s.punishedDate < todayStr);
+          const redeemExpire = s.redeemExpireDate || (s.redeemedDate ? addDays(s.redeemedDate, 7) : "");
+          const isRedeemedExpired = Boolean(s.redeemedId && redeemExpire && redeemExpire < todayStr);
+
+          if (s.date < archiveCutoffStr && (isPunishedExpired || isRedeemedExpired)) {
+            const monthKey = s.date.slice(0, 7);
+            if (/^\d{4}-\d{2}$/.test(monthKey)) {
+              const cleanStamp = { ...s };
+              if (isPunishedExpired || (cleanStamp.customStampId && hiddenCustomIds.has(cleanStamp.customStampId))) {
+                cleanStamp.mode = "avatar";
+                cleanStamp.customStampId = null;
+                cleanStamp.customImage = null;
+              }
+              const bKey = `${s.kidId}|${monthKey}`;
+              if (!archiveBuckets[bKey]) archiveBuckets[bKey] = [];
+              archiveBuckets[bKey].push(cleanStamp);
+              archivingIds.add(s.id);
+              return;
+            }
+          }
+
+          // 未歸檔的跨日處罰圖章：若為自訂圖章則轉成關主圖示
+          if (isPunishedExpired && (s.mode === "custom" || s.customStampId || s.customImage)) {
             updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
             updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
             updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
@@ -4096,39 +4213,89 @@
           }
         });
 
-        Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
-          Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
-            if (!st || !st.customStampId || !hiddenCustomIds.has(st.customStampId)) return;
-            if (st.timestamp && st.timestamp < oneMonthAgoMs) {
-              updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/mode`] = "avatar";
-              updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/customStampId`] = null;
-              convertedSimpleKeys.add(`${kidId}_${slotKey}`);
+        // 3. 冪等寫入 stampsHistory 與 archivedStats（先讀該月既有歷史再覆寫月統計，防多裝置重複記帳）
+        const bucketEntries = Object.entries(archiveBuckets);
+        for (const [bKey, newStamps] of bucketEntries) {
+          const [kidId, monthKey] = bKey.split("|");
+          const snap = await get(ref(db, `${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}`));
+          if (FAMILY_KEY !== targetFam) return;
+          const mergedMonth = { ...(snap.val() || {}) };
+          newStamps.forEach((st) => {
+            mergedMonth[st.id] = st;
+            updates[`${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}/${st.id}`] = st;
+            updates[`${ROOT_PATH}/stamps/${st.id}`] = null;
+          });
+
+          const gCounts = {};
+          let punishedCnt = 0;
+          Object.values(mergedMonth).forEach((st) => {
+            if (!st) return;
+            if (st.guardianId) gCounts[st.guardianId] = (gCounts[st.guardianId] || 0) + 1;
+            if (st.punishedDate) punishedCnt++;
+          });
+          updates[`${ROOT_PATH}/archivedStats/${kidId}/months/${monthKey}`] = {
+            guardians: gCounts,
+            punished: punishedCnt
+          };
+
+          if (state.historyStampsCache[bKey]?.loaded) {
+            state.historyStampsCache[bKey].stamps = mergedMonth;
+          }
+        }
+
+        // 4. 處理軟刪除自訂圖章的 30 天轉換與徹底清除
+        if (hiddenCustomIds.size > 0) {
+          const oneMonthAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+          const convertedSimpleKeys = new Set();
+
+          Object.values(stampsMap).forEach((s) => {
+            if (!s || !s.id || archivingIds.has(s.id) || convertedStampIds.has(s.id)) return;
+            if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < archiveCutoffStr) {
+              updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
+              updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
+              updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
+              convertedStampIds.add(s.id);
             }
           });
-        });
 
-        // 若已隱藏的自訂圖章在轉換後已無任何有效印章（含目標模式）使用，則正式從資料庫刪除
-        const usedCustomIds = new Set();
-        Object.values(stampsMap).forEach((s) => {
-          if (!s || !s.id || convertedStampIds.has(s.id) || !s.customStampId) return;
-          if (s.punishedDate && s.punishedDate < todayStr) return;
-          usedCustomIds.add(s.customStampId);
-        });
-        Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
-          Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
-            if (!st || !st.customStampId || convertedSimpleKeys.has(`${kidId}_${slotKey}`)) return;
-            usedCustomIds.add(st.customStampId);
+          Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+            Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
+              if (!st || !st.customStampId || !hiddenCustomIds.has(st.customStampId)) return;
+              if (st.timestamp && st.timestamp < oneMonthAgoMs) {
+                updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/mode`] = "avatar";
+                updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/customStampId`] = null;
+                convertedSimpleKeys.add(`${kidId}_${slotKey}`);
+              }
+            });
           });
-        });
-        Object.values(customStampsMap).forEach((cs) => {
-          if (cs && cs.id && cs.hidden && !usedCustomIds.has(cs.id)) {
-            updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
-          }
-        });
-      }
 
-      if (Object.keys(updates).length > 0) {
-        update(ref(db), updates).catch(() => {});
+          const usedCustomIds = new Set();
+          Object.values(stampsMap).forEach((s) => {
+            if (!s || !s.id || archivingIds.has(s.id) || convertedStampIds.has(s.id) || !s.customStampId) return;
+            if (s.punishedDate && s.punishedDate < todayStr) return;
+            usedCustomIds.add(s.customStampId);
+          });
+          Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+            Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
+              if (!st || !st.customStampId || convertedSimpleKeys.has(`${kidId}_${slotKey}`)) return;
+              usedCustomIds.add(st.customStampId);
+            });
+          });
+          Object.values(customStampsMap).forEach((cs) => {
+            if (cs && cs.id && cs.hidden && !usedCustomIds.has(cs.id)) {
+              updates[`${ROOT_PATH}/customStampsMeta/${cs.id}`] = null;
+              updates[`${ROOT_PATH}/customStampsData/${cs.id}`] = null;
+              removeMediaLocal("stamp", cs.id);
+            }
+          });
+        }
+
+        if (FAMILY_KEY === targetFam && Object.keys(updates).length > 0) {
+          await update(ref(db), updates);
+        }
+      } catch (e) {
+      } finally {
+        isArchivingStamps = false;
       }
     }
 
@@ -4697,9 +4864,12 @@
 
           ids.forEach((id) => {
             updates[`${ROOT_PATH}/kids/${id}`] = null;
+            updates[`${ROOT_PATH}/kidAvatars/${id}`] = null;
+            updates[`${ROOT_PATH}/stampsHistory/${id}`] = null;
             updates[`${ROOT_PATH}/archivedStats/${id}`] = null;
             updates[`${ROOT_PATH}/rewards/${id}`] = null;
             updates[`${ROOT_PATH}/simpleGoals/${id}`] = null;
+            removeMediaLocal("avatar", id);
           });
           // 清除該寶貝的所有圖章（包含一般圖章、處罰圖章、已兌換圖章）
           Object.values(state.dbData.stamps || {}).forEach((s) => {
@@ -4748,9 +4918,11 @@
               if (st && st.customStampId) usedCustomIds.add(st.customStampId);
             });
           });
-          Object.values(state.dbData.customStamps || {}).forEach((cs) => {
+          Object.values(state.dbData.customStampsMeta || {}).forEach((cs) => {
             if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
-              updates[`${ROOT_PATH}/customStamps/${cs.id}`] = null;
+              updates[`${ROOT_PATH}/customStampsMeta/${cs.id}`] = null;
+              updates[`${ROOT_PATH}/customStampsData/${cs.id}`] = null;
+              removeMediaLocal("stamp", cs.id);
             }
           });
         } else if (state.editMode === "task") {
@@ -5286,8 +5458,9 @@
     }
 
     function renderKidAvatarHTML(kid) {
-      if (isSafeImageDataUrl(kid.avatar)) {
-        return `<img src="${kid.avatar.trim()}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
+      const avatarSrc = getKidAvatarUrl(kid);
+      if (avatarSrc) {
+        return `<img src="${avatarSrc}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
       }
       return getDefaultKidSVG();
     }
@@ -5379,8 +5552,8 @@
       "神話龍魂", "聖域羽翼", "秩序史詩", "永恆主宰", "終極至尊"
     ];
     function getFrameDisplayName(lvl) {
-      const customFrame = state.dbData.customFrames && state.dbData.customFrames[lvl];
-      if (customFrame && customFrame.image) {
+      const customFrame = state.dbData.customFramesMeta && state.dbData.customFramesMeta[lvl];
+      if (customFrame && customFrame.ver) {
         const customName = typeof customFrame.name === "string" ? customFrame.name.trim() : "";
         return customName || "已自訂";
       }
@@ -5390,9 +5563,9 @@
     let frameSvgSeq = 0;
 
     function getFrameSVG(lvl) {
-      const customFrame = state.dbData.customFrames && state.dbData.customFrames[lvl];
-      if (customFrame && isSafeImageDataUrl(customFrame.image)) {
-        return `<img src="${customFrame.image.trim()}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+      const customImg = getCustomFrameImage(lvl);
+      if (customImg) {
+        return `<img src="${customImg}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
       }
       const gid = `gf_${lvl}_${++frameSvgSeq}`;
       if (lvl <= 1) {
@@ -5502,15 +5675,37 @@
         return getCuteRabbitSVG(g.color);
       }
       if (stamp.mode === "custom") {
-        const csObj = stamp.customStampId && state.dbData.customStamps ? state.dbData.customStamps[stamp.customStampId] : null;
+        const csImg = stamp.customStampId ? getCustomStampImage(stamp.customStampId) : "";
         const gSet = getGuardianStampSettings(stamp.guardianId);
-        const imgSrc = (csObj && csObj.image) || stamp.customImage || gSet.customStampImage || (state.dbData.settings && state.dbData.settings.customStampImage);
+        const imgSrc = csImg || stamp.customImage || gSet.customStampImage || (state.dbData.settings && state.dbData.settings.customStampImage);
         if (isSafeImageDataUrl(imgSrc)) {
           return `<img src="${imgSrc.trim()}" alt="自訂圖章" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
         }
       }
 
       return getGuardianSVG(g);
+    }
+
+    const stampSvgImgCache = new Map();
+
+    function renderStampGraphicCached(stamp) {
+      if (!stamp || stamp.mode === "custom") {
+        return renderStampGraphic(stamp);
+      }
+      const g = getGuardianForDisplay(stamp.guardianId);
+      const mode = stamp.mode || "avatar";
+      const cacheKey = `${g.id}|${g.color}|${g.avatarType}|${mode}`;
+      let dataUrl = stampSvgImgCache.get(cacheKey);
+      if (!dataUrl) {
+        let svgStr = renderStampGraphic(stamp);
+        if (!svgStr.includes("xmlns=")) {
+          svgStr = svgStr.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+        }
+        dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+        if (stampSvgImgCache.size > 200) stampSvgImgCache.clear();
+        stampSvgImgCache.set(cacheKey, dataUrl);
+      }
+      return `<img src="${dataUrl}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;" />`;
     }
 
     function renderCurrentStampPreview(guardianId = state.currentGuardianId) {
@@ -5816,17 +6011,14 @@
 
     // === 級數計算 ===
     function getKidLevelAndTotal(kidId) {
-      const allKidStamps = Object.values(state.dbData.stamps || {})
-        .filter((s) => s.kidId === kidId);
-      const punishedCount = allKidStamps.filter((s) => Boolean(s.punishedDate)).length;
-      const availableCount = allKidStamps.filter((s) => !s.redeemedId && !s.punishedDate).length;
+      const availableCount = state.stampIndex.availableCountByKid[kidId] || 0;
       const redeemedCount = Object.values(state.dbData.redemptions || {})
         .filter((r) => r.kidId === kidId)
         .reduce((sum, r) => sum + (Number(r.count) || 0), 0);
       
       const totalAfterPunish = availableCount + redeemedCount;
       const threshold = Number(state.dbData.settings?.lvlThreshold) || 50;
-      const customLevels = Object.keys(state.dbData.customFrames || {}).map(Number).filter((n) => !isNaN(n));
+      const customLevels = Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n));
       const maxLevel = Math.max(20, ...customLevels);
       const lvl = Math.max(1, Math.min(maxLevel, Math.floor(totalAfterPunish / threshold) + 1));
       return { lvl, total: totalAfterPunish, threshold };
@@ -5880,6 +6072,11 @@
       }
       if (state.customStampModalOpen) {
         renderCustomStampsModalContent();
+      }
+      if (state.levelFramesModalOpen && document.activeElement?.id !== "m-lvl-threshold-input") {
+        openLevelFramesModal();
+      } else if (state.framePreviewModalLvl !== null) {
+        openFramePreviewModal(state.framePreviewModalLvl);
       }
     }
 
@@ -6097,8 +6294,10 @@
       const { lvl } = getKidLevelAndTotal(state.currentKidId);
 
       // 左上角頭像：僅在寶貝、頭像、等級或自訂外框變更時才更新 DOM，避免 GIF 動圖重繪閃爍
-      const customFrameImg = (state.dbData.customFrames && state.dbData.customFrames[lvl]?.image) || "";
-      const avatarRenderKey = `${kid.id}|${kid.avatar || ""}|${lvl}|${customFrameImg}`;
+      const kidAvatarSrc = getKidAvatarUrl(kid);
+      const customFrameVer = state.dbData.customFramesMeta?.[lvl]?.ver || "";
+      const customFrameImg = getCustomFrameImage(lvl);
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${lvl}|${customFrameVer}|${customFrameImg.length}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -6241,10 +6440,7 @@
       document.getElementById("m-make-gif").onclick = () => {
         openGifMakerModal(async (gifBase64) => {
           try {
-            await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), gifBase64);
-            if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
-              state.dbData.kids[state.currentKidId].avatar = gifBase64;
-            }
+            await saveKidAvatar(state.currentKidId, gifBase64);
             renderMainHeader();
             showToast("GIF 動圖頭貼更新成功！");
             openConfirmChangeAvatarModal(editKidProfileDraft);
@@ -6255,6 +6451,20 @@
       };
     }
 
+    async function saveKidAvatar(kidId, base64Img) {
+      const ver = Date.now();
+      const updates = {};
+      updates[`${ROOT_PATH}/kids/${kidId}/avatarVer`] = ver;
+      updates[`${ROOT_PATH}/kids/${kidId}/avatar`] = null;
+      updates[`${ROOT_PATH}/kidAvatars/${kidId}`] = base64Img;
+      await update(ref(db), updates);
+      if (state.dbData.kids && state.dbData.kids[kidId]) {
+        state.dbData.kids[kidId].avatarVer = ver;
+        delete state.dbData.kids[kidId].avatar;
+      }
+      cacheMediaLocal("avatar", kidId, ver, base64Img);
+    }
+
     // 選擇頭像照片後：自動偵測 GIF 走動圖直傳，靜態圖走原剪裁流程
     document.getElementById("kid-avatar-reupload-input").onchange = async (e) => {
       if (!state.currentKidId) return;
@@ -6263,10 +6473,7 @@
       if (isGifFile(file)) {
         try {
           const gifBase64 = await readAvatarGifFile(file);
-          await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), gifBase64);
-          if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
-            state.dbData.kids[state.currentKidId].avatar = gifBase64;
-          }
+          await saveKidAvatar(state.currentKidId, gifBase64);
           renderMainHeader();
           showToast("GIF 動圖頭貼更換成功！");
           openConfirmChangeAvatarModal(editKidProfileDraft);
@@ -6281,10 +6488,7 @@
           const saveBtn = document.getElementById("avatar-crop-save");
           if (saveBtn) saveBtn.disabled = true;
           try {
-            await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), base64Img);
-            if (state.dbData.kids && state.dbData.kids[state.currentKidId]) {
-              state.dbData.kids[state.currentKidId].avatar = base64Img;
-            }
+            await saveKidAvatar(state.currentKidId, base64Img);
             renderMainHeader();
             showToast("頭貼更換成功！");
             openConfirmChangeAvatarModal(editKidProfileDraft);
@@ -6459,7 +6663,7 @@
               if (typeof options.onConfirm === "function") {
                 options.onConfirm(base64Img);
               } else {
-                await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/avatar`), base64Img);
+                await saveKidAvatar(state.currentKidId, base64Img);
                 closeModal();
                 showToast("頭貼更換成功！");
               }
@@ -6608,10 +6812,52 @@
     }
 
 
+    function ensureHistoryMonthLoaded(kidId, dateStr) {
+      if (!FAMILY_KEY || !kidId || !dateStr) return false;
+      const cutoff = addDays(getTodayStr(), -25);
+      if (dateStr >= cutoff) return false;
+
+      const monthKey = dateStr.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(monthKey)) return false;
+
+      const cacheKey = `${kidId}|${monthKey}`;
+      const entry = state.historyStampsCache[cacheKey];
+      if (entry) return Boolean(entry.loading);
+
+      const targetFam = FAMILY_KEY;
+      state.historyStampsCache[cacheKey] = { loading: true, loaded: false, stamps: {} };
+      get(ref(db, `${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}`))
+        .then((snap) => {
+          if (FAMILY_KEY !== targetFam) return;
+          state.historyStampsCache[cacheKey] = {
+            loading: false,
+            loaded: true,
+            stamps: snap.val() || {}
+          };
+          scheduleRender();
+        })
+        .catch(() => {
+          if (FAMILY_KEY !== targetFam) return;
+          state.historyStampsCache[cacheKey] = { loading: false, loaded: true, stamps: {} };
+          scheduleRender();
+        });
+      return true;
+    }
+
     function getTaskWallDataForDate(dateStr) {
       const today = getTodayStr();
       const isToday = dateStr === today;
       const dow = getDayOfWeek(dateStr);
+
+      let isHistoryLoading = false;
+      if (!isToday && state.currentKidId) {
+        isHistoryLoading = ensureHistoryMonthLoaded(state.currentKidId, dateStr);
+        // 背景預載前 5 天所屬月份，讓往左滑動跨月時無感銜接
+        const preloadDate = addDays(dateStr, -5);
+        if (preloadDate >= getKidMinDate(state.currentKidId)) {
+          ensureHistoryMonthLoaded(state.currentKidId, preloadDate);
+        }
+      }
 
       const getTaskModeOnDate = (t, targetDate, dayOfWeek) => {
         if (t.isSingle) {
@@ -6633,10 +6879,23 @@
         return null;
       };
 
-      const stamps = Object.values(state.dbData.stamps || {});
-      const dayKidStamps = stamps.filter(
-        (s) => s && s.kidId === state.currentKidId && s.date === dateStr
-      );
+      const activeDayStamps = state.stampIndex.byKidDate[`${state.currentKidId}|${dateStr}`] || [];
+      let dayKidStamps = activeDayStamps;
+      if (!isToday && state.currentKidId && dateStr) {
+        const cacheKey = `${state.currentKidId}|${dateStr.slice(0, 7)}`;
+        const histStamps = state.historyStampsCache[cacheKey]?.stamps;
+        if (histStamps) {
+          const seenIds = new Set(activeDayStamps.map((s) => s.id));
+          const merged = [...activeDayStamps];
+          Object.values(histStamps).forEach((s) => {
+            if (s && s.kidId === state.currentKidId && s.date === dateStr && !seenIds.has(s.id)) {
+              merged.push(s);
+            }
+          });
+          dayKidStamps = merged;
+        }
+      }
+      const stamps = dayKidStamps;
       const stampedTaskIds = new Set(dayKidStamps.map((s) => s.taskId));
 
       let tasks = Object.values(state.dbData.tasks || {})
@@ -6663,7 +6922,7 @@
       const dayStampCount = dayKidStamps.filter(
         (s) => visibleTaskIds.has(s.taskId) && !s.punishedDate
       ).length + archivedDailyCount;
-      return { today, isToday, dow, tasks, stamps, dayStampCount };
+      return { today, isToday, dow, tasks, stamps, dayStampCount, isHistoryLoading };
     }
 
     function getKidMinDate(kidId = state.currentKidId) {
@@ -6697,6 +6956,9 @@
         Object.keys(state.dbData.archivedStats?.[kid.id]?.daily || {}).forEach((dStr) => {
           if (isValidDateStr(dStr)) candidates.push(dStr);
         });
+        Object.keys(state.dbData.archivedStats?.[kid.id]?.months || {}).forEach((ym) => {
+          if (/^\d{4}-\d{2}$/.test(ym)) candidates.push(`${ym}-01`);
+        });
         Object.values(state.dbData.redemptions || {}).forEach((r) => {
           if (r && r.kidId === kid.id && isValidDateStr(r.date)) candidates.push(r.date);
         });
@@ -6725,7 +6987,7 @@
 
     function populateTaskWallInto(listEl, dateStr, { interactive = true } = {}) {
       if (!listEl) return;
-      const { isToday, tasks, stamps, dayStampCount } = getTaskWallDataForDate(dateStr);
+      const { isToday, tasks, stamps, dayStampCount, isHistoryLoading } = getTaskWallDataForDate(dateStr);
       const isEditing = interactive && state.editMode === "task";
       const todayStr = getTodayStr();
 
@@ -6745,7 +7007,7 @@
           return { sig: "EMPTY", html: "" };
         }
         const g = getGuardianForDisplay(existingStamp.guardianId);
-        const csImg = (existingStamp.mode === "custom" && existingStamp.customStampId && state.dbData.customStamps?.[existingStamp.customStampId]?.image) || "";
+        const csImg = (existingStamp.mode === "custom" && existingStamp.customStampId && getCustomStampImage(existingStamp.customStampId)) || "";
         const isPunished = Boolean(existingStamp.punishedDate);
         const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
         const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
@@ -6775,6 +7037,8 @@
         if (isToday) {
           const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
           listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
+        } else if (isHistoryLoading) {
+          listEl.innerHTML = `<div class="empty-hint">載入歷史紀錄中...</div>`;
         } else {
           listEl.innerHTML = getZeroMedalStageHTML(false);
         }
@@ -7285,7 +7549,7 @@
         update(ref(db), updates);
 
         // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
-        const customLevels = Object.keys(state.dbData.customFrames || {}).map(Number).filter((n) => !isNaN(n));
+        const customLevels = Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n));
         const maxLevel = Math.max(20, ...customLevels);
         const nextLvl = Math.max(1, Math.min(maxLevel, Math.floor((beforeStats.total + 1) / beforeStats.threshold) + 1));
         const leveledUp = nextLvl > beforeStats.lvl;
@@ -7335,9 +7599,7 @@
 
     function renderStampBank() {
       const today = getTodayStr();
-      const allKidStamps = Object.values(state.dbData.stamps || {})
-        .filter((s) => s.kidId === state.currentKidId)
-        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      const allKidStamps = state.stampIndex.byKid[state.currentKidId] || [];
 
       const punished = allKidStamps
         .filter((s) => Boolean(s.punishedDate))
@@ -7348,10 +7610,13 @@
         .reduce((sum, r) => sum + (Number(r.count) || 0), 0);
       const totalAfterPunish = available.length + redeemedCount;
 
+      const archivedPunishedCount = Object.values(state.dbData.archivedStats?.[state.currentKidId]?.months || {})
+        .reduce((sum, m) => sum + (Number(m?.punished) || 0), 0);
+
       document.getElementById("stat-available").textContent = available.length;
       document.getElementById("stat-redeemed").textContent = redeemedCount;
       document.getElementById("stat-total").textContent = totalAfterPunish;
-      document.getElementById("stat-punished").textContent = punished.length;
+      document.getElementById("stat-punished").textContent = punished.length + archivedPunishedCount;
 
       document.querySelectorAll(".bank-subtab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.bankTab === state.bankSubTab);
@@ -7376,7 +7641,7 @@
         available.forEach((stamp) => {
           const cell = document.createElement("div");
           cell.className = `bank-stamp-cell ${state.selectedStampIds.has(stamp.id) ? "selected" : ""}`;
-          cell.innerHTML = renderStampGraphic(stamp);
+          cell.innerHTML = renderStampGraphicCached(stamp);
           cell.onclick = () => {
             if (state.selectedStampIds.has(stamp.id)) {
               state.selectedStampIds.delete(stamp.id);
@@ -7409,7 +7674,7 @@
           cell.className = `bank-stamp-cell ${isEditSel ? "punish-edit-selected" : ""}`;
           cell.innerHTML = isPunishedToday
             ? `
-              ${renderStampGraphic(stamp)}
+              ${renderStampGraphicCached(stamp)}
               <div class="punish-overlay today">
                 ${getCryingFaceSVG()}
               </div>
@@ -7644,8 +7909,8 @@
       const buildCellSig = (i, st) => {
         if (st) {
           const g = getGuardianForDisplay(st.guardianId);
-          const csImg = (st.mode === "custom" && st.customStampId && state.dbData.customStamps?.[st.customStampId]?.image) || "";
-          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}`;
+          const csImg = (st.mode === "custom" && st.customStampId && getCustomStampImage(st.customStampId)) || "";
+          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg.length}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}`;
         }
         return i === stampedCount ? "N" : "E";
       };
@@ -7653,7 +7918,7 @@
       const renderCellInner = (i, st) => {
         if (st) {
           const animClass = i === state.lastSimpleStampedIdx ? " stamp-anim" : "";
-          return `<div class="simple-stamp-offset"${getStampOffsetStyle(st)}><div class="simple-stamp-inner${animClass}">${renderStampGraphic(st)}</div></div>`;
+          return `<div class="simple-stamp-offset"${getStampOffsetStyle(st)}><div class="simple-stamp-inner${animClass}">${renderStampGraphicCached(st)}</div></div>`;
         }
         return `<span class="simple-stamp-num">${i + 1}</span>`;
       };
@@ -8010,9 +8275,7 @@
 
     // === 大獎勵與三個常用獎勵 ===
     function getKidAvailableStampCount(kidId) {
-      return Object.values(state.dbData.stamps || {})
-        .filter((s) => s.kidId === kidId && !s.redeemedId && !s.punishedDate)
-        .length;
+      return state.stampIndex.availableCountByKid[kidId] || 0;
     }
 
     function compressRewardImageFile(file) {
@@ -8939,12 +9202,16 @@
     function openModal(html) {
       runModalCleanup();
       state.customStampModalOpen = false;
+      state.levelFramesModalOpen = false;
+      state.framePreviewModalLvl = null;
       document.getElementById("modal-content").innerHTML = html;
       document.getElementById("modal-overlay").classList.remove("hidden");
     }
     function closeModal() {
       runModalCleanup();
       state.customStampModalOpen = false;
+      state.levelFramesModalOpen = false;
+      state.framePreviewModalLvl = null;
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
       document.getElementById("modal-overlay").classList.add("hidden");
@@ -8955,9 +9222,9 @@
 
     // 等級外框全覽 Modal（支援點擊任一外框上傳替換、無限新增與恢復/刪除）
     function getUploadedCustomFrameLevels() {
-      const cf = state.dbData.customFrames || {};
+      const cf = state.dbData.customFramesMeta || {};
       return Object.entries(cf)
-        .filter(([, item]) => item && item.image)
+        .filter(([, item]) => item && item.ver)
         .map(([lvl]) => Number(lvl))
         .filter((n) => !isNaN(n))
         .sort((a, b) => a - b);
@@ -8972,27 +9239,31 @@
         openFrameEditorModal(async (dataUrl, customName) => {
           try {
             const finalName = (customName && customName.trim()) || "已自訂";
-            const frameData = {
+            const ver = Date.now();
+            const frameMeta = {
               level: targetLvl,
               name: finalName,
-              image: dataUrl,
-              timestamp: Date.now()
+              ver
             };
             const updates = {};
-            updates[`${ROOT_PATH}/customFrames/${targetLvl}`] = frameData;
+            updates[`${ROOT_PATH}/customFramesMeta/${targetLvl}`] = frameMeta;
+            updates[`${ROOT_PATH}/customFramesData/${targetLvl}`] = dataUrl;
 
             const latestUploaded = getUploadedCustomFrameLevels();
             let removedLowestLvl = null;
             if (!latestUploaded.includes(targetLvl) && latestUploaded.length >= MAX_CUSTOM_FRAMES) {
               removedLowestLvl = latestUploaded[0];
-              updates[`${ROOT_PATH}/customFrames/${removedLowestLvl}`] = null;
+              updates[`${ROOT_PATH}/customFramesMeta/${removedLowestLvl}`] = null;
+              updates[`${ROOT_PATH}/customFramesData/${removedLowestLvl}`] = null;
             }
 
             await update(ref(db), updates);
-            if (!state.dbData.customFrames) state.dbData.customFrames = {};
-            state.dbData.customFrames[targetLvl] = frameData;
+            if (!state.dbData.customFramesMeta) state.dbData.customFramesMeta = {};
+            state.dbData.customFramesMeta[targetLvl] = frameMeta;
+            cacheMediaLocal("frame", String(targetLvl), ver, dataUrl);
             if (removedLowestLvl !== null) {
-              delete state.dbData.customFrames[removedLowestLvl];
+              delete state.dbData.customFramesMeta[removedLowestLvl];
+              removeMediaLocal("frame", String(removedLowestLvl));
               showToast(`已上傳 LVL ${targetLvl}，並自動刪除最低等級自訂頭框（LVL ${removedLowestLvl}）`);
             } else {
               showToast(`已更新 LVL ${targetLvl} 外框「${finalName}」！`);
@@ -9028,14 +9299,15 @@
       if (!kid) return;
 
       const { lvl, total, threshold } = getKidLevelAndTotal(state.currentKidId);
-      const customFrames = state.dbData.customFrames || {};
-      const customLevels = Object.keys(customFrames).map(Number).filter((n) => !isNaN(n));
+      const customFramesMeta = state.dbData.customFramesMeta || {};
+      const customLevels = Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n));
       const maxLevel = Math.max(20, ...customLevels);
       const nextLevel = maxLevel + 1;
 
-      const kidIsGif = isSafeImageDataUrl(kid.avatar) && isGifDataUrl(kid.avatar);
+      const kidAvatarSrc = getKidAvatarUrl(kid);
+      const kidIsGif = Boolean(kidAvatarSrc) && isGifDataUrl(kidAvatarSrc);
       const kidStaticThumb = kidIsGif
-        ? requestStaticGifThumb(kid.avatar, 96, (thumbUrl) => {
+        ? requestStaticGifThumb(kidAvatarSrc, 96, (thumbUrl) => {
             document.querySelectorAll(".overview-kid-thumb").forEach((imgEl) => {
               imgEl.src = thumbUrl;
               imgEl.style.opacity = "1";
@@ -9051,8 +9323,8 @@
       let gridHTML = "";
       for (let i = 1; i <= maxLevel; i++) {
         const isCurrent = i === lvl;
-        const customImg = customFrames[i] && isSafeImageDataUrl(customFrames[i].image) ? customFrames[i].image.trim() : "";
-        const hasCustom = Boolean(customImg);
+        const hasCustom = Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
+        const customImg = hasCustom ? getCustomFrameImage(i) : "";
         const name = escapeHTML(getFrameDisplayName(i));
 
         let frameThumbHTML = "";
@@ -9120,6 +9392,8 @@
           <button class="btn btn-primary" id="m-lvl-confirm">確認關閉</button>
         </div>`);
 
+      state.levelFramesModalOpen = true;
+
       // 點擊各級數外框卡片開啟大圖預覽
       document.querySelectorAll(".frame-overview-card[data-lvl]").forEach((card) => {
         card.onclick = () => {
@@ -9143,8 +9417,12 @@
             ? `確定要將 LVL ${targetLvl} 恢復為預設外框嗎？`
             : `確定要刪除 LVL ${targetLvl} 的自訂外框嗎？`;
           if (!confirm(msg)) return;
-          await remove(ref(db, `${ROOT_PATH}/customFrames/${targetLvl}`));
-          if (state.dbData.customFrames) delete state.dbData.customFrames[targetLvl];
+          const delUpdates = {};
+          delUpdates[`${ROOT_PATH}/customFramesMeta/${targetLvl}`] = null;
+          delUpdates[`${ROOT_PATH}/customFramesData/${targetLvl}`] = null;
+          await update(ref(db), delUpdates);
+          if (state.dbData.customFramesMeta) delete state.dbData.customFramesMeta[targetLvl];
+          removeMediaLocal("frame", String(targetLvl));
           showToast(targetLvl <= 20 ? `已恢復 LVL ${targetLvl} 預設外框` : `已刪除 LVL ${targetLvl} 外框`);
           openLevelFramesModal();
         };
@@ -9165,8 +9443,8 @@
       const kid = getActiveKids()[state.currentKidId];
       if (!kid) return;
 
-      const customFrames = state.dbData.customFrames || {};
-      const customLevels = Object.keys(customFrames).map(Number).filter((n) => !isNaN(n));
+      const customFramesMeta = state.dbData.customFramesMeta || {};
+      const customLevels = Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n));
       const maxLevel = Math.max(20, ...customLevels);
       const currentLvl = Math.max(1, Math.min(maxLevel, Number(targetLvl) || 1));
       const frameName = getFrameDisplayName(currentLvl);
@@ -9195,8 +9473,11 @@
           <button class="btn btn-primary" id="m-preview-upload">上傳新頭框</button>
         </div>`);
 
+      state.framePreviewModalLvl = currentLvl;
+
       const switchPreviewLevel = (delta) => {
         const nextLvl = currentLvl + delta;
+
         if (nextLvl < 1 || nextLvl > maxLevel) return;
         openFramePreviewModal(nextLvl);
       };
@@ -9558,9 +9839,16 @@
           return showToast(`一個家庭最多只能新增 ${MAX_KIDS} 位寶貝`);
         }
         const id = uid("kid");
-        set(ref(db, `${ROOT_PATH}/kids/${id}`), {
-          id, name, birthday, avatar: uploadedBase64 || "", createdDate: getTodayStr()
-        });
+        const ver = uploadedBase64 ? Date.now() : null;
+        const updates = {};
+        updates[`${ROOT_PATH}/kids/${id}`] = {
+          id, name, birthday, avatarVer: ver, createdDate: getTodayStr()
+        };
+        if (uploadedBase64) {
+          updates[`${ROOT_PATH}/kidAvatars/${id}`] = uploadedBase64;
+          cacheMediaLocal("avatar", id, ver, uploadedBase64);
+        }
+        update(ref(db), updates);
         closeModal();
         showToast(`已新增寶貝：${name}`);
       };
@@ -10314,7 +10602,7 @@
     }
 
     function renderCustomStampsModalContent() {
-      const stampsList = Object.values(state.dbData.customStamps || {})
+      const stampsList = Object.values(state.dbData.customStampsMeta || {})
         .filter((item) => item && !item.hidden)
         .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       const g = getGuardianForDisplay(state.currentGuardianId);
@@ -10383,13 +10671,14 @@
       };
 
       stampsList.forEach((item) => {
-        const isActive = !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && item.image === selectedImg));
+        const itemImg = getCustomStampImage(item.id);
+        const isActive = !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
         const isEditSel = isEditing && state.customStampEditSelectedIds.has(item.id);
         const cell = document.createElement("div");
         cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
         cell.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
-          ${isSafeImageDataUrl(item.image) ? `<img src="${item.image.trim()}" alt="自訂圖章" />` : ""}`;
+          ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`;
 
         attachLongPress(cell, () => {
           state.customStampEditMode = true;
@@ -10489,13 +10778,15 @@
 
         ids.forEach((id) => {
           if (usedCustomStampIds.has(id)) {
-            updates[`${ROOT_PATH}/customStamps/${id}/hidden`] = true;
+            updates[`${ROOT_PATH}/customStampsMeta/${id}/hidden`] = true;
           } else {
-            updates[`${ROOT_PATH}/customStamps/${id}`] = null;
+            updates[`${ROOT_PATH}/customStampsMeta/${id}`] = null;
+            updates[`${ROOT_PATH}/customStampsData/${id}`] = null;
+            removeMediaLocal("stamp", id);
           }
         });
 
-        const remaining = Object.values(state.dbData.customStamps || {})
+        const remaining = Object.values(state.dbData.customStampsMeta || {})
           .filter((item) => item && !item.hidden && !deleteSet.has(item.id))
           .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
         const nextId = remaining.length > 0 ? remaining[0].id : "";
@@ -10664,7 +10955,7 @@
 
           document.getElementById("crop-cancel").onclick = openCustomStampsModal;
           document.getElementById("crop-save").onclick = () => {
-            const activeCustomCount = Object.values(state.dbData.customStamps || {}).filter((item) => item && !item.hidden).length;
+            const activeCustomCount = Object.values(state.dbData.customStampsMeta || {}).filter((item) => item && !item.hidden).length;
             if (activeCustomCount >= MAX_CUSTOM_STAMPS) {
               showToast(`自訂圖章已達上限（最多 ${MAX_CUSTOM_STAMPS} 個）`);
               openCustomStampsModal();
@@ -10690,15 +10981,18 @@
 
             const circleBase64 = outCanvas.toDataURL("image/webp", 0.8);
             const id = uid("cs");
+            const now = Date.now();
             const updates = {};
-            updates[`${ROOT_PATH}/customStamps/${id}`] = {
+            updates[`${ROOT_PATH}/customStampsMeta/${id}`] = {
               id,
-              image: circleBase64,
-              timestamp: Date.now()
+              timestamp: now,
+              ver: now
             };
+            updates[`${ROOT_PATH}/customStampsData/${id}`] = circleBase64;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = id;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
+            cacheMediaLocal("stamp", id, now, circleBase64);
             update(ref(db), updates);
 
             showToast("自訂圓形圖章新增成功！");
@@ -10866,9 +11160,16 @@
           counts[gid] = (counts[gid] || 0) + (Number(cnt) || 0);
         }
       });
+      const archivedMonths = state.dbData.archivedStats?.[state.currentKidId]?.months || {};
+      Object.values(archivedMonths).forEach((m) => {
+        Object.entries(m?.guardians || {}).forEach(([gid, cnt]) => {
+          if (guardians[gid]) {
+            counts[gid] = (counts[gid] || 0) + (Number(cnt) || 0);
+          }
+        });
+      });
 
-      Object.values(state.dbData.stamps || {})
-        .filter((s) => s.kidId === state.currentKidId)
+      (state.stampIndex.byKid[state.currentKidId] || [])
         .forEach((s) => {
           if (guardians[s.guardianId]) {
             counts[s.guardianId] = (counts[s.guardianId] || 0) + 1;
@@ -12062,14 +12363,51 @@
     function resetDbData() {
       state.dbData = {
         meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
-        redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStamps: {}, customFrames: {},
+        redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {},
         archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
       };
+      state.mediaCache = { avatars: {}, frames: {}, stamps: {} };
+      state.mediaInFlight.clear();
+      state.historyStampsCache = {};
+      state.stampIndex = { byKid: {}, byKidDate: {}, availableCountByKid: {}, punishedCountByKid: {} };
+
       state.currentGuardianId = "";
       state.currentKidId = null;
       state.selectedStampIds.clear();
       state.coreLoaded = false;
       state.loadedNodes = new Set();
+    }
+
+    function rebuildStampIndex() {
+      const byKid = {};
+      const byKidDate = {};
+      const availableCountByKid = {};
+      const punishedCountByKid = {};
+
+      Object.values(state.dbData.stamps || {}).forEach((s) => {
+        if (!s || !s.kidId) return;
+        const kidId = s.kidId;
+        if (!byKid[kidId]) byKid[kidId] = [];
+        byKid[kidId].push(s);
+
+        if (s.date) {
+          const dk = `${kidId}|${s.date}`;
+          if (!byKidDate[dk]) byKidDate[dk] = [];
+          byKidDate[dk].push(s);
+        }
+
+        if (s.punishedDate) {
+          punishedCountByKid[kidId] = (punishedCountByKid[kidId] || 0) + 1;
+        } else if (!s.redeemedId) {
+          availableCountByKid[kidId] = (availableCountByKid[kidId] || 0) + 1;
+        }
+      });
+
+      Object.values(byKid).forEach((arr) => {
+        arr.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      });
+
+      state.stampIndex = { byKid, byKidDate, availableCountByKid, punishedCountByKid };
     }
 
     let saveCoreCacheTimer = null;
@@ -12081,35 +12419,17 @@
       clearTimeout(saveCoreCacheTimer);
       saveCoreCacheTimer = setTimeout(() => {
         if (FAMILY_KEY !== targetFamKey) return;
-        const lightKids = {};
-        const heavyAvatars = {};
-        let hasHeavyAvatar = false;
-
-        Object.entries(state.dbData.kids || {}).forEach(([id, k]) => {
-          if (!k) return;
-          const isLargeAvatar = typeof k.avatar === "string" && k.avatar.length > 40000;
-          if (isLargeAvatar) {
-            lightKids[id] = { ...k, avatar: "" };
-            heavyAvatars[id] = k.avatar;
-            hasHeavyAvatar = true;
-          } else {
-            lightKids[id] = k;
-          }
-        });
-
         const payload = {
           meta: state.dbData.meta,
           guardians: state.dbData.guardians,
-          kids: lightKids,
-          settings: state.dbData.settings
+          kids: state.dbData.kids,
+          settings: state.dbData.settings,
+          customFramesMeta: state.dbData.customFramesMeta,
+          customStampsMeta: state.dbData.customStampsMeta
         };
         try {
           localStorage.setItem(cacheKey, JSON.stringify(payload));
         } catch (e) {}
-
-        if (hasHeavyAvatar || state.loadedNodes.has("kids")) {
-          idbSet("kidAvatars", heavyAvatars);
-        }
       }, 450);
     }
 
@@ -12151,6 +12471,13 @@
         idb.transaction("kv", "readwrite").objectStore("kv").put(val, key);
       } catch (e) {}
     }
+    async function idbDelete(key) {
+      const idb = await openMediaDB();
+      if (!idb) return;
+      try {
+        idb.transaction("kv", "readwrite").objectStore("kv").delete(key);
+      } catch (e) {}
+    }
 
     let renderScheduled = false;
     function scheduleRender() {
@@ -12177,6 +12504,8 @@
           if (cached.guardians) state.dbData.guardians = cached.guardians;
           if (cached.kids) state.dbData.kids = cached.kids;
           if (cached.settings) state.dbData.settings = { ...DEFAULT_SETTINGS, ...cached.settings };
+          if (cached.customFramesMeta) state.dbData.customFramesMeta = cached.customFramesMeta;
+          if (cached.customStampsMeta) state.dbData.customStampsMeta = cached.customStampsMeta;
           state.coreLoaded = true;
         }
       } catch (e) {}
@@ -12203,46 +12532,19 @@
         showPage("guardian");
       }
 
-      Promise.all([idbGet("customFrames"), idbGet("customStamps"), idbGet("kidAvatars")]).then(([frames, stamps, kidAvatars]) => {
-        if (FAMILY_KEY !== sessionFamilyId) return;
-        let updated = false;
-        if (frames && Object.keys(state.dbData.customFrames).length === 0) {
-          state.dbData.customFrames = frames;
-          updated = true;
-        }
-        if (stamps && Object.keys(state.dbData.customStamps).length === 0) {
-          state.dbData.customStamps = stamps;
-          updated = true;
-        }
-        if (kidAvatars && state.dbData.kids) {
-          Object.entries(kidAvatars).forEach(([kidId, avatar]) => {
-            if (state.dbData.kids[kidId] && !state.dbData.kids[kidId].avatar && avatar) {
-              state.dbData.kids[kidId].avatar = avatar;
-              updated = true;
-            }
-          });
-        }
-        if (updated) scheduleRender();
-      });
-
-
-      // 2. 分流監聽此家庭的 Firebase 節點（新增 members 即時監聽）
+      // 2. 分流監聽此家庭的 Firebase 節點（圖檔本體改為按需單張抓取，不再全量監聽）
       const loadedPaths = new Set();
-      const corePaths = ["meta", "members", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats"];
-      const heavyPaths = ["customStamps", "customFrames"];
+      const corePaths = ["meta", "members", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats", "customStampsMeta", "customFramesMeta"];
 
       function updateSyncStatus() {
         const el = document.getElementById("sync-status");
         const readyCore = ["meta", "members", "guardians", "kids"].every((k) => loadedPaths.has(k));
-        const readyHeavy = heavyPaths.every((k) => loadedPaths.has(k));
         if (readyCore && !state.coreLoaded) {
           state.coreLoaded = true;
         }
 
-        if (readyCore && readyHeavy) {
+        if (readyCore) {
           el.textContent = `雲端已即時同步 · ${state.dbData.meta?.name || FAMILY_KEY}`;
-        } else if (readyCore) {
-          el.textContent = "雲端已同步（背景載入外框中...）";
         }
       }
       let handledRevocation = false;
@@ -12255,6 +12557,8 @@
           state.dbData[key] = key === "settings"
             ? { ...DEFAULT_SETTINGS, ...(val || {}) }
             : (val || {});
+          if (key === "stamps") rebuildStampIndex();
+
 
           loadedPaths.add(key);
           state.loadedNodes.add(key);
@@ -12334,15 +12638,13 @@
             }
           }
 
-          if (["meta", "guardians", "kids", "settings"].includes(key)) {
+          if (["meta", "guardians", "kids", "settings", "customFramesMeta", "customStampsMeta"].includes(key)) {
             saveCoreCache();
-          } else if (isHeavy) {
-            idbSet(key, state.dbData[key]);
           }
 
           updateSyncStatus();
 
-          const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStamps", "simpleGoals"];
+          const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStampsMeta", "simpleGoals"];
           if (cleanupDeps.includes(key) && cleanupDeps.every((k) => loadedPaths.has(k))) {
             cleanupExpiredRedeemedStamps();
           }
@@ -12378,7 +12680,7 @@
       }
 
       corePaths.forEach((k) => bindNode(k, false));
-      heavyPaths.forEach((k) => bindNode(k, true));
+
     }
 
     // === Google 帳號登入、建立家庭、邀請碼加入家庭 ===

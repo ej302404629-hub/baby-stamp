@@ -639,6 +639,19 @@
           </div>
           <button class="btn btn-primary" id="btn-run-migrate">開始搬家</button>
         </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">🖼️ 圖片與動圖分流遷移（Meta / Data 轉換）</h2></div>
+          <p style="font-size:13px; color:var(--sub); margin-top:0; line-height:1.6;">
+            將所有家庭的舊版圖片（<span class="mono">kids/*/avatar</span>、<span class="mono">customFrames</span>、<span class="mono">customStamps</span>）複製到新版分流路徑（<span class="mono">kidAvatars</span>、<span class="mono">customFramesMeta/Data</span>、<span class="mono">customStampsMeta/Data</span>）。<br/>
+            建議先執行步驟 1，確認新版主程式顯示皆正常後，再執行步驟 2 清理舊路徑以釋放空間。
+          </p>
+          <div class="family-actions">
+            <button class="btn btn-primary" id="btn-migrate-media-copy">步驟 1：複製舊圖片至新路徑（保留舊檔）</button>
+            <button class="btn btn-danger" id="btn-migrate-media-clean">步驟 2：清理舊圖片路徑</button>
+          </div>
+          <div id="media-migrate-log" style="margin-top:12px; font-size:12px; color:#374151; white-space:pre-wrap;"></div>
+        </div>
       </div>
 
       <!-- Tab 8: 容量監控與清理 -->
@@ -2116,6 +2129,131 @@
       }
     };
 
+    // === 7B. 圖片與動圖分流遷移工具 ===
+    document.getElementById("btn-migrate-media-copy").onclick = async () => {
+      const btn = document.getElementById("btn-migrate-media-copy");
+      const logEl = document.getElementById("media-migrate-log");
+      const famIds = Object.keys(state.families);
+      if (famIds.length === 0) return showToast("目前沒有家庭資料");
+      if (!confirm(`即將掃描全部 ${famIds.length} 個家庭，將舊版圖片複製到新分流路徑（不會刪除舊資料）。確定執行？`)) return;
+
+      btn.disabled = true;
+      try {
+        const now = Date.now();
+        const updates = {};
+        let avatarCnt = 0, frameCnt = 0, stampCnt = 0;
+
+        famIds.forEach((famId) => {
+          const fam = state.families[famId] || {};
+          Object.entries(fam.kids || {}).forEach(([kidId, kid]) => {
+            if (kid && typeof kid.avatar === "string" && kid.avatar.trim()) {
+              const ver = Number(kid.avatarVer) || now;
+              updates[`families/${famId}/kids/${kidId}/avatarVer`] = ver;
+              updates[`families/${famId}/kidAvatars/${kidId}`] = kid.avatar.trim();
+              avatarCnt++;
+            }
+          });
+          Object.entries(fam.customFrames || {}).forEach(([lvl, cf]) => {
+            if (cf && typeof cf.image === "string" && cf.image.trim()) {
+              const ver = Number(cf.timestamp) || now;
+              updates[`families/${famId}/customFramesMeta/${lvl}`] = {
+                level: Number(cf.level) || Number(lvl),
+                name: (typeof cf.name === "string" && cf.name.trim()) ? cf.name.trim() : "已自訂",
+                ver
+              };
+              updates[`families/${famId}/customFramesData/${lvl}`] = cf.image.trim();
+              frameCnt++;
+            }
+          });
+          Object.entries(fam.customStamps || {}).forEach(([csId, cs]) => {
+            if (cs && typeof cs.image === "string" && cs.image.trim()) {
+              const ver = Number(cs.timestamp) || now;
+              const metaObj = { id: cs.id || csId, timestamp: ver, ver };
+              if (cs.hidden) metaObj.hidden = true;
+              updates[`families/${famId}/customStampsMeta/${csId}`] = metaObj;
+              updates[`families/${famId}/customStampsData/${csId}`] = cs.image.trim();
+              stampCnt++;
+            }
+          });
+        });
+
+        if (Object.keys(updates).length === 0) {
+          logEl.textContent = "檢查完成：沒有需要複製的舊圖片資料。";
+          showToast("沒有需要複製的舊圖片");
+          return;
+        }
+        await update(ref(db), updates);
+        const msg = `複製完成！共遷移 ${avatarCnt} 張寶貝頭像、${frameCnt} 個自訂外框、${stampCnt} 個自訂圖章。\n請開啟新版主程式確認顯示皆正常後，再執行步驟 2 清理舊路徑。`;
+        logEl.textContent = msg;
+        showToast("舊圖片複製完成！");
+      } catch (err) {
+        logEl.textContent = `複製失敗：${err.message}`;
+        showToast(`複製失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("btn-migrate-media-clean").onclick = async () => {
+      const btn = document.getElementById("btn-migrate-media-clean");
+      const logEl = document.getElementById("media-migrate-log");
+      const famIds = Object.keys(state.families);
+      if (famIds.length === 0) return showToast("目前沒有家庭資料");
+      if (!confirm("⚠️ 確定要清理所有家庭的舊圖片路徑嗎？\n（系統僅會刪除『已確認存在於新路徑』的項目，避免誤刪未遷移資料）")) return;
+
+      btn.disabled = true;
+      try {
+        const updates = {};
+        let avatarCnt = 0, frameCnt = 0, stampCnt = 0, skippedCnt = 0;
+
+        famIds.forEach((famId) => {
+          const fam = state.families[famId] || {};
+          Object.entries(fam.kids || {}).forEach(([kidId, kid]) => {
+            if (kid && kid.avatar !== undefined) {
+              if (!kid.avatar || fam.kidAvatars?.[kidId]) {
+                updates[`families/${famId}/kids/${kidId}/avatar`] = null;
+                avatarCnt++;
+              } else {
+                skippedCnt++;
+              }
+            }
+          });
+          Object.entries(fam.customFrames || {}).forEach(([lvl, cf]) => {
+            if (!cf || !cf.image || (fam.customFramesMeta?.[lvl] && fam.customFramesData?.[lvl])) {
+              updates[`families/${famId}/customFrames/${lvl}`] = null;
+              frameCnt++;
+            } else {
+              skippedCnt++;
+            }
+          });
+          Object.entries(fam.customStamps || {}).forEach(([csId, cs]) => {
+            if (!cs || !cs.image || (fam.customStampsMeta?.[csId] && fam.customStampsData?.[csId])) {
+              updates[`families/${famId}/customStamps/${csId}`] = null;
+              stampCnt++;
+            } else {
+              skippedCnt++;
+            }
+          });
+        });
+
+        if (Object.keys(updates).length === 0) {
+          logEl.textContent = skippedCnt > 0
+            ? `略過 ${skippedCnt} 筆尚未遷移的項目，請先執行步驟 1。`
+            : "檢查完成：沒有需要清理的舊圖片路徑。";
+          showToast("沒有可清理的舊路徑");
+          return;
+        }
+        await update(ref(db), updates);
+        logEl.textContent = `清理完成！已移除 ${avatarCnt} 筆舊頭像、${frameCnt} 筆舊外框、${stampCnt} 筆舊自訂圖章。${skippedCnt > 0 ? `\n（另有 ${skippedCnt} 筆尚未遷移故已保留）` : ""}`;
+        showToast("舊圖片路徑清理完成！");
+      } catch (err) {
+        logEl.textContent = `清理失敗：${err.message}`;
+        showToast(`清理失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
     // === 8. 容量監控與清理 ===
     function renderStorageList() {
       const container = document.getElementById("storage-list");
@@ -2135,8 +2273,17 @@
         Object.values(fam.simpleGoals || {}).forEach((g) => {
           Object.values(g?.stamps || {}).forEach((st) => { if (st?.customStampId) usedCustomIds.add(st.customStampId); });
         });
-        const orphanCustomStamps = Object.values(fam.customStamps || {}).filter((cs) => cs && cs.hidden && !usedCustomIds.has(cs.id));
-        const orphanBytes = getByteSize(orphanCustomStamps);
+        const orphanIds = new Set();
+        Object.values(fam.customStampsMeta || {}).forEach((cs) => { if (cs && cs.hidden && !usedCustomIds.has(cs.id)) orphanIds.add(cs.id); });
+        Object.values(fam.customStamps || {}).forEach((cs) => { if (cs && cs.hidden && !usedCustomIds.has(cs.id)) orphanIds.add(cs.id); });
+        const orphanList = [...orphanIds];
+        const orphanBytes = orphanList.reduce((sum, id) => {
+          return sum + getByteSize(fam.customStampsMeta?.[id]) + getByteSize(fam.customStampsData?.[id]) + getByteSize(fam.customStamps?.[id]);
+        }, 0);
+
+        const framesBytes = getByteSize(fam.customFramesMeta) + getByteSize(fam.customFramesData) + getByteSize(fam.customFrames);
+        const stampsImgBytes = getByteSize(fam.customStampsMeta) + getByteSize(fam.customStampsData) + getByteSize(fam.customStamps);
+        const kidsBytes = getByteSize(fam.kids) + getByteSize(fam.kidAvatars);
 
         const box = document.createElement("div");
         box.className = `family-card ${isDeleted ? "soft-deleted" : ""}`;
@@ -2149,15 +2296,15 @@
               <span class="badge ${totalBytes > 5 * 1024 * 1024 ? "badge-red" : "badge-blue"}" style="margin-left:6px;">總計 ${formatBytes(totalBytes)}</span>
             </div>
             <div>
-              ${orphanCustomStamps.length > 0
-                ? `<button class="btn btn-warn btn-sm" data-clean-orphan>🧹 清理 ${orphanCustomStamps.length} 個閒置自訂圖章（省 ${formatBytes(orphanBytes)}）</button>`
+              ${orphanList.length > 0
+                ? `<button class="btn btn-warn btn-sm" data-clean-orphan>🧹 清理 ${orphanList.length} 個閒置自訂圖章（省 ${formatBytes(orphanBytes)}）</button>`
                 : `<span class="badge badge-green">無閒置圖片</span>`}
             </div>
           </div>
           <div class="size-bars">
-            <div class="size-box">自訂頭框 (customFrames)<strong>${formatBytes(getByteSize(fam.customFrames))}</strong></div>
-            <div class="size-box">自訂圖章 (customStamps)<strong>${formatBytes(getByteSize(fam.customStamps))}</strong></div>
-            <div class="size-box">寶貝頭像 (kids)<strong>${formatBytes(getByteSize(fam.kids))}</strong></div>
+            <div class="size-box">自訂頭框 (Frames)<strong>${formatBytes(framesBytes)}</strong></div>
+            <div class="size-box">自訂圖章 (Stamps)<strong>${formatBytes(stampsImgBytes)}</strong></div>
+            <div class="size-box">寶貝與頭像 (Kids)<strong>${formatBytes(kidsBytes)}</strong></div>
             <div class="size-box">大獎勵圖 (rewards)<strong>${formatBytes(getByteSize(fam.rewards))}</strong></div>
             <div class="size-box">集章紀錄 (stamps)<strong>${formatBytes(getByteSize(fam.stamps))}</strong></div>
           </div>`;
@@ -2165,12 +2312,16 @@
         const cleanBtn = box.querySelector("[data-clean-orphan]");
         if (cleanBtn) {
           cleanBtn.onclick = async () => {
-            if (!confirm(`確定要清除家庭「${famId}」中 ${orphanCustomStamps.length} 個不再使用的舊自訂圖章嗎？`)) return;
+            if (!confirm(`確定要清除家庭「${famId}」中 ${orphanList.length} 個不再使用的舊自訂圖章嗎？`)) return;
             try {
               const updates = {};
-              orphanCustomStamps.forEach((cs) => { updates[`families/${famId}/customStamps/${cs.id}`] = null; });
+              orphanList.forEach((id) => {
+                updates[`families/${famId}/customStampsMeta/${id}`] = null;
+                updates[`families/${famId}/customStampsData/${id}`] = null;
+                updates[`families/${famId}/customStamps/${id}`] = null;
+              });
               await update(ref(db), updates);
-              showToast(`已清理 ${orphanCustomStamps.length} 個閒置自訂圖章`);
+              showToast(`已清理 ${orphanList.length} 個閒置自訂圖章`);
             } catch (err) {
               showToast(`清理失敗：${err.message}`);
             }
@@ -2179,6 +2330,7 @@
         container.appendChild(box);
       });
     }
+
   </script>
 </body>
 </html>
