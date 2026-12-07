@@ -1,10 +1,13 @@
-/* === 主題外掛：酷萌太空人 (cool-astronaut) 專屬畫框、獎章與 PNG 匯出繪製 === */
+/* === 主題外掛：酷萌太空人 (cool-astronaut) 專屬畫框、獎章、動態頭盔與任務火箭 === */
 (function () {
   if (typeof window.registerBabyStampTheme !== "function") return;
 
   let spFrameSeq = 0;
   let spMedalSeq = 0;
   let spFlashSeq = 0;
+  let spRuntimeInitialized = false;
+  let spRocketResizeObserver = null;
+  let wasMidnightLocked = false;
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -15,11 +18,25 @@
       .replace(/'/g, "&#39;");
   }
 
+  function hashString(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
   function ensureAstronautAnimStyle() {
-    if (document.getElementById("cool-astronaut-corner-anim-style")) return;
-    const style = document.createElement("style");
-    style.id = "cool-astronaut-corner-anim-style";
+    let style = document.getElementById("cool-astronaut-corner-anim-style");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "cool-astronaut-corner-anim-style";
+      document.head.appendChild(style);
+    }
     style.textContent = `
+      /* === 畫框與光束動畫 === */
       .history-frame-box .wood-rail-top,
       .history-frame-box .wood-rail-bottom,
       .history-frame-box .wood-rail-left,
@@ -80,9 +97,476 @@
         0% { transform: translateY(300px); }
         32%, 100% { transform: translateY(-140px); }
       }
+
+      /* === 太空人主題：全頁面文字清晰度強化 === */
+      html[data-theme="cool-astronaut"] {
+        --text-main: #eef4ff;
+        --text-sub: #c6d4ee;
+        --theme-text-color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] body.main-page-active {
+        color: #eef4ff;
+      }
+      html[data-theme="cool-astronaut"] #task-wall-scroll {
+        position: relative;
+      }
+      html[data-theme="cool-astronaut"] .sync-bar {
+        color: #dbe7fa;
+      }
+      html[data-theme="cool-astronaut"] .header-kid-name {
+        color: #f8fbff;
+      }
+      html[data-theme="cool-astronaut"] .header-guardian-tag {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .tab-btn:not(.active) {
+        color: #dbe7fa;
+      }
+      html[data-theme="cool-astronaut"] .date-text,
+      html[data-theme="cool-astronaut"] .daily-stamp-summary {
+        color: #f4f8ff;
+      }
+      html[data-theme="cool-astronaut"] .date-sub,
+      html[data-theme="cool-astronaut"] .empty-hint,
+      html[data-theme="cool-astronaut"] .zero-medal-caption {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .date-nav-btn {
+        color: #f1f6ff;
+      }
+      html[data-theme="cool-astronaut"] .daily-stamp-count {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .task-item:not(.achievement-task):not(.edit-selected) .task-title {
+        color: #f8fbff;
+      }
+      html[data-theme="cool-astronaut"] .task-item:not(.achievement-task):not(.edit-selected) .task-meta {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .task-item.edit-selected .task-title {
+        color: #7f1d1d;
+      }
+      html[data-theme="cool-astronaut"] .task-item.edit-selected .task-meta {
+        color: #991b1b;
+      }
+      html[data-theme="cool-astronaut"] .task-drag-handle {
+        color: #cbd5e1;
+      }
+      html[data-theme="cool-astronaut"] .task-add-btn {
+        color: #bae6fd;
+      }
+
+      /* 集點銀行與兌換紀錄文字提亮 */
+      html[data-theme="cool-astronaut"] .stat-main-num {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .stat-label,
+      html[data-theme="cool-astronaut"] .bank-stats-sub {
+        color: #d6e2f5;
+      }
+      html[data-theme="cool-astronaut"] .bank-stats-sub strong {
+        color: #f8fbff;
+      }
+      html[data-theme="cool-astronaut"] .bank-subtab-btn:not(.active) {
+        color: #d6e2f5;
+      }
+      html[data-theme="cool-astronaut"] .big-reward-name,
+      html[data-theme="cool-astronaut"] .quick-reward-name {
+        color: #f8fbff !important;
+      }
+      html[data-theme="cool-astronaut"] .big-reward-img-box {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .big-reward-edit-hint,
+      html[data-theme="cool-astronaut"] .big-reward-progress-text,
+      html[data-theme="cool-astronaut"] .quick-reward-card.empty {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .big-reward-remain:not(.done),
+      html[data-theme="cool-astronaut"] .quick-reward-card:not(.ready):not(.is-cooldown) .quick-reward-cost {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .big-reward-remain.done {
+        color: #86efac;
+      }
+      html[data-theme="cool-astronaut"] .quick-reward-card.ready .quick-reward-name {
+        color: #14532d !important;
+      }
+      html[data-theme="cool-astronaut"] .quick-reward-card.ready .quick-reward-cost {
+        color: #15803d !important;
+      }
+      html[data-theme="cool-astronaut"] .redemption-item {
+        background: rgba(29, 40, 66, 0.94) !important;
+        color: #f4f8ff !important;
+        border: 1.5px solid rgba(125, 211, 252, 0.32);
+      }
+      html[data-theme="cool-astronaut"] .redemption-title {
+        color: #f8fbff;
+      }
+      html[data-theme="cool-astronaut"] .redemption-meta,
+      html[data-theme="cool-astronaut"] .redemption-right {
+        color: #d6e2f5;
+        opacity: 1;
+      }
+
+      /* === 成就牆：更亮的成就紀錄底色與清晰過濾列 === */
+      html[data-theme="cool-astronaut"] .ach-filter-label {
+        color: #e2ecfc;
+      }
+      html[data-theme="cool-astronaut"] .ach-filter-circle {
+        border-color: #93c5fd;
+        background: rgba(30, 41, 66, 0.78);
+      }
+      html[data-theme="cool-astronaut"] .ach-filter-input:checked + .ach-filter-circle {
+        border-color: #38bdf8;
+        background: #38bdf8;
+      }
+      html[data-theme="cool-astronaut"] .ach-filter-input:checked ~ .ach-filter-text {
+        color: #f8fbff;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card {
+        background: linear-gradient(135deg, #ffffff 0%, #fffbe6 46%, #fef08a 100%) !important;
+        border: 2.5px solid #fef08a !important;
+        border-left: 7px solid #f59e0b !important;
+        box-shadow: 0 6px 20px rgba(254, 240, 138, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.65) inset !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card .achievement-name {
+        color: #5c2806 !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card .achievement-meta {
+        color: #7c380a !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card .achievement-age-tag {
+        background: rgba(255, 255, 255, 0.96) !important;
+        color: #92400e !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card.rose-gold {
+        background: linear-gradient(135deg, #ffffff 0%, #fff2f8 46%, #ffd9ea 100%) !important;
+        border: 2.5px solid #fbcfe8 !important;
+        border-left: 7px solid #ec4899 !important;
+        box-shadow: 0 6px 20px rgba(249, 168, 212, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.65) inset !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-name {
+        color: #6b1538 !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-meta {
+        color: #961f4d !important;
+      }
+      html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-age-tag {
+        background: rgba(255, 255, 255, 0.96) !important;
+        color: #be185d !important;
+      }
+
+      /* === 週期任務 / 目標模式切換箭頭改淺色 === */
+      html[data-theme="cool-astronaut"] .mode-switch-arrow {
+        color: #e0f2fe !important;
+        text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      }
+
+      /* === 目標模式全面套用太空人深色主題與高對比字色 === */
+      html[data-theme="cool-astronaut"] .simple-mode-bar {
+        background: rgba(22, 30, 48, 0.92);
+        border-bottom: 2px solid rgba(125, 211, 252, 0.28);
+      }
+      html[data-theme="cool-astronaut"] .simple-mode-title {
+        color: #f4f8ff;
+        text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-card {
+        background: linear-gradient(145deg, rgba(31, 43, 70, 0.96) 0%, rgba(22, 31, 52, 0.96) 100%);
+        border: 2.5px solid #56d4ff;
+        box-shadow: 0 6px 18px rgba(10, 16, 30, 0.45), 0 0 12px rgba(86, 212, 255, 0.18);
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-badge {
+        background: rgba(168, 85, 247, 0.28);
+        color: #f3e8ff;
+        border: 1.5px solid rgba(192, 132, 252, 0.72);
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-hint {
+        color: #bae6fd;
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-name {
+        color: #f8fbff !important;
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-card .big-reward-progress-track {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-card .big-reward-progress-text {
+        color: #dbeafe;
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-deadline-row {
+        border-top-color: rgba(148, 163, 184, 0.35);
+        color: #d6e2f5;
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-days:not(.overdue) {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .simple-goal-days.overdue {
+        color: #fda4af;
+      }
+      html[data-theme="cool-astronaut"] .simple-stamp-grid {
+        background: rgba(24, 33, 54, 0.92);
+        border: 2.5px solid rgba(125, 211, 252, 0.38);
+        box-shadow: 0 6px 18px rgba(10, 16, 30, 0.42);
+      }
+      html[data-theme="cool-astronaut"] .simple-stamp-box {
+        background: rgba(15, 23, 42, 0.72);
+        border-color: rgba(148, 163, 184, 0.48);
+      }
+      html[data-theme="cool-astronaut"] .simple-stamp-box.is-next {
+        background: rgba(56, 189, 248, 0.22);
+        border-color: #56d4ff;
+        box-shadow: 0 0 10px rgba(86, 212, 255, 0.34);
+      }
+      html[data-theme="cool-astronaut"] .simple-stamp-num {
+        color: #b4c4de;
+      }
+      html[data-theme="cool-astronaut"] .simple-stamp-box.is-next .simple-stamp-num {
+        color: #e0f2fe;
+      }
+
+      /* === 彈窗與表單在深色太空人主題下的文字清晰度 === */
+      html[data-theme="cool-astronaut"] .modal-box {
+        background: #1b2438;
+        color: #eef4ff;
+        border: 2px solid rgba(125, 211, 252, 0.45);
+      }
+      html[data-theme="cool-astronaut"] .modal-title,
+      html[data-theme="cool-astronaut"] .form-label,
+      html[data-theme="cool-astronaut"] .stamp-picker-section-title,
+      html[data-theme="cool-astronaut"] .crop-zoom-row,
+      html[data-theme="cool-astronaut"] .cd-input-unit {
+        color: #f4f8ff;
+      }
+      html[data-theme="cool-astronaut"] .modal-box p[style*="color:#4b5563"],
+      html[data-theme="cool-astronaut"] .modal-box p[style*="color:#6b7280"],
+      html[data-theme="cool-astronaut"] .modal-box p[style*="color:#374151"],
+      html[data-theme="cool-astronaut"] .modal-box p[style*="color:#1f2937"],
+      html[data-theme="cool-astronaut"] .modal-box p[style*="color:#9ca3af"],
+      html[data-theme="cool-astronaut"] .modal-box span[style*="color:#6b7280"],
+      html[data-theme="cool-astronaut"] .modal-box span[style*="color:#475569"],
+      html[data-theme="cool-astronaut"] .modal-box span[style*="color:#4b5563"],
+      html[data-theme="cool-astronaut"] .modal-box div[style*="color:#6b7280"],
+      html[data-theme="cool-astronaut"] .modal-box div[style*="color:#4b5563"],
+      html[data-theme="cool-astronaut"] .modal-box div[style*="color:#111827"],
+      html[data-theme="cool-astronaut"] .modal-box label[style*="color:#4b5563"] {
+        color: #cbd8f0 !important;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .form-input,
+      html[data-theme="cool-astronaut"] .modal-box .setting-select {
+        background: #0f172a;
+        color: #f8fbff;
+        border-color: rgba(125, 211, 252, 0.42);
+      }
+      html[data-theme="cool-astronaut"] .modal-box .menu-list-btn,
+      html[data-theme="cool-astronaut"] .modal-box .setting-select-box,
+      html[data-theme="cool-astronaut"] .modal-box .theme-option-card,
+      html[data-theme="cool-astronaut"] .modal-box .frame-overview-card,
+      html[data-theme="cool-astronaut"] .modal-box .guide-section {
+        background: #24304a;
+        color: #f4f8ff;
+        border-color: rgba(148, 163, 184, 0.36);
+      }
+      html[data-theme="cool-astronaut"] .modal-box .theme-option-card.active {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: #56d4ff;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .theme-option-name,
+      html[data-theme="cool-astronaut"] .modal-box .frame-overview-title,
+      html[data-theme="cool-astronaut"] .modal-box .guide-scroll-area,
+      html[data-theme="cool-astronaut"] .modal-box .preset-stamp-label {
+        color: #f1f6ff;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .theme-option-desc,
+      html[data-theme="cool-astronaut"] .modal-box .frame-overview-desc {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .chip-check:not(.chip-check-achievement) {
+        background: #283654 !important;
+        color: #eef4ff !important;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+      }
+      html[data-theme="cool-astronaut"] .modal-box .btn-secondary {
+        background: #33415c;
+        color: #f1f6ff;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .guide-tabs {
+        background: #0f172a;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .guide-tab-btn:not(.active) {
+        color: #cbd8f0;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .guide-table th {
+        background: #1e2a44;
+        color: #f8fbff;
+        border-color: rgba(148, 163, 184, 0.35);
+      }
+      html[data-theme="cool-astronaut"] .modal-box .guide-table td {
+        color: #e2ecfc;
+        border-color: rgba(148, 163, 184, 0.3);
+      }
+      html[data-theme="cool-astronaut"] .modal-box .invite-code-box {
+        background: rgba(15, 23, 42, 0.72);
+        border-color: #56d4ff;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .invite-code-num {
+        color: #7dd3fc;
+      }
+      html[data-theme="cool-astronaut"] .modal-box .frame-preview-nav-btn {
+        background: #24304a;
+        color: #f1f6ff;
+        border-color: rgba(125, 211, 252, 0.4);
+      }
+      html[data-theme="cool-astronaut"] .modal-box div[style*="border-radius:12px;background:#"] {
+        color: #1f2937;
+      }
+
+      /* === 設定按鈕：太空人頭盔（笑臉 -> 打瞌睡 -> 驚醒 -> 笑臉） === */
+      .sp-gear-helmet-svg {
+        display: none;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      html[data-theme="cool-astronaut"] #btn-open-settings {
+        background: linear-gradient(145deg, #253454, #172138);
+        border-color: #56d4ff;
+        padding: 3px;
+        box-shadow: 0 0 12px rgba(86, 212, 255, 0.35);
+      }
+      html[data-theme="cool-astronaut"] #btn-open-settings > svg:not(.sp-gear-helmet-svg),
+      html[data-theme="cool-astronaut"] .inline-gear-icon > svg:not(.sp-gear-helmet-svg) {
+        display: none;
+      }
+      html[data-theme="cool-astronaut"] #btn-open-settings > .sp-gear-helmet-svg,
+      html[data-theme="cool-astronaut"] .inline-gear-icon > .sp-gear-helmet-svg {
+        display: block;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-helmet-head {
+        transform-box: view-box;
+        transform-origin: 50px 58px;
+        animation: spGearHeadMotion 8.5s ease-in-out infinite;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-face-smile {
+        animation: spGearFaceSmile 8.5s linear infinite;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-face-sleep {
+        animation: spGearFaceSleep 8.5s linear infinite;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-face-wake {
+        animation: spGearFaceWake 8.5s linear infinite;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-zzz {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: spGearZzzFloat 8.5s ease-in-out infinite;
+      }
+      html[data-theme="cool-astronaut"] .sp-gear-wake-pop {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: spGearWakePop 8.5s ease-out infinite;
+      }
+      @keyframes spGearHeadMotion {
+        0%, 34% { transform: translateY(0px) rotate(0deg); }
+        42%, 52% { transform: translateY(2.2px) rotate(-6deg); }
+        58%, 68% { transform: translateY(3.2px) rotate(-9deg); }
+        71% { transform: translateY(-3.5px) rotate(5deg); }
+        75%, 91% { transform: translateY(0px) rotate(0deg); }
+        100% { transform: translateY(0px) rotate(0deg); }
+      }
+      @keyframes spGearFaceSmile {
+        0%, 34% { opacity: 1; }
+        36%, 93% { opacity: 0; }
+        95%, 100% { opacity: 1; }
+      }
+      @keyframes spGearFaceSleep {
+        0%, 34% { opacity: 0; }
+        36%, 68% { opacity: 1; }
+        70%, 100% { opacity: 0; }
+      }
+      @keyframes spGearFaceWake {
+        0%, 68% { opacity: 0; }
+        70%, 93% { opacity: 1; }
+        95%, 100% { opacity: 0; }
+      }
+      @keyframes spGearZzzFloat {
+        0%, 35% { opacity: 0; transform: translate(0px, 3px) scale(0.8); }
+        42% { opacity: 1; transform: translate(1px, 0px) scale(1); }
+        56% { opacity: 0.95; transform: translate(2.5px, -3.5px) scale(1.08); }
+        68% { opacity: 0; transform: translate(4px, -6.5px) scale(0.88); }
+        100% { opacity: 0; }
+      }
+      @keyframes spGearWakePop {
+        0%, 69% { opacity: 0; transform: scale(0.35); }
+        73% { opacity: 1; transform: scale(1.28); }
+        79%, 92% { opacity: 1; transform: scale(1); }
+        95%, 100% { opacity: 0; transform: scale(0.7); }
+      }
+
+      /* === 當日一般任務外框：橘黃色噴火火箭順時針繞行（排除解鎖成就任務） === */
+      .sp-task-rocket-svg {
+        display: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 8;
+        overflow: visible;
+      }
+      html[data-theme="cool-astronaut"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-mode-item):not(.dragging):not(.task-pop-out):not(.task-pop-in-prep) > .sp-task-rocket-svg {
+        display: block;
+      }
+      .sp-rocket-flame {
+        transform-box: fill-box;
+        transform-origin: 100% 50%;
+        animation: spRocketFlameFlicker 0.22s ease-in-out infinite alternate;
+      }
+      @keyframes spRocketFlameFlicker {
+        0% { transform: scaleX(0.76) scaleY(0.88); opacity: 0.86; }
+        100% { transform: scaleX(1.25) scaleY(1.08); opacity: 1; }
+      }
+
+      /* === 跨日前火箭原地小爆炸特效 === */
+      .sp-rocket-boom {
+        position: absolute;
+        width: 54px;
+        height: 54px;
+        margin-left: -27px;
+        margin-top: -27px;
+        pointer-events: none;
+        z-index: 40;
+        transform-origin: center center;
+        animation: spRocketBoomPop 0.48s cubic-bezier(0.18, 0.89, 0.32, 1.2) forwards;
+      }
+      .sp-rocket-boom svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .sp-rocket-boom-ring {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: spRocketBoomRing 0.46s ease-out forwards;
+      }
+      @keyframes spRocketBoomPop {
+        0% { transform: scale(0.28) rotate(-18deg); opacity: 1; }
+        38% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+        72% { transform: scale(1.32) rotate(18deg); opacity: 0.85; }
+        100% { transform: scale(1.52) rotate(26deg); opacity: 0; }
+      }
+      @keyframes spRocketBoomRing {
+        0% { transform: scale(0.35); opacity: 0.95; }
+        100% { transform: scale(1.65); opacity: 0; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .sp-helmet-animated .sp-helmet-float,
-        .history-frame-box .sp-helmet-animated .sp-antenna-glow {
+        .history-frame-box .sp-helmet-animated .sp-antenna-glow,
+        .sp-rocket-flame,
+        .sp-gear-helmet-head {
           animation: none;
         }
         .history-frame-box .sp-beam-top,
@@ -94,7 +578,305 @@
         }
       }
     `;
-    document.head.appendChild(style);
+  }
+
+  /* 設定按鈕專屬：太空人頭盔（笑臉 -> 打瞌睡 -> 驚醒 -> 笑臉） */
+  function ensureGearHelmetIcon() {
+    const btn = document.getElementById("btn-open-settings");
+    if (!btn || btn.querySelector(".sp-gear-helmet-svg")) return;
+    btn.insertAdjacentHTML("beforeend", `
+      <svg class="sp-gear-helmet-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="spGearShellGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="60%" stop-color="#dbeafe" />
+            <stop offset="100%" stop-color="#93c5fd" />
+          </linearGradient>
+          <linearGradient id="spGearVisorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1e2948" />
+            <stop offset="55%" stop-color="#282366" />
+            <stop offset="100%" stop-color="#0f172a" />
+          </linearGradient>
+        </defs>
+        <g class="sp-gear-helmet-head">
+          <!-- 小天線 -->
+          <line x1="50" y1="16" x2="50" y2="8" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round" />
+          <circle cx="50" cy="7" r="5" fill="#56d4ff" stroke="#0f172a" stroke-width="3" />
+          <!-- 兩側紫耳罩 -->
+          <rect x="8" y="42" width="11" height="22" rx="5" fill="#a855f7" stroke="#0f172a" stroke-width="3.5" />
+          <rect x="81" y="42" width="11" height="22" rx="5" fill="#a855f7" stroke="#0f172a" stroke-width="3.5" />
+          <!-- 圓潤頭盔外殼 -->
+          <rect x="16" y="18" width="68" height="66" rx="30" fill="url(#spGearShellGrad)" stroke="#0f172a" stroke-width="4.5" />
+          <!-- 深空面罩 -->
+          <rect x="24" y="30" width="52" height="40" rx="18" fill="url(#spGearVisorGrad)" stroke="#0f172a" stroke-width="3.5" />
+
+          <!-- 表情 1：笑臉 -->
+          <g class="sp-gear-face-smile">
+            <path d="M 34 49 Q 39 42, 44 49" fill="none" stroke="#7dd3fc" stroke-width="3.8" stroke-linecap="round" />
+            <path d="M 56 49 Q 61 42, 66 49" fill="none" stroke="#7dd3fc" stroke-width="3.8" stroke-linecap="round" />
+            <circle cx="33" cy="54" r="2.8" fill="#f472b6" opacity="0.72" />
+            <circle cx="67" cy="54" r="2.8" fill="#f472b6" opacity="0.72" />
+            <path d="M 43 56 Q 50 63, 57 56" fill="none" stroke="#fde047" stroke-width="3.6" stroke-linecap="round" />
+          </g>
+
+          <!-- 表情 2：打瞌睡 -->
+          <g class="sp-gear-face-sleep">
+            <path d="M 33 49 Q 39 54.5, 45 49" fill="none" stroke="#93c5fd" stroke-width="3.6" stroke-linecap="round" />
+            <path d="M 55 49 Q 61 54.5, 67 49" fill="none" stroke="#93c5fd" stroke-width="3.6" stroke-linecap="round" />
+            <ellipse cx="50" cy="59.5" rx="3.4" ry="2.5" fill="#fde047" opacity="0.92" />
+            <g class="sp-gear-zzz">
+              <text x="63" y="38" fill="#fef08a" font-size="13" font-weight="900" font-family="sans-serif">z</text>
+              <text x="72" y="29" fill="#bae6fd" font-size="15" font-weight="900" font-family="sans-serif">Z</text>
+            </g>
+          </g>
+
+          <!-- 表情 3：驚醒 -->
+          <g class="sp-gear-face-wake">
+            <circle cx="39" cy="48" r="6.3" fill="#e0f2fe" />
+            <circle cx="39" cy="48" r="2.5" fill="#0f172a" />
+            <circle cx="61" cy="48" r="6.3" fill="#e0f2fe" />
+            <circle cx="61" cy="48" r="2.5" fill="#0f172a" />
+            <ellipse cx="50" cy="60" rx="4.2" ry="5.3" fill="#fde047" stroke="#0f172a" stroke-width="1.6" />
+            <g class="sp-gear-wake-pop">
+              <path d="M 79 18 L 83 28" stroke="#fde047" stroke-width="4" stroke-linecap="round" />
+              <circle cx="84.5" cy="33.5" r="2.6" fill="#fde047" />
+            </g>
+          </g>
+
+          <!-- 領環高光 -->
+          <path d="M 32 78 Q 50 84, 68 78" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+        </g>
+      </svg>
+    `);
+  }
+
+  /* 產生順時針圓角矩形 SVG 軌道，並依每個任務指定不同起點 */
+  function buildClockwiseRoundedRectPath(w, h, r, startEdge, frac) {
+    const rad = Math.max(4, Math.min(r, w / 2 - 2, h / 2 - 2));
+    const f = Math.max(0.15, Math.min(0.85, frac));
+    const x1 = rad;
+    const x2 = w - rad;
+    const y1 = rad;
+    const y2 = h - rad;
+    const edge = ((startEdge % 4) + 4) % 4;
+
+    if (edge === 0) {
+      const sx = +(x1 + f * (x2 - x1)).toFixed(1);
+      return `M ${sx} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${sx} 0`;
+    }
+    if (edge === 1) {
+      const sy = +(y1 + f * (y2 - y1)).toFixed(1);
+      return `M ${w} ${sy} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${sy}`;
+    }
+    if (edge === 2) {
+      const sx = +(x2 - f * (x2 - x1)).toFixed(1);
+      return `M ${sx} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${sx} ${h}`;
+    }
+    const sy = +(y2 - f * (y2 - y1)).toFixed(1);
+    return `M 0 ${sy} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${sy}`;
+  }
+
+  function updateTaskRocketGeometry(item) {
+    const svg = item.querySelector(":scope > .sp-task-rocket-svg");
+    if (!svg) return;
+    const w = Math.round(item.clientWidth);
+    const h = Math.round(item.clientHeight);
+    if (w < 40 || h < 30) return;
+
+    const sizeKey = `${w}x${h}`;
+    if (svg.dataset.sizeKey === sizeKey) return;
+    svg.dataset.sizeKey = sizeKey;
+
+    const cs = window.getComputedStyle(item);
+    const parsedR = parseFloat(cs.borderTopLeftRadius);
+    const radius = Number.isFinite(parsedR) && parsedR > 0 ? parsedR : 18;
+    const startEdge = Number(svg.dataset.startEdge) || 0;
+    const startFrac = Number(svg.dataset.startFrac) || 0.35;
+    const pathD = buildClockwiseRoundedRectPath(w, h, radius, startEdge, startFrac);
+
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const anim = svg.querySelector("animateMotion");
+    if (anim) anim.setAttribute("path", pathD);
+  }
+
+  function createTaskRocketSVG(taskId, index) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const seed = hashString(taskId || `idx_${index}`);
+    const startEdge = (index + (seed % 4)) % 4;
+    const startFrac = 0.18 + (((seed >>> 3) % 64) / 100);
+    const dur = (8.6 + ((seed >>> 9) % 24) * 0.14).toFixed(2); // 8.6s ~ 11.8s 錯開速度
+
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "sp-task-rocket-svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("overflow", "visible");
+    svg.dataset.startEdge = String(startEdge);
+    svg.dataset.startFrac = String(startFrac);
+
+    svg.innerHTML = `
+      <g class="sp-rocket-mover" style="filter: drop-shadow(0 0 4px rgba(251, 146, 60, 0.9));">
+        <g class="sp-rocket-body" transform="scale(0.72) translate(-18, -11)">
+          <!-- 尾端噴射火焰 -->
+          <g class="sp-rocket-flame">
+            <path d="M 10 11 C 4.5 6.2, 1.2 8.4, -1.5 11 C 1.2 13.6, 4.5 15.8, 10 11 Z" fill="#f97316" />
+            <path d="M 10.5 11 C 6.8 8.2, 4.2 9.5, 2.5 11 C 4.2 12.5, 6.8 13.8, 10.5 11 Z" fill="#fef08a" />
+          </g>
+          <!-- 火箭尾翼 -->
+          <path d="M 13 6.2 L 8.8 2.0 L 17.5 5.2 Z" fill="#ea580c" stroke="#431407" stroke-width="1.3" stroke-linejoin="round" />
+          <path d="M 13 15.8 L 8.8 20.0 L 17.5 16.8 Z" fill="#ea580c" stroke="#431407" stroke-width="1.3" stroke-linejoin="round" />
+          <!-- 橘黃色火箭本體（指向 +X，由 rotate="auto" 自動對準前進方向） -->
+          <path d="M 10.5 7.4 C 16 4.6, 25.5 5.4, 34.5 11 C 25.5 16.6, 16 17.4, 10.5 14.6 Z"
+            fill="#fb923c" stroke="#431407" stroke-width="1.45" stroke-linejoin="round" />
+          <!-- 亮黃機鼻與高光 -->
+          <path d="M 26.2 7.1 C 29.4 8.1, 32.2 9.5, 34.5 11 C 32.2 12.5, 29.4 13.9, 26.2 14.9 Z" fill="#fde047" />
+          <path d="M 14 8.2 Q 20 6.8, 25 8.2" fill="none" stroke="#fef9c3" stroke-width="1.4" stroke-linecap="round" opacity="0.9" />
+          <!-- 太空艙藍窗 -->
+          <circle cx="21" cy="11" r="2.8" fill="#7dd3fc" stroke="#431407" stroke-width="1.2" />
+          <circle cx="21.8" cy="10.2" r="0.85" fill="#ffffff" />
+        </g>
+        <animateMotion dur="${dur}s" repeatCount="indefinite" rotate="auto" calcMode="linear" />
+      </g>
+    `;
+    return svg;
+  }
+
+  /* 跨日動畫啟動前：讓當下所有火箭在原地小爆炸後消失 */
+  function spawnRocketBoomAt(scrollEl, x, y) {
+    const boom = document.createElement("div");
+    boom.className = "sp-rocket-boom";
+    boom.setAttribute("aria-hidden", "true");
+    boom.style.left = `${Math.round(x)}px`;
+    boom.style.top = `${Math.round(y)}px`;
+    boom.innerHTML = `
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <circle class="sp-rocket-boom-ring" cx="30" cy="30" r="17" fill="none" stroke="#fde047" stroke-width="2.6" />
+        <path d="M 30 5 L 35 19 L 49 12 L 42 25 L 56 30 L 42 35 L 49 48 L 35 41 L 30 55 L 25 41 L 11 48 L 18 35 L 4 30 L 18 25 L 11 12 L 25 19 Z"
+          fill="#fb923c" stroke="#7c2d12" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M 30 13 L 33.5 23.5 L 44 21 L 38 30 L 44 39 L 33.5 36.5 L 30 47 L 26.5 36.5 L 16 39 L 22 30 L 16 21 L 26.5 23.5 Z"
+          fill="#fef08a" />
+        <circle cx="30" cy="30" r="6" fill="#ffffff" />
+        <circle cx="11" cy="22" r="2.4" fill="#fde047" />
+        <circle cx="49" cy="20" r="2.2" fill="#fb923c" />
+        <circle cx="46" cy="44" r="2.3" fill="#fef08a" />
+        <circle cx="14" cy="43" r="2" fill="#f97316" />
+      </svg>
+    `;
+    scrollEl.appendChild(boom);
+    setTimeout(() => boom.remove(), 520);
+  }
+
+  function triggerMidnightRocketExplosions() {
+    if (document.documentElement.dataset.theme !== "cool-astronaut") return;
+    const tabTasks = document.getElementById("tab-tasks");
+    if (!tabTasks || tabTasks.classList.contains("hidden")) return;
+
+    const scrollEl = document.getElementById("task-wall-scroll");
+    const listEl = document.getElementById("task-wall-list");
+    if (!scrollEl || !listEl) return;
+
+    const scrollRect = scrollEl.getBoundingClientRect();
+    const rocketSvgs = [...listEl.querySelectorAll(":scope > .task-item > .sp-task-rocket-svg")];
+    if (rocketSvgs.length === 0) return;
+
+    rocketSvgs.forEach((svg) => {
+      const bodyEl = svg.querySelector(".sp-rocket-body") || svg.querySelector(".sp-rocket-mover");
+      if (bodyEl) {
+        const rRect = bodyEl.getBoundingClientRect();
+        if (rRect.width > 0 && rRect.height > 0) {
+          const cx = rRect.left + rRect.width / 2 - scrollRect.left + scrollEl.scrollLeft;
+          const cy = rRect.top + rRect.height / 2 - scrollRect.top + scrollEl.scrollTop;
+          spawnRocketBoomAt(scrollEl, cx, cy);
+        }
+      }
+      svg.remove();
+    });
+  }
+
+  function syncTodayTaskRockets() {
+    if (document.documentElement.dataset.theme !== "cool-astronaut") return;
+    if (document.body.classList.contains("midnight-lock")) return;
+    const listEl = document.getElementById("task-wall-list");
+    if (!listEl) return;
+
+    const todayItems = [...listEl.children].filter(
+      (el) => el.classList && el.classList.contains("task-item")
+    );
+    todayItems.forEach((item, idx) => {
+      if (item.classList.contains("achievement-task")) {
+        item.querySelector(":scope > .sp-task-rocket-svg")?.remove();
+        return;
+      }
+      if (!item.querySelector(":scope > .sp-task-rocket-svg")) {
+        const taskId = item.dataset.taskId || `row_${idx}`;
+        item.appendChild(createTaskRocketSVG(taskId, idx));
+      }
+      updateTaskRocketGeometry(item);
+      if (spRocketResizeObserver && !item.dataset.spRocketObserved) {
+        item.dataset.spRocketObserved = "1";
+        spRocketResizeObserver.observe(item);
+      }
+    });
+  }
+
+  function initAstronautRuntime() {
+    if (spRuntimeInitialized) {
+      ensureAstronautAnimStyle();
+      ensureGearHelmetIcon();
+      syncTodayTaskRockets();
+      return;
+    }
+    spRuntimeInitialized = true;
+    wasMidnightLocked = document.body.classList.contains("midnight-lock");
+    ensureAstronautAnimStyle();
+    ensureGearHelmetIcon();
+
+    if (typeof ResizeObserver === "function") {
+      spRocketResizeObserver = new ResizeObserver((entries) => {
+        if (document.documentElement.dataset.theme !== "cool-astronaut") return;
+        entries.forEach((entry) => {
+          if (entry.target && entry.target.classList?.contains("task-item")) {
+            updateTaskRocketGeometry(entry.target);
+          }
+        });
+      });
+    }
+
+    syncTodayTaskRockets();
+
+    const listEl = document.getElementById("task-wall-list");
+    if (listEl && typeof MutationObserver === "function") {
+      const listObserver = new MutationObserver(() => {
+        if (document.documentElement.dataset.theme === "cool-astronaut") {
+          syncTodayTaskRockets();
+        }
+      });
+      listObserver.observe(listEl, { childList: true });
+    }
+
+    if (typeof MutationObserver === "function") {
+      const themeObserver = new MutationObserver(() => {
+        if (document.documentElement.dataset.theme === "cool-astronaut") {
+          ensureAstronautAnimStyle();
+          ensureGearHelmetIcon();
+          syncTodayTaskRockets();
+        }
+      });
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+      const bodyObserver = new MutationObserver(() => {
+        const isLocked = document.body.classList.contains("midnight-lock");
+        if (isLocked && !wasMidnightLocked) {
+          wasMidnightLocked = true;
+          triggerMidnightRocketExplosions();
+        } else if (!isLocked && wasMidnightLocked) {
+          wasMidnightLocked = false;
+          if (document.documentElement.dataset.theme === "cool-astronaut") {
+            syncTodayTaskRockets();
+          }
+        }
+      });
+      bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
   }
 
   /* 角落裝飾：放大版 Q 版太空人頭盔（無面罩藍色反光條） */
@@ -674,4 +1456,6 @@
     drawExportBackground: drawAstronautExportBackground,
     drawExportFrame: drawAstronautExportFrame
   });
+
+  initAstronautRuntime();
 })();
