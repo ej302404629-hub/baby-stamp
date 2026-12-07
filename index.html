@@ -8024,6 +8024,7 @@
     // === 寶貝成就頁籤與裱框輸出模式 ===
     const ACH_EXPORT_FRAME_SCALE = 1.6; // 成就裱框動畫時間倍率（可依手感微調）
     const ACH_EXPORT_CHUNK_SIZE = 20; // 每 20 筆成就獨立成一個裱框
+    const ACH_EXPORT_MAX_CHUNK_SIZE = 30; // 單一畫框最多可放 30 筆成就
 
     function getFilteredAchievementsForCurrentKid() {
       const allKidRecords = Object.values(state.dbData.achievements || {})
@@ -8286,9 +8287,80 @@
         requestAnimationFrame(step);
       });
     }
-
-    async function startAchievementExportAnimation({ customRecords = null, customSelectedIds = null, isTestPreview = false } = {}) {
+    function openAchievementExportChunkModal() {
       if (state.achExport.mode !== "selecting") return;
+      const { records } = getFilteredAchievementsForCurrentKid();
+      const selectedRecords = records.filter((r) => state.achExport.selectedIds.has(r.id));
+      const totalSelected = selectedRecords.length;
+      if (totalSelected === 0) {
+        showToast("請至少勾選一項成就");
+        return;
+      }
+
+      const maxPerFrame = ACH_EXPORT_MAX_CHUNK_SIZE;
+      const defaultChunk = Math.min(totalSelected, ACH_EXPORT_CHUNK_SIZE, maxPerFrame);
+
+      openModal(`
+        <h3 class="modal-title">設定畫框成就數量</h3>
+        <p style="text-align:center; font-size:14px; color:#4b5563; margin:-6px 0 14px;">
+          目前已勾選 <strong>${totalSelected}</strong> 筆成就紀錄
+        </p>
+        <div class="form-group">
+          <label class="form-label" for="ach-export-chunk-input">一個畫框要放幾個成就紀錄？（上限 ${maxPerFrame} 筆）</label>
+          <input type="number" id="ach-export-chunk-input" class="form-input" min="1" max="${maxPerFrame}" step="1" inputmode="numeric" value="${defaultChunk}" style="text-align:center;" />
+        </div>
+        <p id="ach-export-chunk-hint" style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 6px;"></p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-ach-chunk-cancel">取消</button>
+          <button class="btn btn-primary" id="m-ach-chunk-confirm">確認輸出</button>
+        </div>`);
+
+      const input = document.getElementById("ach-export-chunk-input");
+      const hintEl = document.getElementById("ach-export-chunk-hint");
+      const confirmBtn = document.getElementById("m-ach-chunk-confirm");
+
+      const updateHint = () => {
+        const valStr = input.value.trim();
+        const raw = Number(valStr);
+        if (!valStr || !Number.isInteger(raw) || raw < 1 || raw > maxPerFrame) {
+          hintEl.textContent = `請輸入 1 ～ ${maxPerFrame} 之間的整數`;
+          hintEl.style.color = "#ef4444";
+          confirmBtn.disabled = true;
+          return;
+        }
+        const frameCount = Math.ceil(totalSelected / raw);
+        hintEl.style.color = "#6b7280";
+        hintEl.textContent = frameCount === 1
+          ? `將全部放進 1 個畫框（共 ${totalSelected} 筆）`
+          : `將分成 ${frameCount} 個畫框（每框最多 ${raw} 筆）`;
+        confirmBtn.disabled = false;
+      };
+
+      updateHint();
+      input.oninput = updateHint;
+      input.focus();
+      input.select();
+
+      const submitExport = () => {
+        const valStr = input.value.trim();
+        const raw = Number(valStr);
+        if (!valStr || !Number.isInteger(raw) || raw < 1 || raw > maxPerFrame) {
+          return showToast(`請輸入 1 ～ ${maxPerFrame} 之間的整數`);
+        }
+        input.blur();
+        closeModal();
+        startAchievementExportAnimation({ chunkSize: raw });
+      };
+
+      document.getElementById("m-ach-chunk-cancel").onclick = closeModal;
+      confirmBtn.onclick = submitExport;
+      input.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) submitExport();
+      };
+    }
+
+    async function startAchievementExportAnimation({ customRecords = null, customSelectedIds = null, isTestPreview = false, chunkSize = ACH_EXPORT_CHUNK_SIZE } = {}) {
+      if (midnightAnimRunning || state.achExport.mode !== "selecting") return;
       const records = Array.isArray(customRecords)
         ? customRecords
         : getFilteredAchievementsForCurrentKid().records;
@@ -8376,16 +8448,17 @@
         if (!isExportContextValid()) return;
         if (tabEl) tabEl.scrollTop = 0;
 
-        // 2. 每 20 筆成就分成一個獨立裱框，依序播放長框 -> 四角閃光裝角 -> 玻璃傾斜滑入轉正（無獎章）
+        // 2. 依設定數量將成就分組為獨立裱框，依序播放長框 -> 四角閃光裝角 -> 玻璃傾斜滑入轉正（無獎章）
         const scale = Math.max(0.4, Number(ACH_EXPORT_FRAME_SCALE) || 1.5);
         const t = (ms) => Math.round(ms * scale);
         document.documentElement.style.setProperty("--midnight-scale", String(scale));
 
+        const safeChunkSize = Math.max(1, Math.min(ACH_EXPORT_MAX_CHUNK_SIZE, Math.floor(Number(chunkSize) || ACH_EXPORT_CHUNK_SIZE)));
         const cardById = new Map(keptCards.map((c) => [c.dataset.achId, c]));
         const groups = [];
         const cardGroups = [];
-        for (let i = 0; i < selectedRecords.length; i += ACH_EXPORT_CHUNK_SIZE) {
-          const recSlice = selectedRecords.slice(i, i + ACH_EXPORT_CHUNK_SIZE);
+        for (let i = 0; i < selectedRecords.length; i += safeChunkSize) {
+          const recSlice = selectedRecords.slice(i, i + safeChunkSize);
           groups.push(recSlice);
           cardGroups.push(recSlice.map((r) => cardById.get(r.id)).filter(Boolean));
         }
@@ -8913,9 +8986,10 @@
       const MAX_DIM = 14000;
       const MAX_AREA = 64000000;
       const scale = Math.max(
-        1,
+        0.5,
         Math.min(2, MAX_DIM / Math.max(1, CANVAS_H), Math.sqrt(MAX_AREA / Math.max(1, CANVAS_W * CANVAS_H)))
       );
+
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(CANVAS_W * scale);
@@ -12873,8 +12947,9 @@
     });
 
     document.getElementById("btn-ach-export-start")?.addEventListener("click", () => {
-      startAchievementExportAnimation();
+      openAchievementExportChunkModal();
     });
+
 
     document.getElementById("btn-ach-export-download")?.addEventListener("click", async () => {
       if (state.achExport.mode !== "preview" || state.achExport.isDownloading) return;
