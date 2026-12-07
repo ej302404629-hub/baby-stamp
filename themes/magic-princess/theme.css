@@ -260,6 +260,75 @@ body.main-page-active {
   box-shadow: 0 4px 0 rgba(90, 46, 62, 0.15);
 }
 
+/* 魔法小公主專屬畫框與獎章細節 */
+.history-frame-box:not(.anim-frame-staging),
+.history-frame-box.anim-frame-staging.anim-frame-shrunk {
+  filter: drop-shadow(0 6px 11px rgba(90, 46, 62, 0.18));
+}
+
+.history-frame-box:not(.anim-frame-staging) .history-frame-content,
+.history-frame-box.anim-frame-staging.anim-frame-shrunk .history-frame-content {
+  background: rgba(255, 250, 253, 0.44);
+  border-radius: 16px;
+}
+
+.history-glass-layer {
+  border-radius: 13px;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0px,
+      transparent 18px,
+      rgba(255, 255, 255, 0.40) 20px,
+      rgba(255, 255, 255, 0.46) 44px,
+      transparent 46px,
+      transparent 56px,
+      rgba(255, 255, 255, 0.48) 58px,
+      rgba(255, 255, 255, 0.40) 65px,
+      transparent 67px,
+      transparent 132px,
+      rgba(255, 255, 255, 0.30) 134px,
+      rgba(255, 255, 255, 0.36) 150px,
+      transparent 152px,
+      transparent 244px,
+      rgba(255, 255, 255, 0.36) 246px,
+      rgba(255, 255, 255, 0.42) 276px,
+      transparent 278px,
+      transparent 289px,
+      rgba(255, 255, 255, 0.48) 291px,
+      rgba(255, 255, 255, 0.40) 297px,
+      transparent 299px,
+      transparent 390px
+    ),
+    linear-gradient(
+      155deg,
+      rgba(253, 240, 245, 0.32) 0%,
+      rgba(241, 230, 250, 0.20) 45%,
+      rgba(254, 243, 199, 0.22) 82%,
+      rgba(246, 184, 203, 0.24) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 251, 253, 0.74),
+    inset 0 4px 10px rgba(216, 180, 254, 0.14),
+    inset 0 -4px 10px rgba(90, 46, 62, 0.08);
+}
+
+.history-medal-badge {
+  filter: drop-shadow(0 3px 6px rgba(90, 46, 62, 0.24));
+}
+
+.zero-wind-main {
+  stroke: #d8b4fe;
+}
+
+.zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(90, 46, 62, 0.28) 0%, rgba(90, 46, 62, 0.10) 58%, transparent 78%);
+}
+
+.zero-medal-caption {
+  color: var(--pr-ink-soft);
+}
+
 /* 彈窗與按鈕 */
 .modal-box {
   background: var(--pr-cream);

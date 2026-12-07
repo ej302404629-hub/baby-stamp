@@ -246,6 +246,75 @@ body.main-page-active {
   box-shadow: 0 4px 0 rgba(92, 61, 46, 0.15);
 }
 
+/* 馬卡龍專屬畫框與獎章細節 */
+.history-frame-box:not(.anim-frame-staging),
+.history-frame-box.anim-frame-staging.anim-frame-shrunk {
+  filter: drop-shadow(0 6px 10px rgba(92, 61, 46, 0.16));
+}
+
+.history-frame-box:not(.anim-frame-staging) .history-frame-content,
+.history-frame-box.anim-frame-staging.anim-frame-shrunk .history-frame-content {
+  background: rgba(255, 252, 246, 0.42);
+  border-radius: 16px;
+}
+
+.history-glass-layer {
+  border-radius: 13px;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0px,
+      transparent 18px,
+      rgba(255, 255, 255, 0.40) 20px,
+      rgba(255, 255, 255, 0.46) 44px,
+      transparent 46px,
+      transparent 56px,
+      rgba(255, 255, 255, 0.48) 58px,
+      rgba(255, 255, 255, 0.40) 65px,
+      transparent 67px,
+      transparent 132px,
+      rgba(255, 255, 255, 0.30) 134px,
+      rgba(255, 255, 255, 0.36) 150px,
+      transparent 152px,
+      transparent 244px,
+      rgba(255, 255, 255, 0.36) 246px,
+      rgba(255, 255, 255, 0.42) 276px,
+      transparent 278px,
+      transparent 289px,
+      rgba(255, 255, 255, 0.48) 291px,
+      rgba(255, 255, 255, 0.40) 297px,
+      transparent 299px,
+      transparent 390px
+    ),
+    linear-gradient(
+      155deg,
+      rgba(255, 245, 248, 0.30) 0%,
+      rgba(254, 249, 231, 0.16) 45%,
+      rgba(224, 242, 254, 0.24) 80%,
+      rgba(237, 229, 252, 0.26) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
+    inset 0 4px 10px rgba(244, 114, 182, 0.10),
+    inset 0 -4px 10px rgba(92, 61, 46, 0.08);
+}
+
+.history-medal-badge {
+  filter: drop-shadow(0 3px 5px rgba(92, 61, 46, 0.22));
+}
+
+.zero-wind-main {
+  stroke: #f9a8d4;
+}
+
+.zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(92, 61, 46, 0.28) 0%, rgba(92, 61, 46, 0.10) 58%, transparent 78%);
+}
+
+.zero-medal-caption {
+  color: #755849;
+}
+
 /* 彈窗、按鈕與底部操作列 */
 .modal-box {
   background: #fffdf8;
