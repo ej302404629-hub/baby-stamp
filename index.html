@@ -881,14 +881,14 @@
       height: calc(100% - 24px);
     }
     .wood-corner {
-      width: 26px;
-      height: 26px;
+      width: 36px;
+      height: 36px;
       z-index: 2;
     }
-    .wood-corner-tl { top: 0; left: 0; }
-    .wood-corner-tr { top: 0; right: 0; }
-    .wood-corner-bl { bottom: 0; left: 0; }
-    .wood-corner-br { bottom: 0; right: 0; }
+    .wood-corner-tl { top: -2px; left: -2px; }
+    .wood-corner-tr { top: -2px; right: -2px; }
+    .wood-corner-bl { bottom: -2px; left: -2px; }
+    .wood-corner-br { bottom: -2px; right: -2px; }
     .history-frame-box {
       margin-top: 10px;
     }
@@ -913,7 +913,8 @@
       pointer-events: none !important;
       user-select: none !important;
     }
-    .task-item.task-pop-out {
+    .task-item.task-pop-out,
+    .achievement-card.task-pop-out {
       animation: taskBubbleShrink calc(0.34s * var(--midnight-scale, 1)) cubic-bezier(0.36, 0, 0.66, -0.4) forwards;
       transform-origin: center center;
       pointer-events: none;
@@ -1012,8 +1013,8 @@
     }
     .wood-corner-flash {
       position: absolute;
-      width: 46px;
-      height: 46px;
+      width: 52px;
+      height: 52px;
       pointer-events: none;
       z-index: 10;
       transform-origin: center center;
@@ -1025,10 +1026,10 @@
       display: block;
       overflow: visible;
     }
-    .wood-corner-flash.flash-tl { top: -11px; left: -11px; }
-    .wood-corner-flash.flash-tr { top: -11px; right: -11px; }
-    .wood-corner-flash.flash-bl { bottom: -11px; left: -11px; }
-    .wood-corner-flash.flash-br { bottom: -11px; right: -11px; }
+    .wood-corner-flash.flash-tl { top: -12px; left: -12px; }
+    .wood-corner-flash.flash-tr { top: -12px; right: -12px; }
+    .wood-corner-flash.flash-bl { bottom: -12px; left: -12px; }
+    .wood-corner-flash.flash-br { bottom: -12px; right: -12px; }
     @keyframes cornerSparkFlash {
       0% { opacity: 0; transform: scale(0.2) rotate(-24deg); }
       34% { opacity: 1; transform: scale(1.24) rotate(8deg); }
@@ -1348,6 +1349,10 @@
       padding: 14px 16px;
       margin-bottom: 12px;
       box-shadow: var(--shadow);
+      position: relative;
+      user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.14s, box-shadow 0.2s, opacity 0.2s;
     }
     .achievement-trophy {
       width: 46px;
@@ -3426,6 +3431,114 @@
     .ach-filter-input:checked ~ .ach-filter-text {
       color: #4b5563;
     }
+    /* 寶貝成就牆：輸出編輯模式與裱框樣式 */
+    .achievement-card.ach-export-item {
+      cursor: pointer;
+      padding-right: 44px;
+    }
+    .achievement-card.ach-export-item:active {
+      transform: scale(0.985);
+    }
+    .achievement-card.ach-export-unselected {
+      opacity: 0.68;
+    }
+    .achievement-card.ach-export-selected {
+      opacity: 1;
+      box-shadow: 0 0 0 3px var(--theme-color), var(--shadow);
+    }
+    .ach-export-check-badge {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--theme-text-color, var(--theme-color));
+      background: rgba(255, 255, 255, 0.92);
+      color: transparent;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+      transition: background-color 0.15s, color 0.15s, transform 0.15s;
+    }
+    .achievement-card.ach-export-selected .ach-export-check-badge {
+      background: var(--theme-color);
+      border-color: var(--theme-text-color, var(--theme-color));
+      color: var(--theme-btn-text, #ffffff);
+      transform: translateY(-50%) scale(1.06);
+    }
+    .history-frame-box.achievement-export-frame .history-frame-content .achievement-card:last-child {
+      margin-bottom: 0;
+    }
+    #tab-achievements {
+      overflow-x: hidden;
+    }
+    .history-frame-box.achievement-export-frame {
+      margin-bottom: 22px;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+    .history-frame-box.achievement-export-frame:last-child {
+      margin-bottom: 10px;
+    }
+    .history-frame-box.ach-export-frame-selectable {
+      cursor: pointer;
+    }
+    .history-frame-box.ach-export-frame-selectable:active {
+      transform: scale(0.99);
+    }
+    .history-frame-box.ach-export-frame-unselected {
+      opacity: 0.48;
+      filter: grayscale(0.35) drop-shadow(0 4px 8px rgba(92, 45, 12, 0.12));
+    }
+    .ach-frame-select-pill {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 2px solid var(--theme-text-color, var(--theme-color));
+      background: rgba(255, 255, 255, 0.96);
+      color: #4b5563;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .ach-frame-select-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--theme-text-color, var(--theme-color));
+      background: #ffffff;
+      color: transparent;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .history-frame-box.ach-export-frame-selected .ach-frame-select-pill {
+      background: var(--theme-color);
+      color: var(--theme-btn-text, #ffffff);
+    }
+    .history-frame-box.ach-export-frame-selected .ach-frame-select-dot {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: var(--theme-text-color, var(--theme-color));
+    }
     /* 淺色莫蘭迪色票在白底上的可讀文字色覆寫 */
     .invite-code-num,
     .header-guardian-tag,
@@ -3716,6 +3829,16 @@
       <button class="btn btn-danger" style="padding:8px 12px; font-size:14px;" id="btn-delete-selected">刪除</button>
     </div>
   </div>
+  <!-- 寶貝成就輸出模式底部固定操作列 -->
+  <div id="ach-export-bar" class="redeem-bar hidden">
+    <div class="redeem-bar-count" id="ach-export-bar-status">已選 <span id="ach-export-count">0</span> 項</div>
+    <div class="redeem-bar-actions">
+      <button class="btn btn-secondary" style="padding:8px 12px; font-size:14px;" id="btn-ach-export-back">返回</button>
+      <button class="btn hidden" style="padding:8px 12px; font-size:14px; background:#374151; color:#fff;" id="btn-ach-export-select-all">全選</button>
+      <button class="btn btn-primary hidden" style="padding:8px 14px; font-size:14px;" id="btn-ach-export-start">輸出</button>
+      <button class="btn btn-primary hidden" style="padding:8px 14px; font-size:14px;" id="btn-ach-export-download">下載</button>
+    </div>
+  </div>
 
   <!-- 通用 Modal 容器 -->
   <div id="modal-overlay" class="modal-overlay hidden">
@@ -3901,6 +4024,7 @@
       currentTab: "tasks",
       lastSimpleStampedIdx: -1,
       achFilter: { unlock: true, simpleGoal: true },
+      achExport: { mode: null, selectedIds: new Set(), framedGroups: [], selectedFrameIndices: new Set(), isDownloading: false },
       bankSubTab: "my", // "my" | "punished"
       viewDate: getTodayStr(),
       selectedStampIds: new Set(),
@@ -4345,6 +4469,9 @@
 
     function exitEditMode() {
       if (typeof activeTaskDragCancel === "function") activeTaskDragCancel();
+      if (state.achExport?.mode && state.achExport.mode !== "animating") {
+        exitAchievementExportMode({ rerender: !state.editMode, force: true });
+      }
       if (!state.editMode) return;
       state.editMode = null;
       state.editSelectedIds.clear();
@@ -5793,6 +5920,55 @@
       return state.themeCatalog;
     }
 
+    // 主題外掛註冊表（供各主題 themes/<id>/theme.js 註冊專屬裱框、獎牌、0 章獎牌與 Canvas 繪製邏輯）
+    window.BABY_STAMP_THEMES = window.BABY_STAMP_THEMES || {};
+    const themeScriptLoadStatus = new Map();
+
+    window.registerBabyStampTheme = function registerBabyStampTheme(themeId, plugin) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      if (!id || !plugin || typeof plugin !== "object") return;
+      window.BABY_STAMP_THEMES[id] = plugin;
+      themeScriptLoadStatus.set(id, "loaded");
+      if (state.activeThemeId === id) {
+        scheduleRender();
+      }
+    };
+
+    function getActiveThemePlugin(themeId = state.activeThemeId) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      if (!id) return null;
+      const reg = window.BABY_STAMP_THEMES;
+      return (reg && typeof reg[id] === "object") ? reg[id] : null;
+    }
+
+    function ensureThemeScriptLoaded(themeId, found) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      if (!id) return;
+      if (window.BABY_STAMP_THEMES?.[id]) return;
+      if (found && found.js === false) return;
+
+      const jsSrc = (found && typeof found.js === "string" && found.js.trim())
+        ? found.js.trim()
+        : `themes/${encodeURIComponent(id)}/theme.js`;
+      const loadKey = `${id}|${jsSrc}`;
+      if (themeScriptLoadStatus.has(loadKey)) return;
+
+      themeScriptLoadStatus.set(loadKey, "loading");
+      const script = document.createElement("script");
+      script.src = jsSrc;
+      script.async = true;
+      script.dataset.themeScript = id;
+      script.onload = () => {
+        themeScriptLoadStatus.set(loadKey, window.BABY_STAMP_THEMES?.[id] ? "loaded" : "none");
+        if (state.activeThemeId === id) scheduleRender();
+      };
+      script.onerror = () => {
+        themeScriptLoadStatus.set(loadKey, "none");
+        script.remove();
+      };
+      document.head.appendChild(script);
+    }
+
     function applyKidThemePack(themeId = "") {
       const targetId = typeof themeId === "string" ? themeId.trim() : "";
       const linkEl = document.getElementById("theme-pack-link");
@@ -5816,6 +5992,7 @@
         state.activeThemeId = targetId;
       }
       document.documentElement.dataset.theme = targetId;
+      ensureThemeScriptLoaded(targetId, found);
     }
 
     // 背景預載主題清單
@@ -5994,6 +6171,9 @@
       state.editMode = null;
       state.editSelectedIds.clear();
       updateEditBar();
+      if (typeof exitAchievementExportMode === "function") {
+        exitAchievementExportMode({ rerender: false, force: true });
+      }
       document.getElementById("page-login").classList.toggle("hidden", pageName !== "login");
       document.getElementById("page-family-setup").classList.toggle("hidden", pageName !== "family-setup");
       document.getElementById("page-guardian").classList.toggle("hidden", pageName !== "guardian");
@@ -6692,7 +6872,53 @@
       panesPrepared: false
     };
 
-    function getHistoryWoodFrameHTML() {
+    let historyFrameSvgSeq = 0;
+
+    function getDefaultStyle5CornerSVG(posClass, transformAttr, gid) {
+      return `
+        <svg class="wood-corner ${posClass}" viewBox="0 0 44 44">
+          <defs>
+            <linearGradient id="${gid}_g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef3c7" />
+              <stop offset="32%" stop-color="#f5d061" />
+              <stop offset="72%" stop-color="#eab308" />
+              <stop offset="100%" stop-color="#b47815" />
+            </linearGradient>
+            <linearGradient id="${gid}_m" x1="10%" y1="10%" x2="90%" y2="90%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="55%" stop-color="#e5b83b" />
+              <stop offset="100%" stop-color="#b9811d" />
+            </linearGradient>
+          </defs>
+          <g${transformAttr ? ` transform="${transformAttr}"` : ""}>
+            <!-- 底部斜接木框角（讓金屬角框外緣微微露出木框轉角，內緣收在金飾後方） -->
+            <path d="M 3.5 4.2 C 3.5 3.4, 4.2 3.2, 5.2 3.2 L 21 3.2 L 21 17.5 L 17.5 17.5 L 17.5 21 L 3.2 21 L 3.2 5.2 Z"
+              fill="#c6854c" stroke="#5c2d0c" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M 4 4 L 12.5 12.5" stroke="#5c2d0c" stroke-width="1.6" stroke-linecap="round" opacity="0.72" />
+            <!-- 星芒琺瑯刷金扇形護角主體 -->
+            <path d="M 39.2 2.4 C 41.6 2.4, 42.2 5.4, 40.6 8.2 C 36.8 14.4, 29.6 15.8, 25.4 20.4 C 28.2 20, 30.2 22, 28.8 24.2 C 27.6 26, 25.2 25.6, 23.5 23.5 C 25.6 25.2, 26 27.6, 24.2 28.8 C 22 30.2, 20 28.2, 20.4 25.4 C 15.8 29.6, 14.4 36.8, 8.2 40.6 C 5.4 42.2, 2.4 41.6, 2.4 39.2 C 2.2 26.6, 4.4 16.2, 10.4 10.2 C 16.4 4.2, 26.8 2, 39.2 2.4 Z"
+              fill="url(#${gid}_g)" stroke="#5c2d0c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- 兩側奶油白琺瑯鑲嵌翼片 -->
+            <path d="M 19.6 7.4 C 25.2 5.2, 31.8 5.4, 34.4 8 C 32.4 10.8, 28.8 12.2, 26 13.6 C 25.8 11.4, 24 10.2, 22.2 10.8 C 21.4 9.2, 20.6 8.2, 19.6 7.4 Z"
+              fill="#fef9e7" stroke="#5c2d0c" stroke-width="1.45" stroke-linejoin="round" />
+            <path d="M 7.4 19.6 C 5.2 25.2, 5.4 31.8, 8 34.4 C 10.8 32.4, 12.2 28.8, 13.6 26 C 11.4 25.8, 10.2 24, 10.8 22.2 C 9.2 21.4, 8.2 20.6, 7.4 19.6 Z"
+              fill="#fef9e7" stroke="#5c2d0c" stroke-width="1.45" stroke-linejoin="round" />
+            <!-- 中央圓形金徽章與立體四角星芒 -->
+            <circle cx="16.8" cy="16.8" r="7.4" fill="url(#${gid}_m)" stroke="#5c2d0c" stroke-width="1.8" />
+            <path d="M 12 15.2 A 5.2 5.2 0 0 1 18.4 11.6" fill="none" stroke="#fffbeb" stroke-width="1.2" stroke-linecap="round" opacity="0.88" />
+            <path d="M 16.8 11.5 Q 17.8 15.8, 22.1 16.8 Q 17.8 17.8, 16.8 22.1 Q 15.8 17.8, 11.5 16.8 Q 15.8 15.8, 16.8 11.5 Z"
+              fill="#fef08a" stroke="#5c2d0c" stroke-width="1.45" stroke-linejoin="round" />
+            <!-- 兩端迷你一字黃銅螺絲 -->
+            <circle cx="37.6" cy="5.6" r="1.9" fill="#fde68a" stroke="#5c2d0c" stroke-width="1.15" />
+            <path d="M 36.6 4.6 L 38.6 6.6" stroke="#5c2d0c" stroke-width="1.1" stroke-linecap="round" />
+            <circle cx="5.6" cy="37.6" r="1.9" fill="#fde68a" stroke="#5c2d0c" stroke-width="1.15" />
+            <path d="M 4.6 36.6 L 6.6 38.6" stroke="#5c2d0c" stroke-width="1.1" stroke-linecap="round" />
+          </g>
+        </svg>`;
+    }
+
+    function getDefaultWoodFrameHTML() {
+      const seq = ++historyFrameSvgSeq;
       return `
         <div class="history-glass-layer" aria-hidden="true"></div>
         <div class="history-wood-frame" aria-hidden="true">
@@ -6728,35 +6954,23 @@
             <path vector-effect="non-scaling-stroke" d="M 11 22 Q 13 84, 10 148 M 11 182 Q 13 236, 11 276"
               fill="none" stroke="#783f18" stroke-width="1.4" stroke-linecap="round" opacity="0.75" />
           </svg>
-          <svg class="wood-corner wood-corner-tl" viewBox="0 0 26 26">
-            <path d="M 3 4 C 10 1, 18 2, 24 3 L 24 15 C 19 16, 16 15, 14 15 C 14 18, 15 21, 14 24 L 3 24 C 1 17, 2 10, 3 4 Z"
-              fill="#cc8b50" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M 4 4 L 14 14" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
-            <circle cx="9.5" cy="9.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
-          </svg>
-          <svg class="wood-corner wood-corner-tr" viewBox="0 0 26 26">
-            <path d="M 2 3 C 10 2, 17 1, 23 4 C 25 10, 24 17, 23 24 L 12 24 C 11 20, 12 17, 12 15 C 9 15, 6 16, 2 15 Z"
-              fill="#c28047" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M 22 4 L 12 14" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
-            <circle cx="16.5" cy="9.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
-          </svg>
-          <svg class="wood-corner wood-corner-bl" viewBox="0 0 26 26">
-            <path d="M 3 2 L 14 2 C 15 6, 14 9, 14 11 C 17 11, 20 10, 24 11 L 24 23 C 17 25, 10 24, 4 22 C 1 16, 2 9, 3 2 Z"
-              fill="#be7b42" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M 4 22 L 14 12" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
-            <circle cx="9.5" cy="16.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
-          </svg>
-          <svg class="wood-corner wood-corner-br" viewBox="0 0 26 26">
-            <path d="M 12 2 L 23 2 C 25 9, 24 16, 22 22 C 16 24, 9 25, 2 23 L 2 11 C 6 10, 9 11, 12 11 C 12 9, 11 6, 12 2 Z"
-              fill="#b57239" stroke="#5c2d0c" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M 22 22 L 12 12" stroke="#5c2d0c" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
-            <circle cx="16.5" cy="16.5" r="2" fill="#7c431b" stroke="#5c2d0c" stroke-width="1.1" />
-          </svg>
+          ${getDefaultStyle5CornerSVG("wood-corner-tl", "", `wf_${seq}_tl`)}
+          ${getDefaultStyle5CornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", `wf_${seq}_tr`)}
+          ${getDefaultStyle5CornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", `wf_${seq}_bl`)}
+          ${getDefaultStyle5CornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", `wf_${seq}_br`)}
         </div>`;
     }
 
+    function getHistoryWoodFrameHTML(context = "history") {
+      const plugin = getActiveThemePlugin();
+      if (typeof plugin?.getFrameHTML === "function") {
+        const customHTML = plugin.getFrameHTML(context);
+        if (customHTML) return customHTML;
+      }
+      return getDefaultWoodFrameHTML();
+    }
 
-    function getHistoryMedalSVG(count) {
+    function getDefaultMedalSVG(count) {
       const textStr = String(count ?? 0);
       const fontSize = textStr.length >= 3 ? 21 : (textStr.length === 2 ? 25 : 28);
       return `
@@ -6790,6 +7004,57 @@
               font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
           </svg>
         </div>`;
+    }
+
+    function getDefaultZeroMedalSVG() {
+      return `
+        <div class="history-medal-badge history-medal-zero" aria-label="當日獲得 0 章">
+          <svg viewBox="0 0 96 112" aria-hidden="true">
+            <!-- 0 章專屬：柔和霧灰藍緞帶 -->
+            <path d="M 33 65 C 29 77, 25 90, 20 103 C 26 100, 31 98, 35 97 C 37 101, 40 105, 43 108 C 46 95, 49 82, 51 69 Z"
+              fill="#94a3b8" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M 35 74 L 28 94" fill="none" stroke="#e2e8f0" stroke-width="2.1" stroke-linecap="round" opacity="0.72" />
+            <path d="M 63 64 C 68 76, 73 89, 79 102 C 73 100, 68 98, 63 97 C 61 101, 58 105, 55 108 C 52 95, 49 82, 47 68 Z"
+              fill="#7c8ea6" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M 62 73 L 70 93" fill="none" stroke="#cbd5e1" stroke-width="2.1" stroke-linecap="round" opacity="0.65" />
+            <!-- 0 章銀灰手繪波浪徽章 -->
+            <path d="M 48 6
+              C 52 5, 55 10, 59 10 C 64 9, 67 13, 69 16 C 75 16, 78 20, 78 25 C 83 27, 85 32, 83 37
+              C 88 41, 88 46, 84 50 C 87 55, 86 60, 81 63 C 82 68, 78 72, 73 73 C 72 78, 67 80, 62 79
+              C 59 83, 53 84, 49 81 C 44 85, 39 84, 36 79 C 31 81, 26 78, 25 73 C 19 73, 15 69, 16 63
+              C 11 60, 10 55, 13 50 C 9 46, 9 40, 14 37 C 11 32, 13 26, 19 25 C 18 19, 22 15, 28 16
+              C 30 11, 35 9, 39 11 C 42 7, 45 6, 48 6 Z"
+              fill="#cbd5e1" stroke="#5c2d0c" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <path d="M 49 17 C 64 16, 76 28, 75 44 C 75 60, 62 72, 47 71 C 32 71, 21 59, 21 44 C 21 28, 34 18, 49 17 Z"
+              fill="#f1f5f9" stroke="#64748b" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M 29 36 C 31 27, 39 22, 48 22" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+            <path d="M 67 54 C 64 62, 57 66, 48 66" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" opacity="0.65" />
+            <text x="48" y="45" text-anchor="middle" dominant-baseline="central"
+              fill="#475569" font-size="28" font-weight="900"
+              font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">0</text>
+          </svg>
+        </div>`;
+    }
+
+    function getHistoryMedalSVG(count) {
+      const num = Number(count) || 0;
+      const plugin = getActiveThemePlugin();
+      if (num === 0) {
+        if (typeof plugin?.getZeroMedalHTML === "function") {
+          const customZero = plugin.getZeroMedalHTML();
+          if (customZero) return customZero;
+        }
+        if (typeof plugin?.getMedalHTML === "function") {
+          const customMedal = plugin.getMedalHTML(0);
+          if (customMedal) return customMedal;
+        }
+        return getDefaultZeroMedalSVG();
+      }
+      if (typeof plugin?.getMedalHTML === "function") {
+        const customMedal = plugin.getMedalHTML(num);
+        if (customMedal) return customMedal;
+      }
+      return getDefaultMedalSVG(num);
     }
     function getZeroMedalStageHTML(animate = false) {
       const animCls = animate ? " is-animating" : "";
@@ -7756,16 +8021,11 @@
       });
     }
 
-    // === 寶貝成就頁籤渲染 ===
-    function renderAchievements() {
-      const listEl = document.getElementById("achievement-list");
-      if (!listEl || !state.currentKidId) return;
+    // === 寶貝成就頁籤與裱框輸出模式 ===
+    const ACH_EXPORT_FRAME_SCALE = 1.6; // 成就裱框動畫時間倍率（可依手感微調）
+    const ACH_EXPORT_CHUNK_SIZE = 20; // 每 20 筆成就獨立成一個裱框
 
-      const unlockCb = document.getElementById("filter-ach-unlock");
-      const goalCb = document.getElementById("filter-ach-goal");
-      if (unlockCb) unlockCb.checked = state.achFilter.unlock;
-      if (goalCb) goalCb.checked = state.achFilter.simpleGoal;
-
+    function getFilteredAchievementsForCurrentKid() {
       const allKidRecords = Object.values(state.dbData.achievements || {})
         .filter((a) => a && a.kidId === state.currentKidId)
         .sort((a, b) => {
@@ -7774,23 +8034,177 @@
           return String(b.date || "").localeCompare(String(a.date || ""));
         });
 
+      const records = allKidRecords.filter((ach) => {
+        const isSimpleGoal = ach.type === "simple_goal";
+        return isSimpleGoal ? state.achFilter.simpleGoal : state.achFilter.unlock;
+      });
+
+      return { allKidRecords, records };
+    }
+
+    function syncAchievementPreviewFrameUI() {
+      const listEl = document.getElementById("achievement-list");
+      if (!listEl) return;
+      const frames = [...listEl.querySelectorAll(".history-frame-box.achievement-export-frame")];
+      frames.forEach((frameBox, idx) => {
+        const isSel = state.achExport.selectedFrameIndices.has(idx);
+        frameBox.classList.add("ach-export-frame-selectable");
+        frameBox.classList.toggle("ach-export-frame-selected", isSel);
+        frameBox.classList.toggle("ach-export-frame-unselected", !isSel);
+        const dot = frameBox.querySelector(".ach-frame-select-dot");
+        if (dot) dot.textContent = isSel ? "✓" : "";
+      });
+    }
+
+    function updateAchievementExportBar() {
+      const bar = document.getElementById("ach-export-bar");
+      const statusEl = document.getElementById("ach-export-bar-status");
+      const selectAllBtn = document.getElementById("btn-ach-export-select-all");
+      const startBtn = document.getElementById("btn-ach-export-start");
+      const downloadBtn = document.getElementById("btn-ach-export-download");
+      if (!bar) return;
+
+      const mode = state.achExport.mode;
+      const onAchTab = state.currentPage === "main"
+        && state.mainMode === "periodic"
+        && state.currentTab === "achievements";
+
+      if (!onAchTab || !mode || mode === "animating") {
+        bar.classList.add("hidden");
+        return;
+      }
+
+      bar.classList.remove("hidden");
+
+      if (mode === "selecting") {
+        const { records } = getFilteredAchievementsForCurrentKid();
+        const visibleIds = new Set(records.map((r) => r.id));
+        for (const id of [...state.achExport.selectedIds]) {
+          if (!visibleIds.has(id)) state.achExport.selectedIds.delete(id);
+        }
+        const count = state.achExport.selectedIds.size;
+        const allSelected = visibleIds.size > 0 && count === visibleIds.size;
+
+        if (statusEl) statusEl.innerHTML = `已選 <span id="ach-export-count">${count}</span> 項`;
+        if (selectAllBtn) {
+          selectAllBtn.classList.remove("hidden");
+          selectAllBtn.disabled = visibleIds.size === 0;
+          selectAllBtn.textContent = allSelected ? "取消全選" : "全選";
+        }
+        if (startBtn) {
+          startBtn.classList.remove("hidden");
+          startBtn.disabled = count === 0;
+        }
+        if (downloadBtn) downloadBtn.classList.add("hidden");
+      } else if (mode === "preview") {
+        const backBtn = document.getElementById("btn-ach-export-back");
+        const isDownloading = Boolean(state.achExport.isDownloading);
+        const totalFrames = state.achExport.framedGroups.length;
+        const selCount = state.achExport.selectedFrameIndices.size;
+        const allSelected = totalFrames > 0 && selCount === totalFrames;
+
+        if (statusEl) {
+          if (totalFrames > 1) {
+            statusEl.textContent = `已選 ${selCount} / ${totalFrames} 框`;
+          } else {
+            const firstLen = state.achExport.framedGroups[0]?.length || 0;
+            statusEl.textContent = selCount > 0 ? `已選 1 框（${firstLen} 項）` : "未選取裱框";
+          }
+        }
+        if (backBtn) backBtn.disabled = isDownloading;
+        if (selectAllBtn) {
+          selectAllBtn.classList.toggle("hidden", totalFrames <= 1);
+          selectAllBtn.disabled = isDownloading || totalFrames === 0;
+          selectAllBtn.textContent = allSelected ? "取消全選" : "全選";
+        }
+        if (startBtn) startBtn.classList.add("hidden");
+        if (downloadBtn) {
+          downloadBtn.classList.remove("hidden");
+          downloadBtn.disabled = isDownloading || selCount === 0;
+          if (!isDownloading) {
+            downloadBtn.textContent = selCount > 1 ? `下載 (${selCount} 張)` : "下載";
+          }
+        }
+      }
+    }
+
+    function enterAchievementExportMode(firstId) {
+      if (state.achExport.mode === "animating" || state.achExport.isDownloading) return;
+      if (state.editMode) {
+        state.editMode = null;
+        state.editSelectedIds.clear();
+        updateEditBar();
+      }
+      state.achExport.mode = "selecting";
+      state.achExport.selectedIds = new Set(firstId ? [firstId] : []);
+      state.achExport.framedGroups = [];
+      state.achExport.selectedFrameIndices.clear();
+      state.achExport.isDownloading = false;
+      updateAchievementExportBar();
+      renderAchievements();
+    }
+
+    function exitAchievementExportMode({ rerender = true, force = false } = {}) {
+      if (!force && (state.achExport.mode === "animating" || state.achExport.isDownloading)) return;
+      const hadMode = Boolean(state.achExport.mode);
+      state.achExport.mode = null;
+      state.achExport.isDownloading = false;
+      state.achExport.selectedIds.clear();
+      state.achExport.framedGroups = [];
+      state.achExport.selectedFrameIndices.clear();
+      const backBtn = document.getElementById("btn-ach-export-back");
+      if (backBtn) backBtn.disabled = false;
+      document.getElementById("achievement-filter-bar")?.classList.remove("hidden");
+      updateAchievementExportBar();
+      if (hadMode && rerender && state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "achievements") {
+        renderAchievements();
+      }
+    }
+
+    function toggleAchievementExportSelection(achId) {
+      if (state.achExport.selectedIds.has(achId)) {
+        state.achExport.selectedIds.delete(achId);
+      } else {
+        state.achExport.selectedIds.add(achId);
+      }
+      updateAchievementExportBar();
+      renderAchievements();
+    }
+
+    function renderAchievements() {
+      const listEl = document.getElementById("achievement-list");
+      if (!listEl || !state.currentKidId) return;
+
+      if (state.achExport.mode === "animating" || state.achExport.mode === "preview") {
+        updateAchievementExportBar();
+        return;
+      }
+
+      document.getElementById("achievement-filter-bar")?.classList.remove("hidden");
+
+      const unlockCb = document.getElementById("filter-ach-unlock");
+      const goalCb = document.getElementById("filter-ach-goal");
+      if (unlockCb) unlockCb.checked = state.achFilter.unlock;
+      if (goalCb) goalCb.checked = state.achFilter.simpleGoal;
+
+      const { allKidRecords, records } = getFilteredAchievementsForCurrentKid();
+      const isSelecting = state.achExport.mode === "selecting";
+
       if (allKidRecords.length === 0) {
+        if (isSelecting) exitAchievementExportMode({ rerender: false });
         listEl.innerHTML = `<div class="empty-hint">還沒有解鎖的成就喔！<br/>新增「解鎖成就」任務並蓋滿印章，就能在這裡留下寶貝的成長里程碑！</div>`;
         return;
       }
 
       if (!state.achFilter.unlock && !state.achFilter.simpleGoal) {
         listEl.innerHTML = `<div class="empty-hint">請至少勾選一種成就類型喔！</div>`;
+        updateAchievementExportBar();
         return;
       }
 
-      const records = allKidRecords.filter((ach) => {
-        const isSimpleGoal = ach.type === "simple_goal";
-        return isSimpleGoal ? state.achFilter.simpleGoal : state.achFilter.unlock;
-      });
-
       if (records.length === 0) {
         listEl.innerHTML = `<div class="empty-hint">目前沒有符合篩選條件的成就紀錄喔！</div>`;
+        updateAchievementExportBar();
         return;
       }
 
@@ -7799,9 +8213,12 @@
         const displayDate = String(ach.date || "").replace(/-/g, "/");
         const ageText = (ach.ageAtCompletion || "").trim();
         const isSimpleGoal = ach.type === "simple_goal";
+        const isSel = isSelecting && state.achExport.selectedIds.has(ach.id);
         const card = document.createElement("div");
-        card.className = `achievement-card ${isSimpleGoal ? "rose-gold" : ""}`;
+        card.className = `achievement-card ${isSimpleGoal ? "rose-gold" : ""} ${isSelecting ? (isSel ? "ach-export-item ach-export-selected" : "ach-export-item ach-export-unselected") : ""}`;
+        card.dataset.achId = ach.id;
         card.innerHTML = `
+          ${isSelecting ? `<div class="ach-export-check-badge">${isSel ? "✓" : ""}</div>` : ""}
           <div class="achievement-trophy">${isSimpleGoal ? getUIIcon("trophy") : getHandDrawnLockSVG({ unlocked: true })}</div>
           <div class="achievement-info">
             <div class="achievement-name">${escapeHTML(ach.name)}</div>
@@ -7811,8 +8228,759 @@
               ${ageText ? `<span class="achievement-age-tag">${escapeHTML(ageText)}</span>` : ""}
             </div>
           </div>`;
+
+        if (isSelecting) {
+          card.onclick = () => {
+            if (state.ignoreNextClick) return;
+            toggleAchievementExportSelection(ach.id);
+          };
+        } else {
+          attachLongPress(card, () => enterAchievementExportMode(ach.id));
+        }
+
         listEl.appendChild(card);
       });
+
+      updateAchievementExportBar();
+    }
+
+    function smoothScrollToTopDecel(el, durationMs) {
+      if (!el || el.scrollTop <= 1 || durationMs <= 0) {
+        if (el) el.scrollTop = 0;
+        return Promise.resolve();
+      }
+      const dur = Math.min(1850, Math.max(480, Number(durationMs) || 900));
+      const startTime = performance.now();
+      let prevRemain = 1;
+      let floatTop = el.scrollTop;
+      let lastAppliedTop = floatTop;
+
+      return new Promise((resolve) => {
+        const step = (now) => {
+          const progress = Math.max(0, Math.min(1, (now - startTime) / dur));
+          const actualTop = el.scrollTop;
+          if (actualTop < lastAppliedTop - 1.5) {
+            floatTop = actualTop;
+          }
+          if (progress >= 1 || actualTop <= 0.5 || floatTop <= 0.5) {
+            el.scrollTop = 0;
+            resolve();
+            return;
+          }
+          const remain = Math.pow(1 - progress, 3.2);
+          const ratio = prevRemain > 0.0001 ? Math.min(1, remain / prevRemain) : 0;
+          prevRemain = remain;
+          floatTop = Math.max(0, floatTop * ratio);
+          el.scrollTop = floatTop;
+          lastAppliedTop = el.scrollTop;
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function startAchievementExportAnimation() {
+      if (state.achExport.mode !== "selecting") return;
+      const { records } = getFilteredAchievementsForCurrentKid();
+      const selectedRecords = records.filter((r) => state.achExport.selectedIds.has(r.id));
+      if (selectedRecords.length === 0) {
+        showToast("請至少勾選一項成就");
+        return;
+      }
+
+      const targetKidId = state.currentKidId;
+      const isExportContextValid = () => (
+        state.currentPage === "main"
+        && state.mainMode === "periodic"
+        && state.currentTab === "achievements"
+        && state.currentKidId === targetKidId
+      );
+      const selectedSet = new Set(selectedRecords.map((r) => r.id));
+      state.achExport.mode = "animating";
+      state.achExport.framedGroups = [];
+      state.achExport.selectedFrameIndices.clear();
+      updateAchievementExportBar();
+      document.body.classList.add("midnight-lock");
+
+      const tabEl = document.getElementById("tab-achievements");
+      const filterBar = document.getElementById("achievement-filter-bar");
+      const listEl = document.getElementById("achievement-list");
+      if (filterBar) filterBar.classList.add("hidden");
+
+      try {
+        // 移除勾選標記與編輯樣式，讓卡片進入動畫準備狀態
+        const allCards = [...listEl.querySelectorAll(".achievement-card")];
+        allCards.forEach((card) => {
+          card.classList.remove("ach-export-item", "ach-export-selected", "ach-export-unselected");
+          card.querySelector(".ach-export-check-badge")?.remove();
+          card.onclick = null;
+        });
+
+        const removeCards = allCards.filter((c) => !selectedSet.has(c.dataset.achId));
+        const keptCards = allCards.filter((c) => selectedSet.has(c.dataset.achId));
+
+        // 1. 同時加速捲動回頂端（接近頂端平滑減速停住，2 秒內）＋ 未選取成就泡泡 Q 彈移除
+        document.documentElement.style.setProperty("--midnight-scale", "1");
+        const startTop = tabEl ? tabEl.scrollTop : 0;
+        const scrollDur = startTop <= 4
+          ? 0
+          : Math.min(1800, Math.max(680, Math.round(520 + Math.sqrt(startTop) * 28)));
+
+        const scrollPromise = smoothScrollToTopDecel(tabEl, scrollDur);
+        const removePromise = (async () => {
+          if (removeCards.length === 0) return;
+          const orderedRemove = [...removeCards].reverse();
+          const maxStagger = Math.min(860, Math.max(160, (scrollDur || 760) - 460));
+          const collapseMs = 240;
+          let maxEnd = 0;
+
+          orderedRemove.forEach((card, idx) => {
+            const delay = orderedRemove.length <= 1
+              ? 0
+              : Math.round((idx / (orderedRemove.length - 1)) * maxStagger);
+            const h = card.getBoundingClientRect().height;
+            card.style.height = `${h}px`;
+            card.style.overflow = "hidden";
+            setTimeout(() => {
+              card.classList.add("task-pop-out");
+              setTimeout(() => {
+                card.style.transition = `height ${collapseMs}ms ease, margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease`;
+                card.style.height = "0px";
+                card.style.marginBottom = "0px";
+                card.style.paddingTop = "0px";
+                card.style.paddingBottom = "0px";
+                card.style.borderWidth = "0px";
+              }, 200);
+            }, delay);
+            maxEnd = Math.max(maxEnd, delay + 460);
+          });
+          await sleepMs(maxEnd);
+          removeCards.forEach((card) => card.remove());
+        })();
+
+        await Promise.all([scrollPromise, removePromise]);
+        if (!isExportContextValid()) return;
+        if (tabEl) tabEl.scrollTop = 0;
+
+        // 2. 每 20 筆成就分成一個獨立裱框，依序播放長框 -> 四角閃光裝角 -> 玻璃傾斜滑入轉正（無獎章）
+        const scale = Math.max(0.4, Number(ACH_EXPORT_FRAME_SCALE) || 1.5);
+        const t = (ms) => Math.round(ms * scale);
+        document.documentElement.style.setProperty("--midnight-scale", String(scale));
+
+        const cardById = new Map(keptCards.map((c) => [c.dataset.achId, c]));
+        const groups = [];
+        const cardGroups = [];
+        for (let i = 0; i < selectedRecords.length; i += ACH_EXPORT_CHUNK_SIZE) {
+          const recSlice = selectedRecords.slice(i, i + ACH_EXPORT_CHUNK_SIZE);
+          groups.push(recSlice);
+          cardGroups.push(recSlice.map((r) => cardById.get(r.id)).filter(Boolean));
+        }
+
+        const frag = document.createDocumentFragment();
+        const frameBoxes = cardGroups.map((cardsInGroup) => {
+          const frameBox = document.createElement("div");
+          frameBox.className = "history-frame-box achievement-export-frame anim-frame-staging";
+          const frameContent = document.createElement("div");
+          frameContent.className = "history-frame-content";
+          cardsInGroup.forEach((c) => frameContent.appendChild(c));
+          frameBox.appendChild(frameContent);
+          frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML("achievement"));
+          frag.appendChild(frameBox);
+          return frameBox;
+        });
+        listEl.innerHTML = "";
+        listEl.appendChild(frag);
+
+        listEl.getBoundingClientRect();
+        frameBoxes.forEach((fb) => fb.classList.add("anim-frame-shrunk"));
+        await sleepMs(t(450));
+
+        frameBoxes.forEach((fb) => fb.classList.add("anim-rails-grow"));
+        await sleepMs(t(330));
+
+        const flashClasses = ["flash-tl", "flash-tr", "flash-bl", "flash-br"];
+        const flashEls = [];
+        frameBoxes.forEach((fb) => {
+          flashClasses.forEach((cls, idx) => {
+            const el = document.createElement("div");
+            el.className = `wood-corner-flash ${cls}`;
+            el.setAttribute("aria-hidden", "true");
+            el.innerHTML = getCornerFlashSVG(idx, "achievement");
+            fb.appendChild(el);
+            flashEls.push(el);
+          });
+        });
+        await sleepMs(t(150));
+        frameBoxes.forEach((fb) => fb.classList.add("anim-corners-installed"));
+        await sleepMs(t(310));
+        flashEls.forEach((el) => el.remove());
+
+        const viewportBottom = tabEl ? tabEl.getBoundingClientRect().bottom : window.innerHeight;
+        frameBoxes.forEach((fb) => {
+          const glassEl = fb.querySelector(".history-glass-layer");
+          if (glassEl) {
+            const glassRect = glassEl.getBoundingClientRect();
+            const originY = Math.max(0, Math.min(glassRect.height, viewportBottom - glassRect.top));
+            glassEl.style.setProperty("--glass-origin-y", `${Math.round(originY)}px`);
+          }
+          fb.classList.add("anim-glass-in");
+        });
+        await sleepMs(t(740));
+
+        frameBoxes.forEach((fb) => {
+          fb.classList.remove("anim-frame-staging", "anim-frame-shrunk", "anim-rails-grow", "anim-corners-installed", "anim-glass-in");
+        });
+        if (!isExportContextValid()) {
+          state.achExport.mode = null;
+          state.achExport.selectedIds.clear();
+          state.achExport.framedGroups = [];
+          state.achExport.selectedFrameIndices.clear();
+          if (filterBar) filterBar.classList.remove("hidden");
+          return;
+        }
+
+        state.achExport.framedGroups = groups;
+        state.achExport.selectedFrameIndices = new Set(groups.map((_, i) => i));
+        state.achExport.mode = "preview";
+
+        frameBoxes.forEach((fb, idx) => {
+          const itemCount = groups[idx].length;
+          fb.dataset.frameIndex = String(idx);
+          fb.insertAdjacentHTML("beforeend", `
+            <div class="ach-frame-select-pill" aria-hidden="true">
+              <span class="ach-frame-select-dot">✓</span>
+              <span>第 ${idx + 1} 框（${itemCount} 項）</span>
+            </div>`);
+          fb.onclick = () => {
+            if (state.achExport.mode !== "preview" || state.achExport.isDownloading) return;
+            if (state.achExport.selectedFrameIndices.has(idx)) {
+              state.achExport.selectedFrameIndices.delete(idx);
+            } else {
+              state.achExport.selectedFrameIndices.add(idx);
+            }
+            syncAchievementPreviewFrameUI();
+            updateAchievementExportBar();
+          };
+        });
+        syncAchievementPreviewFrameUI();
+        showToast(groups.length > 1
+          ? `裱框完成（共 ${groups.length} 框）！可勾選要下載的裱框`
+          : "裱框完成！可點擊下方「下載」保存圖片");
+      } catch (err) {
+        state.achExport.mode = null;
+        state.achExport.selectedIds.clear();
+        state.achExport.framedGroups = [];
+        state.achExport.selectedFrameIndices.clear();
+        if (filterBar) filterBar.classList.remove("hidden");
+        renderAchievements();
+        showToast("裱框動畫發生錯誤，請重試");
+      } finally {
+        if (state.achExport.mode === "animating") {
+          state.achExport.mode = null;
+          state.achExport.selectedIds.clear();
+          state.achExport.framedGroups = [];
+          state.achExport.selectedFrameIndices.clear();
+          if (filterBar) filterBar.classList.remove("hidden");
+        }
+        document.body.classList.remove("midnight-lock");
+        updateAchievementExportBar();
+      }
+    }
+
+    // === 原生 Canvas 高解析精準重繪成就裱框並匯出下載 ===
+    function loadImageForCanvas(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const trimmed = String(src).trim();
+        if (!trimmed.startsWith("data:") && !trimmed.startsWith("blob:")) {
+          if (window.location.protocol === "file:") return resolve(null);
+        }
+        const img = new Image();
+        if (!trimmed.startsWith("data:") && !trimmed.startsWith("blob:")) {
+          try {
+            const parsed = new URL(trimmed, window.location.href);
+            if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.origin !== window.location.origin) {
+              img.crossOrigin = "anonymous";
+            }
+          } catch (e) {}
+        }
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = trimmed;
+      });
+    }
+
+    function svgElementToCanvasImage(svgEl, pixelW, pixelH, strokeScale = 1) {
+      if (!svgEl) return Promise.resolve(null);
+      const clone = svgEl.cloneNode(true);
+      if (!clone.getAttribute("xmlns")) {
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      }
+      const clampedW = Math.min(4096, Math.max(1, Math.round(pixelW)));
+      const clampedH = Math.min(4096, Math.max(1, Math.round(pixelH)));
+      clone.setAttribute("width", String(clampedW));
+      clone.setAttribute("height", String(clampedH));
+      if (strokeScale && strokeScale !== 1) {
+        clone.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach((node) => {
+          const sw = parseFloat(node.getAttribute("stroke-width"));
+          if (!isNaN(sw) && sw > 0) {
+            node.setAttribute("stroke-width", String(Math.round(sw * strokeScale * 100) / 100));
+          }
+        });
+      }
+      const svgText = new XMLSerializer().serializeToString(clone);
+      const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+      return loadImageForCanvas(dataUrl);
+    }
+
+    function svgStringToCanvasImage(svgStr, pixelW, pixelH) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = svgStr;
+      const svgEl = wrap.querySelector("svg");
+      return svgElementToCanvasImage(svgEl, pixelW, pixelH);
+    }
+
+    function drawCanvasRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const raw = String(text ?? "");
+      if (!raw) return [""];
+      const paragraphs = raw.split(/\r?\n/);
+      const lines = [];
+      paragraphs.forEach((para) => {
+        if (!para) {
+          lines.push("");
+          return;
+        }
+        let line = "";
+        for (const ch of Array.from(para)) {
+          const test = line + ch;
+          if (line && ctx.measureText(test).width > maxWidth) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+      });
+      return lines.length > 0 ? lines : [""];
+    }
+
+    async function drawDefaultExportBackground(ctx, width, height) {
+      const bodyStyle = window.getComputedStyle(document.body);
+      const appEl = document.querySelector(".app-container");
+      const appStyle = appEl ? window.getComputedStyle(appEl) : null;
+      const bgColor = bodyStyle.backgroundColor && bodyStyle.backgroundColor !== "rgba(0, 0, 0, 0)"
+        ? bodyStyle.backgroundColor
+        : (getComputedStyle(document.documentElement).getPropertyValue("--theme-bg").trim() || "#eff6ff");
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      const hasBodyBgImg = Boolean(bodyStyle.backgroundImage && bodyStyle.backgroundImage !== "none");
+      const bgStyleSrc = hasBodyBgImg ? bodyStyle : (appStyle && appStyle.backgroundImage && appStyle.backgroundImage !== "none" ? appStyle : bodyStyle);
+      const bgImage = bgStyleSrc.backgroundImage || "";
+      const bgSize = (bgStyleSrc.backgroundSize || "").trim();
+      const urlMatches = [];
+      const urlRe = /url\("((?:\\.|[^"\\])*)"\)|url\('((?:\\.|[^'\\])*)'\)|url\(([^)]+)\)/g;
+      let match;
+      while ((match = urlRe.exec(bgImage)) !== null) {
+        const rawUrl = (match[1] ?? match[2] ?? match[3] ?? "").trim().replace(/\\(["'])/g, "$1");
+        if (rawUrl) urlMatches.push(rawUrl);
+      }
+      if (urlMatches.length > 0) {
+        for (let i = urlMatches.length - 1; i >= 0; i--) {
+          const img = await loadImageForCanvas(urlMatches[i]);
+          if (!img || !img.width || !img.height) continue;
+          if (bgSize === "cover") {
+            const coverScale = Math.max(width / img.width, height / img.height);
+            const dw = img.width * coverScale;
+            const dh = img.height * coverScale;
+            ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+            continue;
+          }
+          const pattern = ctx.createPattern(img, "repeat");
+          if (pattern) {
+            const pxMatch = bgSize.match(/^(\d+(?:\.\d+)?)px(?:\s+(\d+(?:\.\d+)?)px)?$/);
+            if (pxMatch && typeof pattern.setTransform === "function" && typeof DOMMatrix === "function") {
+              const tw = Number(pxMatch[1]);
+              const th = pxMatch[2] ? Number(pxMatch[2]) : (tw * (img.height / img.width));
+              if (tw > 0 && th > 0) {
+                pattern.setTransform(new DOMMatrix().scale(tw / img.width, th / img.height));
+              }
+            }
+            ctx.save();
+            ctx.fillStyle = pattern;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+          }
+        }
+        return;
+      }
+
+      const activeTheme = document.documentElement.dataset.theme || "";
+      if (activeTheme === "macaron-play") {
+        const dotColors = ["#f9c6d6", "#bae6fd", "#bbf7d0", "#fde68a"];
+        const step = 36;
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        for (let y = 14, row = 0; y < height + step; y += step, row++) {
+          for (let x = (row % 2 === 0 ? 14 : 32), col = 0; x < width + step; x += step, col++) {
+            ctx.fillStyle = dotColors[(row + col) % dotColors.length];
+            ctx.beginPath();
+            ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      } else if (activeTheme === "magic-princess") {
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, "rgba(247, 191, 208, 0.35)");
+        grad.addColorStop(0.5, "rgba(230, 216, 248, 0.3)");
+        grad.addColorStop(1, "rgba(253, 230, 138, 0.28)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+
+    function drawExportGlassSheen(ctx, x, y, w, h) {
+      ctx.save();
+      drawCanvasRoundRect(ctx, x, y, w, h, 10);
+      ctx.clip();
+
+      const tintGrad = ctx.createLinearGradient(x, y, x + w * 0.65, y + h);
+      tintGrad.addColorStop(0, "rgba(214, 238, 255, 0.30)");
+      tintGrad.addColorStop(0.45, "rgba(186, 226, 253, 0.16)");
+      tintGrad.addColorStop(0.78, "rgba(209, 237, 255, 0.24)");
+      tintGrad.addColorStop(1, "rgba(170, 216, 250, 0.28)");
+      ctx.fillStyle = tintGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // 135 度斜光條紋（與 .history-glass-layer 一致）
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      const diag = Math.hypot(w, h) + 400;
+      const bands = [
+        { offset: 20, width: 24, alpha: 0.34 },
+        { offset: 58, width: 7, alpha: 0.40 },
+        { offset: 134, width: 16, alpha: 0.28 },
+        { offset: 246, width: 32, alpha: 0.32 },
+        { offset: 291, width: 6, alpha: 0.42 }
+      ];
+      for (let base = -diag; base < diag; base += 390) {
+        bands.forEach((b) => {
+          ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha})`;
+          ctx.fillRect(base + b.offset, -diag, b.width, diag * 2);
+        });
+      }
+      ctx.restore();
+
+      drawCanvasRoundRect(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, 9.5);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    async function drawDefaultExportFrameFromSVG(ctx, rect, scale) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = getHistoryWoodFrameHTML("achievement");
+
+      const parts = [
+        { sel: ".wood-rail-top", x: rect.x + 12, y: rect.y, w: rect.width - 24, h: 17, bx: 0, by: 3 },
+        { sel: ".wood-rail-bottom", x: rect.x + 12, y: rect.y + rect.height - 17, w: rect.width - 24, h: 17, bx: 0, by: 3 },
+        { sel: ".wood-rail-left", x: rect.x, y: rect.y + 12, w: 16, h: rect.height - 24, bx: 3, by: 0 },
+        { sel: ".wood-rail-right", x: rect.x + rect.width - 16, y: rect.y + 12, w: 16, h: rect.height - 24, bx: 3, by: 0 },
+        { sel: ".wood-corner-tl", x: rect.x - 2, y: rect.y - 2, w: 36, h: 36, bx: 3, by: 3 },
+        { sel: ".wood-corner-tr", x: rect.x + rect.width - 34, y: rect.y - 2, w: 36, h: 36, bx: 3, by: 3 },
+        { sel: ".wood-corner-bl", x: rect.x - 2, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 3, by: 3 },
+        { sel: ".wood-corner-br", x: rect.x + rect.width - 34, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 3, by: 3 }
+      ];
+
+      const prepared = parts.map((p) => {
+        const rawEl = wrap.querySelector(p.sel);
+        if (!rawEl) return { ...p, el: null, dx: p.x, dy: p.y, dw: p.w, dh: p.h };
+        const vb = (rawEl.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+        if (vb.length === 4 && vb.every((n) => !isNaN(n)) && vb[2] > 0 && vb[3] > 0 && (p.bx || p.by)) {
+          const clone = rawEl.cloneNode(true);
+          const padVx = p.bx * (vb[2] / p.w);
+          const padVy = p.by * (vb[3] / p.h);
+          clone.setAttribute("viewBox", `${vb[0] - padVx} ${vb[1] - padVy} ${vb[2] + padVx * 2} ${vb[3] + padVy * 2}`);
+          return { ...p, el: clone, dx: p.x - p.bx, dy: p.y - p.by, dw: p.w + p.bx * 2, dh: p.h + p.by * 2 };
+        }
+        return { ...p, el: rawEl, dx: p.x, dy: p.y, dw: p.w, dh: p.h };
+      });
+
+      const imgs = await Promise.all(prepared.map((p) => (
+        svgElementToCanvasImage(p.el, p.dw * scale, p.dh * scale, scale)
+      )));
+
+      prepared.forEach((p, idx) => {
+        const img = imgs[idx];
+        if (img) ctx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
+      });
+    }
+
+    async function exportFramedAchievementsToPNG(records, { frameIndex = 0, totalFrames = 1, kidName = "" } = {}) {
+      if (!Array.isArray(records) || records.length === 0) return;
+
+      const FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif';
+      const CANVAS_W = 460;
+      const OUTER_PAD_X = 24;
+      const OUTER_PAD_Y = 26;
+      const FRAME_X = OUTER_PAD_X;
+      const FRAME_Y = OUTER_PAD_Y;
+      const FRAME_W = CANVAS_W - OUTER_PAD_X * 2;
+      const CONTENT_PAD_X = 18;
+      const CONTENT_PAD_Y = 20;
+      const CARD_X = FRAME_X + CONTENT_PAD_X;
+      const CARD_W = FRAME_W - CONTENT_PAD_X * 2;
+      const CARD_GAP = 12;
+      const TEXT_OFFSET_X = 76;
+      const TEXT_MAX_W = CARD_W - TEXT_OFFSET_X - 16;
+
+      // 先以離屏 Canvas 精準量測每張成就卡片高度
+      const measureCanvas = document.createElement("canvas");
+      const mCtx = measureCanvas.getContext("2d");
+
+      const layouts = records.map((ach) => {
+        const isSimpleGoal = ach.type === "simple_goal";
+        const displayDate = String(ach.date || "").replace(/-/g, "/");
+        const ageText = (ach.ageAtCompletion || "").trim();
+        const tags = [];
+        if (isSimpleGoal && ach.target) tags.push(`${Number(ach.target)} 章`);
+        if (ageText) tags.push(ageText);
+
+        mCtx.font = `800 17px ${FONT_FAMILY}`;
+        const titleLines = wrapCanvasLines(mCtx, ach.name || "", TEXT_MAX_W);
+        const titleH = titleLines.length * 23;
+
+        mCtx.font = `700 13px ${FONT_FAMILY}`;
+        const dateW = mCtx.measureText(displayDate).width;
+        mCtx.font = `700 12px ${FONT_FAMILY}`;
+        let metaRows = 1;
+        let curX = dateW;
+        tags.forEach((tag) => {
+          const pillW = mCtx.measureText(tag).width + 16;
+          if (curX > 0 && curX + 10 + pillW > TEXT_MAX_W) {
+            metaRows++;
+            curX = pillW;
+          } else {
+            curX += (curX > 0 ? 10 : 0) + pillW;
+          }
+        });
+        const metaH = metaRows * 22;
+        const innerH = Math.max(46, titleH + 6 + metaH);
+        const cardH = Math.max(76, innerH + 28);
+
+        return { ach, isSimpleGoal, displayDate, tags, titleLines, titleH, metaH, cardH };
+      });
+
+      const cardsTotalH = layouts.reduce((sum, item) => sum + item.cardH, 0)
+        + Math.max(0, layouts.length - 1) * CARD_GAP;
+      const FRAME_H = CONTENT_PAD_Y * 2 + cardsTotalH;
+      const CANVAS_H = FRAME_H + OUTER_PAD_Y * 2;
+
+      // 依總高度自動夾限 DPR，避免超長成就牆超出瀏覽器單張 Canvas 像素上限
+      const MAX_DIM = 14000;
+      const MAX_AREA = 64000000;
+      const scale = Math.max(
+        1,
+        Math.min(2, MAX_DIM / Math.max(1, CANVAS_H), Math.sqrt(MAX_AREA / Math.max(1, CANVAS_W * CANVAS_H)))
+      );
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(CANVAS_W * scale);
+      canvas.height = Math.round(CANVAS_H * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+      const plugin = getActiveThemePlugin();
+      const helpers = {
+        scale,
+        fontFamily: FONT_FAMILY,
+        drawRoundRect: drawCanvasRoundRect,
+        loadImage: loadImageForCanvas,
+        svgElementToImage: svgElementToCanvasImage,
+        drawGlassSheen: drawExportGlassSheen
+      };
+
+      // 1. 繪製主題背景
+      if (typeof plugin?.drawExportBackground === "function") {
+        await plugin.drawExportBackground(ctx, CANVAS_W, CANVAS_H, helpers);
+      } else {
+        await drawDefaultExportBackground(ctx, CANVAS_W, CANVAS_H);
+      }
+
+      // 2. 裱框陰影與內底色
+      ctx.save();
+      ctx.shadowColor = "rgba(92, 45, 12, 0.22)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
+      drawCanvasRoundRect(ctx, FRAME_X + 6, FRAME_Y + 6, FRAME_W - 12, FRAME_H - 12, 14);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.20)";
+      ctx.fill();
+      ctx.restore();
+
+      // 3. 載入成就圖示（金鎖 SVG 與獎盃圖檔）
+      const fallbackTrophySVG = `<svg viewBox="0 0 100 100"><path d="M26 18 H74 V44 C74 60, 63 70, 50 70 C37 70, 26 60, 26 44 Z" fill="#fbbf24" stroke="#5c2d0c" stroke-width="5" stroke-linejoin="round"/><path d="M26 26 H14 C14 42, 20 50, 28 50 M74 26 H86 C86 42, 80 50, 72 50" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><rect x="43" y="70" width="14" height="12" fill="#d97706" stroke="#5c2d0c" stroke-width="4"/><rect x="30" y="82" width="40" height="9" rx="4" fill="#b45309" stroke="#5c2d0c" stroke-width="4"/></svg>`;
+      const [lockImg, trophyLoadedImg, fallbackTrophyImg] = await Promise.all([
+        svgStringToCanvasImage(getHandDrawnLockSVG({ unlocked: true }), 92, 112),
+        loadImageForCanvas("icons/trophy.webp"),
+        svgStringToCanvasImage(fallbackTrophySVG, 92, 92)
+      ]);
+      const trophyImg = trophyLoadedImg || fallbackTrophyImg;
+
+      // 4. 逐張精準繪製成就卡片
+      let curY = FRAME_Y + CONTENT_PAD_Y;
+      layouts.forEach((item) => {
+        const { isSimpleGoal, displayDate, tags, titleLines, titleH, metaH, cardH } = item;
+
+        // 卡片陰影與漸層底色
+        ctx.save();
+        ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.22)" : "rgba(0, 0, 0, 0.08)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
+        const bgGrad = ctx.createLinearGradient(CARD_X, curY, CARD_X + CARD_W, curY + cardH);
+        if (isSimpleGoal) {
+          bgGrad.addColorStop(0, "#fff5f6");
+          bgGrad.addColorStop(0.48, "#fde2e4");
+          bgGrad.addColorStop(1, "#f8c8cf");
+        } else {
+          bgGrad.addColorStop(0, "#fffbeb");
+          bgGrad.addColorStop(1, "#fef3c7");
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // 左側 6px 裝飾邊條（裁切於圓角卡片內）
+        ctx.save();
+        drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
+        ctx.clip();
+        ctx.fillStyle = isSimpleGoal ? "#b76e79" : "#d97706";
+        ctx.fillRect(CARD_X, curY, 6, cardH);
+        ctx.restore();
+
+        // 卡片外框線
+        drawCanvasRoundRect(ctx, CARD_X + 1, curY + 1, CARD_W - 2, cardH - 2, 15.5);
+        ctx.strokeStyle = isSimpleGoal ? "#d48c95" : "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 左側圓形徽章
+        const iconCx = CARD_X + 16 + 23;
+        const iconCy = curY + cardH / 2;
+        ctx.save();
+        ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.26)" : "rgba(245, 158, 11, 0.28)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        ctx.arc(iconCx, iconCy, 23, 0, Math.PI * 2);
+        ctx.fillStyle = isSimpleGoal ? "#fff9fa" : "#fffdf5";
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(iconCx, iconCy, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = isSimpleGoal ? "#c97b84" : "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const badgeImg = isSimpleGoal ? trophyImg : lockImg;
+        if (badgeImg) {
+          const maxSide = 32;
+          const imgRatio = badgeImg.width / Math.max(1, badgeImg.height);
+          const drawW = imgRatio >= 1 ? maxSide : maxSide * imgRatio;
+          const drawH = imgRatio >= 1 ? maxSide / imgRatio : maxSide;
+          ctx.drawImage(badgeImg, iconCx - drawW / 2, iconCy - drawH / 2, drawW, drawH);
+        }
+
+        // 文字區塊垂直置中
+        const blockH = titleH + 6 + metaH;
+        const textX = CARD_X + TEXT_OFFSET_X;
+        let textY = curY + (cardH - blockH) / 2;
+
+        ctx.font = `800 17px ${FONT_FAMILY}`;
+        ctx.fillStyle = isSimpleGoal ? "#6d2e3b" : "#78350f";
+        ctx.textBaseline = "top";
+        titleLines.forEach((line, idx) => {
+          ctx.fillText(line, textX, textY + idx * 23);
+        });
+
+        let metaX = textX;
+        let metaY = textY + titleH + 6;
+        ctx.font = `700 13px ${FONT_FAMILY}`;
+        ctx.fillStyle = isSimpleGoal ? "#8f4150" : "#92400e";
+        ctx.fillText(displayDate, metaX, metaY + 3);
+        metaX += ctx.measureText(displayDate).width;
+
+        ctx.font = `700 12px ${FONT_FAMILY}`;
+        tags.forEach((tag) => {
+          const tagW = ctx.measureText(tag).width + 16;
+          if (metaX > textX && metaX + 10 + tagW > textX + TEXT_MAX_W) {
+            metaX = textX;
+            metaY += 22;
+          } else if (metaX > textX) {
+            metaX += 10;
+          }
+          drawCanvasRoundRect(ctx, metaX, metaY + 1, tagW, 19, 9.5);
+          ctx.fillStyle = isSimpleGoal ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.78)";
+          ctx.fill();
+          ctx.fillStyle = isSimpleGoal ? "#9f4656" : "#b45309";
+          ctx.fillText(tag, metaX + 8, metaY + 4);
+          metaX += tagW;
+        });
+
+        curY += cardH + CARD_GAP;
+      });
+
+      // 5. 繪製玻璃反光層與主題裱框（支援主題覆寫 drawExportFrame）
+      const frameRect = { x: FRAME_X, y: FRAME_Y, width: FRAME_W, height: FRAME_H };
+      if (typeof plugin?.drawExportFrame === "function") {
+        await plugin.drawExportFrame(ctx, frameRect, helpers);
+      } else {
+        drawExportGlassSheen(ctx, FRAME_X + 11, FRAME_Y + 11, FRAME_W - 22, FRAME_H - 22);
+        await drawDefaultExportFrameFromSVG(ctx, frameRect, scale);
+      }
+
+      // 6. 輸出 PNG 並觸發手動下載
+      const kid = getActiveKids()[state.currentKidId];
+      const safeKidName = String(kidName || kid?.name || "寶貝").replace(/[\\/:*?"<>|]/g, "_");
+      const frameSuffix = totalFrames > 1 ? `_第${frameIndex + 1}框` : "";
+      const filename = `${safeKidName}_寶貝成就_${getTodayStr()}${frameSuffix}.png`;
+
+      try {
+        await new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (!blob) return reject(new Error("圖片建立失敗"));
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            resolve();
+          }, "image/png");
+        });
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
     }
 
     // === 目標模式（獨立區塊：我的目標與順序蓋章）===
@@ -11508,14 +12676,94 @@
         renderStampBank();
       };
     });
-    // 寶貝成就牆過濾器
+    // 寶貝成就牆過濾器與輸出編輯操作列
     document.getElementById("filter-ach-unlock")?.addEventListener("change", (e) => {
       state.achFilter.unlock = e.target.checked;
       renderAchievements();
+      updateAchievementExportBar();
     });
     document.getElementById("filter-ach-goal")?.addEventListener("change", (e) => {
       state.achFilter.simpleGoal = e.target.checked;
       renderAchievements();
+      updateAchievementExportBar();
+    });
+
+    document.getElementById("btn-ach-export-back")?.addEventListener("click", () => {
+      exitAchievementExportMode({ rerender: true });
+    });
+
+    document.getElementById("btn-ach-export-select-all")?.addEventListener("click", () => {
+      if (state.achExport.mode === "selecting") {
+        const { records } = getFilteredAchievementsForCurrentKid();
+        const visibleIds = records.map((r) => r.id);
+        if (visibleIds.length === 0) return;
+        const allSelected = visibleIds.every((id) => state.achExport.selectedIds.has(id));
+        state.achExport.selectedIds = allSelected ? new Set() : new Set(visibleIds);
+        updateAchievementExportBar();
+        renderAchievements();
+      } else if (state.achExport.mode === "preview" && !state.achExport.isDownloading) {
+        const totalFrames = state.achExport.framedGroups.length;
+        if (totalFrames === 0) return;
+        const allSelected = state.achExport.selectedFrameIndices.size === totalFrames;
+        state.achExport.selectedFrameIndices = allSelected
+          ? new Set()
+          : new Set(Array.from({ length: totalFrames }, (_, i) => i));
+        syncAchievementPreviewFrameUI();
+        updateAchievementExportBar();
+      }
+    });
+
+    document.getElementById("btn-ach-export-start")?.addEventListener("click", () => {
+      startAchievementExportAnimation();
+    });
+
+    document.getElementById("btn-ach-export-download")?.addEventListener("click", async () => {
+      if (state.achExport.mode !== "preview" || state.achExport.isDownloading) return;
+      const btn = document.getElementById("btn-ach-export-download");
+      if (!btn || btn.disabled) return;
+
+      const groups = state.achExport.framedGroups || [];
+      const targetIndices = [...state.achExport.selectedFrameIndices]
+        .filter((i) => i >= 0 && i < groups.length)
+        .sort((a, b) => a - b);
+      if (targetIndices.length === 0) {
+        showToast("請至少勾選一個裱框");
+        return;
+      }
+
+      const exportKidName = getActiveKids()[state.currentKidId]?.name || "寶貝";
+      state.achExport.isDownloading = true;
+      updateAchievementExportBar();
+      try {
+        let downloaded = 0;
+        for (let step = 0; step < targetIndices.length; step++) {
+          if (state.achExport.mode !== "preview") break;
+          const frameIdx = targetIndices[step];
+          btn.textContent = targetIndices.length > 1
+            ? `下載中 (${step + 1}/${targetIndices.length})...`
+            : "產生中...";
+          await exportFramedAchievementsToPNG(groups[frameIdx], {
+            frameIndex: frameIdx,
+            totalFrames: groups.length,
+            kidName: exportKidName
+          });
+
+          downloaded++;
+          if (step < targetIndices.length - 1 && state.achExport.mode === "preview") {
+            await sleepMs(380);
+          }
+        }
+        if (downloaded > 0) {
+          showToast(downloaded > 1
+            ? `已下載 ${downloaded} 張成就裱框圖片！`
+            : "已下載成就裱框圖片！");
+        }
+      } catch (err) {
+        showToast("圖片輸出失敗，請重試");
+      } finally {
+        state.achExport.isDownloading = false;
+        updateAchievementExportBar();
+      }
     });
 
     // 頁籤切換
@@ -11614,7 +12862,8 @@
     function attachModeDragSwipe(el, fromMode) {
       if (!el) return;
       el.addEventListener("touchstart", (e) => {
-        if (state.editMode || e.touches.length !== 1 || state.mainMode !== fromMode) return;
+        if (state.editMode || state.achExport?.mode || e.touches.length !== 1 || state.mainMode !== fromMode) return;
+
         clearTimeout(modeSlideState.timer);
         modeSlideState.isAnimating = false;
         modeSlideState.isDragging = true;
@@ -11728,8 +12977,15 @@
       });
     }
 
-    function getCornerFlashSVG(idx = 0) {
-      const gradId = `cornerGlowGrad_${idx}`;
+    let cornerFlashSvgSeq = 0;
+
+    function getCornerFlashSVG(idx = 0, context = "history") {
+      const plugin = getActiveThemePlugin();
+      if (typeof plugin?.getCornerFlashSVG === "function") {
+        const customFlash = plugin.getCornerFlashSVG(idx, context);
+        if (customFlash) return customFlash;
+      }
+      const gradId = `cornerGlowGrad_${idx}_${++cornerFlashSvgSeq}`;
       return `
         <svg viewBox="0 0 60 60" aria-hidden="true">
           <defs>
@@ -11745,6 +13001,7 @@
           <path d="M30 10 L32.5 26.5 L50 30 L32.5 33.5 L30 50 L27.5 33.5 L10 30 L27.5 26.5 Z" fill="#ffffff" />
         </svg>`;
     }
+
 
     async function playMidnightTransition({ forceZero = false, isPreview = false } = {}) {
       if (midnightAnimRunning) return;
@@ -12376,6 +13633,10 @@
       state.selectedStampIds.clear();
       state.coreLoaded = false;
       state.loadedNodes = new Set();
+      if (typeof exitAchievementExportMode === "function") {
+        exitAchievementExportMode({ rerender: false, force: true });
+      }
+
     }
 
     function rebuildStampIndex() {
