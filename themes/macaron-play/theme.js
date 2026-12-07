@@ -14,38 +14,47 @@
       .replace(/'/g, "&#39;");
   }
 
-  function getMacaronCornerSVG(posClass, transformAttr, gid, palette) {
-    const { light, mid, deep, dotA, dotB, centerFill } = palette;
+  function getMacaronCornerSVG(posClass, cx, cy, tiltDeg, gid, palette) {
+    const { light, mid, deep, rim, thread } = palette;
     return `
       <svg class="wood-corner ${posClass}" viewBox="0 0 44 44">
         <defs>
-          <linearGradient id="${gid}_fan" x1="0%" y1="0%" x2="100%" y2="100%">
+          <radialGradient id="${gid}_body" cx="34%" cy="30%" r="72%">
             <stop offset="0%" stop-color="${light}" />
-            <stop offset="55%" stop-color="${mid}" />
+            <stop offset="52%" stop-color="${mid}" />
             <stop offset="100%" stop-color="${deep}" />
-          </linearGradient>
+          </radialGradient>
+          <radialGradient id="${gid}_well" cx="62%" cy="64%" r="70%">
+            <stop offset="0%" stop-color="${rim}" />
+            <stop offset="68%" stop-color="${mid}" />
+            <stop offset="100%" stop-color="${deep}" />
+          </radialGradient>
         </defs>
-        <g${transformAttr ? ` transform="${transformAttr}"` : ""}>
-          <!-- 轉角奶油底片（完美銜接四邊邊條） -->
-          <path d="M 3.5 4.2 C 3.5 3.4, 4.2 3.2, 5.2 3.2 L 21.5 3.2 L 21.5 17.5 L 17.5 17.5 L 17.5 21.5 L 3.2 21.5 L 3.2 5.2 Z"
-            fill="#fdf8ef" stroke="#5c3d2e" stroke-width="2.2" stroke-linejoin="round" />
-          <!-- 手繪馬卡龍波浪扇形護角 -->
-          <path d="M 38.6 2.8 C 41.2 2.9, 41.8 6.4, 39.6 9.4 C 35.8 14.5, 29.4 15.6, 25.4 19.8 C 27.4 20.6, 27.6 23.4, 25.4 24.4 C 24.4 27, 21.6 27.2, 19.8 25.4 C 15.6 29.4, 14.5 35.8, 9.4 39.6 C 6.4 41.8, 2.9 41.2, 2.8 38.6 C 2.5 26.2, 5.2 15.8, 10.6 10.6 C 15.8 5.2, 26.2 2.5, 38.6 2.8 Z"
-            fill="url(#${gid}_fan)" stroke="#5c3d2e" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
-          <!-- 兩側奶油白糖霜翼片 -->
-          <path d="M 20.2 7.2 C 25.2 5.4, 31 5.6, 33.4 8.2 C 31.4 10.8, 28.2 12, 25.6 13.4 C 25.2 11.2, 23.6 10, 21.8 10.6 C 21.2 9, 20.8 8, 20.2 7.2 Z"
-            fill="#fffdf8" stroke="#5c3d2e" stroke-width="1.4" stroke-linejoin="round" />
-          <path d="M 7.2 20.2 C 5.4 25.2, 5.6 31, 8.2 33.4 C 10.8 31.4, 12 28.2, 13.4 25.6 C 11.2 25.2, 10 23.6, 10.6 21.8 C 9 21.2, 8 20.8, 7.2 20.2 Z"
-            fill="#fffdf8" stroke="#5c3d2e" stroke-width="1.4" stroke-linejoin="round" />
-          <!-- 中央迷你馬卡龍夾心圓徽 -->
-          <circle cx="16.4" cy="16.4" r="7.8" fill="#fffdf8" stroke="#5c3d2e" stroke-width="1.9" />
-          <circle cx="16.4" cy="16.4" r="5.5" fill="${mid}" stroke="#5c3d2e" stroke-width="1.2" stroke-dasharray="2.4 2" />
-          <!-- 中央可愛小星星糖珠 -->
-          <path d="M 16.4 12.2 Q 17.3 15.5, 20.6 16.4 Q 17.3 17.3, 16.4 20.6 Q 15.5 17.3, 12.2 16.4 Q 15.5 15.5, 16.4 12.2 Z"
-            fill="${centerFill}" stroke="#5c3d2e" stroke-width="1.25" stroke-linejoin="round" />
-          <!-- 兩端彩色小糖珠 -->
-          <circle cx="36.6" cy="6.2" r="2.2" fill="${dotA}" stroke="#5c3d2e" stroke-width="1.2" />
-          <circle cx="6.2" cy="36.6" r="2.2" fill="${dotB}" stroke="#5c3d2e" stroke-width="1.2" />
+        <g transform="translate(${cx}, ${cy})">
+          <!-- 鈕釦底部柔和陰影 -->
+          <circle cx="1.2" cy="1.8" r="14.8" fill="rgba(92, 61, 46, 0.2)" />
+          <!-- 馬卡龍圓鈕釦外圈主體 -->
+          <circle cx="0" cy="0" r="14.8" fill="url(#${gid}_body)" stroke="#5c3d2e" stroke-width="2.3" />
+          <!-- 鈕釦內凹盤面 -->
+          <circle cx="0" cy="0" r="10.4" fill="url(#${gid}_well)" stroke="#5c3d2e" stroke-width="1.5" />
+          <!-- 外緣左上糖霜亮光與右下立體暗邊 -->
+          <path d="M -9.2 -8.4 A 12.6 12.6 0 0 1 6.4 -10.8" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.88" />
+          <path d="M 9.6 7.8 A 12.6 12.6 0 0 1 -5.8 11.2" fill="none" stroke="#5c3d2e" stroke-width="1.3" stroke-linecap="round" opacity="0.22" />
+          <!-- 內盤微歪斜的四孔與手繪十字縫線 -->
+          <g transform="rotate(${tiltDeg})">
+            <circle cx="-4.2" cy="-4.2" r="2.15" fill="#5c3d2e" />
+            <circle cx="4.2" cy="-4.2" r="2.15" fill="#5c3d2e" />
+            <circle cx="-4.2" cy="4.2" r="2.15" fill="#5c3d2e" />
+            <circle cx="4.2" cy="4.2" r="2.15" fill="#5c3d2e" />
+            <!-- 縫線深褐外框 -->
+            <path d="M -4.2 -4.2 Q 0.4 -0.6, 4.2 4.2" fill="none" stroke="#5c3d2e" stroke-width="3.7" stroke-linecap="round" />
+            <path d="M -4.2 4.2 Q -0.4 -0.4, 4.2 -4.2" fill="none" stroke="#5c3d2e" stroke-width="3.7" stroke-linecap="round" />
+            <!-- 縫線彩色棉線本體 -->
+            <path d="M -4.2 -4.2 Q 0.4 -0.6, 4.2 4.2" fill="none" stroke="${thread}" stroke-width="2" stroke-linecap="round" />
+            <path d="M -4.2 4.2 Q -0.4 -0.4, 4.2 -4.2" fill="none" stroke="${thread}" stroke-width="2" stroke-linecap="round" />
+            <!-- 縫線中央亮點 -->
+            <circle cx="-0.4" cy="-0.4" r="0.9" fill="#ffffff" opacity="0.85" />
+          </g>
         </g>
       </svg>`;
   }
@@ -53,10 +62,10 @@
   function getMacaronFrameHTML() {
     const seq = ++mpFrameSeq;
     const cornerPalettes = {
-      tl: { light: "#fde2e8", mid: "#f9a8d4", deep: "#f472b6", dotA: "#fef08a", dotB: "#bae6fd", centerFill: "#fef08a" },
-      tr: { light: "#fef9c3", mid: "#fde047", deep: "#facc15", dotA: "#fbcfe8", dotB: "#bbf7d0", centerFill: "#fffdf8" },
-      bl: { light: "#e0f2fe", mid: "#93c5fd", deep: "#60a5fa", dotA: "#bbf7d0", dotB: "#fbcfe8", centerFill: "#fef08a" },
-      br: { light: "#dcfce7", mid: "#86efac", deep: "#4ade80", dotA: "#e9d5ff", dotB: "#fef08a", centerFill: "#fde2e8" }
+      tl: { light: "#fff0f5", mid: "#f9a8d4", deep: "#ec6ea8", rim: "#fde2ec", thread: "#fef08a" },
+      tr: { light: "#fffef0", mid: "#fde047", deep: "#f0b429", rim: "#fef5c3", thread: "#fbcfe8" },
+      bl: { light: "#f0f9ff", mid: "#93c5fd", deep: "#589cf0", rim: "#dbeafe", thread: "#fef08a" },
+      br: { light: "#f0fdf6", mid: "#86efac", deep: "#3ec978", rim: "#d8f8e5", thread: "#fbcfe8" }
     };
 
     return `
@@ -98,10 +107,10 @@
           <path vector-effect="non-scaling-stroke" d="M 11.5 16 Q 13 92, 10.5 170 T 11.5 284"
             fill="none" stroke="#f59e0b" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.68" />
         </svg>
-        ${getMacaronCornerSVG("wood-corner-tl", "", `mpf_${seq}_tl`, cornerPalettes.tl)}
-        ${getMacaronCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", `mpf_${seq}_tr`, cornerPalettes.tr)}
-        ${getMacaronCornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", `mpf_${seq}_bl`, cornerPalettes.bl)}
-        ${getMacaronCornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", `mpf_${seq}_br`, cornerPalettes.br)}
+        ${getMacaronCornerSVG("wood-corner-tl", 17.5, 17.5, -10, `mpf_${seq}_tl`, cornerPalettes.tl)}
+        ${getMacaronCornerSVG("wood-corner-tr", 26.5, 17.5, 12, `mpf_${seq}_tr`, cornerPalettes.tr)}
+        ${getMacaronCornerSVG("wood-corner-bl", 17.5, 26.5, 8, `mpf_${seq}_bl`, cornerPalettes.bl)}
+        ${getMacaronCornerSVG("wood-corner-br", 26.5, 26.5, -14, `mpf_${seq}_br`, cornerPalettes.br)}
       </div>`;
   }
 

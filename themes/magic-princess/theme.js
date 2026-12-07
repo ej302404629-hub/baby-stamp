@@ -15,51 +15,99 @@
       .replace(/'/g, "&#39;");
   }
 
-  function getPrincessCornerSVG(posClass, transformAttr, gid) {
+  function ensurePrincessAnimStyle() {
+    if (document.getElementById("magic-princess-corner-anim-style")) return;
+    const style = document.createElement("style");
+    style.id = "magic-princess-corner-anim-style";
+    style.textContent = `
+      .history-frame-box:not(.achievement-export-frame) .pr-wings-animated .pr-wing-left {
+        transform-box: view-box;
+        transform-origin: 0px 0px;
+        animation: prWingFlapLeft 1s ease-in-out infinite;
+      }
+      .history-frame-box:not(.achievement-export-frame) .pr-wings-animated .pr-wing-right {
+        transform-box: view-box;
+        transform-origin: 0px 0px;
+        animation: prWingFlapRight 1s ease-in-out infinite;
+      }
+      @keyframes prWingFlapLeft {
+        0%, 100% { transform: rotate(-10deg); }
+        50% { transform: rotate(18deg); }
+      }
+      @keyframes prWingFlapRight {
+        0%, 100% { transform: rotate(10deg); }
+        50% { transform: rotate(-18deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .history-frame-box .pr-wings-animated .pr-wing-left,
+        .history-frame-box .pr-wings-animated .pr-wing-right {
+          animation: none;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function getPrincessCornerSVG(posClass, joinTransform, cx, cy, tiltDeg, gid, animated) {
+    const animClass = animated ? " pr-wings-animated" : "";
     return `
-      <svg class="wood-corner ${posClass}" viewBox="0 0 44 44">
+      <svg class="wood-corner ${posClass}${animClass}" viewBox="0 0 44 44">
         <defs>
           <linearGradient id="${gid}_gold" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#fffbeb" />
-            <stop offset="30%" stop-color="#fde68a" />
-            <stop offset="72%" stop-color="#f5b82e" />
-            <stop offset="100%" stop-color="#c9841c" />
+            <stop offset="35%" stop-color="#fde68a" />
+            <stop offset="78%" stop-color="#f5b82e" />
+            <stop offset="100%" stop-color="#d4901d" />
           </linearGradient>
-          <linearGradient id="${gid}_gem" x1="15%" y1="10%" x2="85%" y2="90%">
-            <stop offset="0%" stop-color="#fff1f6" />
-            <stop offset="42%" stop-color="#f9a8d4" />
-            <stop offset="100%" stop-color="#db5a8c" />
+          <linearGradient id="${gid}_wing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="55%" stop-color="#fdf0f5" />
+            <stop offset="100%" stop-color="#e9d5ff" />
           </linearGradient>
         </defs>
-        <g${transformAttr ? ` transform="${transformAttr}"` : ""}>
-          <!-- 轉角奶油粉底片（緊密銜接四邊邊條） -->
-          <path d="M 3.5 4.2 C 3.5 3.4, 4.2 3.2, 5.2 3.2 L 21.5 3.2 L 21.5 17.5 L 17.5 17.5 L 17.5 21.5 L 3.2 21.5 L 3.2 5.2 Z"
-            fill="#fdf0f5" stroke="#5a2e3e" stroke-width="2.1" stroke-linejoin="round" />
-          <!-- 手繪魔法公主雕花金扇護角 -->
-          <path d="M 39.2 2.5 C 41.6 2.6, 42.2 5.8, 40.2 8.8 C 36.2 14.4, 29.8 15.4, 25.6 19.6 C 28.4 19.8, 29.8 22.2, 28 24.2 C 26.8 25.6, 24.8 25.4, 23.4 23.8 C 25.4 25.2, 25.6 27.2, 24.2 28.4 C 22.2 30.2, 19.8 28.8, 19.6 25.6 C 15.4 29.8, 14.4 36.2, 8.8 40.2 C 5.8 42.2, 2.6 41.6, 2.5 39.2 C 2.3 26.4, 4.6 16, 10.3 10.3 C 16 4.6, 26.4 2.3, 39.2 2.5 Z"
-            fill="url(#${gid}_gold)" stroke="#5a2e3e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-          <!-- 兩側玫瑰粉與薰衣草琺瑯花瓣翼片 -->
-          <path d="M 19.8 7.4 C 25.2 5.2, 31.4 5.4, 34 8.1 C 32 10.8, 28.4 12.1, 25.8 13.4 C 25.4 11.2, 23.8 10.1, 22 10.8 C 21.3 9.2, 20.6 8.2, 19.8 7.4 Z"
-            fill="#fdf0f5" stroke="#5a2e3e" stroke-width="1.4" stroke-linejoin="round" />
-          <path d="M 7.4 19.8 C 5.2 25.2, 5.4 31.4, 8.1 34 C 10.8 32, 12.1 28.4, 13.4 25.8 C 11.2 25.4, 10.1 23.8, 10.8 22 C 9.2 21.3, 8.2 20.6, 7.4 19.8 Z"
-            fill="#f1e6fa" stroke="#5a2e3e" stroke-width="1.4" stroke-linejoin="round" />
-          <!-- 中央小公主寶石金框圓徽 -->
-          <circle cx="16.4" cy="16.4" r="7.7" fill="#fffdf7" stroke="#5a2e3e" stroke-width="1.85" />
-          <!-- 內嵌玫瑰粉菱形魔法寶石 -->
-          <path d="M 16.4 10.5 L 21.6 16.4 L 16.4 22.3 L 11.2 16.4 Z"
-            fill="url(#${gid}_gem)" stroke="#5a2e3e" stroke-width="1.35" stroke-linejoin="round" />
-          <!-- 寶石星芒亮點 -->
-          <path d="M 14.4 14.8 Q 16.2 13.6, 17.2 12.5" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.92" />
-          <circle cx="16.4" cy="16.4" r="1.4" fill="#fffbeb" />
-          <!-- 兩端珍珠小鉚釘 -->
-          <circle cx="37.1" cy="5.9" r="2.1" fill="#fffdf7" stroke="#5a2e3e" stroke-width="1.2" />
-          <circle cx="5.9" cy="37.1" r="2.1" fill="#fffdf7" stroke="#5a2e3e" stroke-width="1.2" />
+        <!-- 轉角柔和接縫底片（讓四邊畫框在翅膀拍動時仍無縫銜接） -->
+        <g${joinTransform ? ` transform="${joinTransform}"` : ""}>
+          <path d="M 5.8 7.2 Q 5.8 5.8, 7.2 5.8 L 21 5.8 L 21 19.6 L 18.6 19.6 L 18.6 21 L 5.8 21 Z"
+            fill="#f7d5e4" stroke="#5a2e3e" stroke-width="2.1" stroke-linejoin="round" />
+        </g>
+        <!-- 三尖刺小皇冠與兩側小翅膀（四角皆保持正向） -->
+        <g transform="translate(${cx}, ${cy}) rotate(${tiltDeg})">
+          <!-- 左側小翅膀 -->
+          <g transform="translate(-8.2, 1.4)">
+            <g class="pr-wing-left">
+              <path d="M 1.2 -1.2 C -2.8 -6.6, -10.2 -7.4, -13.0 -3.8 C -14.0 -2.4, -12.6 -0.2, -9.6 0.2 C -11.4 1.4, -10.4 3.8, -7.6 3.8 C -4.8 3.8, -2.0 2.6, 1.2 2.2 Z"
+                fill="url(#${gid}_wing)" stroke="#5a2e3e" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" />
+              <path d="M -2.2 0.2 Q -6.2 -0.6, -9.2 -2.2"
+                fill="none" stroke="#d8b4fe" stroke-width="1.25" stroke-linecap="round" opacity="0.92" />
+            </g>
+          </g>
+          <!-- 右側小翅膀 -->
+          <g transform="translate(8.2, 1.4)">
+            <g class="pr-wing-right">
+              <path d="M -1.2 -1.2 C 2.8 -6.6, 10.2 -7.4, 13.0 -3.8 C 14.0 -2.4, 12.6 -0.2, 9.6 0.2 C 11.4 1.4, 10.4 3.8, 7.6 3.8 C 4.8 3.8, 2.0 2.6, -1.2 2.2 Z"
+                fill="url(#${gid}_wing)" stroke="#5a2e3e" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" />
+              <path d="M 2.2 0.2 Q 6.2 -0.6, 9.2 -2.2"
+                fill="none" stroke="#d8b4fe" stroke-width="1.25" stroke-linecap="round" opacity="0.92" />
+            </g>
+          </g>
+          <!-- 簡單三尖刺小皇冠（中間最長、兩側較短） -->
+          <path d="M -8.6 6.2 L -10.2 -5.0 L -4.4 -0.4 L 0 -11.4 L 4.4 -0.4 L 10.2 -5.0 L 8.6 6.2 Q 0 8.0, -8.6 6.2 Z"
+            fill="url(#${gid}_gold)" stroke="#5a2e3e" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" />
+          <!-- 皇冠底座裝飾線與小寶石 -->
+          <path d="M -8.2 3.4 Q 0 5.0, 8.2 3.4"
+            fill="none" stroke="#5a2e3e" stroke-width="1.35" stroke-linecap="round" />
+          <path d="M 0 -2.4 L 2.2 0.4 L 0 3.0 L -2.2 0.4 Z"
+            fill="#f472b6" stroke="#5a2e3e" stroke-width="1.1" stroke-linejoin="round" />
+          <path d="M -1.1 -5.2 L -0.3 -8.4"
+            fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.88" />
         </g>
       </svg>`;
   }
 
-  function getPrincessFrameHTML() {
+  function getPrincessFrameHTML(context = "history") {
+    ensurePrincessAnimStyle();
     const seq = ++prFrameSeq;
+    const isAnimated = context === "history";
     return `
       <div class="history-glass-layer" aria-hidden="true"></div>
       <div class="history-wood-frame" aria-hidden="true">
@@ -99,10 +147,10 @@
           <path vector-effect="non-scaling-stroke" d="M 11.5 16 Q 13 92, 10.5 170 T 11.5 284"
             fill="none" stroke="#f5b82e" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="7 5" opacity="0.88" />
         </svg>
-        ${getPrincessCornerSVG("wood-corner-tl", "", `prf_${seq}_tl`)}
-        ${getPrincessCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", `prf_${seq}_tr`)}
-        ${getPrincessCornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", `prf_${seq}_bl`)}
-        ${getPrincessCornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", `prf_${seq}_br`)}
+        ${getPrincessCornerSVG("wood-corner-tl", "", 14.5, 14.5, -8, `prf_${seq}_tl`, isAnimated)}
+        ${getPrincessCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", 29.5, 14.5, 8, `prf_${seq}_tr`, isAnimated)}
+        ${getPrincessCornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", 14.5, 29.5, -5, `prf_${seq}_bl`, isAnimated)}
+        ${getPrincessCornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", 29.5, 29.5, 5, `prf_${seq}_br`, isAnimated)}
       </div>`;
   }
 
@@ -305,17 +353,17 @@
     drawPrincessGlassSheen(ctx, rect.x + 11, rect.y + 11, rect.width - 22, rect.height - 22, helpers);
 
     const wrap = document.createElement("div");
-    wrap.innerHTML = getPrincessFrameHTML();
+    wrap.innerHTML = getPrincessFrameHTML("achievement");
 
     const parts = [
       { sel: ".wood-rail-top", x: rect.x + 12, y: rect.y, w: rect.width - 24, h: 17, bx: 0, by: 3 },
       { sel: ".wood-rail-bottom", x: rect.x + 12, y: rect.y + rect.height - 17, w: rect.width - 24, h: 17, bx: 0, by: 3 },
       { sel: ".wood-rail-left", x: rect.x, y: rect.y + 12, w: 16, h: rect.height - 24, bx: 3, by: 0 },
       { sel: ".wood-rail-right", x: rect.x + rect.width - 16, y: rect.y + 12, w: 16, h: rect.height - 24, bx: 3, by: 0 },
-      { sel: ".wood-corner-tl", x: rect.x - 2, y: rect.y - 2, w: 36, h: 36, bx: 3, by: 3 },
-      { sel: ".wood-corner-tr", x: rect.x + rect.width - 34, y: rect.y - 2, w: 36, h: 36, bx: 3, by: 3 },
-      { sel: ".wood-corner-bl", x: rect.x - 2, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 3, by: 3 },
-      { sel: ".wood-corner-br", x: rect.x + rect.width - 34, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 3, by: 3 }
+      { sel: ".wood-corner-tl", x: rect.x - 2, y: rect.y - 2, w: 36, h: 36, bx: 12, by: 10 },
+      { sel: ".wood-corner-tr", x: rect.x + rect.width - 34, y: rect.y - 2, w: 36, h: 36, bx: 12, by: 10 },
+      { sel: ".wood-corner-bl", x: rect.x - 2, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 12, by: 10 },
+      { sel: ".wood-corner-br", x: rect.x + rect.width - 34, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 12, by: 10 }
     ];
 
     const prepared = parts.map((p) => {
