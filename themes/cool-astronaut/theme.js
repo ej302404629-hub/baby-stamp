@@ -28,24 +28,26 @@
       .history-frame-box:not(.achievement-export-frame) .sp-helmet-animated .sp-antenna-glow {
         animation: spAntennaPulse 1.8s ease-in-out infinite;
       }
-      .history-frame-box:not(.achievement-export-frame) .sp-rail-marquee {
-        stroke-dasharray: 32 368;
-        stroke-dashoffset: 32;
-        animation: spRailMarquee 4s linear infinite;
-      }
-      .history-frame-box:not(.achievement-export-frame) .wood-rail-top .sp-rail-marquee {
+      .history-frame-box:not(.achievement-export-frame) .sp-beam-top {
+        animation: spBeamTop 4s linear infinite;
         animation-delay: 0s;
       }
-      .history-frame-box:not(.achievement-export-frame) .wood-rail-right .sp-rail-marquee {
+      .history-frame-box:not(.achievement-export-frame) .sp-beam-right {
+        animation: spBeamRight 4s linear infinite;
         animation-delay: -3s;
       }
-      .history-frame-box:not(.achievement-export-frame) .wood-rail-bottom .sp-rail-marquee {
+      .history-frame-box:not(.achievement-export-frame) .sp-beam-bottom {
+        animation: spBeamBottom 4s linear infinite;
         animation-delay: -2s;
       }
-      .history-frame-box:not(.achievement-export-frame) .wood-rail-left .sp-rail-marquee {
+      .history-frame-box:not(.achievement-export-frame) .sp-beam-left {
+        animation: spBeamLeft 4s linear infinite;
         animation-delay: -1s;
       }
-      .history-frame-box.achievement-export-frame .sp-rail-marquee {
+      .history-frame-box.achievement-export-frame .sp-beam-top,
+      .history-frame-box.achievement-export-frame .sp-beam-right,
+      .history-frame-box.achievement-export-frame .sp-beam-bottom,
+      .history-frame-box.achievement-export-frame .sp-beam-left {
         display: none;
       }
       @keyframes spHelmetFloat {
@@ -56,16 +58,31 @@
         0%, 100% { opacity: 0.72; }
         50% { opacity: 1; }
       }
-      @keyframes spRailMarquee {
-        0% { stroke-dashoffset: 32; }
-        100% { stroke-dashoffset: -368; }
+      @keyframes spBeamTop {
+        0% { transform: translateX(-140px); }
+        32%, 100% { transform: translateX(300px); }
+      }
+      @keyframes spBeamRight {
+        0% { transform: translateY(-140px); }
+        32%, 100% { transform: translateY(300px); }
+      }
+      @keyframes spBeamBottom {
+        0% { transform: translateX(300px); }
+        32%, 100% { transform: translateX(-140px); }
+      }
+      @keyframes spBeamLeft {
+        0% { transform: translateY(300px); }
+        32%, 100% { transform: translateY(-140px); }
       }
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .sp-helmet-animated .sp-helmet-float,
         .history-frame-box .sp-helmet-animated .sp-antenna-glow {
           animation: none;
         }
-        .history-frame-box .sp-rail-marquee {
+        .history-frame-box .sp-beam-top,
+        .history-frame-box .sp-beam-right,
+        .history-frame-box .sp-beam-bottom,
+        .history-frame-box .sp-beam-left {
           animation: none;
           opacity: 0;
         }
@@ -129,8 +146,24 @@
     return `
       <div class="history-glass-layer" aria-hidden="true"></div>
       <div class="history-wood-frame" aria-hidden="true">
-        <!-- 上邊條：太空艙銀藍金屬條 + 青藍實線能源光條（順時針：左→右） -->
+        <!-- 上邊條：太空艙銀藍金屬條 + 青藍實線與平滑漸層跑馬光束（順時針：左→右） -->
         <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spb_${seq}_top_glow" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#56d4ff" stop-opacity="0" />
+              <stop offset="30%" stop-color="#7dd3fc" stop-opacity="0.34" />
+              <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.62" />
+              <stop offset="70%" stop-color="#7dd3fc" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#56d4ff" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="spb_${seq}_top_core" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#56d4ff" stop-opacity="0" />
+              <stop offset="28%" stop-color="#bae6fd" stop-opacity="0.45" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.96" />
+              <stop offset="72%" stop-color="#bae6fd" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#56d4ff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
           <path vector-effect="non-scaling-stroke" d="M 0 3 L 300 3 L 300 15 L 0 15 Z"
             fill="#3a4a68" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 10 6 L 290 6"
@@ -138,41 +171,83 @@
           <path vector-effect="non-scaling-stroke" d="M 0 11.2 L 300 11.2"
             fill="none" stroke="#56d4ff" stroke-width="2" stroke-linecap="round" opacity="0.82" />
           ${isAnimated ? `
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 0 11.2 L 300 11.2"
-            fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 0 11.2 L 300 11.2"
-            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
+          <rect class="sp-beam-top" x="0" y="9.1" width="140" height="4.2" fill="url(#spb_${seq}_top_glow)" />
+          <rect class="sp-beam-top" x="0" y="10.2" width="140" height="2.0" fill="url(#spb_${seq}_top_core)" />` : ""}
         </svg>
-        <!-- 下邊條：太空艙深藍金屬條 + 青藍實線能源光條（順時針：右→左） -->
+        <!-- 下邊條：太空艙深藍金屬條 + 青藍實線與平滑漸層跑馬光束（順時針：右→左） -->
         <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spb_${seq}_bot_glow" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#56d4ff" stop-opacity="0" />
+              <stop offset="30%" stop-color="#7dd3fc" stop-opacity="0.34" />
+              <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.62" />
+              <stop offset="70%" stop-color="#7dd3fc" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#56d4ff" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="spb_${seq}_bot_core" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#56d4ff" stop-opacity="0" />
+              <stop offset="28%" stop-color="#bae6fd" stop-opacity="0.45" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.96" />
+              <stop offset="72%" stop-color="#bae6fd" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#56d4ff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
           <path vector-effect="non-scaling-stroke" d="M 0 3 L 300 3 L 300 15 L 0 15 Z"
             fill="#32405c" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 10 6.2 L 290 6.2"
             fill="none" stroke="#8da6cc" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
-          <path vector-effect="non-scaling-stroke" d="M 300 11.4 L 0 11.4"
+          <path vector-effect="non-scaling-stroke" d="M 0 11.4 L 300 11.4"
             fill="none" stroke="#56d4ff" stroke-width="2" stroke-linecap="round" opacity="0.82" />
           ${isAnimated ? `
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 300 11.4 L 0 11.4"
-            fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 300 11.4 L 0 11.4"
-            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
+          <rect class="sp-beam-bottom" x="0" y="9.3" width="140" height="4.2" fill="url(#spb_${seq}_bot_glow)" />
+          <rect class="sp-beam-bottom" x="0" y="10.4" width="140" height="2.0" fill="url(#spb_${seq}_bot_core)" />` : ""}
         </svg>
-        <!-- 左邊條：冷灰紫調金屬條 + 星雲紫實線能源光條（順時針：下→上） -->
+        <!-- 左邊條：冷灰紫調金屬條 + 星雲紫實線與平滑漸層跑馬光束（順時針：下→上） -->
         <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spb_${seq}_left_glow" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc" stop-opacity="0" />
+              <stop offset="30%" stop-color="#e879f9" stop-opacity="0.34" />
+              <stop offset="50%" stop-color="#fae8ff" stop-opacity="0.62" />
+              <stop offset="70%" stop-color="#e879f9" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="spb_${seq}_left_core" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc" stop-opacity="0" />
+              <stop offset="28%" stop-color="#f0abfc" stop-opacity="0.45" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.96" />
+              <stop offset="72%" stop-color="#f0abfc" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+            </linearGradient>
+          </defs>
           <path vector-effect="non-scaling-stroke" d="M 3 0 L 15 0 L 15 300 L 3 300 Z"
             fill="#374363" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 6.2 14 L 6.2 286"
             fill="none" stroke="#9eb2d6" stroke-width="1.6" stroke-linecap="round" opacity="0.68" />
-          <path vector-effect="non-scaling-stroke" d="M 11.4 300 L 11.4 0"
+          <path vector-effect="non-scaling-stroke" d="M 11.4 0 L 11.4 300"
             fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" opacity="0.84" />
           ${isAnimated ? `
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 300 L 11.4 0"
-            fill="none" stroke="#e879f9" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 300 L 11.4 0"
-            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
+          <rect class="sp-beam-left" x="9.3" y="0" width="4.2" height="140" fill="url(#spb_${seq}_left_glow)" />
+          <rect class="sp-beam-left" x="10.4" y="0" width="2.0" height="140" fill="url(#spb_${seq}_left_core)" />` : ""}
         </svg>
-        <!-- 右邊條：冷灰紫調金屬條 + 星雲紫實線能源光條（順時針：上→下） -->
+        <!-- 右邊條：冷灰紫調金屬條 + 星雲紫實線與平滑漸層跑馬光束（順時針：上→下） -->
         <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="spb_${seq}_right_glow" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc" stop-opacity="0" />
+              <stop offset="30%" stop-color="#e879f9" stop-opacity="0.34" />
+              <stop offset="50%" stop-color="#fae8ff" stop-opacity="0.62" />
+              <stop offset="70%" stop-color="#e879f9" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="spb_${seq}_right_core" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc" stop-opacity="0" />
+              <stop offset="28%" stop-color="#f0abfc" stop-opacity="0.45" />
+              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.96" />
+              <stop offset="72%" stop-color="#f0abfc" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+            </linearGradient>
+          </defs>
           <path vector-effect="non-scaling-stroke" d="M 3 0 L 15 0 L 15 300 L 3 300 Z"
             fill="#303b59" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 6.2 14 L 6.2 286"
@@ -180,10 +255,8 @@
           <path vector-effect="non-scaling-stroke" d="M 11.4 0 L 11.4 300"
             fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" opacity="0.84" />
           ${isAnimated ? `
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 0 L 11.4 300"
-            fill="none" stroke="#e879f9" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
-          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 0 L 11.4 300"
-            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
+          <rect class="sp-beam-right" x="9.3" y="0" width="4.2" height="140" fill="url(#spb_${seq}_right_glow)" />
+          <rect class="sp-beam-right" x="10.4" y="0" width="2.0" height="140" fill="url(#spb_${seq}_right_core)" />` : ""}
         </svg>
         ${getAstronautCornerSVG("wood-corner-tl", "", 17.5, 19.0, -22, `spf_${seq}_tl`, isAnimated)}
         ${getAstronautCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", 26.5, 19.0, 22, `spf_${seq}_tr`, isAnimated)}
@@ -192,7 +265,7 @@
       </div>`;
   }
 
-  /* 專屬獎章：凹凸紫色立體小行星 + 隕石坑 + 動感粉紫能量星環 + 黃橘漸層數字 */
+  /* 專屬獎章：凹凸紫色立體小行星 + 隕石坑 + 平面粉紫行星環 + 黃橘漸層數字 */
   function getAstronautMedalHTML(count) {
     const seq = ++spMedalSeq;
     const textStr = String(count ?? 0);
@@ -211,20 +284,15 @@
               <stop offset="0%" stop-color="#2a0a69" />
               <stop offset="100%" stop-color="#5d20c4" />
             </linearGradient>
-            <linearGradient id="spm_${seq}_ring_back" x1="0%" y1="70%" x2="100%" y2="20%">
+            <linearGradient id="spm_${seq}_ring_back" x1="0%" y1="50%" x2="100%" y2="50%">
               <stop offset="0%" stop-color="#9333ea" />
-              <stop offset="55%" stop-color="#d946ef" />
-              <stop offset="100%" stop-color="#f472b6" />
+              <stop offset="50%" stop-color="#a855f7" />
+              <stop offset="100%" stop-color="#d946ef" />
             </linearGradient>
-            <linearGradient id="spm_${seq}_ring_front" x1="0%" y1="72%" x2="100%" y2="24%">
+            <linearGradient id="spm_${seq}_ring_front" x1="0%" y1="50%" x2="100%" y2="50%">
               <stop offset="0%" stop-color="#b63cff" />
-              <stop offset="48%" stop-color="#ea45f5" />
+              <stop offset="52%" stop-color="#e046f0" />
               <stop offset="100%" stop-color="#ff6ad5" />
-            </linearGradient>
-            <linearGradient id="spm_${seq}_ring_hi" x1="0%" y1="75%" x2="100%" y2="25%">
-              <stop offset="0%" stop-color="#e879f9" />
-              <stop offset="52%" stop-color="#ff8ce4" />
-              <stop offset="100%" stop-color="#fbcfe8" />
             </linearGradient>
             <linearGradient id="spm_${seq}_num" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stop-color="#fff05a" />
@@ -233,13 +301,15 @@
             </linearGradient>
           </defs>
 
-          <!-- 星環後半段（左後弧與右上渦流尾巴） -->
-          <path d="M 22 57 C 7 62, 4 73, 12 80 L 21 75 C 14 70, 15 64, 24 61 Z"
-            fill="url(#spm_${seq}_ring_back)" />
-          <path d="M 74 42 C 84 37, 92 38, 94 44 C 95 49, 89 55, 79 62 L 73 56 C 81 51, 86 46, 84 44 C 82 42, 78 43, 73 45 Z"
-            fill="url(#spm_${seq}_ring_back)" />
-          <path d="M 75 37 C 81 34, 86 35, 87 37 C 84 38, 80 38, 76 39 Z"
-            fill="#d946ef" opacity="0.88" />
+          <!-- 平面星環後半段（星球背後薄片環） -->
+          <g transform="translate(48, 56) rotate(-24)">
+            <path d="M -46 0.6 A 46 14.5 0 0 1 46 0.6 L 32 0.6 A 32 9 0 0 0 -32 0.6 Z"
+              fill="url(#spm_${seq}_ring_back)" opacity="0.88" />
+            <path d="M -32 0.6 A 32 9 0 0 1 32 0.6 L 27.5 0.6 A 27.5 7.4 0 0 0 -27.5 0.6 Z"
+              fill="#c084fc" opacity="0.34" />
+            <path d="M -40.5 0.4 A 40.5 12.2 0 0 1 40.5 0.4"
+              fill="none" stroke="#f0abfc" stroke-width="0.9" opacity="0.45" />
+          </g>
 
           <!-- 凹凸不規則紫色小行星本體 -->
           <path d="M 48 21
@@ -292,38 +362,32 @@
           <circle cx="51" cy="32" r="1.6" fill="#4a14a8" opacity="0.75" />
           <circle cx="31" cy="65.5" r="1.9" fill="#43129c" opacity="0.75" />
 
-          <!-- 星環前半段（流線動態粉紫能量帶 + 速度缺口） -->
-          <path d="M 16 61
-            C 2 67, 1 80, 14 84
-            C 32 89, 64 78, 86 58
-            C 94 50, 95 43, 91 40
-            C 90 46, 82 54, 71 61
-            L 76 56 L 61 65
-            C 45 73, 25 76, 15 73
-            C 9 71, 10 66, 17 62 Z"
-            fill="url(#spm_${seq}_ring_front)" />
-
-          <!-- 星環內側亮粉流光帶 -->
-          <path d="M 11 79
-            C 28 84, 58 75, 81 56
-            C 88 50, 91 45, 91 42
-            C 86 48, 76 56, 62 64
-            C 44 73, 24 78, 11 79 Z"
-            fill="url(#spm_${seq}_ring_hi)" opacity="0.88" />
-
-          <!-- 星環周圍飛濺光點與速度水滴 -->
-          <ellipse cx="10.5" cy="58.5" rx="2.6" ry="1.2" transform="rotate(-26 10.5 58.5)" fill="#c026d3" />
-          <ellipse cx="15.5" cy="55.5" rx="1.6" ry="0.9" transform="rotate(-20 15.5 55.5)" fill="#a855f7" />
-          <ellipse cx="17.5" cy="86.5" rx="3.0" ry="1.2" transform="rotate(6 17.5 86.5)" fill="#c026d3" />
-          <ellipse cx="89.5" cy="54.5" rx="3.2" ry="1.3" transform="rotate(-40 89.5 54.5)" fill="#d946ef" />
-          <ellipse cx="78.5" cy="68.5" rx="3.4" ry="1.4" transform="rotate(-32 78.5 68.5)" fill="#e879f9" />
+          <!-- 平面星環前半段（扁平行星環帶 + 內環薄霧 + 細緻同心軌道線） -->
+          <g transform="translate(48, 56) rotate(-24)">
+            <!-- 半透明內緣薄霧環 -->
+            <path d="M -32 0 A 32 9 0 0 0 32 0 L 27.5 0 A 27.5 7.4 0 0 1 -27.5 0 Z"
+              fill="#e879f9" opacity="0.42" />
+            <!-- 主平面環帶 -->
+            <path d="M -46 0 A 46 14.5 0 0 0 46 0 L 32 0 A 32 9 0 0 1 -32 0 Z"
+              fill="url(#spm_${seq}_ring_front)" opacity="0.94" />
+            <!-- 平面卡西尼環縫細線（強化薄片圓盤感） -->
+            <path d="M -40.5 0 A 40.5 12.2 0 0 0 40.5 0"
+              fill="none" stroke="#4c1d95" stroke-width="1.2" opacity="0.48" />
+            <!-- 平面外緣細亮邊 -->
+            <path d="M -45.4 0 A 45.4 14.2 0 0 0 45.4 0"
+              fill="none" stroke="#fbcfe8" stroke-width="0.95" opacity="0.72" />
+            <!-- 環平面細碎星塵 -->
+            <ellipse cx="-41" cy="-6.2" rx="2.4" ry="0.85" fill="#d946ef" opacity="0.85" />
+            <ellipse cx="42" cy="7.5" rx="2.6" ry="0.85" fill="#f472b6" opacity="0.85" />
+            <ellipse cx="32" cy="14.2" rx="2.1" ry="0.75" fill="#e879f9" opacity="0.78" />
+          </g>
 
           <!-- 當日章數（鮮明黃橘漸層立體字） -->
-          <text x="48.8" y="53.6" text-anchor="middle" dominant-baseline="central"
+          <text x="48.8" y="52.6" text-anchor="middle" dominant-baseline="central"
             fill="#2d0a6e" opacity="0.72"
             font-size="${fontSize}" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
-          <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
+          <text x="48" y="51" text-anchor="middle" dominant-baseline="central"
             fill="url(#spm_${seq}_num)" stroke="#3c1187" stroke-width="2.6" paint-order="stroke"
             font-size="${fontSize}" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
@@ -331,7 +395,7 @@
       </div>`;
   }
 
-  /* 零章獎章：休眠冷灰銀小行星版本 */
+  /* 零章獎章：休眠冷灰銀小行星 + 平面星環版本 */
   function getAstronautZeroMedalHTML() {
     const seq = ++spMedalSeq;
     return `
@@ -343,16 +407,20 @@
               <stop offset="45%" stop-color="#53607a" />
               <stop offset="100%" stop-color="#2c3549" />
             </radialGradient>
-            <linearGradient id="spz_${seq}_ring" x1="0%" y1="72%" x2="100%" y2="24%">
+            <linearGradient id="spz_${seq}_ring" x1="0%" y1="50%" x2="100%" y2="50%">
               <stop offset="0%" stop-color="#64708a" />
               <stop offset="55%" stop-color="#8795b3" />
               <stop offset="100%" stop-color="#a5b2cc" />
             </linearGradient>
           </defs>
 
-          <!-- 休眠星環後半段 -->
-          <path d="M 22 57 C 7 62, 4 73, 12 80 L 21 75 C 14 70, 15 64, 24 61 Z" fill="#525d75" />
-          <path d="M 74 42 C 84 37, 92 38, 94 44 C 95 49, 89 55, 79 62 L 73 56 C 81 51, 86 46, 84 44 C 82 42, 78 43, 73 45 Z" fill="#525d75" />
+          <!-- 休眠平面星環後半段 -->
+          <g transform="translate(48, 56) rotate(-24)">
+            <path d="M -46 0.6 A 46 14.5 0 0 1 46 0.6 L 32 0.6 A 32 9 0 0 0 -32 0.6 Z"
+              fill="#525d75" opacity="0.88" />
+            <path d="M -32 0.6 A 32 9 0 0 1 32 0.6 L 27.5 0.6 A 27.5 7.4 0 0 0 -27.5 0.6 Z"
+              fill="#7c8aa6" opacity="0.32" />
+          </g>
 
           <!-- 凹凸冷灰銀小行星 -->
           <path d="M 48 21
@@ -371,21 +439,20 @@
           <ellipse cx="63.5" cy="73.5" rx="3.7" ry="2.2" transform="rotate(-28 63.5 73.5)" fill="#354057" />
           <circle cx="65.5" cy="57" r="2.2" fill="#354057" opacity="0.8" />
 
-          <!-- 休眠星環前半段 -->
-          <path d="M 16 61
-            C 2 67, 1 80, 14 84
-            C 32 89, 64 78, 86 58
-            C 94 50, 95 43, 91 40
-            C 90 46, 82 54, 71 61
-            L 76 56 L 61 65
-            C 45 73, 25 76, 15 73
-            C 9 71, 10 66, 17 62 Z"
-            fill="url(#spz_${seq}_ring)" />
-          <ellipse cx="10.5" cy="58.5" rx="2.4" ry="1.1" transform="rotate(-26 10.5 58.5)" fill="#77849e" />
-          <ellipse cx="78.5" cy="68.5" rx="3.0" ry="1.2" transform="rotate(-32 78.5 68.5)" fill="#94a3b8" />
+          <!-- 休眠平面星環前半段 -->
+          <g transform="translate(48, 56) rotate(-24)">
+            <path d="M -32 0 A 32 9 0 0 0 32 0 L 27.5 0 A 27.5 7.4 0 0 1 -27.5 0 Z"
+              fill="#94a3b8" opacity="0.35" />
+            <path d="M -46 0 A 46 14.5 0 0 0 46 0 L 32 0 A 32 9 0 0 1 -32 0 Z"
+              fill="url(#spz_${seq}_ring)" opacity="0.92" />
+            <path d="M -40.5 0 A 40.5 12.2 0 0 0 40.5 0"
+              fill="none" stroke="#1e2538" stroke-width="1.1" opacity="0.42" />
+            <path d="M -45.4 0 A 45.4 14.2 0 0 0 45.4 0"
+              fill="none" stroke="#cbd5e1" stroke-width="0.85" opacity="0.55" />
+          </g>
 
           <!-- 數字 0 -->
-          <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
+          <text x="48" y="51" text-anchor="middle" dominant-baseline="central"
             fill="#d8e1f0" stroke="#1e2538" stroke-width="3" paint-order="stroke"
             font-size="32" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">0</text>
