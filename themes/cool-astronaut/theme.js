@@ -46,11 +46,11 @@
     document.head.appendChild(style);
   }
 
-  /* 角落裝飾：又酷又可愛的 Q 版太空人頭盔 */
+  /* 角落裝飾：放大版 Q 版太空人頭盔（無面罩藍色反光條） */
   function getAstronautCornerSVG(posClass, joinTransform, cx, cy, tiltDeg, gid, animated) {
     const animClass = animated ? " sp-helmet-animated" : "";
     return `
-      <svg class="wood-corner ${posClass}${animClass}" viewBox="0 0 44 44">
+      <svg class="wood-corner ${posClass}${animClass}" viewBox="0 0 44 44" overflow="visible">
         <defs>
           <linearGradient id="${gid}_shell" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#ffffff" />
@@ -68,28 +68,27 @@
           <path d="M 5.6 7.2 Q 5.6 5.6, 7.2 5.6 L 21.2 5.6 L 21.2 19.6 L 18.6 19.6 L 18.6 21.2 L 5.6 21.2 Z"
             fill="#34425e" stroke="#0f1523" stroke-width="2.1" stroke-linejoin="round" />
         </g>
-        <!-- Q 版太空人頭盔 -->
-        <g transform="translate(${cx}, ${cy}) rotate(${tiltDeg})">
+        <!-- 放大版 Q 版太空人頭盔 -->
+        <g transform="translate(${cx}, ${cy}) rotate(${tiltDeg}) scale(1.26)">
           <g class="sp-helmet-float">
             <!-- 可愛小天線 -->
-            <path d="M 0 -10.5 L 0 -15.2" stroke="#0f1523" stroke-width="2" stroke-linecap="round" />
-            <circle class="sp-antenna-glow" cx="0" cy="-16.5" r="2.7" fill="#56d4ff" stroke="#0f1523" stroke-width="1.5" />
+            <path d="M 0 -10.2 L 0 -13.2" stroke="#0f1523" stroke-width="1.9" stroke-linecap="round" />
+            <circle class="sp-antenna-glow" cx="0" cy="-14.4" r="2.3" fill="#56d4ff" stroke="#0f1523" stroke-width="1.4" />
             <!-- 兩側耳罩 -->
-            <rect x="-12.2" y="-3.2" width="3.4" height="6.8" rx="1.6" fill="#a855f7" stroke="#0f1523" stroke-width="1.6" />
-            <rect x="8.8" y="-3.2" width="3.4" height="6.8" rx="1.6" fill="#a855f7" stroke="#0f1523" stroke-width="1.6" />
+            <rect x="-12.2" y="-3.2" width="3.4" height="6.8" rx="1.6" fill="#a855f7" stroke="#0f1523" stroke-width="1.5" />
+            <rect x="8.8" y="-3.2" width="3.4" height="6.8" rx="1.6" fill="#a855f7" stroke="#0f1523" stroke-width="1.5" />
             <!-- 頭盔主體 -->
-            <rect x="-10.2" y="-10.4" width="20.4" height="19.6" rx="9.2"
-              fill="url(#${gid}_shell)" stroke="#0f1523" stroke-width="2" />
+            <rect x="-10.2" y="-10.2" width="20.4" height="19.4" rx="9.2"
+              fill="url(#${gid}_shell)" stroke="#0f1523" stroke-width="1.9" />
             <!-- 酷炫深空面罩 -->
-            <rect x="-7.4" y="-6.6" width="14.8" height="11.2" rx="5.2"
-              fill="url(#${gid}_visor)" stroke="#0f1523" stroke-width="1.6" />
-            <!-- 面罩帥氣反光與可愛閃亮眼 -->
-            <path d="M -4.8 -4.2 Q -1.8 -5.4, 2.2 -4.4" fill="none" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round" opacity="0.92" />
-            <circle cx="-3.1" cy="-0.4" r="1.25" fill="#7dd3fc" />
-            <circle cx="3.1" cy="-0.4" r="1.25" fill="#7dd3fc" />
-            <path d="M -1.5 1.8 Q 0 3.0, 1.5 1.8" fill="none" stroke="#fde047" stroke-width="1.25" stroke-linecap="round" />
+            <rect x="-7.4" y="-6.4" width="14.8" height="11.2" rx="5.2"
+              fill="url(#${gid}_visor)" stroke="#0f1523" stroke-width="1.5" />
+            <!-- 可愛閃亮眼與微笑 -->
+            <circle cx="-3.1" cy="-1.2" r="1.45" fill="#7dd3fc" />
+            <circle cx="3.1" cy="-1.2" r="1.45" fill="#7dd3fc" />
+            <path d="M -1.7 1.6 Q 0 3.0, 1.7 1.6" fill="none" stroke="#fde047" stroke-width="1.35" stroke-linecap="round" />
             <!-- 下巴底座領環 -->
-            <path d="M -6.2 7.8 Q 0 9.8, 6.2 7.8" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" />
+            <path d="M -6.2 7.8 Q 0 9.8, 6.2 7.8" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
           </g>
         </g>
       </svg>`;
@@ -138,113 +137,209 @@
           <path vector-effect="non-scaling-stroke" d="M 11.4 18 L 11.4 282"
             fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.9" />
         </svg>
-        ${getAstronautCornerSVG("wood-corner-tl", "", 15.5, 16.5, -24, `spf_${seq}_tl`, isAnimated)}
-        ${getAstronautCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", 28.5, 16.5, 24, `spf_${seq}_tr`, isAnimated)}
-        ${getAstronautCornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", 15.5, 27.5, -18, `spf_${seq}_bl`, isAnimated)}
-        ${getAstronautCornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", 28.5, 27.5, 18, `spf_${seq}_br`, isAnimated)}
+        ${getAstronautCornerSVG("wood-corner-tl", "", 17.5, 19.0, -22, `spf_${seq}_tl`, isAnimated)}
+        ${getAstronautCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", 26.5, 19.0, 22, `spf_${seq}_tr`, isAnimated)}
+        ${getAstronautCornerSVG("wood-corner-bl", "translate(0,44) scale(1,-1)", 17.5, 25.0, -16, `spf_${seq}_bl`, isAnimated)}
+        ${getAstronautCornerSVG("wood-corner-br", "translate(44,44) scale(-1,-1)", 26.5, 25.0, 16, `spf_${seq}_br`, isAnimated)}
       </div>`;
   }
 
-  /* 專屬獎章：依手繪圖還原——深紫藍星球 + 亮藍隕石坑 + 斜向寬厚亮紫星環 + 暖橘黃數字 */
+  /* 專屬獎章：凹凸紫色立體小行星 + 隕石坑 + 動感粉紫能量星環 + 黃橘漸層數字 */
   function getAstronautMedalHTML(count) {
     const seq = ++spMedalSeq;
     const textStr = String(count ?? 0);
-    const fontSize = textStr.length >= 3 ? 21 : (textStr.length === 2 ? 26 : 31);
+    const fontSize = textStr.length >= 3 ? 21 : (textStr.length === 2 ? 27 : 33);
     return `
       <div class="history-medal-badge" aria-label="當日獲得 ${escapeHTML(textStr)} 章">
         <svg viewBox="0 0 96 112" aria-hidden="true">
           <defs>
-            <radialGradient id="spm_${seq}_planet" cx="38%" cy="32%" r="68%">
-              <stop offset="0%" stop-color="#4328c9" />
-              <stop offset="58%" stop-color="#311a9e" />
-              <stop offset="100%" stop-color="#20106e" />
+            <radialGradient id="spm_${seq}_body" cx="34%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="#c364ff" />
+              <stop offset="38%" stop-color="#8b32f2" />
+              <stop offset="76%" stop-color="#5317b8" />
+              <stop offset="100%" stop-color="#320b7a" />
             </radialGradient>
-            <linearGradient id="spm_${seq}_ring" x1="0%" y1="65%" x2="100%" y2="25%">
-              <stop offset="0%" stop-color="#b43be6" />
-              <stop offset="50%" stop-color="#9b27cf" />
-              <stop offset="100%" stop-color="#b942ec" />
+            <linearGradient id="spm_${seq}_crater" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2a0a69" />
+              <stop offset="100%" stop-color="#5d20c4" />
+            </linearGradient>
+            <linearGradient id="spm_${seq}_ring_back" x1="0%" y1="70%" x2="100%" y2="20%">
+              <stop offset="0%" stop-color="#9333ea" />
+              <stop offset="55%" stop-color="#d946ef" />
+              <stop offset="100%" stop-color="#f472b6" />
+            </linearGradient>
+            <linearGradient id="spm_${seq}_ring_front" x1="0%" y1="72%" x2="100%" y2="24%">
+              <stop offset="0%" stop-color="#b63cff" />
+              <stop offset="48%" stop-color="#ea45f5" />
+              <stop offset="100%" stop-color="#ff6ad5" />
+            </linearGradient>
+            <linearGradient id="spm_${seq}_ring_hi" x1="0%" y1="75%" x2="100%" y2="25%">
+              <stop offset="0%" stop-color="#e879f9" />
+              <stop offset="52%" stop-color="#ff8ce4" />
+              <stop offset="100%" stop-color="#fbcfe8" />
+            </linearGradient>
+            <linearGradient id="spm_${seq}_num" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fff05a" />
+              <stop offset="58%" stop-color="#ffc107" />
+              <stop offset="100%" stop-color="#ff8a00" />
             </linearGradient>
           </defs>
 
-          <!-- 星環後半段（繞過星球背後，斜向右上方） -->
-          <path d="M 21 63 C 7 69, 6 77, 13 82 C 19 86, 30 85, 42 82 M 71 45 C 83 41, 90 42, 91 48 C 92 53, 86 60, 76 66"
-            fill="none" stroke="#180d4a" stroke-width="14.5" stroke-linecap="round" />
-          <path d="M 21 63 C 7 69, 6 77, 13 82 C 19 86, 30 85, 42 82 M 71 45 C 83 41, 90 42, 91 48 C 92 53, 86 60, 76 66"
-            fill="none" stroke="url(#spm_${seq}_ring)" stroke-width="10.2" stroke-linecap="round" />
+          <!-- 星環後半段（左後弧與右上渦流尾巴） -->
+          <path d="M 22 57 C 7 62, 4 73, 12 80 L 21 75 C 14 70, 15 64, 24 61 Z"
+            fill="url(#spm_${seq}_ring_back)" />
+          <path d="M 74 42 C 84 37, 92 38, 94 44 C 95 49, 89 55, 79 62 L 73 56 C 81 51, 86 46, 84 44 C 82 42, 78 43, 73 45 Z"
+            fill="url(#spm_${seq}_ring_back)" />
+          <path d="M 75 37 C 81 34, 86 35, 87 37 C 84 38, 80 38, 76 39 Z"
+            fill="#d946ef" opacity="0.88" />
 
-          <!-- 深紫藍星球本體 -->
-          <circle cx="48" cy="56" r="29.5" fill="url(#spm_${seq}_planet)" stroke="#180d4a" stroke-width="3.2" />
+          <!-- 凹凸不規則紫色小行星本體 -->
+          <path d="M 48 21
+            C 53 19, 58 21, 63 23 C 68 25, 70 28, 72 33 C 76 36, 77 41, 78 46
+            C 80 51, 79 57, 77 62 C 77 68, 74 73, 69 76 C 67 81, 62 84, 56 85
+            C 52 89, 45 90, 40 86 C 34 86, 30 82, 27 77 C 22 74, 20 68, 20 63
+            C 17 58, 17 51, 20 46 C 20 40, 23 34, 28 31 C 31 25, 36 24, 41 24
+            C 44 22, 46 21, 48 21 Z"
+            fill="url(#spm_${seq}_body)" stroke="#310d78" stroke-width="1.8" stroke-linejoin="round" />
 
-          <!-- 星球左上方柔和高光弧 -->
-          <path d="M 27 42 C 32 32, 43 28, 54 30" fill="none" stroke="#6348e8" stroke-width="2.6" stroke-linecap="round" opacity="0.55" />
+          <!-- 左上柔和表層反光與亮斑 -->
+          <path d="M 27 36 C 31 29, 39 25, 48 24 C 41 28, 34 32, 29 38 Z"
+            fill="#e9b8ff" opacity="0.72" />
+          <path d="M 25 38 C 26.5 35.5, 29.5 33.5, 31.5 34.5 C 30.2 37.2, 27.6 39.2, 25 38 Z"
+            fill="#ffffff" opacity="0.82" />
+          <ellipse cx="34" cy="28.2" rx="2.4" ry="1.2" transform="rotate(-24 34 28.2)"
+            fill="#ffffff" opacity="0.78" />
 
-          <!-- 手繪風格亮藍色隕石坑與斑紋 -->
-          <!-- 左上彎弧坑 -->
-          <path d="M 28 48 C 28 38, 35 34, 39 39 C 42 42, 39 46, 34 45"
-            fill="none" stroke="#1677ff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
-          <!-- 右側橢圓坑 -->
-          <ellipse cx="67.5" cy="54.5" rx="4.2" ry="6.2" transform="rotate(-12 67.5 54.5)"
-            fill="none" stroke="#1677ff" stroke-width="4" />
-          <!-- 左下小斑紋 -->
-          <path d="M 38 69 C 35 72, 35 76, 39 76"
-            fill="none" stroke="#1677ff" stroke-width="3.8" stroke-linecap="round" />
+          <!-- 立體隕石坑群（外圈亮紫緣 + 內部深紫凹槽） -->
+          <!-- 右上大坑 -->
+          <g transform="translate(57.5, 28) rotate(22)">
+            <ellipse cx="0" cy="0" rx="7.6" ry="4.4" fill="#d8a2ff" opacity="0.72" />
+            <ellipse cx="-0.4" cy="-0.6" rx="6.6" ry="3.6" fill="url(#spm_${seq}_crater)" />
+          </g>
+          <!-- 左上中坑 -->
+          <g transform="translate(31.5, 42.5) rotate(-38)">
+            <ellipse cx="0" cy="0" rx="5.8" ry="3.2" fill="#c084fc" opacity="0.58" />
+            <ellipse cx="-0.4" cy="-0.4" rx="5.0" ry="2.6" fill="url(#spm_${seq}_crater)" />
+          </g>
+          <!-- 左側邊緣坑 -->
+          <g transform="translate(21.5, 55.5) rotate(-14)">
+            <ellipse cx="0" cy="0" rx="2.8" ry="4.4" fill="#c084fc" opacity="0.55" />
+            <ellipse cx="-0.3" cy="-0.3" rx="2.2" ry="3.6" fill="url(#spm_${seq}_crater)" />
+          </g>
+          <!-- 底部中坑 -->
+          <g transform="translate(49.5, 81.5) rotate(-16)">
+            <ellipse cx="0" cy="0" rx="6.0" ry="3.4" fill="#b46eff" opacity="0.52" />
+            <ellipse cx="-0.4" cy="-0.5" rx="5.1" ry="2.7" fill="url(#spm_${seq}_crater)" />
+          </g>
+          <!-- 右下坑 -->
+          <g transform="translate(63.5, 73.5) rotate(-28)">
+            <ellipse cx="0" cy="0" rx="4.4" ry="2.8" fill="#a855f7" opacity="0.48" />
+            <ellipse cx="-0.3" cy="-0.4" rx="3.7" ry="2.2" fill="url(#spm_${seq}_crater)" />
+          </g>
+          <!-- 點綴小隕石坑 -->
+          <ellipse cx="42" cy="36" rx="2.7" ry="2.1" transform="rotate(-18 42 36)" fill="#581cc4" opacity="0.72" />
+          <ellipse cx="66.5" cy="44" rx="2.5" ry="2.2" fill="#43129c" opacity="0.78" />
+          <ellipse cx="35.5" cy="56.5" rx="3.0" ry="2.1" transform="rotate(-14 35.5 56.5)" fill="#4c15ad" opacity="0.75" />
+          <circle cx="65.5" cy="57" r="2.2" fill="#3a0f8a" opacity="0.78" />
+          <circle cx="51" cy="32" r="1.6" fill="#4a14a8" opacity="0.75" />
+          <circle cx="31" cy="65.5" r="1.9" fill="#43129c" opacity="0.75" />
 
-          <!-- 星環前半段（從左下寬厚斜繞過星球前側至右上方） -->
-          <path d="M 20 64 C 6 70, 5 81, 16 86 C 32 92, 66 80, 84 61 C 92 53, 92 45, 84 44"
-            fill="none" stroke="#180d4a" stroke-width="15.2" stroke-linecap="round" />
-          <path d="M 20 64 C 6 70, 5 81, 16 86 C 32 92, 66 80, 84 61 C 92 53, 92 45, 84 44"
-            fill="none" stroke="url(#spm_${seq}_ring)" stroke-width="10.8" stroke-linecap="round" />
-          <!-- 星環亮紫高光線 -->
-          <path d="M 15 81 C 32 87, 63 76, 82 57"
-            fill="none" stroke="#d880ff" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />
+          <!-- 星環前半段（流線動態粉紫能量帶 + 速度缺口） -->
+          <path d="M 16 61
+            C 2 67, 1 80, 14 84
+            C 32 89, 64 78, 86 58
+            C 94 50, 95 43, 91 40
+            C 90 46, 82 54, 71 61
+            L 76 56 L 61 65
+            C 45 73, 25 76, 15 73
+            C 9 71, 10 66, 17 62 Z"
+            fill="url(#spm_${seq}_ring_front)" />
 
-          <!-- 周圍微小可愛星芒點綴 -->
-          <path d="M 76 26 L 77.3 29.3 L 80.6 30.6 L 77.3 31.9 L 76 35.2 L 74.7 31.9 L 71.4 30.6 L 74.7 29.3 Z" fill="#fde047" />
-          <circle cx="20" cy="33" r="2" fill="#7dd3fc" opacity="0.9" />
+          <!-- 星環內側亮粉流光帶 -->
+          <path d="M 11 79
+            C 28 84, 58 75, 81 56
+            C 88 50, 91 45, 91 42
+            C 86 48, 76 56, 62 64
+            C 44 73, 24 78, 11 79 Z"
+            fill="url(#spm_${seq}_ring_hi)" opacity="0.88" />
 
-          <!-- 當日章數（鮮明暖橘黃色） -->
-          <text x="48" y="54" text-anchor="middle" dominant-baseline="central"
-            fill="#ffb703" stroke="#1e1063" stroke-width="4.2" paint-order="stroke"
+          <!-- 星環周圍飛濺光點與速度水滴 -->
+          <ellipse cx="10.5" cy="58.5" rx="2.6" ry="1.2" transform="rotate(-26 10.5 58.5)" fill="#c026d3" />
+          <ellipse cx="15.5" cy="55.5" rx="1.6" ry="0.9" transform="rotate(-20 15.5 55.5)" fill="#a855f7" />
+          <ellipse cx="17.5" cy="86.5" rx="3.0" ry="1.2" transform="rotate(6 17.5 86.5)" fill="#c026d3" />
+          <ellipse cx="89.5" cy="54.5" rx="3.2" ry="1.3" transform="rotate(-40 89.5 54.5)" fill="#d946ef" />
+          <ellipse cx="78.5" cy="68.5" rx="3.4" ry="1.4" transform="rotate(-32 78.5 68.5)" fill="#e879f9" />
+
+          <!-- 當日章數（鮮明黃橘漸層立體字） -->
+          <text x="48.8" y="53.6" text-anchor="middle" dominant-baseline="central"
+            fill="#2d0a6e" opacity="0.72"
+            font-size="${fontSize}" font-weight="900"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
+          <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
+            fill="url(#spm_${seq}_num)" stroke="#3c1187" stroke-width="2.6" paint-order="stroke"
             font-size="${fontSize}" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
         </svg>
       </div>`;
   }
 
-  /* 零章獎章：休眠冷灰銀星球版本 */
+  /* 零章獎章：休眠冷灰銀小行星版本 */
   function getAstronautZeroMedalHTML() {
+    const seq = ++spMedalSeq;
     return `
       <div class="history-medal-badge history-medal-zero" aria-label="當日獲得 0 章">
         <svg viewBox="0 0 96 112" aria-hidden="true">
-          <!-- 霧灰紫星環後半段 -->
-          <path d="M 21 63 C 7 69, 6 77, 13 82 C 19 86, 30 85, 42 82 M 71 45 C 83 41, 90 42, 91 48 C 92 53, 86 60, 76 66"
-            fill="none" stroke="#1b2234" stroke-width="14.5" stroke-linecap="round" />
-          <path d="M 21 63 C 7 69, 6 77, 13 82 C 19 86, 30 85, 42 82 M 71 45 C 83 41, 90 42, 91 48 C 92 53, 86 60, 76 66"
-            fill="none" stroke="#646d87" stroke-width="10.2" stroke-linecap="round" />
+          <defs>
+            <radialGradient id="spz_${seq}_body" cx="34%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="#7c8aa6" />
+              <stop offset="45%" stop-color="#53607a" />
+              <stop offset="100%" stop-color="#2c3549" />
+            </radialGradient>
+            <linearGradient id="spz_${seq}_ring" x1="0%" y1="72%" x2="100%" y2="24%">
+              <stop offset="0%" stop-color="#64708a" />
+              <stop offset="55%" stop-color="#8795b3" />
+              <stop offset="100%" stop-color="#a5b2cc" />
+            </linearGradient>
+          </defs>
 
-          <!-- 休眠冷灰藍星球 -->
-          <circle cx="48" cy="56" r="29.5" fill="#3a445e" stroke="#1b2234" stroke-width="3.2" />
+          <!-- 休眠星環後半段 -->
+          <path d="M 22 57 C 7 62, 4 73, 12 80 L 21 75 C 14 70, 15 64, 24 61 Z" fill="#525d75" />
+          <path d="M 74 42 C 84 37, 92 38, 94 44 C 95 49, 89 55, 79 62 L 73 56 C 81 51, 86 46, 84 44 C 82 42, 78 43, 73 45 Z" fill="#525d75" />
 
-          <!-- 霧藍隕石坑 -->
-          <path d="M 28 48 C 28 38, 35 34, 39 39 C 42 42, 39 46, 34 45"
-            fill="none" stroke="#5c6c8f" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
-          <ellipse cx="67.5" cy="54.5" rx="4.2" ry="6.2" transform="rotate(-12 67.5 54.5)"
-            fill="none" stroke="#5c6c8f" stroke-width="4" />
-          <path d="M 38 69 C 35 72, 35 76, 39 76"
-            fill="none" stroke="#5c6c8f" stroke-width="3.8" stroke-linecap="round" />
+          <!-- 凹凸冷灰銀小行星 -->
+          <path d="M 48 21
+            C 53 19, 58 21, 63 23 C 68 25, 70 28, 72 33 C 76 36, 77 41, 78 46
+            C 80 51, 79 57, 77 62 C 77 68, 74 73, 69 76 C 67 81, 62 84, 56 85
+            C 52 89, 45 90, 40 86 C 34 86, 30 82, 27 77 C 22 74, 20 68, 20 63
+            C 17 58, 17 51, 20 46 C 20 40, 23 34, 28 31 C 31 25, 36 24, 41 24
+            C 44 22, 46 21, 48 21 Z"
+            fill="url(#spz_${seq}_body)" stroke="#1e2536" stroke-width="1.8" stroke-linejoin="round" />
 
-          <!-- 霧灰紫星環前半段 -->
-          <path d="M 20 64 C 6 70, 5 81, 16 86 C 32 92, 66 80, 84 61 C 92 53, 92 45, 84 44"
-            fill="none" stroke="#1b2234" stroke-width="15.2" stroke-linecap="round" />
-          <path d="M 20 64 C 6 70, 5 81, 16 86 C 32 92, 66 80, 84 61 C 92 53, 92 45, 84 44"
-            fill="none" stroke="#6f7996" stroke-width="10.8" stroke-linecap="round" />
-          <path d="M 15 81 C 32 87, 63 76, 82 57"
-            fill="none" stroke="#9aa5c2" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+          <!-- 霧銀隕石坑 -->
+          <ellipse cx="57.5" cy="28" rx="6.6" ry="3.6" transform="rotate(22 57.5 28)" fill="#354057" />
+          <ellipse cx="31.5" cy="42.5" rx="5.0" ry="2.6" transform="rotate(-38 31.5 42.5)" fill="#354057" />
+          <ellipse cx="21.5" cy="55.5" rx="2.2" ry="3.6" transform="rotate(-14 21.5 55.5)" fill="#354057" />
+          <ellipse cx="49.5" cy="81.5" rx="5.1" ry="2.7" transform="rotate(-16 49.5 81.5)" fill="#354057" />
+          <ellipse cx="63.5" cy="73.5" rx="3.7" ry="2.2" transform="rotate(-28 63.5 73.5)" fill="#354057" />
+          <circle cx="65.5" cy="57" r="2.2" fill="#354057" opacity="0.8" />
+
+          <!-- 休眠星環前半段 -->
+          <path d="M 16 61
+            C 2 67, 1 80, 14 84
+            C 32 89, 64 78, 86 58
+            C 94 50, 95 43, 91 40
+            C 90 46, 82 54, 71 61
+            L 76 56 L 61 65
+            C 45 73, 25 76, 15 73
+            C 9 71, 10 66, 17 62 Z"
+            fill="url(#spz_${seq}_ring)" />
+          <ellipse cx="10.5" cy="58.5" rx="2.4" ry="1.1" transform="rotate(-26 10.5 58.5)" fill="#77849e" />
+          <ellipse cx="78.5" cy="68.5" rx="3.0" ry="1.2" transform="rotate(-32 78.5 68.5)" fill="#94a3b8" />
 
           <!-- 數字 0 -->
-          <text x="48" y="54" text-anchor="middle" dominant-baseline="central"
-            fill="#cbd5e1" stroke="#1e2538" stroke-width="3.8" paint-order="stroke"
-            font-size="30" font-weight="900"
+          <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
+            fill="#d8e1f0" stroke="#1e2538" stroke-width="3" paint-order="stroke"
+            font-size="32" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">0</text>
         </svg>
       </div>`;
