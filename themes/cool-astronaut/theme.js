@@ -7,6 +7,7 @@
   let spFlashSeq = 0;
   let spRuntimeInitialized = false;
   let spRocketResizeObserver = null;
+  let spRocketRafId = 0;
   let wasMidnightLocked = false;
 
   function escapeHTML(str) {
@@ -225,36 +226,46 @@
         color: #f8fbff;
       }
       html[data-theme="cool-astronaut"] .achievement-card {
-        background: linear-gradient(135deg, #ffffff 0%, #fffbe6 46%, #fef08a 100%) !important;
-        border: 2.5px solid #fef08a !important;
-        border-left: 7px solid #f59e0b !important;
-        box-shadow: 0 6px 20px rgba(254, 240, 138, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.65) inset !important;
+        background:
+          linear-gradient(118deg, rgba(224, 242, 254, 0.34) 0%, rgba(203, 224, 255, 0.44) 17%, rgba(255, 255, 255, 0.26) 25%, rgba(165, 180, 252, 0.12) 34%, rgba(129, 140, 248, 0) 42%),
+          linear-gradient(130deg, #475896 0%, #3d4885 44%, #4b3f8a 76%, #384378 100%) !important;
+        border: 2px solid rgba(147, 197, 253, 0.62) !important;
+        border-left: 7px solid #56d4ff !important;
+        box-shadow: 0 6px 18px rgba(10, 16, 36, 0.46), 0 0 14px rgba(99, 102, 241, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
       }
       html[data-theme="cool-astronaut"] .achievement-card .achievement-name {
-        color: #5c2806 !important;
+        color: #f8fbff !important;
+        text-shadow: 0 1px 2px rgba(15, 23, 42, 0.62);
       }
       html[data-theme="cool-astronaut"] .achievement-card .achievement-meta {
-        color: #7c380a !important;
+        color: #dbeafe !important;
+        text-shadow: 0 1px 2px rgba(15, 23, 42, 0.52);
       }
       html[data-theme="cool-astronaut"] .achievement-card .achievement-age-tag {
-        background: rgba(255, 255, 255, 0.96) !important;
-        color: #92400e !important;
+        background: rgba(15, 23, 42, 0.48) !important;
+        border: 1px solid rgba(186, 230, 253, 0.46);
+        color: #e0f2fe !important;
       }
       html[data-theme="cool-astronaut"] .achievement-card.rose-gold {
-        background: linear-gradient(135deg, #ffffff 0%, #fff2f8 46%, #ffd9ea 100%) !important;
-        border: 2.5px solid #fbcfe8 !important;
-        border-left: 7px solid #ec4899 !important;
-        box-shadow: 0 6px 20px rgba(249, 168, 212, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.65) inset !important;
+        background:
+          linear-gradient(118deg, rgba(243, 232, 255, 0.36) 0%, rgba(221, 214, 254, 0.46) 17%, rgba(255, 255, 255, 0.26) 25%, rgba(196, 181, 253, 0.14) 34%, rgba(168, 85, 247, 0) 43%),
+          linear-gradient(130deg, #534d9c 0%, #4a4091 44%, #61459c 76%, #434085 100%) !important;
+        border: 2px solid rgba(196, 181, 253, 0.66) !important;
+        border-left: 7px solid #c084fc !important;
+        box-shadow: 0 6px 18px rgba(10, 16, 36, 0.46), 0 0 14px rgba(168, 85, 247, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
       }
       html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-name {
-        color: #6b1538 !important;
+        color: #faf5ff !important;
+        text-shadow: 0 1px 2px rgba(15, 23, 42, 0.62);
       }
       html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-meta {
-        color: #961f4d !important;
+        color: #ede9fe !important;
+        text-shadow: 0 1px 2px rgba(15, 23, 42, 0.52);
       }
       html[data-theme="cool-astronaut"] .achievement-card.rose-gold .achievement-age-tag {
-        background: rgba(255, 255, 255, 0.96) !important;
-        color: #be185d !important;
+        background: rgba(15, 23, 42, 0.48) !important;
+        border: 1px solid rgba(216, 180, 254, 0.5);
+        color: #f3e8ff !important;
       }
 
       /* === 週期任務 / 目標模式切換箭頭改淺色 === */
@@ -508,12 +519,18 @@
       .sp-task-rocket-svg {
         display: none;
         position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
+        left: 0;
+        top: 0;
+        width: 68px;
+        height: 68px;
+        margin-left: -34px;
+        margin-top: -34px;
         pointer-events: none;
         z-index: 8;
         overflow: visible;
+        will-change: transform;
+        transform-origin: 50% 50%;
+        filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.88));
       }
       html[data-theme="cool-astronaut"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-mode-item):not(.dragging):not(.task-pop-out):not(.task-pop-in-prep) > .sp-task-rocket-svg {
         display: block;
@@ -650,30 +667,85 @@
     `);
   }
 
-  /* 產生順時針圓角矩形 SVG 軌道，並依每個任務指定不同起點 */
-  function buildClockwiseRoundedRectPath(w, h, r, startEdge, frac) {
-    const rad = Math.max(4, Math.min(r, w / 2 - 2, h / 2 - 2));
-    const f = Math.max(0.15, Math.min(0.85, frac));
-    const x1 = rad;
-    const x2 = w - rad;
-    const y1 = rad;
-    const y2 = h - rad;
-    const edge = ((startEdge % 4) + 4) % 4;
+  /* 依順時針圓角矩形軌道取樣座標與切線角度（純剛體位移＋旋轉，不變形） */
+  function sampleClockwiseRoundedRect(m, dist) {
+    const { w, h, rad, sw, sh, arc, perim } = m;
+    let d = ((dist % perim) + perim) % perim;
 
-    if (edge === 0) {
-      const sx = +(x1 + f * (x2 - x1)).toFixed(1);
-      return `M ${sx} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${sx} 0`;
+    if (d < sw) {
+      return { x: rad + d, y: 0, deg: 0 };
     }
-    if (edge === 1) {
-      const sy = +(y1 + f * (y2 - y1)).toFixed(1);
-      return `M ${w} ${sy} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${sy}`;
+    d -= sw;
+    if (d < arc) {
+      const t = d / arc;
+      const a = -Math.PI / 2 + t * (Math.PI / 2);
+      return { x: (w - rad) + rad * Math.cos(a), y: rad + rad * Math.sin(a), deg: t * 90 };
     }
-    if (edge === 2) {
-      const sx = +(x2 - f * (x2 - x1)).toFixed(1);
-      return `M ${sx} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${sx} ${h}`;
+    d -= arc;
+    if (d < sh) {
+      return { x: w, y: rad + d, deg: 90 };
     }
-    const sy = +(y2 - f * (y2 - y1)).toFixed(1);
-    return `M 0 ${sy} L 0 ${y1} A ${rad} ${rad} 0 0 1 ${x1} 0 L ${x2} 0 A ${rad} ${rad} 0 0 1 ${w} ${y1} L ${w} ${y2} A ${rad} ${rad} 0 0 1 ${x2} ${h} L ${x1} ${h} A ${rad} ${rad} 0 0 1 0 ${y2} L 0 ${sy}`;
+    d -= sh;
+    if (d < arc) {
+      const t = d / arc;
+      const a = t * (Math.PI / 2);
+      return { x: (w - rad) + rad * Math.cos(a), y: (h - rad) + rad * Math.sin(a), deg: 90 + t * 90 };
+    }
+    d -= arc;
+    if (d < sw) {
+      return { x: (w - rad) - d, y: h, deg: 180 };
+    }
+    d -= sw;
+    if (d < arc) {
+      const t = d / arc;
+      const a = Math.PI / 2 + t * (Math.PI / 2);
+      return { x: rad + rad * Math.cos(a), y: (h - rad) + rad * Math.sin(a), deg: 180 + t * 90 };
+    }
+    d -= arc;
+    if (d < sh) {
+      return { x: 0, y: (h - rad) - d, deg: 270 };
+    }
+    d -= sh;
+    const t = Math.min(1, d / arc);
+    const a = Math.PI + t * (Math.PI / 2);
+    return { x: rad + rad * Math.cos(a), y: rad + rad * Math.sin(a), deg: 270 + t * 90 };
+  }
+
+  function applyTaskRocketTransform(svg, nowMs) {
+    const m = svg._rocketMetrics;
+    if (!m || m.perim <= 0) return;
+    const startRatio = Number(svg.dataset.startRatio) || 0;
+    const dur = Number(svg.dataset.dur) || 10;
+    const dist = (startRatio + (nowMs / 1000) / dur) * m.perim;
+    const pt = sampleClockwiseRoundedRect(m, dist);
+    svg.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, 0) rotate(${pt.deg.toFixed(2)}deg)`;
+  }
+
+  function startTaskRocketLoop() {
+    if (spRocketRafId) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tick = (nowMs) => {
+      if (document.documentElement.dataset.theme !== "cool-astronaut" || document.body.classList.contains("midnight-lock")) {
+        spRocketRafId = 0;
+        return;
+      }
+      const listEl = document.getElementById("task-wall-list");
+      if (!listEl) {
+        spRocketRafId = 0;
+        return;
+      }
+      const rockets = listEl.querySelectorAll(":scope > .task-item > .sp-task-rocket-svg");
+      if (rockets.length === 0) {
+        spRocketRafId = 0;
+        return;
+      }
+      const tabTasks = document.getElementById("tab-tasks");
+      if (!document.hidden && (!tabTasks || !tabTasks.classList.contains("hidden"))) {
+        rockets.forEach((svg) => applyTaskRocketTransform(svg, nowMs));
+      }
+      spRocketRafId = requestAnimationFrame(tick);
+    };
+    spRocketRafId = requestAnimationFrame(tick);
   }
 
   function updateTaskRocketGeometry(item) {
@@ -683,20 +755,19 @@
     const h = Math.round(item.clientHeight);
     if (w < 40 || h < 30) return;
 
-    const sizeKey = `${w}x${h}`;
-    if (svg.dataset.sizeKey === sizeKey) return;
-    svg.dataset.sizeKey = sizeKey;
-
     const cs = window.getComputedStyle(item);
     const parsedR = parseFloat(cs.borderTopLeftRadius);
-    const radius = Number.isFinite(parsedR) && parsedR > 0 ? parsedR : 18;
-    const startEdge = Number(svg.dataset.startEdge) || 0;
-    const startFrac = Number(svg.dataset.startFrac) || 0.35;
-    const pathD = buildClockwiseRoundedRectPath(w, h, radius, startEdge, startFrac);
+    const rad = Math.max(4, Math.min(Number.isFinite(parsedR) && parsedR > 0 ? parsedR : 18, w / 2 - 2, h / 2 - 2));
+    const sizeKey = `${w}x${h}x${rad.toFixed(1)}`;
+    if (svg.dataset.sizeKey === sizeKey && svg._rocketMetrics) return;
+    svg.dataset.sizeKey = sizeKey;
 
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    const anim = svg.querySelector("animateMotion");
-    if (anim) anim.setAttribute("path", pathD);
+    const sw = Math.max(0, w - 2 * rad);
+    const sh = Math.max(0, h - 2 * rad);
+    const arc = (Math.PI * rad) / 2;
+    const perim = 2 * sw + 2 * sh + 4 * arc;
+    svg._rocketMetrics = { w, h, rad, sw, sh, arc, perim };
+    applyTaskRocketTransform(svg, performance.now());
   }
 
   function createTaskRocketSVG(taskId, index) {
@@ -704,37 +775,38 @@
     const seed = hashString(taskId || `idx_${index}`);
     const startEdge = (index + (seed % 4)) % 4;
     const startFrac = 0.18 + (((seed >>> 3) % 64) / 100);
-    const dur = (8.6 + ((seed >>> 9) % 24) * 0.14).toFixed(2); // 8.6s ~ 11.8s 錯開速度
+    const startRatio = (startEdge + startFrac) / 4;
+    const dur = +(8.6 + ((seed >>> 9) % 24) * 0.14).toFixed(2); // 8.6s ~ 11.8s 錯開速度
 
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("class", "sp-task-rocket-svg");
+    svg.setAttribute("viewBox", "0 0 68 68");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("overflow", "visible");
-    svg.dataset.startEdge = String(startEdge);
-    svg.dataset.startFrac = String(startFrac);
+    svg.dataset.startRatio = String(startRatio);
+    svg.dataset.dur = String(dur);
 
     svg.innerHTML = `
-      <g class="sp-rocket-mover" style="filter: drop-shadow(0 0 4px rgba(251, 146, 60, 0.9));">
-        <g class="sp-rocket-body" transform="scale(0.72) translate(-18, -11)">
-          <!-- 尾端噴射火焰 -->
-          <g class="sp-rocket-flame">
-            <path d="M 10 11 C 4.5 6.2, 1.2 8.4, -1.5 11 C 1.2 13.6, 4.5 15.8, 10 11 Z" fill="#f97316" />
-            <path d="M 10.5 11 C 6.8 8.2, 4.2 9.5, 2.5 11 C 4.2 12.5, 6.8 13.8, 10.5 11 Z" fill="#fef08a" />
-          </g>
-          <!-- 火箭尾翼 -->
-          <path d="M 13 6.2 L 8.8 2.0 L 17.5 5.2 Z" fill="#ea580c" stroke="#431407" stroke-width="1.3" stroke-linejoin="round" />
-          <path d="M 13 15.8 L 8.8 20.0 L 17.5 16.8 Z" fill="#ea580c" stroke="#431407" stroke-width="1.3" stroke-linejoin="round" />
-          <!-- 橘黃色火箭本體（指向 +X，由 rotate="auto" 自動對準前進方向） -->
-          <path d="M 10.5 7.4 C 16 4.6, 25.5 5.4, 34.5 11 C 25.5 16.6, 16 17.4, 10.5 14.6 Z"
-            fill="#fb923c" stroke="#431407" stroke-width="1.45" stroke-linejoin="round" />
-          <!-- 亮黃機鼻與高光 -->
-          <path d="M 26.2 7.1 C 29.4 8.1, 32.2 9.5, 34.5 11 C 32.2 12.5, 29.4 13.9, 26.2 14.9 Z" fill="#fde047" />
-          <path d="M 14 8.2 Q 20 6.8, 25 8.2" fill="none" stroke="#fef9c3" stroke-width="1.4" stroke-linecap="round" opacity="0.9" />
-          <!-- 太空艙藍窗 -->
-          <circle cx="21" cy="11" r="2.8" fill="#7dd3fc" stroke="#431407" stroke-width="1.2" />
-          <circle cx="21.8" cy="10.2" r="0.85" fill="#ffffff" />
+      <g class="sp-rocket-body" transform="translate(34, 34) scale(1.44) translate(-18, -11)">
+        <!-- 尾端噴射火焰 -->
+        <g class="sp-rocket-flame">
+          <path d="M 10 11 C 4.5 6.2, 1.2 8.4, -1.5 11 C 1.2 13.6, 4.5 15.8, 10 11 Z" fill="#f97316" />
+          <path d="M 10.5 11 C 6.8 8.2, 4.2 9.5, 2.5 11 C 4.2 12.5, 6.8 13.8, 10.5 11 Z" fill="#fef08a" />
         </g>
-        <animateMotion dur="${dur}s" repeatCount="indefinite" rotate="auto" calcMode="linear" />
+        <!-- 火箭尾翼（明亮金黃配亮白邊，深色背景下清晰醒目） -->
+        <path d="M 13.5 6.4 L 7.4 1.0 L 19.2 5.2 Z" fill="#fde047" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round" />
+        <path d="M 13.5 15.6 L 7.4 21.0 L 19.2 16.8 Z" fill="#fde047" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round" />
+        <path d="M 12.6 5.2 L 9.5 2.5" fill="none" stroke="#ffffff" stroke-width="0.95" stroke-linecap="round" opacity="0.85" />
+        <path d="M 12.6 16.8 L 9.5 19.5" fill="none" stroke="#ffffff" stroke-width="0.95" stroke-linecap="round" opacity="0.85" />
+        <!-- 橘黃色火箭本體（指向 +X，純剛體旋轉對準前進方向） -->
+        <path d="M 10.5 7.4 C 16 4.6, 25.5 5.4, 34.5 11 C 25.5 16.6, 16 17.4, 10.5 14.6 Z"
+          fill="#fb923c" stroke="#7c2d12" stroke-width="1.25" stroke-linejoin="round" />
+        <!-- 亮黃機鼻與高光 -->
+        <path d="M 26.2 7.1 C 29.4 8.1, 32.2 9.5, 34.5 11 C 32.2 12.5, 29.4 13.9, 26.2 14.9 Z" fill="#fef08a" />
+        <path d="M 14 8.2 Q 20 6.8, 25 8.2" fill="none" stroke="#fef9c3" stroke-width="1.4" stroke-linecap="round" opacity="0.92" />
+        <!-- 太空艙藍窗 -->
+        <circle cx="21" cy="11" r="2.8" fill="#7dd3fc" stroke="#7c2d12" stroke-width="1.1" />
+        <circle cx="21.8" cy="10.2" r="0.85" fill="#ffffff" />
       </g>
     `;
     return svg;
@@ -816,6 +888,8 @@
         spRocketResizeObserver.observe(item);
       }
     });
+    startTaskRocketLoop();
+
   }
 
   function initAstronautRuntime() {
