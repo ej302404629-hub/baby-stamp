@@ -28,6 +28,26 @@
       .history-frame-box:not(.achievement-export-frame) .sp-helmet-animated .sp-antenna-glow {
         animation: spAntennaPulse 1.8s ease-in-out infinite;
       }
+      .history-frame-box:not(.achievement-export-frame) .sp-rail-marquee {
+        stroke-dasharray: 32 368;
+        stroke-dashoffset: 32;
+        animation: spRailMarquee 4s linear infinite;
+      }
+      .history-frame-box:not(.achievement-export-frame) .wood-rail-top .sp-rail-marquee {
+        animation-delay: 0s;
+      }
+      .history-frame-box:not(.achievement-export-frame) .wood-rail-right .sp-rail-marquee {
+        animation-delay: -3s;
+      }
+      .history-frame-box:not(.achievement-export-frame) .wood-rail-bottom .sp-rail-marquee {
+        animation-delay: -2s;
+      }
+      .history-frame-box:not(.achievement-export-frame) .wood-rail-left .sp-rail-marquee {
+        animation-delay: -1s;
+      }
+      .history-frame-box.achievement-export-frame .sp-rail-marquee {
+        display: none;
+      }
       @keyframes spHelmetFloat {
         0%, 100% { transform: translateY(0px) rotate(-3deg); }
         50% { transform: translateY(-1.8px) rotate(3deg); }
@@ -36,10 +56,18 @@
         0%, 100% { opacity: 0.72; }
         50% { opacity: 1; }
       }
+      @keyframes spRailMarquee {
+        0% { stroke-dashoffset: 32; }
+        100% { stroke-dashoffset: -368; }
+      }
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .sp-helmet-animated .sp-helmet-float,
         .history-frame-box .sp-helmet-animated .sp-antenna-glow {
           animation: none;
+        }
+        .history-frame-box .sp-rail-marquee {
+          animation: none;
+          opacity: 0;
         }
       }
     `;
@@ -101,41 +129,61 @@
     return `
       <div class="history-glass-layer" aria-hidden="true"></div>
       <div class="history-wood-frame" aria-hidden="true">
-        <!-- 上邊條：太空艙銀藍金屬條 + 青藍能源燈線 -->
+        <!-- 上邊條：太空艙銀藍金屬條 + 青藍實線能源光條（順時針：左→右） -->
         <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none">
           <path vector-effect="non-scaling-stroke" d="M 0 3 L 300 3 L 300 15 L 0 15 Z"
             fill="#3a4a68" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 10 6 L 290 6"
             fill="none" stroke="#9fb6d8" stroke-width="1.8" stroke-linecap="round" opacity="0.72" />
-          <path vector-effect="non-scaling-stroke" d="M 18 11.2 L 282 11.2"
-            fill="none" stroke="#56d4ff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.92" />
+          <path vector-effect="non-scaling-stroke" d="M 0 11.2 L 300 11.2"
+            fill="none" stroke="#56d4ff" stroke-width="2" stroke-linecap="round" opacity="0.82" />
+          ${isAnimated ? `
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 0 11.2 L 300 11.2"
+            fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 0 11.2 L 300 11.2"
+            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
         </svg>
-        <!-- 下邊條：太空艙深藍金屬條 + 青藍能源燈線 -->
+        <!-- 下邊條：太空艙深藍金屬條 + 青藍實線能源光條（順時針：右→左） -->
         <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none">
           <path vector-effect="non-scaling-stroke" d="M 0 3 L 300 3 L 300 15 L 0 15 Z"
             fill="#32405c" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 10 6.2 L 290 6.2"
             fill="none" stroke="#8da6cc" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
-          <path vector-effect="non-scaling-stroke" d="M 18 11.4 L 282 11.4"
-            fill="none" stroke="#56d4ff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.9" />
+          <path vector-effect="non-scaling-stroke" d="M 300 11.4 L 0 11.4"
+            fill="none" stroke="#56d4ff" stroke-width="2" stroke-linecap="round" opacity="0.82" />
+          ${isAnimated ? `
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 300 11.4 L 0 11.4"
+            fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 300 11.4 L 0 11.4"
+            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
         </svg>
-        <!-- 左邊條：冷灰紫調金屬條 + 星雲紫能源燈線 -->
+        <!-- 左邊條：冷灰紫調金屬條 + 星雲紫實線能源光條（順時針：下→上） -->
         <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none">
           <path vector-effect="non-scaling-stroke" d="M 3 0 L 15 0 L 15 300 L 3 300 Z"
             fill="#374363" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 6.2 14 L 6.2 286"
             fill="none" stroke="#9eb2d6" stroke-width="1.6" stroke-linecap="round" opacity="0.68" />
-          <path vector-effect="non-scaling-stroke" d="M 11.4 18 L 11.4 282"
-            fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.92" />
+          <path vector-effect="non-scaling-stroke" d="M 11.4 300 L 11.4 0"
+            fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" opacity="0.84" />
+          ${isAnimated ? `
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 300 L 11.4 0"
+            fill="none" stroke="#e879f9" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 300 L 11.4 0"
+            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
         </svg>
-        <!-- 右邊條：冷灰紫調金屬條 + 星雲紫能源燈線 -->
+        <!-- 右邊條：冷灰紫調金屬條 + 星雲紫實線能源光條（順時針：上→下） -->
         <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none">
           <path vector-effect="non-scaling-stroke" d="M 3 0 L 15 0 L 15 300 L 3 300 Z"
             fill="#303b59" stroke="#0f1523" stroke-width="2.3" stroke-linejoin="round" />
           <path vector-effect="non-scaling-stroke" d="M 6.2 14 L 6.2 286"
             fill="none" stroke="#8fa6cc" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
-          <path vector-effect="non-scaling-stroke" d="M 11.4 18 L 11.4 282"
-            fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.9" />
+          <path vector-effect="non-scaling-stroke" d="M 11.4 0 L 11.4 300"
+            fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" opacity="0.84" />
+          ${isAnimated ? `
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 0 L 11.4 300"
+            fill="none" stroke="#e879f9" stroke-width="4.4" stroke-linecap="round" opacity="0.62" />
+          <path class="sp-rail-marquee" vector-effect="non-scaling-stroke" pathLength="100" d="M 11.4 0 L 11.4 300"
+            fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.98" />` : ""}
         </svg>
         ${getAstronautCornerSVG("wood-corner-tl", "", 17.5, 19.0, -22, `spf_${seq}_tl`, isAnimated)}
         ${getAstronautCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", 26.5, 19.0, 22, `spf_${seq}_tr`, isAnimated)}
