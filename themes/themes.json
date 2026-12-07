@@ -12,5 +12,12 @@
     "desc": "薰衣草與玫瑰粉水彩星月塗鴉，溫馨童書手繪質感",
     "css": "themes/magic-princess/theme.css",
     "preview": ["#f6ebf8", "#f7bfd0", "#e6d8f8", "#fde68a"]
+  },
+  {
+    "id": "cool-astronaut",
+    "name": "酷萌太空人風",
+    "desc": "深冷灰波浪星空背景、太空艙氣泡卡片與手繪星球獎章",
+    "css": "themes/cool-astronaut/theme.css",
+    "preview": ["#151a26", "#28334a", "#56d4ff", "#a855f7"]
   }
 ]
