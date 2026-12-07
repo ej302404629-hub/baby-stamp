@@ -451,3 +451,8 @@ body.main-page-active {
   border-top: 2.5px solid #56d4ff;
   color: #f0f7ff;
 }
+/* 我的家庭列表按鈕：淺色底上改為深色字以維持高對比 */
+html[data-theme="cool-astronaut"] #my-families-switch-list .menu-list-btn {
+  color: #1e293b;
+}
+
