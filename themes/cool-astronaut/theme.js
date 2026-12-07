@@ -787,8 +787,9 @@
     svg.dataset.dur = String(dur);
 
     svg.innerHTML = `
-      <g class="sp-rocket-body" transform="translate(34, 34) scale(1.44) translate(-18, -11)">
+      <g class="sp-rocket-body" transform="translate(34, 34) scale(1.2) translate(-18, -11)">
         <!-- 尾端噴射火焰 -->
+
         <g class="sp-rocket-flame">
           <path d="M 10 11 C 4.5 6.2, 1.2 8.4, -1.5 11 C 1.2 13.6, 4.5 15.8, 10 11 Z" fill="#f97316" />
           <path d="M 10.5 11 C 6.8 8.2, 4.2 9.5, 2.5 11 C 4.2 12.5, 6.8 13.8, 10.5 11 Z" fill="#fef08a" />
