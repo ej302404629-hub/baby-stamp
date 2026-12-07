@@ -302,13 +302,51 @@ body.main-page-active {
   color: var(--sp-ink);
 }
 
+/* 成就牆記錄泡泡：靜態斜向金屬漸層 + 金色字體 */
 .achievement-card {
-  background: linear-gradient(135deg, #2b2750 0%, #232b46 100%);
-  border: 2.2px solid #7c6ec4;
+  background: linear-gradient(
+    128deg,
+    #1e1f3b 0%,
+    #2d2b57 20%,
+    #4c4b86 35%,
+    #282a4e 49%,
+    #3d3c6f 69%,
+    #575694 79%,
+    #1d203a 100%
+  );
+  border: 2.2px solid #8a82cf;
   border-left: 7px solid #fbbf24;
   border-radius: 22px;
-  color: var(--sp-ink);
-  box-shadow: 0 5px 0 #101424;
+  color: #fcd34d;
+  box-shadow:
+    0 5px 0 #101424,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(10, 14, 28, 0.45);
+}
+
+.achievement-card .achievement-title,
+.achievement-card .achievement-name,
+.achievement-card h3,
+.achievement-card h4 {
+  color: #fde68a;
+  text-shadow: 0 1px 4px rgba(10, 12, 26, 0.7);
+}
+
+.achievement-card .achievement-meta,
+.achievement-card .achievement-date,
+.achievement-card .achievement-desc,
+.achievement-card .achievement-sub,
+.achievement-card div,
+.achievement-card p {
+  color: #f6c453;
+}
+
+.achievement-card [class*="age"],
+.achievement-card [class*="badge"],
+.achievement-card [class*="tag"] {
+  background: rgba(15, 20, 38, 0.72);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.55);
 }
 
 /* 酷萌太空人專屬畫框與獎章細節 */
