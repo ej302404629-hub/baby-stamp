@@ -1,201 +1,195 @@
-/* === 主題套件：恐龍世界・深綠叢林版 (dino-world) === */
+/* === 主題套件：恐龍世界・陽光叢林版 (dino-world) === */
 :root {
-  --dn-ink: #effcf3;
-  --dn-ink-soft: #a5cbb2;
-  --dn-ink-dark: #0c1a12;
-  --dn-bg-deep: #0f2017;
-  --dn-card-bg: #183022;
-  --dn-card-alt: #1e3a28;
-  --dn-border: #437857;
-  --dn-leaf: #4ade80;
-  --dn-lime: #a3e635;
-  --dn-emerald-soft: #86efac;
-  --dn-amber: #fbbf24;
+  --dn-ink: #173a22;
+  --dn-ink-soft: #436e50;
+  --dn-bg-light: #ebf9e6;
+  --dn-bg-mint: #d8f4d2;
+  --dn-card-bg: #ffffff;
+  --dn-card-tint: #f4fde9;
+  --dn-border: #3d7d4e;
+  --dn-leaf: #22c55e;
+  --dn-lime: #84cc16;
+  --dn-sun: #f59e0b;
+  --dn-amber-soft: #fef3c7;
 
-  /* 恐龍世界專屬 CD 冷卻樣式（叢林充能條） */
-  --cd-card-bg: #13281c;
-  --cd-card-border: rgba(74, 222, 128, 0.52);
+  /* 恐龍世界專屬 CD 冷卻樣式（陽光嫩芽充能條） */
+  --cd-card-bg: #eefbe9;
+  --cd-card-border: rgba(34, 197, 94, 0.55);
   --cd-fill-bg: linear-gradient(
     90deg,
-    rgba(34, 197, 94, 0.42) 0%,
-    rgba(132, 204, 22, 0.54) 58%,
-    rgba(251, 191, 36, 0.68) 100%
+    rgba(134, 239, 172, 0.52) 0%,
+    rgba(163, 230, 53, 0.58) 58%,
+    rgba(253, 224, 71, 0.68) 100%
   );
-  --cd-fill-edge: #86efac;
-  --cd-text-color: #f0fdf4;
-  --cd-time-color: #86efac;
+  --cd-fill-edge: #16a34a;
+  --cd-text-color: #14532d;
+  --cd-time-color: #15803d;
 }
 
 body.main-page-active {
-  background-color: #0f2017;
+  background-color: #ebf9e6;
   background-image:
-    /* 1. 熱帶葉影與叢林螢火蟲光點（低密度有機聚落） */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg%3E%3C!-- 左上熱帶葉剪影與螢火蟲 --%3E%3Cpath d='M28 74 C36 42, 66 28, 94 34 C82 58, 60 76, 28 74 Z' fill='%232f6b46' opacity='0.26'/%3E%3Cpath d='M28 74 Q58 54, 88 38' fill='none' stroke='%234ade80' stroke-width='1.1' opacity='0.24'/%3E%3Cpath d='M52 84 C68 62, 92 58, 110 68 C94 84, 72 90, 52 84 Z' fill='%23235737' opacity='0.24'/%3E%3Ccircle cx='54' cy='46' r='2.1' fill='%23fef08a' opacity='0.78'/%3E%3Ccircle cx='54' cy='46' r='5' fill='%23fde047' opacity='0.18'/%3E%3Ccircle cx='82' cy='62' r='1.3' fill='%23bef264' opacity='0.64'/%3E%3Ccircle cx='106' cy='42' r='1.1' fill='%23bbf7d0' opacity='0.52'/%3E%3C!-- 右上蕨類嫩芽與微光 --%3E%3Cpath d='M264 56 C278 36, 304 34, 322 48 C302 62, 282 64, 264 56 Z' fill='%2333734b' opacity='0.24'/%3E%3Ccircle cx='286' cy='44' r='1.6' fill='%23fef08a' opacity='0.7'/%3E%3Ccircle cx='314' cy='72' r='1.2' fill='%2386efac' opacity='0.55'/%3E%3C!-- 中間疏朗光點 --%3E%3Ccircle cx='148' cy='154' r='1.3' fill='%23d9f99d' opacity='0.48'/%3E%3C!-- 右中叢林龜背葉剪影與螢火蟲群 --%3E%3Cpath d='M242 214 C250 176, 282 158, 316 168 C306 198, 280 218, 242 214 Z' fill='%232c6642' opacity='0.28'/%3E%3Cpath d='M242 214 Q276 190, 308 172' fill='none' stroke='%2386efac' stroke-width='1.1' opacity='0.22'/%3E%3Cpath d='M270 226 C288 206, 314 204, 330 216 C312 230, 290 234, 270 226 Z' fill='%231e4d30' opacity='0.26'/%3E%3Ccircle cx='258' cy='180' r='2.0' fill='%23fde047' opacity='0.8'/%3E%3Ccircle cx='258' cy='180' r='4.8' fill='%23fde047' opacity='0.18'/%3E%3Ccircle cx='278' cy='196' r='1.2' fill='%23bef264' opacity='0.6'/%3E%3Ccircle cx='298' cy='176' r='1.5' fill='%23bbf7d0' opacity='0.65'/%3E%3C!-- 左下與中下小葉影與光點 --%3E%3Cpath d='M72 310 C82 284, 108 274, 132 282 C118 302, 98 314, 72 310 Z' fill='%23295e3d' opacity='0.26'/%3E%3Ccircle cx='92' cy='286' r='1.5' fill='%23fef08a' opacity='0.68'/%3E%3Ccircle cx='122' cy='312' r='1.1' fill='%23bef264' opacity='0.52'/%3E%3Ccircle cx='198' cy='296' r='1.8' fill='%23fde047' opacity='0.74'/%3E%3Ccircle cx='198' cy='296' r='4.2' fill='%23fde047' opacity='0.16'/%3E%3Ccircle cx='216' cy='312' r='1.1' fill='%2386efac' opacity='0.54'/%3E%3Ccircle cx='332' cy='324' r='1.2' fill='%23d9f99d' opacity='0.48'/%3E%3C/g%3E%3C/svg%3E"),
-    /* 2. 層疊叢林樹冠與山丘波浪色塊（相近深森林綠層次） */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 1800' preserveAspectRatio='none'%3E%3Crect width='1200' height='1800' fill='%230f2017'/%3E%3Cpath d='M0 0 L1200 0 L1200 420 C940 530, 680 280, 380 410 C190 490, 80 440, 0 380 Z' fill='%23152c1f'/%3E%3Cpath d='M0 290 C280 180, 560 440, 860 320 C1030 250, 1130 290, 1200 340 L1200 940 C910 810, 640 1070, 320 930 C160 860, 70 900, 0 940 Z' fill='%231c3928' fill-opacity='0.82'/%3E%3Cpath d='M0 640 C310 780, 620 510, 940 670 C1080 740, 1150 710, 1200 680 L1200 1320 C930 1440, 620 1180, 290 1340 C150 1410, 60 1370, 0 1330 Z' fill='%2313281c' fill-opacity='0.86'/%3E%3Cpath d='M0 1060 C270 940, 590 1210, 910 1070 C1060 1005, 1140 1040, 1200 1080 L1200 1620 C920 1500, 580 1740, 260 1590 C130 1530, 55 1560, 0 1600 Z' fill='%2321432e' fill-opacity='0.78'/%3E%3Cpath d='M0 1420 C340 1560, 690 1310, 1020 1470 C1110 1515, 1165 1495, 1200 1475 L1200 1800 L0 1800 Z' fill='%23163021' fill-opacity='0.92'/%3E%3C/svg%3E");
-  background-size: 360px 360px, 100% 100%;
-  background-attachment: scroll, fixed;
+    /* 1. 熱帶龜背葉、蕨類嫩芽與淡淡恐龍三趾腳印（明亮繪本風） */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340' viewBox='0 0 340 340'%3E%3Cg fill='none'%3E%3C!-- 左上熱帶龜背葉剪影 --%3E%3Cpath d='M22 84 C16 48, 42 20, 78 24 C96 48, 86 78, 56 88 C42 92, 28 90, 22 84 Z' fill='%2386efac' opacity='0.34'/%3E%3Cpath d='M24 82 Q52 54, 76 28' stroke='%2322c55e' stroke-width='1.5' stroke-linecap='round' opacity='0.3'/%3E%3Cpath d='M42 64 L54 44 M54 54 L72 52 M36 74 L56 72' stroke='%23ebf9e6' stroke-width='2.6' stroke-linecap='round' opacity='0.85'/%3E%3C!-- 右上恐龍三趾腳印 --%3E%3Cg transform='translate(262, 54) rotate(22)' fill='%234ade80' opacity='0.26'%3E%3Cellipse cx='0' cy='10' rx='10' ry='7.5'/%3E%3Cellipse cx='-10' cy='-4' rx='4.2' ry='8.5' transform='rotate(-22 -10 -4)'/%3E%3Cellipse cx='0' cy='-9' rx='4.4' ry='9.5'/%3E%3Cellipse cx='10' cy='-4' rx='4.2' ry='8.5' transform='rotate(22 10 -4)'/%3E%3C/g%3E%3C!-- 中間偏左小陽光光斑 --%3E%3Ccircle cx='126' cy='144' r='16' fill='%23fef08a' opacity='0.35'/%3E%3Ccircle cx='146' cy='160' r='7' fill='%23fde047' opacity='0.3'/%3E%3C!-- 右中蕨類雙葉 --%3E%3Cpath d='M238 206 C252 174, 282 162, 310 172 C298 198, 272 212, 238 206 Z' fill='%23a3e635' opacity='0.28'/%3E%3Cpath d='M238 206 Q272 188, 302 176' stroke='%2365a30d' stroke-width='1.3' opacity='0.3'/%3E%3Cpath d='M256 218 C276 204, 302 204, 318 218 C298 232, 274 232, 256 218 Z' fill='%234ade80' opacity='0.26'/%3E%3C!-- 左下恐龍三趾腳印 --%3E%3Cg transform='translate(86, 268) rotate(-18) scale(0.92)' fill='%2384cc16' opacity='0.24'%3E%3Cellipse cx='0' cy='10' rx='10' ry='7.5'/%3E%3Cellipse cx='-10' cy='-4' rx='4.2' ry='8.5' transform='rotate(-22 -10 -4)'/%3E%3Cellipse cx='0' cy='-9' rx='4.4' ry='9.5'/%3E%3Cellipse cx='10' cy='-4' rx='4.2' ry='8.5' transform='rotate(22 10 -4)'/%3E%3C/g%3E%3C!-- 可愛點綴小葉與陽光微粒 --%3E%3Ccircle cx='192' cy='286' r='5' fill='%23fef08a' opacity='0.5'/%3E%3Ccircle cx='210' cy='274' r='3' fill='%234ade80' opacity='0.35'/%3E%3Cpath d='M168 62 C176 48, 190 46, 198 56 C188 66, 176 68, 168 62 Z' fill='%23bef264' opacity='0.38'/%3E%3C/g%3E%3C/svg%3E"),
+    /* 2. 斜射林間陽光束 + 明亮清透漸層底色 */
+    linear-gradient(
+      128deg,
+      rgba(254, 249, 195, 0.56) 0%,
+      rgba(254, 249, 195, 0.08) 28%,
+      rgba(255, 255, 255, 0) 42%,
+      rgba(254, 240, 138, 0.28) 54%,
+      rgba(255, 255, 255, 0) 68%
+    ),
+    linear-gradient(180deg, #f3fce8 0%, #e4f8dc 48%, #d2f2cb 100%);
+  background-size: 340px 340px, 100% 100%, 100% 100%;
+  background-attachment: scroll, fixed, fixed;
   color: var(--dn-ink);
 }
 
 .sync-bar {
-  background: rgba(13, 28, 20, 0.88);
+  background: rgba(255, 255, 255, 0.78);
   color: var(--dn-ink-soft);
-  border-bottom: 1.5px dashed rgba(134, 239, 172, 0.28);
+  border-bottom: 1.5px dashed rgba(34, 197, 94, 0.35);
 }
 
-/* 頂部 Header：叢林樹屋營地 */
+/* 頂部 Header：明亮陽光樹屋木牌 */
 .main-header {
-  background: rgba(18, 37, 26, 0.92);
-  border-bottom: 2.5px solid #3c6e4f;
-  box-shadow: 0 4px 14px rgba(5, 14, 9, 0.48);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 250, 228, 0.94) 100%);
+  border-bottom: 3px solid #59a66b;
+  box-shadow: 0 4px 12px rgba(28, 92, 46, 0.12);
 }
 
-.header-kid-name { color: #f2fdf5; }
-.header-guardian-tag { color: #9ad1ae; }
+.header-kid-name { color: #143b20; }
+.header-guardian-tag { color: #2f7a44; }
 
 .lvl-badge {
   background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
-  color: #162618;
-  border: 2px solid #fef9c3;
+  color: #451a03;
+  border: 2px solid #fffbeb;
   border-radius: 999px;
   padding: 2px 9px;
   font-weight: 900;
-  box-shadow: 0 2px 0 rgba(8, 18, 12, 0.55), 0 0 10px rgba(251, 191, 36, 0.35);
+  box-shadow: 0 2px 0 rgba(146, 64, 14, 0.28), 0 0 8px rgba(251, 191, 36, 0.35);
 }
 
 .gear-btn {
-  border: 2px solid #4e8a64;
-  background: linear-gradient(180deg, #244532 0%, #193224 100%);
-  color: #e6faec;
-  box-shadow: 0 3px 0 #0a1710, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border: 2.2px solid #4d995f;
+  background: linear-gradient(180deg, #ffffff 0%, #e6f9df 100%);
+  color: #165229;
+  box-shadow: 0 3px 0 rgba(28, 92, 46, 0.24);
 }
 
-/* 頁籤列：叢林葉脈膠囊按鈕 */
+/* 頁籤列：清新嫩葉膠囊按鈕 */
 .tabs {
-  background: rgba(15, 31, 22, 0.8);
+  background: rgba(244, 253, 238, 0.85);
   padding: 8px 12px 10px;
   gap: 8px;
 }
 
 .tab-btn {
-  background: linear-gradient(180deg, #21402d 0%, #172e20 100%);
-  color: #c5e6cf;
-  border: 2px solid #3f7353;
+  background: linear-gradient(180deg, #ffffff 0%, #ecfae6 100%);
+  color: #245c34;
+  border: 2px solid #86ce96;
   border-radius: 18px;
   font-weight: 800;
   padding: 8px 4px;
-  box-shadow: 0 3px 0 #0a170f, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 3px 0 rgba(36, 107, 56, 0.2);
   transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tab-btn.active {
-  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
   color: #ffffff;
-  border-color: #bbf7d0;
+  border-color: #15803d;
   transform: translateY(-2px);
-  box-shadow: 0 4px 0 #0b3319, 0 0 14px rgba(74, 222, 128, 0.38);
+  box-shadow: 0 4px 0 #14532d, 0 6px 12px rgba(22, 163, 74, 0.26);
 }
 
 /* 日期列與當日總數 */
 .date-bar {
-  background: linear-gradient(180deg, #1f3d2b 0%, #172e20 100%);
-  border: 2px solid #457c5a;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fbe9 100%);
+  border: 2.2px solid #6bbd7f;
   border-radius: 999px;
   padding: 8px 14px;
-  box-shadow: 0 4px 0 #0a1710, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 0 rgba(34, 107, 54, 0.18);
 }
 
-.date-text { color: #f2fdf5; }
-.date-sub { color: #9ecfb0; }
+.date-text { color: #143d21; }
+.date-sub { color: #437852; }
 
 .date-nav-btn {
-  background: linear-gradient(180deg, #2a523a 0%, #1d3b29 100%);
-  color: #e9fcef;
-  border: 2px solid #54946c;
-  box-shadow: 0 2px 0 #0a1710;
+  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+  color: #166534;
+  border: 2px solid #65bd7b;
+  box-shadow: 0 2px 0 rgba(22, 101, 52, 0.22);
 }
 
 .daily-stamp-summary {
-  background: rgba(21, 43, 30, 0.88);
-  border: 2px dashed rgba(134, 239, 172, 0.45);
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px dashed #4ade80;
   border-radius: 999px;
   padding: 8px 18px;
-  color: #dff7e7;
-  box-shadow: 0 3px 10px rgba(6, 16, 10, 0.34);
+  color: #1b4d2b;
+  box-shadow: 0 3px 10px rgba(22, 101, 52, 0.1);
 }
 
 .daily-stamp-count {
-  color: #fbbf24;
-  text-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+  color: #d97706;
 }
 
-/* 任務泡泡：圓潤叢林苔蘚卡片 + 嫩葉藤蔓裝飾 */
+/* 任務卡片：明亮探險葉脈卡片（無繞框飛行動畫，改為清新層次） */
 .task-item {
-  background: linear-gradient(145deg, #203e2c 0%, #162d1f 100%);
-  border: 2.2px solid #447a58;
-  border-radius: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fdf1 100%);
+  border: 2.2px solid #6ec282;
+  border-radius: 22px;
   box-shadow:
-    0 5px 0 #0a170f,
-    0 8px 18px rgba(5, 14, 8, 0.38),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+    0 5px 0 rgba(34, 112, 56, 0.22),
+    0 8px 16px rgba(22, 101, 52, 0.08);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
-  background: linear-gradient(145deg, #244028 0%, #182f1d 100%);
-  border-color: #5d8a4b;
+  background: linear-gradient(180deg, #ffffff 0%, #f4fde5 100%);
+  border-color: #84cc16;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
-  background: linear-gradient(145deg, #1d3f2e 0%, #142d21 100%);
-  border-color: #3d7d5e;
+  background: linear-gradient(180deg, #ffffff 0%, #ecfdf3 100%);
+  border-color: #4ade80;
 }
 
-.task-item:not(.past-task):not(.achievement-task)::after {
-  content: "❧";
-  position: absolute;
-  top: 6px;
-  left: 11px;
-  font-size: 12px;
-  color: rgba(134, 239, 172, 0.72);
-  text-shadow: 0 0 6px rgba(74, 222, 128, 0.52);
-  pointer-events: none;
-}
-
-.task-title { color: #f2fdf5; }
-.task-meta { color: #a1d1b2; }
+.task-title { color: #143a20; }
+.task-meta { color: #457554; }
 
 .task-item.achievement-task {
-  background: linear-gradient(135deg, #4b3614 0%, #382a12 55%, #4f3d16 100%);
-  border: 2.4px solid #fbbf24;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 58%, #fde68a 100%);
+  border: 2.4px solid #f59e0b;
   box-shadow:
-    0 5px 0 #1f1608,
-    0 0 16px rgba(251, 191, 36, 0.28),
-    inset 0 1.5px 0 rgba(254, 240, 138, 0.28);
+    0 5px 0 rgba(180, 83, 9, 0.28),
+    0 6px 14px rgba(245, 158, 11, 0.2);
 }
 
-.task-item.achievement-task .task-title { color: #fef3c7; }
-.task-item.achievement-task .task-meta { color: #fde68a; }
+.task-item.achievement-task .task-title { color: #78350f; }
+.task-item.achievement-task .task-meta { color: #92400e; }
 
 .task-item.past-task {
-  background: linear-gradient(145deg, #1e2a23 0%, #151f19 100%);
-  border-color: #35473c;
-  opacity: 0.78;
+  background: linear-gradient(180deg, #f4f8f4 0%, #e7efe8 100%);
+  border-color: #b4c9b8;
+  opacity: 0.84;
 }
 
 .stamp-box:not(.stamped) {
-  background: rgba(10, 23, 15, 0.56);
-  border: 2.2px dashed rgba(134, 239, 172, 0.52);
+  background: #f0fdf4;
+  border: 2.2px dashed #60c47a;
   border-radius: 16px;
-  box-shadow: inset 0 2px 6px rgba(4, 12, 7, 0.45);
+  box-shadow: inset 0 2px 5px rgba(22, 101, 52, 0.08);
 }
 
 .task-add-btn {
-  border: 2.4px dashed #4ade80;
+  border: 2.4px dashed #22c55e;
   border-radius: 22px;
-  background: rgba(21, 45, 31, 0.8);
-  color: #bbf7d0;
-  box-shadow: 0 4px 0 rgba(8, 19, 12, 0.55);
+  background: rgba(255, 255, 255, 0.85);
+  color: #15803d;
+  box-shadow: 0 4px 0 rgba(22, 163, 74, 0.18);
 }
 
 /* 集點銀行、兌換紀錄、成就牆 */
@@ -204,37 +198,34 @@ body.main-page-active {
 .big-reward-card,
 .quick-reward-card,
 .redemption-item {
-  border: 2.2px solid #447a58;
+  border: 2.2px solid #6ec282;
   border-radius: 22px;
-  box-shadow:
-    0 5px 0 #0a170f,
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 5px 0 rgba(34, 112, 56, 0.2);
 }
 
 .bank-stats {
-  background: linear-gradient(135deg, #1e3c2a 0%, #162d1f 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #edfae6 100%);
   color: var(--dn-ink);
 }
 
 .stat-main-num {
-  color: #fbbf24;
-  text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+  color: #16a34a;
 }
 
 .stamp-bank-grid {
-  background: rgba(20, 40, 28, 0.9);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .bank-subtabs {
-  background: #14291d;
-  border: 2px solid #3f7353;
+  background: #e2f6dd;
+  border: 2px solid #79c98c;
   border-radius: 999px;
-  box-shadow: 0 3px 0 #0a170f;
+  box-shadow: 0 3px 0 rgba(34, 112, 56, 0.16);
 }
 
 .bank-subtab-btn {
   border-radius: 999px;
-  color: #b5dec2;
+  color: #266138;
 }
 
 .bank-subtab-btn.active {
@@ -243,93 +234,87 @@ body.main-page-active {
 }
 
 .love-btn {
-  background: linear-gradient(180deg, #2b543b 0%, #1d3b29 100%);
-  color: #f0fdf4;
-  border: 2px solid #599971;
-  box-shadow: 0 3px 0 #0a170f;
+  background: linear-gradient(180deg, #ffffff 0%, #e7fae2 100%);
+  color: #166534;
+  border: 2px solid #63bd79;
+  box-shadow: 0 3px 0 rgba(22, 101, 52, 0.2);
 }
 
 .big-reward-card {
-  background: linear-gradient(135deg, #1f3d2b 0%, #1c3522 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f3fce9 100%);
   color: var(--dn-ink);
 }
 
 .big-reward-badge {
-  background: #473212;
-  color: #fde68a;
-  border: 1.5px solid #fbbf24;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #f59e0b;
 }
 
 .quick-reward-card {
-  background: linear-gradient(145deg, #1e3b29 0%, #162c1f 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f4fdf0 100%);
   color: var(--dn-ink);
 }
 
 .quick-reward-card.empty {
-  border: 2.2px dashed rgba(134, 239, 172, 0.42);
-  background: rgba(19, 39, 27, 0.62);
+  border: 2.2px dashed #7bc98d;
+  background: rgba(255, 255, 255, 0.68);
 }
 
 .quick-reward-card.ready {
-  background: linear-gradient(145deg, #255233 0%, #3a4f1f 100%);
-  border-color: #86efac;
-  box-shadow: 0 5px 0 #0a170f, 0 0 14px rgba(74, 222, 128, 0.28);
+  background: linear-gradient(145deg, #dcfce7 0%, #fef9c3 100%);
+  border-color: #22c55e;
+  box-shadow: 0 5px 0 rgba(21, 128, 61, 0.26), 0 0 12px rgba(74, 222, 128, 0.28);
 }
 
 .quick-reward-card.is-cooldown {
   background: var(--cd-card-bg);
   border: 2.2px dashed var(--cd-card-border);
-  box-shadow: inset 0 0 14px rgba(74, 222, 128, 0.16);
 }
 
 .quick-reward-cd-fill {
-  box-shadow: 2px 0 12px rgba(134, 239, 172, 0.55);
+  box-shadow: 2px 0 10px rgba(34, 197, 94, 0.35);
 }
 
 .quick-reward-cd-time {
-  background: rgba(10, 26, 17, 0.9);
-  border: 1.5px solid #86efac;
+  background: #ffffff;
+  border: 1.5px solid #22c55e;
   border-radius: 999px;
   padding: 1px 9px;
   display: inline-block;
   align-self: center;
-  color: #bbf7d0;
-  box-shadow: 0 2px 0 rgba(6, 16, 10, 0.6);
+  color: #15803d;
+  box-shadow: 0 2px 0 rgba(22, 101, 52, 0.16);
 }
 
 .redemption-item {
-  background: linear-gradient(145deg, #1c3827 0%, #152b1e 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f3fcf0 100%);
   color: var(--dn-ink);
 }
 
-/* 成就牆記錄泡泡：靜態斜向翡翠金屬漸層 + 琥珀金字體 */
+/* 成就牆記錄泡泡：明亮翡翠嫩葉光澤 */
 .achievement-card {
   background: linear-gradient(
     128deg,
-    #142e20 0%,
-    #1f4730 20%,
-    #346e4b 35%,
-    #1b3d29 49%,
-    #2b5d3f 69%,
-    #3d7d57 79%,
-    #142c1e 100%
+    #f0fdf4 0%,
+    #dcfce7 32%,
+    #f7fee7 56%,
+    #bbf7d0 100%
   );
-  border: 2.2px solid #59a374;
-  border-left: 7px solid #fbbf24;
+  border: 2.2px solid #4ade80;
+  border-left: 7px solid #16a34a;
   border-radius: 22px;
-  color: #fcd34d;
+  color: #14532d;
   box-shadow:
-    0 5px 0 #0b1911,
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1.5px 0 rgba(8, 18, 12, 0.45);
+    0 5px 0 rgba(22, 101, 52, 0.22),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
 }
 
 .achievement-card .achievement-title,
 .achievement-card .achievement-name,
 .achievement-card h3,
 .achievement-card h4 {
-  color: #fde68a;
-  text-shadow: 0 1px 4px rgba(8, 18, 12, 0.7);
+  color: #14532d;
 }
 
 .achievement-card .achievement-meta,
@@ -338,26 +323,26 @@ body.main-page-active {
 .achievement-card .achievement-sub,
 .achievement-card div,
 .achievement-card p {
-  color: #f6c453;
+  color: #2d6a42;
 }
 
 .achievement-card [class*="age"],
 .achievement-card [class*="badge"],
 .achievement-card [class*="tag"] {
-  background: rgba(11, 26, 17, 0.72);
-  color: #fde68a;
-  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: #ffffff;
+  color: #15803d;
+  border: 1px solid #86efac;
 }
 
 /* 恐龍世界專屬畫框與獎章細節 */
 .history-frame-box:not(.anim-frame-staging),
 .history-frame-box.anim-frame-staging.anim-frame-shrunk {
-  filter: drop-shadow(0 8px 14px rgba(4, 14, 8, 0.55));
+  filter: drop-shadow(0 8px 14px rgba(22, 86, 40, 0.22));
 }
 
 .history-frame-box:not(.anim-frame-staging) .history-frame-content,
 .history-frame-box.anim-frame-staging.anim-frame-shrunk .history-frame-content {
-  background: rgba(16, 34, 23, 0.6);
+  background: rgba(255, 255, 255, 0.72);
   border-radius: 16px;
 }
 
@@ -367,92 +352,78 @@ body.main-page-active {
     repeating-linear-gradient(
       135deg,
       transparent 0px,
-      transparent 20px,
-      rgba(187, 247, 208, 0.14) 22px,
-      rgba(220, 252, 231, 0.2) 42px,
-      transparent 44px,
-      transparent 56px,
-      rgba(254, 249, 195, 0.22) 58px,
-      rgba(187, 247, 208, 0.14) 64px,
-      transparent 66px,
-      transparent 148px,
-      rgba(253, 224, 71, 0.12) 150px,
-      rgba(220, 252, 231, 0.16) 168px,
-      transparent 170px,
-      transparent 280px
+      transparent 26px,
+      rgba(255, 255, 255, 0.34) 28px,
+      rgba(254, 249, 195, 0.26) 44px,
+      transparent 46px,
+      transparent 160px
     ),
     linear-gradient(
       155deg,
-      rgba(74, 222, 128, 0.14) 0%,
-      rgba(20, 42, 29, 0.08) 46%,
-      rgba(250, 204, 21, 0.12) 100%
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(220, 252, 231, 0.1) 50%,
+      rgba(254, 240, 138, 0.16) 100%
     );
   box-shadow:
-    inset 0 0 0 1.5px rgba(187, 247, 208, 0.34),
-    inset 0 4px 12px rgba(74, 222, 128, 0.14),
-    inset 0 -4px 12px rgba(10, 24, 15, 0.35);
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.65),
+    inset 0 4px 10px rgba(74, 222, 128, 0.12);
 }
 
 .history-medal-badge {
-  filter: drop-shadow(0 5px 9px rgba(5, 16, 9, 0.56));
+  filter: drop-shadow(0 5px 8px rgba(102, 62, 10, 0.26));
 }
 
 .zero-wind-main {
-  stroke: #86efac;
+  stroke: #4ade80;
 }
 
 .zero-medal-shadow {
-  background: radial-gradient(ellipse at center, rgba(5, 14, 8, 0.52) 0%, rgba(14, 30, 20, 0.22) 58%, transparent 78%);
+  background: radial-gradient(ellipse at center, rgba(22, 86, 40, 0.22) 0%, rgba(22, 86, 40, 0.08) 58%, transparent 78%);
 }
 
 .zero-medal-caption {
-  color: #a1ceb0;
+  color: #467856;
 }
 
 /* 彈窗與按鈕 */
 .modal-box {
-  background: linear-gradient(180deg, #1c3827 0%, #14291c 100%);
-  border: 2.6px solid #4f8c66;
+  background: linear-gradient(180deg, #ffffff 0%, #f2fcf0 100%);
+  border: 2.6px solid #5eb874;
   border-radius: 26px;
   color: var(--dn-ink);
-  box-shadow: 0 8px 0 #09150d, 0 20px 40px rgba(3, 10, 6, 0.66);
+  box-shadow: 0 8px 0 rgba(22, 101, 52, 0.22), 0 18px 36px rgba(15, 66, 31, 0.22);
 }
 
-.modal-title { color: #f2fdf5; }
+.modal-title { color: #144023; }
 
 .menu-list-btn {
-  background: linear-gradient(180deg, #244631 0%, #1a3424 100%);
-  border: 2px solid #48805d;
+  background: linear-gradient(180deg, #ffffff 0%, #edfbe8 100%);
+  border: 2px solid #7bc98d;
   border-radius: 18px;
-  color: #eefcf2;
+  color: #164b27;
 }
 
 .btn {
   border-radius: 999px;
-  border: 2px solid #56966e;
-  box-shadow: 0 3px 0 #0a170f;
+  border: 2px solid #59b36f;
+  box-shadow: 0 3px 0 rgba(22, 101, 52, 0.2);
   font-weight: 800;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
-  border-color: #bbf7d0;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  border-color: #15803d;
   color: #ffffff;
-  box-shadow: 0 3px 0 #0a3017, 0 0 12px rgba(74, 222, 128, 0.32);
+  box-shadow: 0 3px 0 #14532d;
 }
 
 .btn-secondary {
-  background: linear-gradient(180deg, #284c36 0%, #1c3827 100%);
-  color: #e6faec;
+  background: linear-gradient(180deg, #f3fcf0 0%, #dcfce7 100%);
+  color: #166534;
 }
 
 .redeem-bar {
-  background: #102418;
-  border-top: 2.5px solid #4ade80;
-  color: #f0fdf4;
-}
-
-/* 我的家庭列表按鈕：淺色底上改為深色字以維持高對比 */
-html[data-theme="dino-world"] #my-families-switch-list .menu-list-btn {
-  color: #1e293b;
+  background: #ffffff;
+  border-top: 2.5px solid #22c55e;
+  color: #144023;
 }
