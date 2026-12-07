@@ -3945,7 +3945,7 @@
         const modalTitle = document.querySelector("#modal-content .modal-title")?.textContent || "";
         if (modalTitle.includes("設定選單")) {
           openSettingsModal();
-        } else if (modalTitle.includes("管理員模式") && !isAdminUser()) {
+        } else if ((modalTitle.includes("管理員模式") || modalTitle.includes("動畫測試")) && !isAdminUser()) {
           closeModal();
           showToast("管理員權限已變更");
         }
@@ -4024,7 +4024,7 @@
       currentTab: "tasks",
       lastSimpleStampedIdx: -1,
       achFilter: { unlock: true, simpleGoal: true },
-      achExport: { mode: null, selectedIds: new Set(), framedGroups: [], selectedFrameIndices: new Set(), isDownloading: false },
+      achExport: { mode: null, selectedIds: new Set(), framedGroups: [], selectedFrameIndices: new Set(), isDownloading: false, isTestPreview: false },
       bankSubTab: "my", // "my" | "punished"
       viewDate: getTodayStr(),
       selectedStampIds: new Set(),
@@ -8104,11 +8104,12 @@
         const allSelected = totalFrames > 0 && selCount === totalFrames;
 
         if (statusEl) {
+          const testPrefix = state.achExport.isTestPreview ? "測試 · " : "";
           if (totalFrames > 1) {
-            statusEl.textContent = `已選 ${selCount} / ${totalFrames} 框`;
+            statusEl.textContent = `${testPrefix}已選 ${selCount} / ${totalFrames} 框`;
           } else {
             const firstLen = state.achExport.framedGroups[0]?.length || 0;
-            statusEl.textContent = selCount > 0 ? `已選 1 框（${firstLen} 項）` : "未選取裱框";
+            statusEl.textContent = selCount > 0 ? `${testPrefix}已選 1 框（${firstLen} 項）` : `${testPrefix}未選取裱框`;
           }
         }
         if (backBtn) backBtn.disabled = isDownloading;
@@ -8136,6 +8137,7 @@
         updateEditBar();
       }
       state.achExport.mode = "selecting";
+      state.achExport.isTestPreview = false;
       state.achExport.selectedIds = new Set(firstId ? [firstId] : []);
       state.achExport.framedGroups = [];
       state.achExport.selectedFrameIndices.clear();
@@ -8146,8 +8148,10 @@
 
     function exitAchievementExportMode({ rerender = true, force = false } = {}) {
       if (!force && (state.achExport.mode === "animating" || state.achExport.isDownloading)) return;
-      const hadMode = Boolean(state.achExport.mode);
+      const hadMode = Boolean(state.achExport.mode || state.achExport.isTestPreview);
+      const wasTestPreview = Boolean(state.achExport.isTestPreview);
       state.achExport.mode = null;
+      state.achExport.isTestPreview = false;
       state.achExport.isDownloading = false;
       state.achExport.selectedIds.clear();
       state.achExport.framedGroups = [];
@@ -8158,6 +8162,10 @@
       updateAchievementExportBar();
       if (hadMode && rerender && state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "achievements") {
         renderAchievements();
+        if (wasTestPreview) {
+          const tabEl = document.getElementById("tab-achievements");
+          if (tabEl) tabEl.scrollTop = 0;
+        }
       }
     }
 
@@ -8175,7 +8183,7 @@
       const listEl = document.getElementById("achievement-list");
       if (!listEl || !state.currentKidId) return;
 
-      if (state.achExport.mode === "animating" || state.achExport.mode === "preview") {
+      if (state.achExport.mode === "animating" || state.achExport.mode === "preview" || state.achExport.isTestPreview) {
         updateAchievementExportBar();
         return;
       }
@@ -8279,10 +8287,15 @@
       });
     }
 
-    async function startAchievementExportAnimation() {
+    async function startAchievementExportAnimation({ customRecords = null, customSelectedIds = null, isTestPreview = false } = {}) {
       if (state.achExport.mode !== "selecting") return;
-      const { records } = getFilteredAchievementsForCurrentKid();
-      const selectedRecords = records.filter((r) => state.achExport.selectedIds.has(r.id));
+      const records = Array.isArray(customRecords)
+        ? customRecords
+        : getFilteredAchievementsForCurrentKid().records;
+      const activeSelectedIds = customSelectedIds instanceof Set
+        ? customSelectedIds
+        : state.achExport.selectedIds;
+      const selectedRecords = records.filter((r) => activeSelectedIds.has(r.id));
       if (selectedRecords.length === 0) {
         showToast("請至少勾選一項成就");
         return;
@@ -8297,6 +8310,7 @@
       );
       const selectedSet = new Set(selectedRecords.map((r) => r.id));
       state.achExport.mode = "animating";
+      state.achExport.isTestPreview = Boolean(isTestPreview);
       state.achExport.framedGroups = [];
       state.achExport.selectedFrameIndices.clear();
       updateAchievementExportBar();
@@ -8430,14 +8444,7 @@
         frameBoxes.forEach((fb) => {
           fb.classList.remove("anim-frame-staging", "anim-frame-shrunk", "anim-rails-grow", "anim-corners-installed", "anim-glass-in");
         });
-        if (!isExportContextValid()) {
-          state.achExport.mode = null;
-          state.achExport.selectedIds.clear();
-          state.achExport.framedGroups = [];
-          state.achExport.selectedFrameIndices.clear();
-          if (filterBar) filterBar.classList.remove("hidden");
-          return;
-        }
+        if (!isExportContextValid()) return;
 
         state.achExport.framedGroups = groups;
         state.achExport.selectedFrameIndices = new Set(groups.map((_, i) => i));
@@ -8468,6 +8475,7 @@
           : "裱框完成！可點擊下方「下載」保存圖片");
       } catch (err) {
         state.achExport.mode = null;
+        state.achExport.isTestPreview = false;
         state.achExport.selectedIds.clear();
         state.achExport.framedGroups = [];
         state.achExport.selectedFrameIndices.clear();
@@ -8477,14 +8485,123 @@
       } finally {
         if (state.achExport.mode === "animating") {
           state.achExport.mode = null;
+          state.achExport.isTestPreview = false;
           state.achExport.selectedIds.clear();
           state.achExport.framedGroups = [];
           state.achExport.selectedFrameIndices.clear();
           if (filterBar) filterBar.classList.remove("hidden");
+          if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "achievements") {
+            renderAchievements();
+          }
         }
         document.body.classList.remove("midnight-lock");
         updateAchievementExportBar();
       }
+    }
+
+    function buildTestAchievementRecords(selectedCount) {
+      const targetCount = Math.max(1, Math.min(200, Math.floor(Number(selectedCount) || 35)));
+      const extraUnselected = Math.min(10, Math.max(3, Math.floor(targetCount / 4)));
+      const totalCount = targetCount + extraUnselected;
+      const sampleTitles = [
+        "自己刷牙不賴皮",
+        "獨立睡覺第一晚",
+        "主動收好所有玩具",
+        "看完十本繪本",
+        "學會騎兩輪腳踏車",
+        "自己綁好鞋帶",
+        "主動幫忙擺碗筷",
+        "連續一週準時起床",
+        "勇敢看牙醫不哭哭",
+        "自己穿好衣服襪子",
+        "完成百片拼圖挑戰",
+        "幫忙照顧家裡小盆栽"
+      ];
+      const kid = getActiveKids()[state.currentKidId];
+      const todayStr = getTodayStr();
+      const unselectedPositions = new Set();
+      const step = totalCount / (extraUnselected + 1);
+      for (let i = 1; i <= extraUnselected; i++) {
+        let pos = Math.min(totalCount - 1, Math.max(0, Math.round(i * step) - 1));
+        while (unselectedPositions.has(pos) && pos < totalCount - 1) pos++;
+        unselectedPositions.add(pos);
+      }
+
+      const allRecords = [];
+      const selectedIds = new Set();
+      let selSeq = 0;
+      let unselSeq = 0;
+      for (let i = 0; i < totalCount; i++) {
+        const isSelected = !unselectedPositions.has(i) && selectedIds.size < targetCount;
+        const id = `test_ach_${i + 1}`;
+        const dateStr = addDays(todayStr, -i * 2);
+        const isSimpleGoal = i % 3 === 1;
+        const baseTitle = sampleTitles[i % sampleTitles.length];
+        const tagText = isSelected ? `#${++selSeq}` : `未選#${++unselSeq}`;
+        allRecords.push({
+          id,
+          kidId: state.currentKidId,
+          type: isSimpleGoal ? "simple_goal" : "unlock",
+          name: `${baseTitle}（測試 ${tagText}）`,
+          target: isSimpleGoal ? (10 + (i % 5) * 10) : null,
+          date: dateStr,
+          ageAtCompletion: calcAgeOnDate(kid?.birthday, dateStr) || "5歲2個月",
+          timestamp: Date.now() - i * 86400000
+        });
+        if (isSelected) selectedIds.add(id);
+      }
+      return { allRecords, selectedIds };
+    }
+
+    function runAchievementExportTestPreview(selectedCount) {
+      if (midnightAnimRunning || state.achExport.mode === "animating" || state.achExport.isDownloading) return;
+      if (state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "achievements") return;
+      const count = Math.max(1, Math.min(200, Math.floor(Number(selectedCount) || 35)));
+      const listEl = document.getElementById("achievement-list");
+      const tabEl = document.getElementById("tab-achievements");
+      if (!listEl || !state.currentKidId) return;
+
+      const { allRecords, selectedIds } = buildTestAchievementRecords(count);
+      state.achExport.mode = "selecting";
+      state.achExport.isTestPreview = true;
+      state.achExport.selectedIds = new Set(selectedIds);
+      state.achExport.framedGroups = [];
+      state.achExport.selectedFrameIndices.clear();
+      state.achExport.isDownloading = false;
+
+      listEl.innerHTML = "";
+      allRecords.forEach((ach) => {
+        const displayDate = String(ach.date || "").replace(/-/g, "/");
+        const ageText = (ach.ageAtCompletion || "").trim();
+        const isSimpleGoal = ach.type === "simple_goal";
+        const isSel = selectedIds.has(ach.id);
+        const card = document.createElement("div");
+        card.className = `achievement-card ${isSimpleGoal ? "rose-gold" : ""} ${isSel ? "ach-export-item ach-export-selected" : "ach-export-item ach-export-unselected"}`;
+        card.dataset.achId = ach.id;
+        card.innerHTML = `
+          <div class="ach-export-check-badge">${isSel ? "✓" : ""}</div>
+          <div class="achievement-trophy">${isSimpleGoal ? getUIIcon("trophy") : getHandDrawnLockSVG({ unlocked: true })}</div>
+          <div class="achievement-info">
+            <div class="achievement-name">${escapeHTML(ach.name)}</div>
+            <div class="achievement-meta">
+              <span>${escapeHTML(displayDate)}</span>
+              ${isSimpleGoal && ach.target ? `<span class="achievement-age-tag">${Number(ach.target)} 章</span>` : ""}
+              ${ageText ? `<span class="achievement-age-tag">${escapeHTML(ageText)}</span>` : ""}
+            </div>
+          </div>`;
+        listEl.appendChild(card);
+      });
+
+      if (tabEl) {
+        tabEl.offsetHeight;
+        tabEl.scrollTop = tabEl.scrollHeight;
+      }
+
+      startAchievementExportAnimation({
+        customRecords: allRecords,
+        customSelectedIds: selectedIds,
+        isTestPreview: true
+      });
     }
 
     // === 原生 Canvas 高解析精準重繪成就裱框並匯出下載 ===
@@ -11060,15 +11177,46 @@
         <p style="text-align:center; font-size:12px; color:#6b7280; margin:-8px 0 14px;">
           僅限管理員帳號可見（${escapeHTML(state.authUser?.email || "")}）
         </p>
-        <button class="menu-list-btn" id="adm-preview-midnight"><span>🌙 預覽午夜換日動畫（依目前任務牆）</span><span>▶</span></button>
-        <button class="menu-list-btn" id="adm-preview-midnight-zero"><span>🏅 預覽 0 章丟獎章換日動畫</span><span>▶</span></button>
+        <button class="menu-list-btn" id="adm-open-anim-test"><span>🎬 動畫測試</span><span>›</span></button>
         <button class="menu-list-btn" id="adm-open-backend"><span>⚙️ 開啟後台管理（admin.html）</span><span>↗</span></button>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-adm-back">返回設定</button>
           <button class="btn btn-primary" id="m-adm-close">關閉</button>
         </div>`);
 
-      const runPreview = (forceZero) => {
+      document.getElementById("adm-open-anim-test").onclick = openAdminAnimTestModal;
+      document.getElementById("adm-open-backend").onclick = () => {
+        closeModal();
+        window.open("admin.html", "_blank", "noopener");
+      };
+      document.getElementById("m-adm-back").onclick = openSettingsModal;
+      document.getElementById("m-adm-close").onclick = closeModal;
+    }
+
+    function openAdminAnimTestModal() {
+      if (!isAdminUser()) return;
+      openModal(`
+        <h3 class="modal-title">🎬 動畫測試</h3>
+        <p style="text-align:center; font-size:12px; color:#6b7280; margin:-8px 0 14px;">
+          僅供預覽測試，不會異動雲端資料
+        </p>
+        <button class="menu-list-btn" id="adm-preview-midnight"><span>🌙 跨日裱框動畫（依目前任務牆）</span><span>▶</span></button>
+        <button class="menu-list-btn" id="adm-preview-midnight-zero"><span>🏅 0 章丟獎章動畫</span><span>▶</span></button>
+        <div class="setting-select-box" style="margin-top:4px;">
+          <div style="font-size:15px; font-weight:800; color:#111827; margin-bottom:8px;">🖼️ 成就牆裱框測試</div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+            <label for="adm-ach-test-count" style="font-size:13px; font-weight:700; color:#4b5563; white-space:nowrap;">模擬勾選數量</label>
+            <input type="number" id="adm-ach-test-count" class="form-input" min="1" max="200" value="35" style="padding:8px 10px; text-align:center;" />
+            <span style="font-size:13px; font-weight:700; color:#4b5563; white-space:nowrap;">筆</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="adm-preview-ach-frame" style="padding:10px 14px; font-size:15px;">開始成就牆裱框測試 ▶</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-anim-back">返回管理員</button>
+          <button class="btn btn-primary" id="m-anim-close">關閉</button>
+        </div>`);
+
+      const runMidnightPreview = (forceZero) => {
         closeModal();
         if (state.mainMode !== "periodic") switchMainMode("periodic", false);
         if (state.currentTab !== "tasks") switchMainTab("tasks");
@@ -11081,15 +11229,26 @@
         setTimeout(() => playMidnightTransition({ forceZero, isPreview: true }), 140);
       };
 
-      document.getElementById("adm-preview-midnight").onclick = () => runPreview(false);
-      document.getElementById("adm-preview-midnight-zero").onclick = () => runPreview(true);
-      document.getElementById("adm-open-backend").onclick = () => {
+      document.getElementById("adm-preview-midnight").onclick = () => runMidnightPreview(false);
+      document.getElementById("adm-preview-midnight-zero").onclick = () => runMidnightPreview(true);
+      document.getElementById("adm-preview-ach-frame").onclick = () => {
+        const raw = Number(document.getElementById("adm-ach-test-count")?.value);
+        if (!Number.isFinite(raw) || raw < 1 || raw > 200) {
+          return showToast("請輸入 1 ～ 200 之間的測試數量");
+        }
+        const testCount = Math.floor(raw);
         closeModal();
-        window.open("admin.html", "_blank", "noopener");
+        if (state.mainMode !== "periodic") switchMainMode("periodic", false);
+        if (state.currentTab !== "achievements") switchMainTab("achievements");
+        setTimeout(() => runAchievementExportTestPreview(testCount), 140);
       };
-      document.getElementById("m-adm-back").onclick = openSettingsModal;
-      document.getElementById("m-adm-close").onclick = closeModal;
+      document.getElementById("adm-ach-test-count")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("adm-preview-ach-frame")?.click();
+      });
+      document.getElementById("m-anim-back").onclick = openAdminModeModal;
+      document.getElementById("m-anim-close").onclick = closeModal;
     }
+
 
     async function openThemePickerModal() {
       const kid = getActiveKids()[state.currentKidId];
@@ -13005,6 +13164,9 @@
 
     async function playMidnightTransition({ forceZero = false, isPreview = false } = {}) {
       if (midnightAnimRunning) return;
+      if (state.achExport.mode === "animating") return;
+      if (state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "tasks") return;
+
       midnightAnimRunning = true;
       document.body.classList.add("midnight-lock");
       exitEditMode();
