@@ -418,6 +418,10 @@
         margin-top: 18px !important;
         margin-bottom: 18px !important;
       }
+      html[data-theme="${THEME_ID}"] .achievement-card {
+        margin-top: 18px !important;
+        margin-bottom: 18px !important;
+      }
       html[data-theme="${THEME_ID}"] .mermaid-ach-shells {
         position: absolute;
         inset: 0;
