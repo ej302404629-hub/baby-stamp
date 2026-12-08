@@ -206,11 +206,11 @@
       .dn-pit-bg { z-index: 0; }
       .dn-pit-fossil-mask {
         position: absolute;
-        inset: 11px 15px;
+        inset: 12px 16px;
         z-index: 1;
         overflow: hidden;
-        -webkit-mask-image: radial-gradient(ellipse 34% 28% at 50% 56%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.92) 68%, rgba(0, 0, 0, 0.36) 86%, rgba(0, 0, 0, 0) 100%);
-        mask-image: radial-gradient(ellipse 34% 28% at 50% 56%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.92) 68%, rgba(0, 0, 0, 0.36) 86%, rgba(0, 0, 0, 0) 100%);
+        -webkit-mask-image: radial-gradient(ellipse 34% 31% at 50% 54%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.95) calc(100% - 10px), rgba(0, 0, 0, 0) 100%);
+        mask-image: radial-gradient(ellipse 34% 31% at 50% 54%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.95) calc(100% - 10px), rgba(0, 0, 0, 0) 100%);
       }
       .dn-pit-fossil-svg {
         width: 100%;
@@ -307,221 +307,209 @@
     return svg;
   }
 
-  /* 三款完整大恐龍骨骼（620×260 原始等比例畫布），用於在化石坑內隨機取景露出局部 */
-  function getFullDinoSkeletonSVG(variant, boneGradId) {
-    if (variant === 0) {
-      // 完整暴龍骨骼（頭骨、脊椎、肋骨、小前爪、骨盆、強壯後腿與長尾）
+  /* 三款完整直向大恐龍骨骼（320×420 原始畫布，上中下各 140 高，連續 3 個泡泡拼成一隻完整恐龍） */
+  function getFullDinoSkeletonSVG(species, boneGradId) {
+    if (species === 0) {
+      // 0: 直向暴龍（上段：大頭骨與牙齒；中段：背椎肋骨、前爪與彎曲後腿；下段：骨盆與長尾）
       return `
-        <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-          <!-- 頭骨與上下顎利齒 -->
-          <path d="M 46 86 C 52 54, 96 34, 152 38 C 176 40, 192 58, 190 82 C 188 102, 168 118, 140 120 L 62 114 C 48 112, 42 100, 46 86 Z" />
-          <path d="M 56 126 L 146 124 C 166 122, 178 110, 184 96 L 174 134 C 162 146, 134 150, 96 146 L 62 138 Z" />
-          <path d="M 70 115 L 75 125 L 80 115 M 86 116 L 91 126 L 96 116 M 102 117 L 107 127 L 112 117 M 118 118 L 123 127 L 128 118 M 134 118 L 139 126 L 144 118" fill="#c39263" />
-          <ellipse cx="144" cy="70" rx="18" ry="15" fill="#8d5326" stroke="#6f3e19" stroke-width="1.8" />
-          <ellipse cx="104" cy="74" rx="11" ry="8" fill="#8d5326" stroke="#6f3e19" stroke-width="1.6" />
-          <circle cx="72" cy="84" r="5" fill="#8d5326" stroke="#6f3e19" stroke-width="1.5" />
-          <!-- 頸椎與背椎 -->
-          <rect x="192" y="66" width="16" height="14" rx="4" transform="rotate(10 200 73)" />
-          <rect x="212" y="70" width="17" height="14" rx="4" transform="rotate(8 220 77)" />
-          <rect x="233" y="74" width="18" height="15" rx="4" transform="rotate(5 242 81)" />
-          <rect x="255" y="76" width="18" height="15" rx="4" transform="rotate(3 264 83)" />
-          <rect x="277" y="78" width="19" height="15" rx="4" />
-          <rect x="300" y="79" width="19" height="15" rx="4" />
-          <rect x="323" y="80" width="19" height="15" rx="4" transform="rotate(-2 332 87)" />
-          <rect x="346" y="82" width="18" height="15" rx="4" transform="rotate(-4 355 89)" />
+        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 上段：暴龍頭骨 -->
+          <path d="M 164 20 C 190 18, 224 46, 232 92 C 236 116, 224 134, 202 136 C 184 138, 174 124, 172 104 L 154 44 C 150 30, 154 21, 164 20 Z" />
+          <path d="M 136 46 L 166 114 C 172 128, 184 134, 198 134 L 168 136 C 154 134, 142 118, 134 94 L 128 54 Z" />
+          <!-- 上下顎尖牙 -->
+          <path d="M 154 46 L 145 51 L 157 55 M 158 58 L 149 63 L 161 67 M 162 70 L 153 75 L 165 79 M 166 82 L 157 87 L 169 91 M 170 94 L 162 98 L 172 102" fill="#c3954c" />
+          <ellipse cx="204" cy="100" rx="14" ry="17" transform="rotate(-12 204 100)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
+          <ellipse cx="192" cy="64" rx="9" ry="12" transform="rotate(-18 192 64)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.6" />
+          <ellipse cx="176" cy="36" rx="5" ry="7" transform="rotate(-24 176 36)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.4" />
+          <!-- 頸椎與背椎（貫穿上中段） -->
+          <rect x="196" y="136" width="14" height="12" rx="4" transform="rotate(14 203 142)" />
+          <rect x="192" y="151" width="15" height="13" rx="4" transform="rotate(10 199 157)" />
+          <rect x="188" y="167" width="16" height="13" rx="4" transform="rotate(6 196 173)" />
+          <rect x="185" y="183" width="16" height="14" rx="4" transform="rotate(2 193 190)" />
+          <rect x="184" y="200" width="16" height="14" rx="4" />
+          <rect x="183" y="217" width="16" height="14" rx="4" transform="rotate(-2 191 224)" />
+          <rect x="182" y="234" width="16" height="14" rx="4" transform="rotate(-6 190 241)" />
+          <rect x="179" y="251" width="16" height="14" rx="4" transform="rotate(-10 187 258)" />
           <!-- 弧形肋骨群 -->
-          <path d="M 224 84 C 216 108, 218 134, 232 154 L 241 150 C 228 132, 226 108, 233 86 Z" />
-          <path d="M 246 88 C 238 114, 242 144, 258 168 L 267 163 C 252 142, 249 114, 256 90 Z" />
-          <path d="M 270 90 C 262 118, 266 150, 284 174 L 293 168 C 277 146, 273 118, 280 92 Z" />
-          <path d="M 294 92 C 287 120, 291 150, 309 172 L 318 166 C 302 146, 298 120, 304 94 Z" />
-          <path d="M 318 93 C 313 118, 316 146, 333 166 L 341 160 C 327 142, 323 118, 328 95 Z" />
-          <path d="M 342 95 C 338 116, 342 138, 355 156 L 363 150 C 352 135, 349 116, 352 97 Z" />
-          <!-- 小前肢與二趾利爪 -->
-          <path d="M 226 112 L 210 144 L 220 148 L 236 116 Z" />
-          <path d="M 212 144 L 194 166 L 202 172 L 220 150 Z" />
-          <path d="M 196 168 L 176 174 L 198 176 Z" />
-          <path d="M 200 172 L 184 186 L 206 178 Z" />
-          <!-- 骨盆與強壯後腿＋三趾爪 -->
-          <path d="M 366 86 C 392 80, 424 92, 434 114 C 440 128, 422 142, 404 136 C 386 130, 368 114, 366 86 Z" />
-          <ellipse cx="406" cy="112" rx="9" ry="7" fill="#8d5326" stroke="#6f3e19" stroke-width="1.6" />
-          <path d="M 398 122 L 326 164 L 336 178 L 408 134 Z" />
-          <path d="M 326 166 L 372 198 L 362 210 L 316 178 Z" />
-          <path d="M 360 202 L 306 208 L 308 216 L 362 210 Z" />
-          <path d="M 310 206 L 278 202 L 308 214 Z" />
-          <path d="M 310 212 L 276 220 L 310 220 Z" />
-          <path d="M 314 218 L 288 232 L 318 224 Z" />
-          <!-- 掃尾脊椎群 -->
-          <rect x="434" y="114" width="18" height="14" rx="4" transform="rotate(14 443 121)" />
-          <rect x="455" y="122" width="17" height="13" rx="4" transform="rotate(16 463 128)" />
-          <rect x="475" y="130" width="16" height="12" rx="4" transform="rotate(14 483 136)" />
-          <rect x="494" y="137" width="15" height="11" rx="4" transform="rotate(10 501 142)" />
-          <rect x="512" y="142" width="14" height="10" rx="3" transform="rotate(6 519 147)" />
-          <rect x="529" y="145" width="13" height="9" rx="3" transform="rotate(0 535 149)" />
-          <rect x="545" y="145" width="12" height="8" rx="3" transform="rotate(-8 551 149)" />
-          <rect x="560" y="142" width="11" height="7" rx="3" transform="rotate(-14 565 145)" />
-          <path d="M 573 140 L 594 134 L 575 146 Z" />
+          <path d="M 188 168 C 166 164, 146 166, 132 174 L 136 181 C 148 174, 167 172, 187 176 Z" />
+          <path d="M 185 184 C 160 180, 138 184, 122 194 L 126 202 C 141 193, 161 189, 184 193 Z" />
+          <path d="M 184 201 C 158 198, 136 203, 120 214 L 125 222 C 140 212, 160 207, 184 210 Z" />
+          <path d="M 183 218 C 158 216, 138 221, 124 232 L 129 239 C 142 230, 160 225, 183 227 Z" />
+          <path d="M 182 235 C 160 234, 143 239, 132 248 L 137 255 C 147 247, 162 243, 181 244 Z" />
+          <!-- 前肢小手與利爪 -->
+          <path d="M 182 172 L 146 166 L 144 174 L 180 180 Z" />
+          <path d="M 146 168 L 124 156 L 120 163 L 143 175 Z" />
+          <path d="M 122 158 L 106 146 L 118 162 Z M 120 162 L 102 158 L 119 166 Z" />
+          <!-- 強壯彎曲後腿與三趾大爪 -->
+          <path d="M 164 268 C 176 266, 192 274, 190 288 C 188 302, 170 308, 156 300 C 146 294, 146 272, 164 268 Z" />
+          <ellipse cx="170" cy="288" rx="6" ry="8" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
+          <path d="M 156 276 L 122 214 L 112 220 L 146 282 Z" />
+          <path d="M 122 216 L 94 246 L 102 254 L 130 224 Z" />
+          <path d="M 96 244 L 84 206 L 92 204 L 104 242 Z" />
+          <path d="M 86 206 L 76 184 L 90 202 Z M 90 205 L 88 180 L 95 204 Z M 94 206 L 102 186 L 99 208 Z" />
+          <!-- 下段：向左弧彎長尾椎 -->
+          <rect x="150" y="298" width="15" height="13" rx="4" transform="rotate(24 157 304)" />
+          <rect x="140" y="312" width="14" height="12" rx="4" transform="rotate(20 147 318)" />
+          <rect x="132" y="326" width="13" height="11" rx="3" transform="rotate(14 138 331)" />
+          <rect x="126" y="340" width="13" height="10" rx="3" transform="rotate(8 132 345)" />
+          <rect x="123" y="353" width="12" height="9" rx="3" transform="rotate(2 129 357)" />
+          <rect x="122" y="366" width="11" height="8" rx="3" transform="rotate(-6 127 370)" />
+          <rect x="124" y="378" width="10" height="7" rx="3" transform="rotate(-12 129 381)" />
+          <path d="M 128 388 L 136 408 L 135 388 Z" />
         </g>`;
     }
-    if (variant === 1) {
-      // 完整三角龍骨骼（三犄角頭盾、厚實肋骨、四肢粗腿與漸細尾巴）
+    if (species === 1) {
+      // 1: 直向三角龍（上段：三犄角與扇形頭盾；中段：背椎肋骨與粗前腿；下段：後腿骨盆與尾巴）
       return `
-        <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-          <!-- 鋸齒頭盾與三支大角 -->
-          <path d="M 118 52 C 154 24, 206 38, 212 86 C 216 122, 190 154, 152 152 L 106 146 C 84 144, 70 128, 72 108 C 74 90, 92 68, 118 52 Z" />
-          <path d="M 164 34 L 176 18 L 184 38 Z M 186 42 L 204 32 L 202 52 Z M 204 58 L 224 54 L 214 72 Z M 212 82 L 230 84 L 214 96 Z M 210 106 L 226 114 L 206 120 Z" />
-          <path d="M 122 68 L 60 36 L 114 82 Z" />
-          <path d="M 140 58 L 86 24 L 130 72 Z" />
-          <path d="M 86 98 L 62 78 L 76 112 Z" />
-          <ellipse cx="148" cy="100" rx="15" ry="12" fill="#8d5326" stroke="#6f3e19" stroke-width="1.8" />
-          <ellipse cx="110" cy="112" rx="10" ry="8" fill="#8d5326" stroke="#6f3e19" stroke-width="1.6" />
-          <!-- 粗壯背椎 -->
-          <rect x="218" y="84" width="18" height="14" rx="4" transform="rotate(-4 227 91)" />
-          <rect x="240" y="80" width="19" height="14" rx="4" transform="rotate(-2 249 87)" />
-          <rect x="263" y="78" width="20" height="15" rx="4" />
-          <rect x="287" y="78" width="20" height="15" rx="4" />
-          <rect x="311" y="79" width="20" height="15" rx="4" transform="rotate(2 321 86)" />
-          <rect x="335" y="82" width="19" height="15" rx="4" transform="rotate(5 344 89)" />
-          <rect x="358" y="86" width="19" height="15" rx="4" transform="rotate(8 367 93)" />
-          <!-- 寬厚肋骨群 -->
-          <path d="M 244 94 C 236 120, 240 150, 254 172 L 264 168 C 252 148, 248 120, 255 96 Z" />
-          <path d="M 268 92 C 260 122, 264 156, 280 180 L 290 175 C 276 152, 272 122, 279 94 Z" />
-          <path d="M 294 92 C 288 122, 292 156, 308 180 L 318 175 C 304 152, 300 122, 305 94 Z" />
-          <path d="M 320 94 C 314 122, 318 152, 334 174 L 343 169 C 329 148, 326 122, 331 96 Z" />
-          <path d="M 344 98 C 340 122, 344 148, 358 168 L 366 162 C 354 144, 351 122, 355 100 Z" />
-          <!-- 前肢與後肢粗壯腿骨 -->
-          <path d="M 222 106 L 244 150 L 228 158 L 206 114 Z" />
-          <path d="M 242 152 L 216 198 L 234 206 L 258 160 Z" />
-          <path d="M 206 198 L 240 206 L 234 220 L 198 214 Z" />
-          <path d="M 374 96 C 398 96, 424 112, 424 134 C 424 150, 404 158, 386 150 L 372 132 Z" />
-          <path d="M 400 136 L 376 178 L 392 186 L 416 144 Z" />
-          <path d="M 380 180 L 396 212 L 378 218 L 362 186 Z" />
-          <path d="M 358 210 L 400 212 L 394 226 L 352 222 Z" />
-          <!-- 尾巴脊椎 -->
-          <rect x="428" y="114" width="18" height="13" rx="4" transform="rotate(14 437 120)" />
-          <rect x="450" y="122" width="17" height="12" rx="4" transform="rotate(15 458 128)" />
-          <rect x="470" y="130" width="16" height="11" rx="4" transform="rotate(14 478 135)" />
-          <rect x="490" y="138" width="15" height="10" rx="3" transform="rotate(12 497 143)" />
-          <rect x="509" y="144" width="14" height="9" rx="3" transform="rotate(8 516 148)" />
-          <rect x="527" y="148" width="13" height="8" rx="3" transform="rotate(4 533 152)" />
-          <rect x="544" y="150" width="12" height="7" rx="3" />
-          <path d="M 559 151 L 584 150 L 560 157 Z" />
+        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 上段：三角龍頭骨、三犄角與鋸齒頭盾 -->
+          <path d="M 142 54 C 174 42, 224 62, 232 104 C 238 134, 212 152, 184 148 L 146 130 C 128 118, 120 92, 128 70 Z" />
+          <path d="M 186 58 L 222 22 L 198 66 Z" />
+          <path d="M 200 72 L 234 46 L 208 82 Z" />
+          <path d="M 146 60 L 140 38 L 158 56 Z" />
+          <path d="M 226 94 L 242 92 L 232 108 Z M 230 112 L 246 118 L 228 126 Z M 220 132 L 234 144 L 212 144 Z M 202 144 L 210 158 L 192 150 Z" />
+          <ellipse cx="174" cy="96" rx="11" ry="13" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
+          <ellipse cx="152" cy="76" rx="7" ry="9" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
+          <!-- 左上伸出前掌 -->
+          <path d="M 134 134 L 106 112 L 100 120 L 128 142 Z" />
+          <path d="M 102 114 L 88 106 L 96 122 Z" />
+          <!-- 中段：背椎與寬厚肋骨群 -->
+          <rect x="184" y="154" width="16" height="13" rx="4" transform="rotate(-6 192 160)" />
+          <rect x="188" y="170" width="16" height="14" rx="4" transform="rotate(-2 196 177)" />
+          <rect x="190" y="187" width="16" height="14" rx="4" />
+          <rect x="190" y="204" width="16" height="14" rx="4" transform="rotate(2 198 211)" />
+          <rect x="188" y="221" width="16" height="14" rx="4" transform="rotate(5 196 228)" />
+          <rect x="185" y="238" width="16" height="14" rx="4" transform="rotate(8 193 245)" />
+          <path d="M 186 172 C 162 168, 140 174, 126 184 L 130 192 C 144 182, 163 177, 187 180 Z" />
+          <path d="M 188 189 C 162 186, 138 192, 122 204 L 127 212 C 142 201, 163 195, 189 198 Z" />
+          <path d="M 189 206 C 162 204, 140 210, 126 222 L 131 230 C 144 219, 164 213, 189 215 Z" />
+          <path d="M 187 223 C 164 222, 144 228, 132 240 L 137 247 C 148 237, 166 231, 187 232 Z" />
+          <!-- 中左粗壯前腿與腳掌 -->
+          <path d="M 164 166 L 134 184 L 126 174 L 156 156 Z" />
+          <path d="M 132 182 L 94 166 L 88 176 L 126 192 Z" />
+          <path d="M 92 162 L 80 158 L 84 180 L 96 178 Z" />
+          <!-- 下段：骨盆、粗壯後腿與向下漸細尾椎 -->
+          <path d="M 176 254 C 192 254, 204 268, 198 286 C 194 298, 178 302, 166 292 L 160 272 Z" />
+          <path d="M 168 274 L 134 260 L 128 270 L 162 284 Z" />
+          <path d="M 132 262 L 102 276 L 108 286 L 138 272 Z" />
+          <path d="M 100 264 L 88 260 L 92 288 L 106 286 Z" />
+          <rect x="164" y="298" width="15" height="12" rx="4" transform="rotate(18 171 304)" />
+          <rect x="155" y="313" width="14" height="11" rx="4" transform="rotate(16 162 318)" />
+          <rect x="148" y="327" width="13" height="10" rx="3" transform="rotate(12 154 332)" />
+          <rect x="143" y="341" width="12" height="9" rx="3" transform="rotate(8 149 345)" />
+          <rect x="140" y="354" width="11" height="8" rx="3" transform="rotate(2 145 358)" />
+          <rect x="139" y="366" width="10" height="7" rx="3" transform="rotate(-4 144 369)" />
+          <path d="M 142 376 L 146 402 L 148 376 Z" />
         </g>`;
     }
-    // 完整翼龍骨骼（長喙頭冠、細長頸椎、左右展開大翼指骨架與小爪腳）
+    // 2: 直向翼手龍（上段：朝上長喙頭冠與左上翼骨；中段：頸椎、胸肋與爪手；下段：向下大展翼與後爪）
     return `
-      <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-        <!-- 長喙頭骨與後伸長頭冠 -->
-        <path d="M 46 130 L 170 68 L 264 42 L 194 96 L 160 112 L 46 130 Z" />
-        <path d="M 78 144 L 164 114 L 172 126 L 84 152 Z" />
-        <ellipse cx="176" cy="88" rx="14" ry="12" fill="#8d5326" stroke="#6f3e19" stroke-width="1.8" />
-        <ellipse cx="136" cy="102" rx="12" ry="6" transform="rotate(-24 136 102)" fill="#8d5326" stroke="#6f3e19" stroke-width="1.5" />
-        <!-- 頸椎與小胸腔肋骨 -->
-        <rect x="198" y="96" width="14" height="11" rx="3" transform="rotate(24 205 101)" />
-        <rect x="215" y="104" width="14" height="11" rx="3" transform="rotate(24 222 109)" />
-        <rect x="232" y="112" width="15" height="11" rx="3" transform="rotate(22 239 117)" />
-        <rect x="250" y="119" width="16" height="12" rx="4" transform="rotate(14 258 125)" />
-        <rect x="270" y="124" width="17" height="13" rx="4" transform="rotate(6 278 130)" />
-        <rect x="292" y="126" width="17" height="13" rx="4" />
-        <path d="M 272 136 C 266 154, 270 172, 282 184 L 290 180 C 279 169, 276 154, 281 138 Z" />
-        <path d="M 290 138 C 285 156, 289 174, 302 186 L 310 181 C 298 170, 295 156, 299 140 Z" />
-        <path d="M 308 138 C 304 154, 308 170, 319 182 L 326 177 C 316 167, 313 154, 316 140 Z" />
-        <!-- 左側折疊翼骨架 -->
-        <path d="M 262 134 L 210 144 L 214 154 L 266 144 Z" />
-        <path d="M 212 146 L 86 206 L 94 214 L 216 156 Z" />
-        <path d="M 214 152 L 188 206 L 198 210 L 222 156 Z" />
-        <path d="M 90 210 L 194 204 L 194 212 L 90 216 Z" />
-        <path d="M 194 204 L 264 152 L 268 160 L 200 212 Z" />
-        <circle cx="212" cy="150" r="7" />
-        <circle cx="192" cy="208" r="6" />
-        <!-- 右側大幅展開翼骨架 -->
-        <path d="M 314 132 L 372 78 L 382 88 L 324 142 Z" />
-        <path d="M 378 80 L 494 96 L 492 108 L 376 92 Z" />
-        <path d="M 494 98 L 592 178 L 584 186 L 486 108 Z" />
-        <path d="M 378 90 L 404 154 L 392 158 L 368 94 Z" />
-        <path d="M 398 152 L 490 156 L 490 166 L 396 162 Z" />
-        <path d="M 490 156 L 588 180 L 584 188 L 486 166 Z" />
-        <path d="M 326 138 L 398 154 L 394 162 L 322 146 Z" />
-        <path d="M 492 106 L 486 158 L 494 160 L 500 108 Z" />
-        <circle cx="376" cy="84" r="8" />
-        <circle cx="492" cy="102" r="7.5" />
-        <circle cx="398" cy="156" r="6.5" />
-        <!-- 兩隻細長後腳與爪子 -->
-        <path d="M 320 154 L 302 188 L 310 192 L 328 158 Z" />
-        <path d="M 304 188 L 332 204 L 328 212 L 300 196 Z" />
-        <path d="M 328 206 L 304 222 M 330 208 L 316 228 M 332 208 L 330 230" stroke="#c39263" stroke-width="3.2" />
-        <path d="M 338 156 L 376 196 L 368 204 L 330 164 Z" />
-        <path d="M 374 198 L 404 210 L 400 218 L 370 206 Z" />
-        <path d="M 402 212 L 424 206 M 402 214 L 426 218 M 400 216 L 418 228" stroke="#c39263" stroke-width="3.2" />
+      <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+        <!-- 上段：長喙頭骨與後伸長頭冠 -->
+        <path d="M 166 18 L 222 106 L 244 166 L 198 118 L 182 96 L 166 18 Z" />
+        <path d="M 148 40 L 182 100 L 170 106 L 140 46 Z" />
+        <ellipse cx="204" cy="108" rx="11" ry="13" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
+        <ellipse cx="188" cy="76" rx="6" ry="11" transform="rotate(-24 188 76)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
+        <!-- 左上折疊翼骨 -->
+        <path d="M 156 166 L 122 132 L 114 140 L 148 174 Z" />
+        <path d="M 118 134 L 106 42 L 116 42 L 128 134 Z" />
+        <path d="M 108 44 L 146 116 L 138 122 L 102 48 Z" />
+        <path d="M 144 118 L 162 162 L 154 166 L 136 122 Z" />
+        <circle cx="122" cy="136" r="6" />
+        <circle cx="142" cy="120" r="5.5" />
+        <!-- 中段：細長頸椎與胸肋骨 -->
+        <rect x="184" y="124" width="11" height="12" rx="3" transform="rotate(24 189 130)" />
+        <rect x="176" y="139" width="12" height="12" rx="3" transform="rotate(22 182 145)" />
+        <rect x="168" y="155" width="13" height="12" rx="3" transform="rotate(14 174 161)" />
+        <rect x="164" y="172" width="14" height="13" rx="4" transform="rotate(4 171 178)" />
+        <rect x="164" y="190" width="14" height="13" rx="4" />
+        <rect x="166" y="208" width="14" height="13" rx="4" transform="rotate(-6 173 214)" />
+        <path d="M 164 176 C 146 174, 134 182, 130 194 L 137 196 C 141 187, 150 182, 164 183 Z" />
+        <path d="M 164 192 C 146 191, 134 199, 130 212 L 137 214 C 141 204, 150 198, 165 199 Z" />
+        <path d="M 166 208 C 150 208, 138 216, 135 226 L 142 228 C 145 220, 154 215, 167 215 Z" />
+        <!-- 中左與下左細長爪足 -->
+        <path d="M 148 214 L 116 208 L 114 215 L 146 221 Z" />
+        <path d="M 114 210 L 96 202 M 114 212 L 94 214 M 115 214 L 100 224" stroke="#c3954c" stroke-width="2.8" />
+        <path d="M 152 246 L 118 282 L 124 288 L 158 252 Z" />
+        <path d="M 120 284 L 98 284 M 120 286 L 100 296 M 122 288 L 108 306" stroke="#c3954c" stroke-width="2.8" />
+        <!-- 下段：向下大幅展開的長翼三角骨架 -->
+        <path d="M 176 228 L 216 268 L 208 276 L 168 236 Z" />
+        <path d="M 212 272 L 198 346 L 188 344 L 202 270 Z" />
+        <path d="M 194 346 L 150 404 L 144 398 L 186 340 Z" />
+        <path d="M 208 272 L 160 282 L 158 272 L 206 262 Z" />
+        <path d="M 158 276 L 156 346 L 166 346 L 168 276 Z" />
+        <path d="M 160 344 L 194 344 L 194 352 L 160 352 Z" />
+        <path d="M 160 348 L 148 402 L 156 402 L 168 348 Z" />
+        <circle cx="210" cy="272" r="7" />
+        <circle cx="162" cy="276" r="6" />
+        <circle cx="192" cy="346" r="6.5" />
       </g>`;
   }
 
-  /* 任務泡泡專屬：不規則挖掘化石坑（完整大恐龍隨機座標取景，不壓縮變形、四周埋入土中） */
-  function createTaskFossilPitSVG(taskId, idx) {
-    const seed = hashString(taskId || `fossil_${idx}`);
-    const variant = seed % 3;
+  /* 任務泡泡專屬：依最後一張圖造型繪製的挖掘化石坑（依直向順序 3 個泡泡拼出一隻完整恐龍） */
+  function createTaskFossilPitSVG(dinoSlot) {
+    const species = Math.floor(dinoSlot / 3) % 3; // 0: 暴龍, 1: 三角龍, 2: 翼手龍
+    const part = dinoSlot % 3;                    // 0: 上段, 1: 中段, 2: 下段
     const seq = ++dnFossilSeq;
     const pitGradId = `dnPitFloor_${seq}`;
     const boneGradId = `dnBoneTone_${seq}`;
+    const sliceY = part * 140;
 
-    // 在完整恐龍 (620×260) 的有效骨架範圍內隨機取一點作為泡泡正中心，超出範圍自動被土遮罩
-    const focusX = 155 + ((seed >>> 3) % 311);   // 155 ~ 465
-    const focusY = 82 + ((seed >>> 12) % 96);    // 82 ~ 177
-    const rotDeg = (((seed >>> 20) % 21) - 10);  // -10° ~ +10°
-    const flipX = ((seed >>> 25) & 1) ? -1 : 1;
-    const dinoTransform = `translate(160, 52) scale(${flipX}, 1) rotate(${rotDeg}) translate(${-focusX}, ${-focusY})`;
-
-    const pitWallPath = "M 15 15 C 44 10, 66 20, 98 13 C 132 7, 162 19, 198 13 C 232 8, 266 18, 298 12 C 322 9, 336 16, 346 15 C 351 31, 344 48, 349 66 C 352 80, 344 90, 345 98 C 316 103, 286 94, 254 100 C 218 105, 186 95, 152 101 C 118 106, 86 95, 52 100 C 32 103, 22 96, 14 97 C 9 80, 16 62, 11 45 C 8 31, 16 23, 15 15 Z";
-    const pitFloorPath = "M 20 20 C 48 15, 69 25, 100 18 C 133 12, 162 24, 198 18 C 231 13, 264 23, 296 17 C 318 14, 332 21, 340 20 C 344 35, 338 50, 343 66 C 345 78, 339 86, 340 93 C 312 97, 284 89, 253 95 C 219 99, 187 90, 153 96 C 120 100, 88 90, 55 95 C 36 97, 27 91, 19 92 C 15 77, 22 61, 17 46 C 14 34, 21 27, 20 20 Z";
+    // 貼近參考圖的多段不規則凹洞輪廓（外斜坡壁 + 深內陰影壁 + 暖土黃坑底）
+    const outerSlopePath = "M 18 14 C 52 7, 84 19, 126 11 C 168 4, 208 18, 250 10 C 288 4, 318 16, 342 13 C 349 32, 341 52, 347 72 C 351 86, 343 96, 341 100 C 306 107, 268 95, 228 102 C 188 109, 146 95, 104 102 C 66 108, 36 96, 17 99 C 9 82, 18 62, 12 42 C 9 28, 16 20, 18 14 Z";
+    const innerRimPath = "M 24 20 C 56 13, 88 25, 128 17 C 168 10, 208 23, 248 16 C 284 10, 314 21, 336 19 C 342 36, 335 54, 340 71 C 344 83, 337 91, 335 94 C 302 100, 266 89, 228 96 C 189 102, 148 89, 108 96 C 72 101, 42 90, 24 93 C 17 78, 25 60, 19 42 C 17 31, 22 25, 24 20 Z";
+    const pitFloorPath = "M 30 25 C 62 19, 92 29, 130 22 C 169 16, 208 28, 246 21 C 280 16, 309 25, 330 24 C 335 39, 329 55, 334 70 C 337 80, 331 86, 329 89 C 298 94, 264 85, 227 91 C 190 96, 150 85, 112 91 C 78 95, 48 86, 30 88 C 24 75, 31 59, 26 43 C 24 34, 28 29, 30 25 Z";
 
     const wrap = document.createElement("div");
     wrap.className = "dn-task-fossil-pit";
+    wrap.dataset.slot = String(dinoSlot);
     wrap.setAttribute("aria-hidden", "true");
     wrap.innerHTML = `
-      <!-- 底層：外圈土坡與不規則凹洞坑底 -->
+      <!-- 底層：多層起伏土坡與暖土黃坑底 -->
       <svg class="dn-pit-bg" viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <radialGradient id="${pitGradId}" cx="50%" cy="50%" r="62%">
-            <stop offset="0%" stop-color="#985b2c" />
-            <stop offset="68%" stop-color="#8b5124" />
-            <stop offset="100%" stop-color="#744019" />
+          <radialGradient id="${pitGradId}" cx="50%" cy="54%" r="60%">
+            <stop offset="0%" stop-color="#9e6718" />
+            <stop offset="68%" stop-color="#8f5b15" />
+            <stop offset="100%" stop-color="#764713" />
           </radialGradient>
         </defs>
-        <rect x="0" y="0" width="360" height="112" fill="#be7538" />
-        <path d="M 0 13 C 42 5, 86 14, 134 8 C 188 3, 236 14, 288 8 C 322 5, 342 12, 360 11 L 360 0 L 0 0 Z" fill="#d28a4c" opacity="0.58" />
-        <path d="${pitWallPath}" fill="#6b3915" />
+        <rect x="0" y="0" width="360" height="112" fill="#c07639" />
+        <path d="M 0 12 C 48 4, 96 14, 152 7 C 210 2, 264 13, 316 7 C 336 5, 350 9, 360 10 L 360 0 L 0 0 Z" fill="#d38b4e" opacity="0.56" />
+        <path d="${outerSlopePath}" fill="#7f471c" />
+        <path d="${innerRimPath}" fill="#673714" />
         <path d="${pitFloorPath}" fill="url(#${pitGradId})" />
       </svg>
 
-      <!-- 中層：等比例完整大恐龍（隨機位移取景、四周漸層埋入土中，絕不變形） -->
+      <!-- 中層：等比例直向大恐龍切片（中心一圈露出，四周 10px 短距淡出埋入土中） -->
       <div class="dn-pit-fossil-mask">
-        <svg class="dn-pit-fossil-svg" viewBox="0 0 320 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg class="dn-pit-fossil-svg" viewBox="0 ${sliceY} 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#c39263" />
-              <stop offset="55%" stop-color="#b48050" />
-              <stop offset="100%" stop-color="#9e6b3d" />
+              <stop offset="0%" stop-color="#c3954c" />
+              <stop offset="55%" stop-color="#b1823c" />
+              <stop offset="100%" stop-color="#9a6c2c" />
             </linearGradient>
           </defs>
-          <g transform="${dinoTransform}">
-            ${getFullDinoSkeletonSVG(variant, boneGradId)}
-          </g>
+          ${getFullDinoSkeletonSVG(species, boneGradId)}
         </svg>
       </div>
 
-      <!-- 頂層：不規則坑緣覆土陰影與周圍小石礫 -->
+      <!-- 頂層：坑緣覆土陰影與參考圖配置的小石礫 -->
       <svg class="dn-pit-fg" viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M 19 19 C 47 14, 68 24, 99 17 C 132 11, 162 23, 198 17 C 231 12, 264 22, 296 16 C 318 13, 332 20, 341 19"
-          fill="none" stroke="#5b2f10" stroke-width="3.4" opacity="0.52" />
-        <ellipse cx="14" cy="17" rx="6.5" ry="4" transform="rotate(-18 14 17)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.2" />
-        <ellipse cx="148" cy="8" rx="5.6" ry="3.2" transform="rotate(8 148 8)" fill="#9f744f" stroke="#6b3b17" stroke-width="1.1" />
-        <ellipse cx="268" cy="9" rx="4.6" ry="2.8" transform="rotate(-12 268 9)" fill="#a87d56" stroke="#6b3b17" stroke-width="1" />
-        <ellipse cx="345" cy="17" rx="5.2" ry="3.2" transform="rotate(14 345 17)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.1" />
-        <ellipse cx="22" cy="99" rx="5.8" ry="3.3" transform="rotate(12 22 99)" fill="#9c714c" stroke="#6b3b17" stroke-width="1.1" />
-        <ellipse cx="206" cy="103" rx="5" ry="2.9" transform="rotate(-6 206 103)" fill="#a87d56" stroke="#6b3b17" stroke-width="1" />
-        <ellipse cx="332" cy="99" rx="6.5" ry="3.8" transform="rotate(-14 332 99)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.2" />
-        <circle cx="88" cy="7" r="2.1" fill="#7c451b" opacity="0.65" />
-        <circle cx="288" cy="103" r="2.2" fill="#7c451b" opacity="0.65" />
-        <circle cx="351" cy="58" r="2.5" fill="#9c714c" stroke="#6b3b17" stroke-width="0.9" />
+        <path d="M 24 20 C 56 13, 88 25, 128 17 C 168 10, 208 23, 248 16 C 284 10, 314 21, 336 19"
+          fill="none" stroke="#572c0e" stroke-width="3.6" opacity="0.54" />
+        <ellipse cx="18" cy="18" rx="6.8" ry="4.2" transform="rotate(-18 18 18)" fill="#ad8662" stroke="#683a16" stroke-width="1.3" />
+        <ellipse cx="176" cy="9" rx="5.8" ry="3.6" transform="rotate(-10 176 9)" fill="#a57e5a" stroke="#683a16" stroke-width="1.2" />
+        <ellipse cx="334" cy="15" rx="5.4" ry="3.2" transform="rotate(14 334 15)" fill="#ad8662" stroke="#683a16" stroke-width="1.2" />
+        <ellipse cx="16" cy="64" rx="5.4" ry="4.4" transform="rotate(-24 16 64)" fill="#b28c68" stroke="#683a16" stroke-width="1.2" />
+        <ellipse cx="34" cy="96" rx="5.2" ry="3.1" transform="rotate(12 34 96)" fill="#a17955" stroke="#683a16" stroke-width="1.1" />
+        <ellipse cx="222" cy="102" rx="5.2" ry="3.1" transform="rotate(-8 222 102)" fill="#ad8662" stroke="#683a16" stroke-width="1.1" />
+        <ellipse cx="328" cy="98" rx="6.6" ry="3.9" transform="rotate(-14 328 98)" fill="#ad8662" stroke="#683a16" stroke-width="1.3" />
+        <ellipse cx="346" cy="84" rx="4.4" ry="2.8" transform="rotate(16 346 84)" fill="#a17955" stroke="#683a16" stroke-width="1.1" />
+        <circle cx="72" cy="8" r="2.2" fill="#7c451b" opacity="0.68" />
+        <circle cx="268" cy="8" r="2.1" fill="#7c451b" opacity="0.65" />
+        <circle cx="116" cy="103" r="2.2" fill="#7c451b" opacity="0.65" />
       </svg>
     `;
     return wrap;
@@ -536,6 +524,7 @@
     const items = [...listEl.children].filter(
       (el) => el.classList && el.classList.contains("task-item")
     );
+    let dinoSlot = 0;
     items.forEach((item, idx) => {
       const taskId = item.dataset.taskId || `row_${idx}`;
       if (item.classList.contains("achievement-task")) {
@@ -543,9 +532,13 @@
         item.querySelector(":scope > .dn-task-fossil-pit")?.remove();
         return;
       }
-      if (!item.querySelector(":scope > .dn-task-fossil-pit")) {
-        item.insertBefore(createTaskFossilPitSVG(taskId, idx), item.firstChild);
+      const existingPit = item.querySelector(":scope > .dn-task-fossil-pit");
+      if (!existingPit || existingPit.dataset.slot !== String(dinoSlot)) {
+        existingPit?.remove();
+        item.insertBefore(createTaskFossilPitSVG(dinoSlot), item.firstChild);
       }
+      dinoSlot += 1;
+
       if (item.classList.contains("past-task")) {
         item.querySelector(":scope > .dn-task-sprout-svg")?.remove();
         return;
@@ -555,6 +548,7 @@
       }
     });
   }
+
 
 
   function initDinoRuntime() {
