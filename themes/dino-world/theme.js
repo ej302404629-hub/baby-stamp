@@ -1,4 +1,4 @@
-/* === 主題外掛：恐龍世界・考古挖掘版 (dino-world) 定長雙倍寬骨頭畫框、稜角琥珀獎章、化石坑拼圖與跨日拋鏟動畫 === */
+/* === 主題外掛：恐龍世界・考古挖掘版 (dino-world) 中點展開定長骨頭畫框、暴龍頭骨角框、稜角琥珀獎章與化石坑拼圖 === */
 (function () {
   if (typeof window.registerBabyStampTheme !== "function") return;
 
@@ -95,7 +95,7 @@
         border-color: #d97706;
       }
 
-      /* === 恐龍骨頭畫框：雙倍寬骨條與四角交疊（往外微擴不壓迫內文） === */
+      /* === 恐龍骨頭畫框：雙倍寬骨條與四角暴龍頭骨角框 === */
       html[data-theme="dino-world"] .history-frame-box .wood-rail-top {
         top: -8px;
         height: 32px;
@@ -117,14 +117,21 @@
         overflow: visible;
       }
       html[data-theme="dino-world"] .history-frame-box .wood-corner {
-        width: 46px;
-        height: 46px;
+        width: 52px;
+        height: 52px;
         overflow: visible;
+        z-index: 4;
       }
-      html[data-theme="dino-world"] .history-frame-box .wood-corner-tl { top: -10px; left: -10px; }
-      html[data-theme="dino-world"] .history-frame-box .wood-corner-tr { top: -10px; right: -10px; }
-      html[data-theme="dino-world"] .history-frame-box .wood-corner-bl { bottom: -10px; left: -10px; }
-      html[data-theme="dino-world"] .history-frame-box .wood-corner-br { bottom: -10px; right: -10px; }
+      html[data-theme="dino-world"] .history-frame-box .wood-corner-tl { top: -13px; left: -13px; }
+      html[data-theme="dino-world"] .history-frame-box .wood-corner-tr { top: -13px; right: -13px; }
+      html[data-theme="dino-world"] .history-frame-box .wood-corner-bl { bottom: -13px; left: -13px; }
+      html[data-theme="dino-world"] .history-frame-box .wood-corner-br { bottom: -13px; right: -13px; }
+
+      /* 非裱框動畫時隱藏內建角落閃光 */
+      html[data-theme="dino-world"] .dn-corner-flash {
+        opacity: 0;
+        pointer-events: none;
+      }
 
       /* === 設定按鈕：搖晃破殼的恐龍蛋（眨眼偷看） === */
       .dn-gear-egg-svg {
@@ -240,7 +247,7 @@
       }
       .dn-pit-fg { z-index: 2; }
 
-      /* === 跨日裱框動畫 1：鏟子往左邊螢幕旋轉一圈拋物線丟出（調慢速度） === */
+      /* === 跨日裱框動畫 1：鏟子往左邊螢幕旋轉一圈拋物線丟出 === */
       .dn-shovel-toss-x {
         position: fixed;
         pointer-events: none;
@@ -273,29 +280,52 @@
         100% { transform: translate3d(0px, 176px, 0) rotate(-420deg) scale(0.86); opacity: 0; }
       }
 
-      /* === 跨日裱框動畫 2：四周恐龍骨頭一根一根冒出來接成畫框 === */
+      /* === 跨日裱框動畫 2：四邊從中點同時往兩側生成骨頭（0.10s ~ 0.62s） === */
       html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-bone-piece {
         opacity: 0;
         transform-box: fill-box;
         transform-origin: center;
-        animation: dnBonePopIn 0.3s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
-        animation-delay: calc(0.45s + var(--bone-order, 0) * 0.065s);
+        animation: dnBonePopIn 0.22s cubic-bezier(0.22, 1.32, 0.36, 1) var(--bone-delay, 0.1s) forwards;
       }
       @keyframes dnBonePopIn {
-        0% { opacity: 0; transform: scale(0.18) rotate(-14deg); }
-        68% { opacity: 1; transform: scale(1.13) rotate(3deg); }
+        0% { opacity: 0; transform: scale(0.22) rotate(-10deg); }
+        68% { opacity: 1; transform: scale(1.1) rotate(2deg); }
         100% { opacity: 1; transform: scale(1) rotate(0deg); }
       }
 
-      /* === 跨日裱框動畫 3：最後琥珀獎章落上右上角 === */
-      html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .history-medal-badge {
+      /* === 跨日裱框動畫 3：四邊在角落相交時觸發閃光特效（0.56s ~ 0.88s） === */
+      html[data-theme="dino-world"] .history-frame-box.anim-frame-staging:not(.achievement-export-frame) .dn-corner-flash {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: dnCornerSpark 0.32s ease-out 0.56s forwards;
+      }
+      @keyframes dnCornerSpark {
+        0% { opacity: 0; transform: scale(0.2) rotate(-25deg); }
+        42% { opacity: 1; transform: scale(1.32) rotate(12deg); }
+        100% { opacity: 0; transform: scale(1.65) rotate(36deg); }
+      }
+
+      /* === 跨日裱框動畫 4：閃光結束後放上四角暴龍頭骨角框（0.76s ~ 1.02s） === */
+      html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-skull-corner {
         opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: dnSkullPopIn 0.26s cubic-bezier(0.22, 1.34, 0.36, 1) 0.76s forwards;
+      }
+      @keyframes dnSkullPopIn {
+        0% { opacity: 0; transform: scale(0.25) rotate(-18deg); }
+        70% { opacity: 1; transform: scale(1.14) rotate(4deg); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
+      }
+
+      /* === 跨日裱框動畫 5：最後琥珀獎章落上右上角（0.94s ~ 1.28s，確保換頁前完成） === */
+      html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .history-medal-badge {
         transform-origin: center center;
-        animation: dnAmberDropIn 0.46s cubic-bezier(0.22, 1.28, 0.36, 1) var(--dn-medal-delay, 1.75s) forwards;
+        animation: dnAmberDropIn 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) 0.94s both !important;
       }
       @keyframes dnAmberDropIn {
-        0% { opacity: 0; transform: translate3d(18px, -42px, 0) scale(1.26) rotate(14deg); }
-        66% { opacity: 1; transform: translate3d(0px, 4px, 0) scale(0.94) rotate(-3deg); }
+        0% { opacity: 0; transform: translate3d(16px, -38px, 0) scale(1.24) rotate(14deg); }
+        68% { opacity: 1; transform: translate3d(0px, 4px, 0) scale(0.94) rotate(-3deg); }
         100% { opacity: 1; transform: translate3d(0px, 0px, 0) scale(1) rotate(0deg); }
       }
 
@@ -306,9 +336,14 @@
         .dn-shovel-toss-x,
         .dn-shovel-toss-y,
         html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-bone-piece,
+        html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-skull-corner,
         html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .history-medal-badge {
+          animation: none !important;
+          opacity: 1 !important;
+        }
+        html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-corner-flash {
           animation: none;
-          opacity: 1;
+          opacity: 0;
         }
       }
     `;
@@ -538,14 +573,13 @@
 
   /* 任務泡泡（當日＋歷史紀錄）專屬：加大坑底範圍的不規則挖掘化石坑與直向三段恐龍拼圖 */
   function createTaskFossilPitSVG(dinoSlot) {
-    const species = Math.floor(dinoSlot / 3) % 3; // 0: 暴龍, 1: 三角龍, 2: 翼手龍
-    const part = dinoSlot % 3;                    // 0: 上段, 1: 中段, 2: 下段
+    const species = Math.floor(dinoSlot / 3) % 3;
+    const part = dinoSlot % 3;
     const seq = ++dnFossilSeq;
     const pitGradId = `dnPitFloor_${seq}`;
     const boneGradId = `dnBoneTone_${seq}`;
     const sliceY = part * 140;
 
-    // 擴大坑底範圍，配合加大後的泡泡內距讓文字與蓋章框完全在坑內
     const outerSlopePath = "M 10 9 C 46 3, 82 13, 126 6 C 168 1, 208 12, 250 6 C 288 1, 320 11, 350 8 C 355 28, 349 52, 354 74 C 357 88, 351 98, 349 104 C 312 110, 270 100, 228 106 C 188 111, 146 100, 104 106 C 64 111, 32 100, 10 103 C 4 86, 11 64, 6 42 C 4 26, 9 16, 10 9 Z";
     const innerRimPath = "M 14 13 C 48 8, 84 17, 127 11 C 168 6, 208 16, 249 10 C 286 6, 317 15, 345 12 C 350 30, 344 53, 349 73 C 352 86, 346 95, 344 99 C 309 105, 269 95, 228 101 C 188 106, 147 95, 106 101 C 68 106, 36 96, 14 98 C 9 82, 16 62, 11 42 C 9 28, 13 19, 14 13 Z";
     const pitFloorPath = "M 18 17 C 52 12, 86 20, 128 15 C 169 10, 208 19, 248 14 C 284 10, 314 18, 341 16 C 345 33, 340 54, 344 72 C 347 84, 342 92, 340 95 C 306 100, 268 92, 228 97 C 189 101, 148 92, 108 97 C 72 101, 40 92, 18 94 C 14 79, 20 60, 15 42 C 14 30, 17 22, 18 17 Z";
@@ -614,7 +648,7 @@
     return Math.round(Math.max(68, Math.min(116, minH)));
   }
 
-  /* 計算一條邊上需要幾根固定長度骨頭，並讓相鄰骨節微幅交疊、不拉伸骨頭 */
+  /* 計算一條邊上需要幾根固定長度骨頭，讓相鄰骨節微幅交疊、不拉伸骨頭 */
   function computeFixedBonePlacements(railLen, boneLen) {
     const L = Math.max(1, railLen);
     if (L <= boneLen * 1.12) {
@@ -630,8 +664,18 @@
     return positions;
   }
 
+  /* 計算每根骨頭從該邊中點往兩端展開的延遲時間（0.10s 起跑，四邊同步於 0.40s 抵達角落） */
+  function computeCenterOutDelay(index, total) {
+    const mid = (total - 1) / 2;
+    const minDist = total % 2 === 0 ? 0.5 : 0;
+    const span = mid - minDist;
+    if (span <= 0) return "0.100s";
+    const ratio = (Math.abs(index - mid) - minDist) / span;
+    return `${(0.10 + ratio * 0.30).toFixed(3)}s`;
+  }
+
   /* 單根橫向恐龍骨頭（固定長度 boneLen、雙倍寬度 t = 32px） */
-  function getHorizontalBoneMarkup(x, w, t, tiltDeg, order, gradId) {
+  function getHorizontalBoneMarkup(x, w, t, tiltDeg, delayStr, gradId) {
     const cx = x + w / 2;
     const cy = t / 2;
     const shaftTop = t * 0.28;
@@ -640,7 +684,7 @@
     const knobOutBot = t * 0.92;
     const knobW = Math.min(14, w * 0.16);
     return `
-      <g class="dn-bone-piece" style="--bone-order:${order};" transform="rotate(${tiltDeg} ${cx.toFixed(1)} ${cy.toFixed(1)})">
+      <g class="dn-bone-piece" style="--bone-delay:${delayStr};" transform="rotate(${tiltDeg} ${cx.toFixed(1)} ${cy.toFixed(1)})">
         <path
           d="M ${(x + knobW).toFixed(1)} ${shaftTop.toFixed(1)}
              C ${(x + knobW * 0.28).toFixed(1)} ${knobOutTop.toFixed(1)}, ${(x - 2).toFixed(1)} ${(t * 0.24).toFixed(1)}, ${(x + 3.2).toFixed(1)} ${cy.toFixed(1)}
@@ -659,7 +703,7 @@
   }
 
   /* 單根直向恐龍骨頭（固定長度 boneLen、雙倍寬度 t = 32px） */
-  function getVerticalBoneMarkup(y, h, t, tiltDeg, order, gradId) {
+  function getVerticalBoneMarkup(y, h, t, tiltDeg, delayStr, gradId) {
     const cx = t / 2;
     const cy = y + h / 2;
     const shaftLeft = t * 0.28;
@@ -668,7 +712,7 @@
     const knobOutRight = t * 0.92;
     const knobH = Math.min(14, h * 0.16);
     return `
-      <g class="dn-bone-piece" style="--bone-order:${order};" transform="rotate(${tiltDeg} ${cx.toFixed(1)} ${cy.toFixed(1)})">
+      <g class="dn-bone-piece" style="--bone-delay:${delayStr};" transform="rotate(${tiltDeg} ${cx.toFixed(1)} ${cy.toFixed(1)})">
         <path
           d="M ${shaftLeft.toFixed(1)} ${(y + knobH).toFixed(1)}
              C ${knobOutLeft.toFixed(1)} ${(y + knobH * 0.28).toFixed(1)}, ${(t * 0.24).toFixed(1)} ${(y - 2).toFixed(1)}, ${cx.toFixed(1)} ${(y + 3.2).toFixed(1)}
@@ -686,7 +730,7 @@
       </g>`;
   }
 
-  function buildHorizontalRailInner(railLen, boneLen, startOrder, reverse, gradId, isBottom) {
+  function buildHorizontalRailInner(railLen, boneLen, gradId, isBottom) {
     const positions = computeFixedBonePlacements(railLen, boneLen);
     const total = positions.length;
     const stop0 = isBottom ? "#fff5df" : "#fff8e8";
@@ -694,25 +738,22 @@
     const stop2 = isBottom ? "#cca66b" : "#d5b37b";
     let pieces = "";
     positions.forEach((pos, i) => {
-      const order = reverse ? (startOrder + (total - 1 - i)) : (startOrder + i);
+      const delayStr = computeCenterOutDelay(i, total);
       const tilt = (i % 2 === 0 ? -1.4 : 1.3);
-      pieces += getHorizontalBoneMarkup(pos, boneLen, DN_BONE_THICKNESS, tilt, order, gradId);
+      pieces += getHorizontalBoneMarkup(pos, boneLen, DN_BONE_THICKNESS, tilt, delayStr, gradId);
     });
-    return {
-      count: total,
-      html: `
-        <defs>
-          <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="${stop0}" />
-            <stop offset="56%" stop-color="${stop1}" />
-            <stop offset="100%" stop-color="${stop2}" />
-          </linearGradient>
-        </defs>
-        ${pieces}`
-    };
+    return `
+      <defs>
+        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${stop0}" />
+          <stop offset="56%" stop-color="${stop1}" />
+          <stop offset="100%" stop-color="${stop2}" />
+        </linearGradient>
+      </defs>
+      ${pieces}`;
   }
 
-  function buildVerticalRailInner(railLen, boneLen, startOrder, reverse, gradId, isRight) {
+  function buildVerticalRailInner(railLen, boneLen, gradId, isRight) {
     const positions = computeFixedBonePlacements(railLen, boneLen);
     const total = positions.length;
     const stop0 = isRight ? "#fff5df" : "#fff8e8";
@@ -720,25 +761,22 @@
     const stop2 = isRight ? "#cca66b" : "#d5b37b";
     let pieces = "";
     positions.forEach((pos, i) => {
-      const order = reverse ? (startOrder + (total - 1 - i)) : (startOrder + i);
+      const delayStr = computeCenterOutDelay(i, total);
       const tilt = (i % 2 === 0 ? 1.2 : -1.3);
-      pieces += getVerticalBoneMarkup(pos, boneLen, DN_BONE_THICKNESS, tilt, order, gradId);
+      pieces += getVerticalBoneMarkup(pos, boneLen, DN_BONE_THICKNESS, tilt, delayStr, gradId);
     });
-    return {
-      count: total,
-      html: `
-        <defs>
-          <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="${stop0}" />
-            <stop offset="58%" stop-color="${stop1}" />
-            <stop offset="100%" stop-color="${stop2}" />
-          </linearGradient>
-        </defs>
-        ${pieces}`
-    };
+    return `
+      <defs>
+        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="${stop0}" />
+          <stop offset="58%" stop-color="${stop1}" />
+          <stop offset="100%" stop-color="${stop2}" />
+        </linearGradient>
+      </defs>
+      ${pieces}`;
   }
 
-  /* 依每個畫框實際像素尺寸，動態以固定骨頭長度與雙倍寬度排列四邊骨頭 */
+  /* 依每個畫框實際像素尺寸，動態以固定骨頭長度排列四邊骨頭（中點向兩側同步展開） */
   function layoutBoneFrame(frameBox) {
     if (!frameBox) return;
     const topEl = frameBox.querySelector(".wood-rail-top");
@@ -757,59 +795,22 @@
     frameBox.dataset.dnBoneLayout = key;
 
     const seq = ++dnFrameSeq;
-    let order = 0;
 
-    // 左上角 (0)
-    const tlPiece = frameBox.querySelector(".wood-corner-tl .dn-bone-piece");
-    if (tlPiece) tlPiece.style.setProperty("--bone-order", String(order));
-    order += 1;
-
-    // 上邊條 (左→右)
-    const topRes = buildHorizontalRailInner(topW, boneLen, order, false, `dnb_t_${seq}`, false);
     topEl.setAttribute("viewBox", `0 0 ${topW} ${DN_BONE_THICKNESS}`);
     topEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    topEl.innerHTML = topRes.html;
-    order += topRes.count;
+    topEl.innerHTML = buildHorizontalRailInner(topW, boneLen, `dnb_t_${seq}`, false);
 
-    // 右上角
-    const trPiece = frameBox.querySelector(".wood-corner-tr .dn-bone-piece");
-    if (trPiece) trPiece.style.setProperty("--bone-order", String(order));
-    order += 1;
-
-    // 右邊條 (上→下)
-    const rightRes = buildVerticalRailInner(leftH, boneLen, order, false, `dnb_r_${seq}`, true);
     rightEl.setAttribute("viewBox", `0 0 ${DN_BONE_THICKNESS} ${leftH}`);
     rightEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    rightEl.innerHTML = rightRes.html;
-    order += rightRes.count;
+    rightEl.innerHTML = buildVerticalRailInner(leftH, boneLen, `dnb_r_${seq}`, true);
 
-    // 右下角
-    const brPiece = frameBox.querySelector(".wood-corner-br .dn-bone-piece");
-    if (brPiece) brPiece.style.setProperty("--bone-order", String(order));
-    order += 1;
-
-    // 下邊條 (右→左)
-    const botRes = buildHorizontalRailInner(topW, boneLen, order, true, `dnb_b_${seq}`, true);
     botEl.setAttribute("viewBox", `0 0 ${topW} ${DN_BONE_THICKNESS}`);
     botEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    botEl.innerHTML = botRes.html;
-    order += botRes.count;
+    botEl.innerHTML = buildHorizontalRailInner(topW, boneLen, `dnb_b_${seq}`, true);
 
-    // 左下角
-    const blPiece = frameBox.querySelector(".wood-corner-bl .dn-bone-piece");
-    if (blPiece) blPiece.style.setProperty("--bone-order", String(order));
-    order += 1;
-
-    // 左邊條 (下→上)
-    const leftRes = buildVerticalRailInner(leftH, boneLen, order, true, `dnb_l_${seq}`, false);
     leftEl.setAttribute("viewBox", `0 0 ${DN_BONE_THICKNESS} ${leftH}`);
     leftEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    leftEl.innerHTML = leftRes.html;
-    order += leftRes.count;
-
-    // 琥珀獎章在最後一根骨頭冒出後緊接著落上右上角
-    const medalDelay = (0.45 + order * 0.065 + 0.14).toFixed(2);
-    frameBox.style.setProperty("--dn-medal-delay", `${medalDelay}s`);
+    leftEl.innerHTML = buildVerticalRailInner(leftH, boneLen, `dnb_l_${seq}`, false);
   }
 
   /* 同步一個容器內的所有任務泡泡（每個容器從 slot 0 開始拼暴龍 → 三角龍 → 翼手龍） */
@@ -854,7 +855,6 @@
     });
     historyContainers.forEach((container) => syncContainerFossilPits(container, false));
 
-    // 同步所有骨頭畫框的定長骨頭排列
     document.querySelectorAll(".history-frame-box").forEach((box) => {
       layoutBoneFrame(box);
       if (dnFrameResizeObserver && !box.dataset.dnFrameObserved) {
@@ -930,25 +930,56 @@
     }
   }
 
-  /* 四角交疊粗骨頭關節（對應雙倍寬度骨條） */
-  function getBoneCornerSVG(posClass, joinTransform, order, gid) {
+  /* 四角暴龍頭骨造型角框（含相交瞬間的閃光星芒層） */
+  function getBoneCornerSVG(posClass, joinTransform, gid, includeFlash = true) {
     return `
-      <svg class="wood-corner ${posClass}" viewBox="0 0 46 46" overflow="visible">
+      <svg class="wood-corner ${posClass}" viewBox="0 0 54 54" overflow="visible">
         <defs>
-          <linearGradient id="${gid}_cbone" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#fff8e8" />
-            <stop offset="58%" stop-color="#f1dfb9" />
-            <stop offset="100%" stop-color="#d7b680" />
+          <linearGradient id="${gid}_skull" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fffaf0" />
+            <stop offset="56%" stop-color="#f1dfb9" />
+            <stop offset="100%" stop-color="#d2af75" />
           </linearGradient>
+          <radialGradient id="${gid}_spark" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+            <stop offset="45%" stop-color="#fde047" stop-opacity="0.92" />
+            <stop offset="80%" stop-color="#f59e0b" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <g${joinTransform ? ` transform="${joinTransform}"` : ""}>
-          <g class="dn-bone-piece" style="--bone-order:${order};">
-            <path d="M 11 9 C 5 3, -1 8, 4 15 C -1 21, 5 28, 13 22 L 32 23 L 32 9 Z"
-              fill="url(#${gid}_cbone)" stroke="#582c0e" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M 10 13 C 4 6, 9 0, 16 5 C 22 0, 29 6, 23 14 L 23 33 L 10 33 Z"
-              fill="url(#${gid}_cbone)" stroke="#582c0e" stroke-width="2.4" stroke-linejoin="round" />
-            <circle cx="15.5" cy="15.5" r="3.6" fill="#fffdf6" opacity="0.76" />
+          <!-- 暴龍頭骨造型角框（閃光結束時彈出就位） -->
+          <g class="dn-skull-corner">
+            <!-- 兩側銜接骨端 -->
+            <path d="M 16 12 L 38 12 L 38 24 L 16 24 Z" fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M 12 16 L 24 16 L 24 38 L 12 38 Z" fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
+            <!-- 45° 斜向 Q 版暴龍頭骨 -->
+            <g transform="translate(22, 22) rotate(45) translate(-22, -22)">
+              <!-- 下顎骨 -->
+              <path d="M 8 28 L 30 27 C 35 27, 38 24, 39 20 L 35 32 C 32 36, 24 37, 15 35 L 9 32 Z"
+                fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
+              <!-- 上顎尖牙 -->
+              <path d="M 11 24 L 13.2 29 L 15.4 24 M 16.5 24 L 18.8 29.2 L 21 24 M 22 24 L 24.2 28.8 L 26.4 24"
+                fill="#fffdf5" stroke="#582c0e" stroke-width="1.4" stroke-linejoin="round" />
+              <!-- 粗壯上頭骨 -->
+              <path d="M 5 18 C 6 9, 17 4, 31 6 C 38 7, 43 12, 42 19 C 41 24, 36 26, 29 26 L 9 25 C 5.5 24.5, 4.5 21.5, 5 18 Z"
+                fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.3" stroke-linejoin="round" />
+              <!-- 頭骨高光與細裂紋 -->
+              <path d="M 13 10 Q 22 7.5, 32 9.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
+              <path d="M 27 6.5 L 25.5 11" fill="none" stroke="#8c5a2b" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
+              <!-- 眼窩、眶前孔與鼻孔 -->
+              <ellipse cx="30.5" cy="15.2" rx="5.2" ry="4.5" fill="#5b2e10" stroke="#3b1e08" stroke-width="1.4" />
+              <ellipse cx="19.5" cy="16.2" rx="3.4" ry="2.6" fill="#6b3814" stroke="#3b1e08" stroke-width="1.2" />
+              <circle cx="11.2" cy="17.8" r="2" fill="#6b3814" />
+            </g>
           </g>
+          ${includeFlash ? `
+          <!-- 角落相交時的閃光特效 -->
+          <g class="dn-corner-flash">
+            <circle cx="21" cy="21" r="22" fill="url(#${gid}_spark)" />
+            <path d="M 21 -2 L 24.8 15.8 L 44 21 L 24.8 26.2 L 21 44 L 17.2 26.2 L -2 21 L 17.2 15.8 Z" fill="#ffffff" />
+            <path d="M 9 9 L 17 17 M 33 9 L 25 17 M 9 33 L 17 25 M 33 33 L 25 25" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" />
+          </g>` : ""}
         </g>
       </svg>`;
   }
@@ -958,22 +989,17 @@
     ensureDinoAnimStyle();
     const seq = ++dnFrameSeq;
     const boneLen = getReferenceBoneLength(null);
-    const topRes = buildHorizontalRailInner(300, boneLen, 1, false, `dnb_init_t_${seq}`, false);
-    const rightRes = buildVerticalRailInner(300, boneLen, 2 + topRes.count, false, `dnb_init_r_${seq}`, true);
-    const botRes = buildHorizontalRailInner(300, boneLen, 3 + topRes.count + rightRes.count, true, `dnb_init_b_${seq}`, true);
-    const leftRes = buildVerticalRailInner(300, boneLen, 4 + topRes.count + rightRes.count + botRes.count, true, `dnb_init_l_${seq}`, false);
-
     return `
       <div class="history-glass-layer" aria-hidden="true"></div>
       <div class="history-wood-frame" aria-hidden="true">
-        <svg class="wood-rail-top" viewBox="0 0 300 ${DN_BONE_THICKNESS}" preserveAspectRatio="xMidYMid meet" overflow="visible">${topRes.html}</svg>
-        <svg class="wood-rail-bottom" viewBox="0 0 300 ${DN_BONE_THICKNESS}" preserveAspectRatio="xMidYMid meet" overflow="visible">${botRes.html}</svg>
-        <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${leftRes.html}</svg>
-        <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${rightRes.html}</svg>
-        ${getBoneCornerSVG("wood-corner-tl", "", 0, `dnf_${seq}_tl`)}
-        ${getBoneCornerSVG("wood-corner-tr", "translate(46,0) scale(-1,1)", 1 + topRes.count, `dnf_${seq}_tr`)}
-        ${getBoneCornerSVG("wood-corner-br", "translate(46,46) scale(-1,-1)", 2 + topRes.count + rightRes.count, `dnf_${seq}_br`)}
-        ${getBoneCornerSVG("wood-corner-bl", "translate(0,46) scale(1,-1)", 3 + topRes.count + rightRes.count + botRes.count, `dnf_${seq}_bl`)}
+        <svg class="wood-rail-top" viewBox="0 0 300 ${DN_BONE_THICKNESS}" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildHorizontalRailInner(300, boneLen, `dnb_init_t_${seq}`, false)}</svg>
+        <svg class="wood-rail-bottom" viewBox="0 0 300 ${DN_BONE_THICKNESS}" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildHorizontalRailInner(300, boneLen, `dnb_init_b_${seq}`, true)}</svg>
+        <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildVerticalRailInner(300, boneLen, `dnb_init_l_${seq}`, false)}</svg>
+        <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildVerticalRailInner(300, boneLen, `dnb_init_r_${seq}`, true)}</svg>
+        ${getBoneCornerSVG("wood-corner-tl", "", `dnf_${seq}_tl`, true)}
+        ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", `dnf_${seq}_tr`, true)}
+        ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", `dnf_${seq}_br`, true)}
+        ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", `dnf_${seq}_bl`, true)}
       </div>`;
   }
 
@@ -1004,7 +1030,6 @@
             </clipPath>
           </defs>
 
-          <!-- 1. 有稜有角的琥珀主體與內部多角折射切面 -->
           <path d="${amberPoly}" fill="url(#dnm_${seq}_base)" stroke="#9a4e00" stroke-width="3.6" stroke-linejoin="round" />
           <g clip-path="url(#${clipId})">
             <polygon points="9,43 36,14 55,7 72,13 54,36 22,49" fill="#ffeb6e" opacity="0.76" />
@@ -1013,7 +1038,6 @@
             <polygon points="46,56 72,56 89,70 76,85 56,93 36,93 32,74" fill="#b85d00" opacity="0.68" />
             <polygon points="72,56 93,47 89,70 76,85" fill="#994700" opacity="0.72" />
 
-            <!-- 2. 封存在琥珀內部的放大數字 -->
             <g transform="rotate(-7 50 53)">
               <text x="52.2" y="55.8" text-anchor="middle" dominant-baseline="central"
                 fill="#692c00" opacity="0.34"
@@ -1025,7 +1049,6 @@
                 font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
             </g>
 
-            <!-- 3. 覆蓋在數字上方的半透明金黃樹脂層、切面反光與氣泡 -->
             <rect x="6" y="4" width="90" height="92" fill="url(#dnm_${seq}_glaze)" />
             <polygon points="18,36 37,19 59,13 48,30 25,41" fill="#fff8b5" opacity="0.46" />
             <polygon points="28,66 56,50 72,44 58,64 38,73" fill="#fff4a3" opacity="0.36" />
@@ -1034,7 +1057,6 @@
             <circle cx="66" cy="34" r="1.7" fill="#fff7b2" opacity="0.6" />
           </g>
 
-          <!-- 外稜線補筆與兩顆亮白星芒 -->
           <path d="${amberPoly}" fill="none" stroke="#9a4e00" stroke-width="3.4" stroke-linejoin="round" />
           <path d="M 47 16 L 49.4 24.4 L 57.6 26.8 L 49.4 29.2 L 47 37.6 L 44.6 29.2 L 36.4 26.8 L 44.6 24.4 Z" fill="#ffffff" opacity="0.96" />
           <path d="M 73 48 L 75.3 56.8 L 84 59 L 75.3 61.2 L 73 70 L 70.7 61.2 L 62 59 L 70.7 56.8 Z" fill="#ffffff" opacity="0.96" />
@@ -1150,21 +1172,16 @@
     const boneLen = getReferenceBoneLength(null);
     const seq = ++dnFrameSeq;
 
-    const topRes = buildHorizontalRailInner(railW, boneLen, 0, false, `dnb_exp_t_${seq}`, false);
-    const botRes = buildHorizontalRailInner(railW, boneLen, 0, true, `dnb_exp_b_${seq}`, true);
-    const leftRes = buildVerticalRailInner(railH, boneLen, 0, true, `dnb_exp_l_${seq}`, false);
-    const rightRes = buildVerticalRailInner(railH, boneLen, 0, false, `dnb_exp_r_${seq}`, true);
-
     const wrap = document.createElement("div");
     wrap.innerHTML = `
-      <svg class="wood-rail-top" viewBox="0 0 ${railW} ${DN_BONE_THICKNESS}" overflow="visible">${topRes.html}</svg>
-      <svg class="wood-rail-bottom" viewBox="0 0 ${railW} ${DN_BONE_THICKNESS}" overflow="visible">${botRes.html}</svg>
-      <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${leftRes.html}</svg>
-      <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${rightRes.html}</svg>
-      ${getBoneCornerSVG("wood-corner-tl", "", 0, `dnf_exp_${seq}_tl`)}
-      ${getBoneCornerSVG("wood-corner-tr", "translate(46,0) scale(-1,1)", 0, `dnf_exp_${seq}_tr`)}
-      ${getBoneCornerSVG("wood-corner-bl", "translate(0,46) scale(1,-1)", 0, `dnf_exp_${seq}_bl`)}
-      ${getBoneCornerSVG("wood-corner-br", "translate(46,46) scale(-1,-1)", 0, `dnf_exp_${seq}_br`)}
+      <svg class="wood-rail-top" viewBox="0 0 ${railW} ${DN_BONE_THICKNESS}" overflow="visible">${buildHorizontalRailInner(railW, boneLen, `dnb_exp_t_${seq}`, false)}</svg>
+      <svg class="wood-rail-bottom" viewBox="0 0 ${railW} ${DN_BONE_THICKNESS}" overflow="visible">${buildHorizontalRailInner(railW, boneLen, `dnb_exp_b_${seq}`, true)}</svg>
+      <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${buildVerticalRailInner(railH, boneLen, `dnb_exp_l_${seq}`, false)}</svg>
+      <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${buildVerticalRailInner(railH, boneLen, `dnb_exp_r_${seq}`, true)}</svg>
+      ${getBoneCornerSVG("wood-corner-tl", "", `dnf_exp_${seq}_tl`, false)}
+      ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", `dnf_exp_${seq}_tr`, false)}
+      ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", `dnf_exp_${seq}_bl`, false)}
+      ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", `dnf_exp_${seq}_br`, false)}
     `;
 
     const parts = [
@@ -1172,10 +1189,10 @@
       { sel: ".wood-rail-bottom", x: rect.x + 12, y: rect.y + rect.height - DN_BONE_THICKNESS + 8, w: railW, h: DN_BONE_THICKNESS, bx: 6, by: 6 },
       { sel: ".wood-rail-left", x: rect.x - 8, y: rect.y + 12, w: DN_BONE_THICKNESS, h: railH, bx: 6, by: 6 },
       { sel: ".wood-rail-right", x: rect.x + rect.width - DN_BONE_THICKNESS + 8, y: rect.y + 12, w: DN_BONE_THICKNESS, h: railH, bx: 6, by: 6 },
-      { sel: ".wood-corner-tl", x: rect.x - 10, y: rect.y - 10, w: 46, h: 46, bx: 8, by: 8 },
-      { sel: ".wood-corner-tr", x: rect.x + rect.width - 36, y: rect.y - 10, w: 46, h: 46, bx: 8, by: 8 },
-      { sel: ".wood-corner-bl", x: rect.x - 10, y: rect.y + rect.height - 36, w: 46, h: 46, bx: 8, by: 8 },
-      { sel: ".wood-corner-br", x: rect.x + rect.width - 36, y: rect.y + rect.height - 36, w: 46, h: 46, bx: 8, by: 8 }
+      { sel: ".wood-corner-tl", x: rect.x - 13, y: rect.y - 13, w: 52, h: 52, bx: 10, by: 10 },
+      { sel: ".wood-corner-tr", x: rect.x + rect.width - 39, y: rect.y - 13, w: 52, h: 52, bx: 10, by: 10 },
+      { sel: ".wood-corner-bl", x: rect.x - 13, y: rect.y + rect.height - 39, w: 52, h: 52, bx: 10, by: 10 },
+      { sel: ".wood-corner-br", x: rect.x + rect.width - 39, y: rect.y + rect.height - 39, w: 52, h: 52, bx: 10, by: 10 }
     ];
 
     const prepared = parts.map((p) => {
