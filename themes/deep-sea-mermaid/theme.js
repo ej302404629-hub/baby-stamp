@@ -11,6 +11,15 @@
   let domObserver = null;
   let fishSpawnTimer = null;
   let fishSeq = 0;
+  let bodyClassObserver = null;
+  let visibilityBound = false;
+
+  const BG_MEDIA = {
+    enabled: true,
+    video: "themes/deep-sea-mermaid/bg.mp4",
+    poster: "themes/deep-sea-mermaid/bg-poster.jpg",
+    hideSvgSceneOnVideo: true
+  };
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -84,6 +93,33 @@
         z-index: -1;
         pointer-events: none;
         overflow: hidden;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-bg-media,
+      html[data-theme="${THEME_ID}"] .mermaid-svg-scene {
+        position: absolute;
+        inset: 0;
+        transition: opacity 0.45s ease;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-bg-poster,
+      html[data-theme="${THEME_ID}"] .mermaid-bg-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 0.45s ease;
+      }
+      html[data-theme="${THEME_ID}"] #mermaid-ocean-bg.has-poster-bg .mermaid-bg-poster {
+        opacity: 1;
+      }
+      html[data-theme="${THEME_ID}"] #mermaid-ocean-bg.has-video-bg .mermaid-bg-video {
+        opacity: 1;
+      }
+      html[data-theme="${THEME_ID}"] #mermaid-ocean-bg.hide-svg-scene.has-poster-bg .mermaid-svg-scene,
+      html[data-theme="${THEME_ID}"] #mermaid-ocean-bg.hide-svg-scene.has-video-bg .mermaid-svg-scene {
+        opacity: 0;
+        visibility: hidden;
       }
       html[data-theme="${THEME_ID}"] .mermaid-surface-glow {
         position: absolute;
@@ -601,6 +637,8 @@
       .join("");
 
     return `
+      <div class="mermaid-bg-media"></div>
+      <div class="mermaid-svg-scene">
       <div class="mermaid-surface-glow"></div>
       <div class="mermaid-rays">
         <div class="mermaid-ray mermaid-ray-1"></div>
@@ -698,6 +736,7 @@
         <path class="mermaid-kelp-a" d="M102 360 C114 305 76 252 92 190 C104 144 78 104 50 66 C66 118 84 150 72 198 C60 248 92 304 88 360 Z" fill="url(#ms_kelp_r2)" opacity="0.88"/>
         <path class="mermaid-kelp-b" d="M150 360 C162 300 136 248 144 190 C150 145 134 108 116 78 C126 122 134 156 128 202 C120 256 142 306 138 360 Z" fill="#0d9488" opacity="0.78"/>
       </svg>
+      </div>
 
       <!-- 上升變大的氣泡層 -->
       <div class="mermaid-bubbles-layer">${bubblesHTML}</div>
@@ -752,6 +791,70 @@
     }, delay);
   }
 
+  function syncBgVideoPlayback() {
+    const bg = document.getElementById("mermaid-ocean-bg");
+    const video = bg && bg.querySelector(".mermaid-bg-video");
+    if (!video) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isLocked = document.body && document.body.classList.contains("midnight-lock");
+    const shouldPause = !isThemeActive() || document.visibilityState === "hidden" || isLocked || reducedMotion;
+
+    if (shouldPause) {
+      if (!video.paused) video.pause();
+    } else if (video.readyState >= 2 && video.paused) {
+      video.play().catch(() => {});
+    }
+  }
+
+  function initBgVideoMedia(bg) {
+    if (!BG_MEDIA.enabled) return;
+    const mediaWrap = bg.querySelector(".mermaid-bg-media");
+    if (!mediaWrap) return;
+
+    if (BG_MEDIA.hideSvgSceneOnVideo) {
+      bg.classList.add("hide-svg-scene");
+    }
+
+    if (BG_MEDIA.poster) {
+      const img = document.createElement("img");
+      img.className = "mermaid-bg-poster";
+      img.alt = "";
+      img.decoding = "async";
+      img.onload = () => bg.classList.add("has-poster-bg");
+      img.onerror = () => img.remove();
+      img.src = BG_MEDIA.poster;
+      mediaWrap.appendChild(img);
+    }
+
+    if (BG_MEDIA.video) {
+      const video = document.createElement("video");
+      video.className = "mermaid-bg-video";
+      video.autoplay = true;
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+      if (BG_MEDIA.poster) video.poster = BG_MEDIA.poster;
+
+      const onReady = () => {
+        bg.classList.add("has-video-bg");
+        syncBgVideoPlayback();
+      };
+      video.addEventListener("loadeddata", onReady, { once: true });
+      video.addEventListener("canplay", onReady, { once: true });
+      video.addEventListener("error", () => {
+        bg.classList.remove("has-video-bg");
+        video.remove();
+      }, { once: true });
+
+      video.src = BG_MEDIA.video;
+      mediaWrap.appendChild(video);
+    }
+  }
+
   function mountOceanBackdrop() {
     if (!isThemeActive() || !document.body) return;
     let bg = document.getElementById("mermaid-ocean-bg");
@@ -761,8 +864,11 @@
       bg.setAttribute("aria-hidden", "true");
       bg.innerHTML = createOceanBackdropHTML();
       document.body.prepend(bg);
+      initBgVideoMedia(bg);
       spawnRandomFish();
       setTimeout(spawnRandomFish, 1200);
+    } else {
+      syncBgVideoPlayback();
     }
     if (!fishSpawnTimer) {
       scheduleNextFish();
@@ -775,7 +881,15 @@
       fishSpawnTimer = null;
     }
     const bg = document.getElementById("mermaid-ocean-bg");
-    if (bg) bg.remove();
+    if (bg) {
+      const video = bg.querySelector(".mermaid-bg-video");
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+      bg.remove();
+    }
   }
 
   function getCornerCoralSVG(seq, flipX, flipY) {
@@ -1043,6 +1157,25 @@
   }
 
   async function drawExportBackground(ctx, width, height, helpers) {
+    if (BG_MEDIA.enabled && BG_MEDIA.poster && helpers && typeof helpers.loadImage === "function") {
+      try {
+        const posterImg = await helpers.loadImage(BG_MEDIA.poster);
+        if (posterImg && posterImg.width > 0 && posterImg.height > 0) {
+          const imgRatio = posterImg.width / posterImg.height;
+          const canvasRatio = width / height;
+          let sx = 0, sy = 0, sw = posterImg.width, sh = posterImg.height;
+          if (imgRatio > canvasRatio) {
+            sw = posterImg.height * canvasRatio;
+            sx = (posterImg.width - sw) / 2;
+          } else {
+            sh = posterImg.width / canvasRatio;
+            sy = (posterImg.height - sh) / 2;
+          }
+          ctx.drawImage(posterImg, sx, sy, sw, sh, 0, 0, width, height);
+          return;
+        }
+      } catch (_) {}
+    }
     const grad = ctx.createLinearGradient(0, 0, 0, height);
     grad.addColorStop(0, "#48c6e0");
     grad.addColorStop(0.24, "#1d87bf");
@@ -1192,6 +1325,18 @@
     if (document.body) {
       domObserver.observe(document.body, { childList: true, subtree: true });
     }
+    if (document.body && !bodyClassObserver) {
+      bodyClassObserver = new MutationObserver(syncBgVideoPlayback);
+      bodyClassObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+    }
+    if (!visibilityBound) {
+      visibilityBound = true;
+      document.addEventListener("visibilitychange", syncBgVideoPlayback);
+    }
+
   }
 
   window.registerBabyStampTheme(THEME_ID, {
