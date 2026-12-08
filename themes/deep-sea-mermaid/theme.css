@@ -10,7 +10,7 @@
   --ocean-card-alt: rgba(16, 52, 92, 0.86);
   --ocean-card-border: rgba(94, 234, 212, 0.28);
   --ocean-text-main: #ecfeff;
-  --ocean-text-sub: #a5d8e8;
+  --ocean-text-sub: #bae6fd;
   --ocean-aqua: #2dd4bf;
   --ocean-aqua-bright: #5eead4;
   --ocean-coral: #ff7eb6;
@@ -386,3 +386,32 @@ html[data-theme="deep-sea-mermaid"] #my-families-switch-list .menu-list-btn {
   color: #cffafe;
   border: 1px solid rgba(94, 234, 212, 0.32);
 }
+/* ---------- 灰色字體統一改為高辨識淺藍色 ---------- */
+html[data-theme="deep-sea-mermaid"] .task-item.past-task .task-title,
+html[data-theme="deep-sea-mermaid"] .task-item.past-task .task-meta,
+html[data-theme="deep-sea-mermaid"] .stat-label,
+html[data-theme="deep-sea-mermaid"] .stat-sub,
+html[data-theme="deep-sea-mermaid"] .bank-empty,
+html[data-theme="deep-sea-mermaid"] .empty-hint,
+html[data-theme="deep-sea-mermaid"] .hint-text,
+html[data-theme="deep-sea-mermaid"] .sub-text,
+html[data-theme="deep-sea-mermaid"] .muted-text,
+html[data-theme="deep-sea-mermaid"] .task-sub,
+html[data-theme="deep-sea-mermaid"] .redemption-meta,
+html[data-theme="deep-sea-mermaid"] .redemption-time,
+html[data-theme="deep-sea-mermaid"] .big-reward-desc,
+html[data-theme="deep-sea-mermaid"] .quick-reward-sub,
+html[data-theme="deep-sea-mermaid"] .quick-reward-meta,
+html[data-theme="deep-sea-mermaid"] .history-date-label,
+html[data-theme="deep-sea-mermaid"] .history-empty-msg,
+html[data-theme="deep-sea-mermaid"] .modal-desc,
+html[data-theme="deep-sea-mermaid"] .modal-hint,
+html[data-theme="deep-sea-mermaid"] small {
+  color: #bae6fd !important;
+}
+
+html[data-theme="deep-sea-mermaid"] ::placeholder {
+  color: #7dd3fc;
+  opacity: 0.85;
+}
+

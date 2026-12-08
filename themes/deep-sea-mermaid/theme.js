@@ -47,7 +47,14 @@
         background: transparent !important;
         border-color: transparent !important;
         box-shadow: none !important;
-        padding: 2px !important;
+        padding: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 46px !important;
+        min-height: 46px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         overflow: visible !important;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings > svg:not(.mermaid-shell-icon),
@@ -56,15 +63,15 @@
       }
       html[data-theme="${THEME_ID}"] .mermaid-shell-icon {
         display: block;
-        width: 34px;
-        height: 34px;
+        width: 46px;
+        height: 46px;
         overflow: visible;
         filter: drop-shadow(0 3px 8px rgba(45, 212, 191, 0.45));
         transition: transform 0.25s ease;
       }
       html[data-theme="${THEME_ID}"] .inline-gear-icon .mermaid-shell-icon {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
         display: inline-block;
         vertical-align: middle;
       }
@@ -392,7 +399,7 @@
       html[data-theme="${THEME_ID}"] .simple-stamp-box {
         background: rgba(10, 34, 64, 0.78);
         border-color: rgba(94, 234, 212, 0.34);
-        color: #a5d8e8;
+        color: #bae6fd;
       }
       html[data-theme="${THEME_ID}"] .simple-stamp-box.is-next {
         border-color: #ff7eb6;
@@ -433,13 +440,35 @@
       html[data-theme="${THEME_ID}"] .modal-box td {
         border-color: rgba(94, 234, 212, 0.2);
       }
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color:#64748b"],
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color: #64748b"],
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color:#475569"],
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color: #475569"],
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color:#6b7280"],
-      html[data-theme="${THEME_ID}"] .modal-box [style*="color: #6b7280"] {
-        color: #a5d8e8 !important;
+      html[data-theme="${THEME_ID}"] [style*="color:#64748b"],
+      html[data-theme="${THEME_ID}"] [style*="color: #64748b"],
+      html[data-theme="${THEME_ID}"] [style*="color:#475569"],
+      html[data-theme="${THEME_ID}"] [style*="color: #475569"],
+      html[data-theme="${THEME_ID}"] [style*="color:#6b7280"],
+      html[data-theme="${THEME_ID}"] [style*="color: #6b7280"],
+      html[data-theme="${THEME_ID}"] [style*="color:#94a3b8"],
+      html[data-theme="${THEME_ID}"] [style*="color: #94a3b8"],
+      html[data-theme="${THEME_ID}"] [style*="color:#4b5563"],
+      html[data-theme="${THEME_ID}"] [style*="color: #4b5563"],
+      html[data-theme="${THEME_ID}"] [style*="color:#334155"],
+      html[data-theme="${THEME_ID}"] [style*="color: #334155"],
+      html[data-theme="${THEME_ID}"] [style*="color:#718096"],
+      html[data-theme="${THEME_ID}"] [style*="color: #718096"],
+      html[data-theme="${THEME_ID}"] [style*="color:#555"],
+      html[data-theme="${THEME_ID}"] [style*="color: #555"],
+      html[data-theme="${THEME_ID}"] [style*="color:#666"],
+      html[data-theme="${THEME_ID}"] [style*="color: #666"],
+      html[data-theme="${THEME_ID}"] [style*="color:#777"],
+      html[data-theme="${THEME_ID}"] [style*="color: #777"],
+      html[data-theme="${THEME_ID}"] [style*="color:#888"],
+      html[data-theme="${THEME_ID}"] [style*="color: #888"],
+      html[data-theme="${THEME_ID}"] [style*="color:#999"],
+      html[data-theme="${THEME_ID}"] [style*="color: #999"] {
+        color: #bae6fd !important;
+      }
+      html[data-theme="${THEME_ID}"] #my-families-switch-list .menu-list-btn,
+      html[data-theme="${THEME_ID}"] #my-families-switch-list .menu-list-btn * {
+        color: #1e293b !important;
       }
 
       @keyframes mermaidShellBlink {
@@ -1181,8 +1210,9 @@
             <circle cx="72" cy="30" r="3" fill="none" stroke="#93c5fd" stroke-width="1.2" opacity="0.7"/>
             <circle cx="78" cy="22" r="2" fill="none" stroke="#99f6e4" stroke-width="1.1" opacity="0.6"/>
             <text x="48" y="61" text-anchor="middle" dominant-baseline="central"
-                  font-size="26" font-weight="800" fill="#94a3b8"
+                  font-size="26" font-weight="800" fill="#bae6fd"
                   font-family="system-ui, -apple-system, sans-serif">0</text>
+
           </g>
           <text class="zero-medal-caption" x="48" y="106" text-anchor="middle" font-size="10">深海休息中</text>
         </svg>
