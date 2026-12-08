@@ -26,6 +26,13 @@
     "desc": "考古土色石礫背景、恐龍骨頭畫框、化石坑任務與琥珀獎章",
     "css": "themes/dino-world/theme.css",
     "preview": ["#c07639", "#8f5b15", "#f1dfb9", "#f8b600"]
+  },
+  {
+    "id": "deep-sea-mermaid",
+    "name": "深海美人魚",
+    "desc": "深海蔚藍漸層配浮動氣泡、眨眼貝殼設定鍵、珊瑚珍珠畫框與閃耀海星獎章",
+    "css": "themes/deep-sea-mermaid/theme.css",
+    "preview": ["#071c36", "#0e3058", "#2dd4bf", "#ff7eb6"]
   }
 
 ]

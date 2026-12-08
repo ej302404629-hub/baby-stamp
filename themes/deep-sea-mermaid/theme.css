@@ -1,0 +1,388 @@
+/* =========================================================
+   深海美人魚主題 (deep-sea-mermaid)
+   ========================================================= */
+
+:root {
+  --ocean-bg-top: #061830;
+  --ocean-bg-mid: #0b2b52;
+  --ocean-bg-deep: #041022;
+  --ocean-card-bg: rgba(13, 41, 76, 0.84);
+  --ocean-card-alt: rgba(16, 52, 92, 0.86);
+  --ocean-card-border: rgba(94, 234, 212, 0.28);
+  --ocean-text-main: #ecfeff;
+  --ocean-text-sub: #a5d8e8;
+  --ocean-aqua: #2dd4bf;
+  --ocean-aqua-bright: #5eead4;
+  --ocean-coral: #ff7eb6;
+  --ocean-coral-warm: #ff9a76;
+  --ocean-pearl: #fff7ed;
+  --ocean-gold: #fde047;
+
+  /* 冷卻條必要變數 */
+  --cd-card-bg: rgba(8, 28, 54, 0.9);
+  --cd-card-border: rgba(94, 234, 212, 0.35);
+  --cd-fill-bg: linear-gradient(90deg, rgba(45, 212, 191, 0.32), rgba(255, 126, 182, 0.36));
+  --cd-fill-edge: #5eead4;
+  --cd-text-color: #ecfeff;
+  --cd-time-color: #99f6e4;
+}
+
+/* ---------- 頁面背景與同步列 ---------- */
+body.main-page-active {
+  background-color: #061830;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none'%3E%3Ccircle cx='34' cy='46' r='11' stroke='%2399f6e4' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Ccircle cx='30' cy='42' r='3' fill='%23ffffff' fill-opacity='0.34'/%3E%3Ccircle cx='148' cy='34' r='6' stroke='%23bae6fd' stroke-opacity='0.22' stroke-width='1.2'/%3E%3Ccircle cx='146' cy='32' r='1.8' fill='%23ffffff' fill-opacity='0.32'/%3E%3Ccircle cx='186' cy='112' r='14' stroke='%235eead4' stroke-opacity='0.2' stroke-width='1.6'/%3E%3Ccircle cx='181' cy='107' r='3.6' fill='%23ffffff' fill-opacity='0.3'/%3E%3Ccircle cx='78' cy='144' r='8' stroke='%23fbcfe8' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Ccircle cx='75' cy='141' r='2.2' fill='%23ffffff' fill-opacity='0.32'/%3E%3Ccircle cx='128' cy='188' r='5' stroke='%2399f6e4' stroke-opacity='0.26' stroke-width='1.1'/%3E%3Ccircle cx='28' cy='192' r='4' stroke='%23bae6fd' stroke-opacity='0.24' stroke-width='1'/%3E%3Ccircle cx='196' cy='186' r='7' stroke='%235eead4' stroke-opacity='0.2' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 18% 8%, rgba(45, 212, 191, 0.22) 0%, rgba(45, 212, 191, 0) 42%),
+    radial-gradient(circle at 84% 16%, rgba(255, 126, 182, 0.16) 0%, rgba(255, 126, 182, 0) 38%),
+    linear-gradient(180deg, #061830 0%, #0b2b52 44%, #082140 78%, #041022 100%);
+  background-size: 220px 220px, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: scroll, fixed, fixed, fixed;
+  color: var(--ocean-text-main);
+}
+
+.sync-bar {
+  background: rgba(6, 24, 48, 0.82);
+  border-bottom: 1px solid rgba(94, 234, 212, 0.2);
+  color: var(--ocean-text-sub);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- 頂部 Header 與分頁 Tabs ---------- */
+.main-header {
+  background: linear-gradient(135deg, rgba(10, 38, 72, 0.92), rgba(14, 54, 92, 0.88));
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  box-shadow: 0 10px 28px rgba(2, 10, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.header-kid-name {
+  color: #f0fdfa;
+  text-shadow: 0 2px 10px rgba(45, 212, 191, 0.35);
+}
+
+.header-guardian-tag {
+  background: rgba(45, 212, 191, 0.16);
+  color: #99f6e4;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+}
+
+.lvl-badge {
+  background: linear-gradient(135deg, #ff7eb6, #ff9a76);
+  color: #fffdf7;
+  border: 1px solid rgba(255, 247, 237, 0.45);
+  box-shadow: 0 3px 10px rgba(255, 126, 182, 0.35);
+}
+
+.gear-btn {
+  background: rgba(15, 48, 86, 0.72);
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  color: #99f6e4;
+}
+
+.tabs {
+  background: rgba(7, 25, 48, 0.78);
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.tab-btn {
+  color: var(--ocean-text-sub);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #14b8a6, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.42);
+}
+
+/* ---------- 日期列與當日統計 ---------- */
+.date-bar {
+  background: rgba(10, 34, 64, 0.84);
+  border: 1px solid rgba(94, 234, 212, 0.26);
+  box-shadow: 0 6px 18px rgba(2, 10, 24, 0.32);
+}
+
+.date-text {
+  color: #f0fdfa;
+}
+
+.date-sub {
+  color: #93c5fd;
+}
+
+.date-nav-btn {
+  background: rgba(18, 56, 98, 0.85);
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  color: #99f6e4;
+}
+
+.daily-stamp-summary {
+  background: linear-gradient(135deg, rgba(13, 48, 86, 0.88), rgba(24, 58, 96, 0.85));
+  border: 1px solid rgba(255, 154, 118, 0.34);
+  color: #e0f2fe;
+}
+
+.daily-stamp-count {
+  color: #fde047;
+  text-shadow: 0 0 10px rgba(253, 224, 71, 0.35);
+}
+
+/* ---------- 任務牆 ---------- */
+.task-item {
+  position: relative;
+  background: var(--ocean-card-bg);
+  border: 1px solid var(--ocean-card-border);
+  box-shadow: 0 8px 20px rgba(2, 12, 28, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--ocean-text-main);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
+  background: linear-gradient(135deg, rgba(13, 42, 78, 0.88), rgba(14, 58, 94, 0.84));
+  border-color: rgba(94, 234, 212, 0.34);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
+  background: linear-gradient(135deg, rgba(17, 46, 86, 0.88), rgba(27, 46, 88, 0.84));
+  border-color: rgba(255, 126, 182, 0.32);
+}
+
+.task-item:not(.past-task):not(.achievement-task)::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.45;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23fff7ed' fill-opacity='0.6' stroke='%2399f6e4' stroke-width='1.8'/%3E%3Ccircle cx='9.5' cy='9.5' r='2.2' fill='%23ffffff'/%3E%3C/svg%3E");
+}
+
+.task-title {
+  color: #f0fdfa;
+}
+
+.task-meta {
+  color: var(--ocean-text-sub);
+}
+
+.task-item.achievement-task {
+  background: linear-gradient(135deg, rgba(46, 32, 74, 0.9), rgba(22, 54, 88, 0.9));
+  border: 1px solid rgba(253, 224, 71, 0.45);
+}
+
+.task-item.past-task {
+  background: rgba(8, 24, 46, 0.65);
+  border-color: rgba(148, 163, 184, 0.22);
+  opacity: 0.82;
+}
+
+.stamp-box:not(.stamped) {
+  background: rgba(6, 22, 44, 0.62);
+  border: 2px dashed rgba(94, 234, 212, 0.42);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.task-add-btn {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.24), rgba(14, 165, 233, 0.24));
+  border: 1.5px dashed rgba(94, 234, 212, 0.55);
+  color: #99f6e4;
+}
+
+/* ---------- 印章存摺、獎勵與兌換 ---------- */
+.bank-stats {
+  background: linear-gradient(135deg, rgba(11, 38, 72, 0.9), rgba(16, 56, 94, 0.88));
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  color: var(--ocean-text-main);
+}
+
+.stat-main-num {
+  color: #5eead4;
+  text-shadow: 0 0 12px rgba(94, 234, 212, 0.38);
+}
+
+.stamp-bank-grid {
+  background: rgba(7, 25, 48, 0.72);
+  border: 1px solid rgba(94, 234, 212, 0.22);
+}
+
+.bank-subtabs {
+  background: rgba(6, 22, 44, 0.76);
+  border: 1px solid rgba(94, 234, 212, 0.24);
+}
+
+.bank-subtab-btn {
+  color: var(--ocean-text-sub);
+}
+
+.bank-subtab-btn.active {
+  background: linear-gradient(135deg, #ff7eb6, #f472b6);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 126, 182, 0.35);
+}
+
+.love-btn {
+  background: linear-gradient(135deg, #ff7eb6, #ff9a76);
+  color: #fffdf7;
+  border: 1px solid rgba(255, 247, 237, 0.45);
+  box-shadow: 0 6px 16px rgba(255, 126, 182, 0.35);
+}
+
+.big-reward-card {
+  background: linear-gradient(135deg, rgba(14, 46, 86, 0.92), rgba(26, 44, 88, 0.9));
+  border: 1px solid rgba(255, 126, 182, 0.4);
+  color: var(--ocean-text-main);
+}
+
+.big-reward-badge {
+  background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+  color: #042f2e;
+}
+
+.quick-reward-card {
+  background: rgba(11, 37, 70, 0.86);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  color: var(--ocean-text-main);
+}
+
+.quick-reward-card.empty {
+  background: rgba(7, 24, 46, 0.52);
+  border: 1.5px dashed rgba(148, 163, 184, 0.34);
+  color: var(--ocean-text-sub);
+}
+
+.quick-reward-card.ready {
+  border-color: rgba(94, 234, 212, 0.65);
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.26);
+}
+
+.quick-reward-card.is-cooldown {
+  background: var(--cd-card-bg);
+  border-color: var(--cd-card-border);
+}
+
+.quick-reward-cd-fill {
+  background: var(--cd-fill-bg);
+  border-right: 2px solid var(--cd-fill-edge);
+}
+
+.quick-reward-cd-time {
+  color: var(--cd-time-color);
+}
+
+.redemption-item {
+  background: rgba(10, 34, 66, 0.84);
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  color: var(--ocean-text-main);
+}
+
+.redeem-bar {
+  background: rgba(6, 22, 44, 0.92);
+  border-top: 1px solid rgba(94, 234, 212, 0.3);
+}
+
+/* ---------- 成就牆 ---------- */
+.achievement-card {
+  background: linear-gradient(145deg, rgba(13, 44, 82, 0.92), rgba(11, 31, 62, 0.92));
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  box-shadow: 0 10px 24px rgba(2, 10, 24, 0.42);
+  color: var(--ocean-text-main);
+}
+
+.achievement-name {
+  color: #f0fdfa;
+}
+
+.achievement-meta {
+  color: var(--ocean-text-sub);
+}
+
+.achievement-age-tag {
+  background: rgba(45, 212, 191, 0.18);
+  color: #99f6e4;
+  border: 1px solid rgba(94, 234, 212, 0.34);
+}
+
+.achievement-card.rose-gold {
+  background: linear-gradient(145deg, rgba(56, 30, 66, 0.92), rgba(22, 42, 78, 0.92));
+  border-color: rgba(255, 154, 184, 0.55);
+  box-shadow: 0 10px 26px rgba(255, 126, 182, 0.22);
+}
+
+/* ---------- 歷史畫框與獎章 ---------- */
+.history-frame-box:not(.anim-frame-staging) {
+  background: linear-gradient(180deg, rgba(9, 32, 62, 0.92), rgba(6, 20, 42, 0.96));
+  box-shadow: 0 14px 32px rgba(2, 8, 22, 0.58), 0 0 22px rgba(45, 212, 191, 0.16);
+}
+
+.history-frame-content {
+  color: var(--ocean-text-main);
+}
+
+.history-glass-layer {
+  background: linear-gradient(
+    135deg,
+    rgba(224, 242, 254, 0.16) 0%,
+    rgba(94, 234, 212, 0.06) 38%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 126, 182, 0.08) 100%
+  );
+}
+
+.history-medal-badge {
+  filter: drop-shadow(0 6px 12px rgba(2, 10, 24, 0.55));
+}
+
+.zero-wind-main {
+  opacity: 0.9;
+}
+
+.zero-medal-shadow {
+  fill: rgba(2, 12, 28, 0.45);
+}
+
+.zero-medal-caption {
+  fill: #93c5fd;
+  font-weight: 700;
+}
+
+/* ---------- 彈窗與按鈕 ---------- */
+.modal-box {
+  background: linear-gradient(180deg, #0c294d 0%, #081c36 100%);
+  border: 1px solid rgba(94, 234, 212, 0.34);
+  color: var(--ocean-text-main);
+  box-shadow: 0 18px 42px rgba(2, 8, 22, 0.65);
+}
+
+.modal-title {
+  color: #f0fdfa;
+}
+
+.menu-list-btn {
+  background: rgba(15, 48, 86, 0.82);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  color: #ecfeff;
+}
+
+html[data-theme="deep-sea-mermaid"] #my-families-switch-list .menu-list-btn {
+  color: #1e293b;
+}
+
+.btn {
+  border-radius: 12px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #14b8a6, #0284c7);
+  color: #ffffff;
+  border: 1px solid rgba(153, 246, 228, 0.4);
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(16, 48, 86, 0.85);
+  color: #cffafe;
+  border: 1px solid rgba(94, 234, 212, 0.32);
+}
