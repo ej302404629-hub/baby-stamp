@@ -438,13 +438,16 @@
         display: none;
         width: 100%;
         height: 100%;
+        overflow: visible;
         pointer-events: none;
       }
       html[data-theme="cool-astronaut"] #btn-open-settings {
-        background: linear-gradient(145deg, #253454, #172138);
-        border-color: #56d4ff;
-        padding: 3px;
-        box-shadow: 0 0 12px rgba(86, 212, 255, 0.35);
+        background: transparent !important;
+        border: none !important;
+        border-color: transparent !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
       }
       html[data-theme="cool-astronaut"] #btn-open-settings > svg:not(.sp-gear-helmet-svg),
       html[data-theme="cool-astronaut"] .inline-gear-icon > svg:not(.sp-gear-helmet-svg) {
@@ -453,6 +456,11 @@
       html[data-theme="cool-astronaut"] #btn-open-settings > .sp-gear-helmet-svg,
       html[data-theme="cool-astronaut"] .inline-gear-icon > .sp-gear-helmet-svg {
         display: block;
+      }
+      html[data-theme="cool-astronaut"] #btn-open-settings > .sp-gear-helmet-svg {
+        transform: scale(1.24);
+        transform-origin: center center;
+        filter: drop-shadow(0 2px 8px rgba(86, 212, 255, 0.48));
       }
       html[data-theme="cool-astronaut"] .sp-gear-helmet-head {
         transform-box: view-box;
@@ -515,22 +523,22 @@
         95%, 100% { opacity: 0; transform: scale(0.7); }
       }
 
-      /* === 當日一般任務外框：橘黃色噴火火箭順時針繞行（排除解鎖成就任務） === */
+      /* === 當日一般任務外框：酷萌單推進器火箭順時針繞行（排除解鎖成就任務） === */
       .sp-task-rocket-svg {
         display: none;
         position: absolute;
         left: 0;
         top: 0;
-        width: 68px;
-        height: 68px;
-        margin-left: -34px;
-        margin-top: -34px;
+        width: 56px;
+        height: 56px;
+        margin-left: -28px;
+        margin-top: -28px;
         pointer-events: none;
         z-index: 8;
         overflow: visible;
         will-change: transform;
         transform-origin: 50% 50%;
-        filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.88));
+        filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.72));
       }
       html[data-theme="cool-astronaut"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-mode-item):not(.dragging):not(.task-pop-out):not(.task-pop-in-prep) > .sp-task-rocket-svg {
         display: block;
@@ -780,37 +788,65 @@
 
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("class", "sp-task-rocket-svg");
-    svg.setAttribute("viewBox", "0 0 68 68");
+    svg.setAttribute("viewBox", "0 0 56 56");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("overflow", "visible");
     svg.dataset.startRatio = String(startRatio);
     svg.dataset.dur = String(dur);
 
-    svg.innerHTML = `
-      <g class="sp-rocket-body" transform="translate(34, 34) scale(1.2) translate(-18, -11)">
-        <!-- 尾端噴射火焰 -->
+    const clipId = `spRocketClip_${seed}_${index}`;
+    const bodyGradId = `spRocketBody_${seed}_${index}`;
 
+    svg.innerHTML = `
+      <defs>
+        <clipPath id="${clipId}">
+          <path d="M -10.5 -7.0 C -4 -7.8, 3.5 -7.6, 10.5 -4.4 C 13.4 -3.0, 14.8 -1.4, 14.8 0 C 14.8 1.4, 13.4 3.0, 10.5 4.4 C 3.5 7.6, -4 7.8, -10.5 7.0 Z" />
+        </clipPath>
+        <linearGradient id="${bodyGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f8fafc" />
+          <stop offset="52%" stop-color="#bae6fd" />
+          <stop offset="100%" stop-color="#60a5fa" />
+        </linearGradient>
+      </defs>
+      <g class="sp-rocket-body" transform="translate(28, 28) scale(0.84)">
+        <!-- 單一推進器噴射火焰 -->
         <g class="sp-rocket-flame">
-          <path d="M 10 11 C 4.5 6.2, 1.2 8.4, -1.5 11 C 1.2 13.6, 4.5 15.8, 10 11 Z" fill="#f97316" />
-          <path d="M 10.5 11 C 6.8 8.2, 4.2 9.5, 2.5 11 C 4.2 12.5, 6.8 13.8, 10.5 11 Z" fill="#fef08a" />
+          <path d="M -15.2 -3.3 C -18.8 -4.4, -21.5 -2.2, -24.2 0 C -21.5 2.2, -18.8 4.4, -15.2 3.3 Z" fill="#f97316" />
+          <path d="M -15.2 -1.9 C -17.8 -2.5, -19.6 -1.2, -21.2 0 C -19.6 1.2, -17.8 2.5, -15.2 1.9 Z" fill="#fef08a" />
         </g>
-        <!-- 火箭尾翼（明亮金黃配亮白邊，深色背景下清晰醒目） -->
-        <path d="M 13.5 6.4 L 7.4 1.0 L 19.2 5.2 Z" fill="#fde047" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round" />
-        <path d="M 13.5 15.6 L 7.4 21.0 L 19.2 16.8 Z" fill="#fde047" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round" />
-        <path d="M 12.6 5.2 L 9.5 2.5" fill="none" stroke="#ffffff" stroke-width="0.95" stroke-linecap="round" opacity="0.85" />
-        <path d="M 12.6 16.8 L 9.5 19.5" fill="none" stroke="#ffffff" stroke-width="0.95" stroke-linecap="round" opacity="0.85" />
-        <!-- 橘黃色火箭本體（指向 +X，純剛體旋轉對準前進方向） -->
-        <path d="M 10.5 7.4 C 16 4.6, 25.5 5.4, 34.5 11 C 25.5 16.6, 16 17.4, 10.5 14.6 Z"
-          fill="#fb923c" stroke="#7c2d12" stroke-width="1.25" stroke-linejoin="round" />
-        <!-- 亮黃機鼻與高光 -->
-        <path d="M 26.2 7.1 C 29.4 8.1, 32.2 9.5, 34.5 11 C 32.2 12.5, 29.4 13.9, 26.2 14.9 Z" fill="#fef08a" />
-        <path d="M 14 8.2 Q 20 6.8, 25 8.2" fill="none" stroke="#fef9c3" stroke-width="1.4" stroke-linecap="round" opacity="0.92" />
-        <!-- 太空艙藍窗 -->
-        <circle cx="21" cy="11" r="2.8" fill="#7dd3fc" stroke="#7c2d12" stroke-width="1.1" />
-        <circle cx="21.8" cy="10.2" r="0.85" fill="#ffffff" />
+        <!-- 單一梯形推進器噴嘴 -->
+        <path d="M -10.5 -3.4 L -15.5 -4.6 L -15.5 4.6 L -10.5 3.4 Z"
+          fill="#94a3b8" stroke="#1e293b" stroke-width="1.15" stroke-linejoin="round" />
+        <line x1="-11.6" y1="-2.2" x2="-14.4" y2="-2.9" stroke="#e2e8f0" stroke-width="1.1" stroke-linecap="round" />
+        <!-- 兩側平底尾翼（底部齊平機尾，無勾角） -->
+        <path d="M -1.5 -7.0 C -4.5 -10.8, -7.8 -12.8, -9.8 -12.8 Q -10.5 -12.8, -10.5 -11.8 L -10.5 -6.8 Z"
+          fill="#fb7185" stroke="#1e293b" stroke-width="1.15" stroke-linejoin="round" />
+        <path d="M -1.5 7.0 C -4.5 10.8, -7.8 12.8, -9.8 12.8 Q -10.5 12.8, -10.5 11.8 L -10.5 6.8 Z"
+          fill="#fb7185" stroke="#1e293b" stroke-width="1.15" stroke-linejoin="round" />
+        <!-- 圓潤流線火箭本體（指向 +X） -->
+        <path d="M -10.5 -7.0 C -4 -7.8, 3.5 -7.6, 10.5 -4.4 C 13.4 -3.0, 14.8 -1.4, 14.8 0 C 14.8 1.4, 13.4 3.0, 10.5 4.4 C 3.5 7.6, -4 7.8, -10.5 7.0 Z"
+          fill="url(#${bodyGradId})" />
+        <!-- 機身條紋、小星星與高光（裁切於機身輪廓內） -->
+        <g clip-path="url(#${clipId})">
+          <rect x="-10.5" y="-9" width="2.1" height="18" fill="#38bdf8" />
+          <rect x="-5.5" y="-9" width="3.3" height="18" fill="#a855f7" />
+          <rect x="-0.6" y="-9" width="1.3" height="18" fill="#fde047" />
+          <polygon points="-7.0,2.0 -6.55,3.15 -5.35,3.25 -6.28,4.02 -5.98,5.18 -7.0,4.55 -8.02,5.18 -7.72,4.02 -8.65,3.25 -7.45,3.15"
+            fill="#fde047" />
+          <path d="M -9.2 -5.4 C -3.5 -6.2, 3.2 -6.0, 9.6 -3.3"
+            fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.72" />
+        </g>
+        <!-- 機身外框描邊 -->
+        <path d="M -10.5 -7.0 C -4 -7.8, 3.5 -7.6, 10.5 -4.4 C 13.4 -3.0, 14.8 -1.4, 14.8 0 C 14.8 1.4, 13.4 3.0, 10.5 4.4 C 3.5 7.6, -4 7.8, -10.5 7.0 Z"
+          fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round" />
+        <!-- 大圓形舷窗 -->
+        <circle cx="5.2" cy="0" r="4.1" fill="#6d28d9" stroke="#1e293b" stroke-width="1.05" />
+        <circle cx="5.2" cy="0" r="2.6" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.7" />
+        <circle cx="6.1" cy="-0.9" r="0.85" fill="#ffffff" />
       </g>
     `;
     return svg;
+
   }
 
   /* 跨日動畫啟動前：讓當下所有火箭在原地小爆炸後消失 */
