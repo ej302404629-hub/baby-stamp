@@ -1,66 +1,57 @@
-/* === 主題套件：恐龍世界・陽光叢林版 (dino-world) === */
+/* === 主題套件：恐龍世界・考古挖掘土色版 (dino-world) === */
 :root {
-  --dn-ink: #173a22;
-  --dn-ink-soft: #436e50;
-  --dn-bg-light: #ebf9e6;
-  --dn-bg-mint: #d8f4d2;
-  --dn-card-bg: #ffffff;
-  --dn-card-tint: #f4fde9;
-  --dn-border: #3d7d4e;
+  --dn-ink: #3b1e08;
+  --dn-ink-soft: #6e411d;
+  --dn-bg-soil: #c07639;
+  --dn-bg-soil-deep: #ad6328;
+  --dn-card-bg: #fff8ec;
+  --dn-card-tint: #f8e9cf;
+  --dn-border: #6c3914;
   --dn-leaf: #22c55e;
-  --dn-lime: #84cc16;
-  --dn-sun: #f59e0b;
+  --dn-amber: #f59e0b;
   --dn-amber-soft: #fef3c7;
 
-  /* 恐龍世界專屬 CD 冷卻樣式（陽光嫩芽充能條） */
-  --cd-card-bg: #eefbe9;
-  --cd-card-border: rgba(34, 197, 94, 0.55);
+  /* 恐龍世界專屬 CD 冷卻樣式（琥珀砂土充能條） */
+  --cd-card-bg: #f6e7cc;
+  --cd-card-border: rgba(180, 83, 9, 0.52);
   --cd-fill-bg: linear-gradient(
     90deg,
-    rgba(134, 239, 172, 0.52) 0%,
-    rgba(163, 230, 53, 0.58) 58%,
-    rgba(253, 224, 71, 0.68) 100%
+    rgba(251, 191, 36, 0.45) 0%,
+    rgba(245, 158, 11, 0.58) 58%,
+    rgba(217, 119, 6, 0.68) 100%
   );
-  --cd-fill-edge: #16a34a;
-  --cd-text-color: #14532d;
-  --cd-time-color: #15803d;
+  --cd-fill-edge: #d97706;
+  --cd-text-color: #451a03;
+  --cd-time-color: #92400e;
 }
 
 body.main-page-active {
-  background-color: #ebf9e6;
+  background-color: #c07639;
   background-image:
-    /* 1. 熱帶龜背葉、蕨類嫩芽與淡淡恐龍三趾腳印（明亮繪本風） */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340' viewBox='0 0 340 340'%3E%3Cg fill='none'%3E%3C!-- 左上熱帶龜背葉剪影 --%3E%3Cpath d='M22 84 C16 48, 42 20, 78 24 C96 48, 86 78, 56 88 C42 92, 28 90, 22 84 Z' fill='%2386efac' opacity='0.34'/%3E%3Cpath d='M24 82 Q52 54, 76 28' stroke='%2322c55e' stroke-width='1.5' stroke-linecap='round' opacity='0.3'/%3E%3Cpath d='M42 64 L54 44 M54 54 L72 52 M36 74 L56 72' stroke='%23ebf9e6' stroke-width='2.6' stroke-linecap='round' opacity='0.85'/%3E%3C!-- 右上恐龍三趾腳印 --%3E%3Cg transform='translate(262, 54) rotate(22)' fill='%234ade80' opacity='0.26'%3E%3Cellipse cx='0' cy='10' rx='10' ry='7.5'/%3E%3Cellipse cx='-10' cy='-4' rx='4.2' ry='8.5' transform='rotate(-22 -10 -4)'/%3E%3Cellipse cx='0' cy='-9' rx='4.4' ry='9.5'/%3E%3Cellipse cx='10' cy='-4' rx='4.2' ry='8.5' transform='rotate(22 10 -4)'/%3E%3C/g%3E%3C!-- 中間偏左小陽光光斑 --%3E%3Ccircle cx='126' cy='144' r='16' fill='%23fef08a' opacity='0.35'/%3E%3Ccircle cx='146' cy='160' r='7' fill='%23fde047' opacity='0.3'/%3E%3C!-- 右中蕨類雙葉 --%3E%3Cpath d='M238 206 C252 174, 282 162, 310 172 C298 198, 272 212, 238 206 Z' fill='%23a3e635' opacity='0.28'/%3E%3Cpath d='M238 206 Q272 188, 302 176' stroke='%2365a30d' stroke-width='1.3' opacity='0.3'/%3E%3Cpath d='M256 218 C276 204, 302 204, 318 218 C298 232, 274 232, 256 218 Z' fill='%234ade80' opacity='0.26'/%3E%3C!-- 左下恐龍三趾腳印 --%3E%3Cg transform='translate(86, 268) rotate(-18) scale(0.92)' fill='%2384cc16' opacity='0.24'%3E%3Cellipse cx='0' cy='10' rx='10' ry='7.5'/%3E%3Cellipse cx='-10' cy='-4' rx='4.2' ry='8.5' transform='rotate(-22 -10 -4)'/%3E%3Cellipse cx='0' cy='-9' rx='4.4' ry='9.5'/%3E%3Cellipse cx='10' cy='-4' rx='4.2' ry='8.5' transform='rotate(22 10 -4)'/%3E%3C/g%3E%3C!-- 可愛點綴小葉與陽光微粒 --%3E%3Ccircle cx='192' cy='286' r='5' fill='%23fef08a' opacity='0.5'/%3E%3Ccircle cx='210' cy='274' r='3' fill='%234ade80' opacity='0.35'/%3E%3Cpath d='M168 62 C176 48, 190 46, 198 56 C188 66, 176 68, 168 62 Z' fill='%23bef264' opacity='0.38'/%3E%3C/g%3E%3C/svg%3E"),
-    /* 2. 斜射林間陽光束 + 明亮清透漸層底色 */
-    linear-gradient(
-      128deg,
-      rgba(254, 249, 195, 0.56) 0%,
-      rgba(254, 249, 195, 0.08) 28%,
-      rgba(255, 255, 255, 0) 42%,
-      rgba(254, 240, 138, 0.28) 54%,
-      rgba(255, 255, 255, 0) 68%
-    ),
-    linear-gradient(180deg, #f3fce8 0%, #e4f8dc 48%, #d2f2cb 100%);
-  background-size: 340px 340px, 100% 100%, 100% 100%;
-  background-attachment: scroll, fixed, fixed;
+    /* 1. 隨機散落小石頭與泥土顆粒（與化石坑表層土色一致） */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg%3E%3C!-- 左上石群 --%3E%3Cellipse cx='42' cy='38' rx='9' ry='5.8' transform='rotate(-18 42 38)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.5'/%3E%3Cellipse cx='40' cy='36.5' rx='4.2' ry='2.1' transform='rotate(-18 40 36.5)' fill='%23c8a482' opacity='0.65'/%3E%3Ccircle cx='66' cy='52' r='2.6' fill='%238c5222' opacity='0.6'/%3E%3Cellipse cx='88' cy='28' rx='5.2' ry='3.4' transform='rotate(14 88 28)' fill='%23a27a57' stroke='%23683a16' stroke-width='1.2'/%3E%3C!-- 右上石群 --%3E%3Cellipse cx='236' cy='46' rx='7.2' ry='4.6' transform='rotate(16 236 46)' fill='%23b28c68' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='216' cy='62' r='2.2' fill='%237c451b' opacity='0.58'/%3E%3Cellipse cx='286' cy='78' rx='5.8' ry='3.8' transform='rotate(-12 286 78)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3C!-- 中間零星小礫與土點 --%3E%3Cellipse cx='148' cy='128' rx='6.4' ry='4.1' transform='rotate(-8 148 128)' fill='%23ab8460' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='126' cy='144' r='2.4' fill='%23854d1f' opacity='0.55'/%3E%3Ccircle cx='178' cy='112' r='2.1' fill='%237c451b' opacity='0.55'/%3E%3Cellipse cx='46' cy='186' rx='5.4' ry='3.5' transform='rotate(22 46 186)' fill='%23a57e5a' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='262' cy='192' rx='8.4' ry='5.2' transform='rotate(-16 262 192)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.4'/%3E%3Cellipse cx='260' cy='190.5' rx='3.8' ry='1.9' transform='rotate(-16 260 190.5)' fill='%23c8a482' opacity='0.6'/%3E%3C!-- 下半部小石頭與泥點 --%3E%3Cellipse cx='96' cy='268' rx='7.8' ry='4.8' transform='rotate(12 96 268)' fill='%23b08965' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='122' cy='282' r='2.8' fill='%23854d1f' opacity='0.58'/%3E%3Cellipse cx='198' cy='256' rx='5.5' ry='3.4' transform='rotate(-20 198 256)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='292' cy='286' rx='6.6' ry='4.2' transform='rotate(18 292 286)' fill='%23a8815d' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='28' cy='292' r='2.5' fill='%237c451b' opacity='0.56'/%3E%3Ccircle cx='164' cy='298' r='2.2' fill='%238c5222' opacity='0.56'/%3E%3C/g%3E%3C/svg%3E"),
+    /* 2. 暖陽土坡柔和光影漸層 */
+    linear-gradient(180deg, #c97f42 0%, #c07639 48%, #b3692d 100%);
+  background-size: 320px 320px, 100% 100%;
+  background-attachment: scroll, fixed;
   color: var(--dn-ink);
 }
 
 .sync-bar {
-  background: rgba(255, 255, 255, 0.78);
-  color: var(--dn-ink-soft);
-  border-bottom: 1.5px dashed rgba(34, 197, 94, 0.35);
+  background: rgba(114, 62, 22, 0.86);
+  color: #fde9c9;
+  border-bottom: 1.5px dashed rgba(253, 224, 171, 0.35);
 }
 
-/* 頂部 Header：明亮陽光樹屋木牌 */
+/* 頂部 Header：考古營地暖木牌 */
 .main-header {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 250, 228, 0.94) 100%);
-  border-bottom: 3px solid #59a66b;
-  box-shadow: 0 4px 12px rgba(28, 92, 46, 0.12);
+  background: linear-gradient(180deg, rgba(255, 249, 238, 0.96) 0%, rgba(246, 232, 206, 0.96) 100%);
+  border-bottom: 3px solid #6c3914;
+  box-shadow: 0 4px 12px rgba(68, 34, 10, 0.24);
 }
 
-.header-kid-name { color: #143b20; }
-.header-guardian-tag { color: #2f7a44; }
+.header-kid-name { color: #3b1e08; }
+.header-guardian-tag { color: #8c4c1c; }
 
 .lvl-badge {
   background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
@@ -69,82 +60,82 @@ body.main-page-active {
   border-radius: 999px;
   padding: 2px 9px;
   font-weight: 900;
-  box-shadow: 0 2px 0 rgba(146, 64, 14, 0.28), 0 0 8px rgba(251, 191, 36, 0.35);
+  box-shadow: 0 2px 0 rgba(120, 53, 15, 0.34), 0 0 8px rgba(251, 191, 36, 0.35);
 }
 
 .gear-btn {
-  border: 2.2px solid #4d995f;
-  background: linear-gradient(180deg, #ffffff 0%, #e6f9df 100%);
-  color: #165229;
-  box-shadow: 0 3px 0 rgba(28, 92, 46, 0.24);
+  border: 2.2px solid #6c3914;
+  background: linear-gradient(180deg, #fffdf7 0%, #f6e7cc 100%);
+  color: #451a03;
+  box-shadow: 0 3px 0 rgba(88, 44, 12, 0.28);
 }
 
-/* 頁籤列：清新嫩葉膠囊按鈕 */
+/* 頁籤列：砂岩膠囊按鈕 */
 .tabs {
-  background: rgba(244, 253, 238, 0.85);
+  background: rgba(140, 78, 30, 0.42);
   padding: 8px 12px 10px;
   gap: 8px;
 }
 
 .tab-btn {
-  background: linear-gradient(180deg, #ffffff 0%, #ecfae6 100%);
-  color: #245c34;
-  border: 2px solid #86ce96;
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e2c4 100%);
+  color: #5b2e10;
+  border: 2px solid #7d451b;
   border-radius: 18px;
   font-weight: 800;
   padding: 8px 4px;
-  box-shadow: 0 3px 0 rgba(36, 107, 56, 0.2);
+  box-shadow: 0 3px 0 rgba(78, 39, 12, 0.3);
   transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tab-btn.active {
-  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
   color: #ffffff;
-  border-color: #15803d;
+  border-color: #78350f;
   transform: translateY(-2px);
-  box-shadow: 0 4px 0 #14532d, 0 6px 12px rgba(22, 163, 74, 0.26);
+  box-shadow: 0 4px 0 #5c280a, 0 6px 12px rgba(92, 40, 10, 0.28);
 }
 
 /* 日期列與當日總數 */
 .date-bar {
-  background: linear-gradient(180deg, #ffffff 0%, #f0fbe9 100%);
-  border: 2.2px solid #6bbd7f;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e6cb 100%);
+  border: 2.2px solid #6c3914;
   border-radius: 999px;
   padding: 8px 14px;
-  box-shadow: 0 4px 0 rgba(34, 107, 54, 0.18);
+  box-shadow: 0 4px 0 rgba(78, 39, 12, 0.28);
 }
 
-.date-text { color: #143d21; }
-.date-sub { color: #437852; }
+.date-text { color: #3b1e08; }
+.date-sub { color: #7c461d; }
 
 .date-nav-btn {
-  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
-  color: #166534;
-  border: 2px solid #65bd7b;
-  box-shadow: 0 2px 0 rgba(22, 101, 52, 0.22);
+  background: linear-gradient(180deg, #fff8eb 0%, #edd7b0 100%);
+  color: #5b2e10;
+  border: 2px solid #7d451b;
+  box-shadow: 0 2px 0 rgba(78, 39, 12, 0.26);
 }
 
 .daily-stamp-summary {
-  background: rgba(255, 255, 255, 0.9);
-  border: 2px dashed #4ade80;
+  background: rgba(255, 249, 238, 0.94);
+  border: 2px dashed #8a4c1d;
   border-radius: 999px;
   padding: 8px 18px;
-  color: #1b4d2b;
-  box-shadow: 0 3px 10px rgba(22, 101, 52, 0.1);
+  color: #4a2409;
+  box-shadow: 0 3px 10px rgba(68, 34, 10, 0.18);
 }
 
 .daily-stamp-count {
   color: #d97706;
 }
 
-/* 任務卡片：考古挖掘化石坑（暖土坑外框 + 內嵌局部恐龍化石底層） */
+/* 任務卡片：考古挖掘化石坑（暖土坑外框 + 內嵌直向恐龍化石底層） */
 .task-item {
   background: linear-gradient(180deg, #c67c3e 0%, #b1662b 100%);
   border: 2.6px solid #6c3914;
   border-radius: 22px;
   box-shadow:
     0 5px 0 #5b2e10,
-    0 8px 16px rgba(68, 34, 10, 0.22);
+    0 8px 16px rgba(68, 34, 10, 0.26);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
@@ -179,10 +170,10 @@ body.main-page-active {
 
 .task-item.achievement-task {
   background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 58%, #fde68a 100%);
-  border: 2.4px solid #f59e0b;
+  border: 2.4px solid #d97706;
   box-shadow:
-    0 5px 0 rgba(180, 83, 9, 0.28),
-    0 6px 14px rgba(245, 158, 11, 0.2);
+    0 5px 0 rgba(146, 64, 14, 0.34),
+    0 6px 14px rgba(180, 83, 9, 0.22);
 }
 
 .task-item.achievement-task .task-title {
@@ -196,10 +187,10 @@ body.main-page-active {
 }
 
 .task-item.past-task {
-  background: linear-gradient(180deg, #9d7552 0%, #866141 100%);
-  border-color: #5b3e26;
-  filter: saturate(0.76);
-  opacity: 0.88;
+  background: linear-gradient(180deg, #a67144 0%, #8f5e34 100%);
+  border-color: #5b3619;
+  filter: saturate(0.84);
+  opacity: 0.92;
 }
 
 .stamp-box:not(.stamped) {
@@ -215,13 +206,12 @@ body.main-page-active {
   box-shadow: inset 0 2px 5px rgba(180, 83, 9, 0.14);
 }
 
-
 .task-add-btn {
-  border: 2.4px dashed #22c55e;
+  border: 2.4px dashed #fff3dc;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #15803d;
-  box-shadow: 0 4px 0 rgba(22, 163, 74, 0.18);
+  background: rgba(114, 59, 18, 0.42);
+  color: #fff8eb;
+  box-shadow: 0 4px 0 rgba(78, 39, 12, 0.32);
 }
 
 /* 集點銀行、兌換紀錄、成就牆 */
@@ -230,73 +220,74 @@ body.main-page-active {
 .big-reward-card,
 .quick-reward-card,
 .redemption-item {
-  border: 2.2px solid #6ec282;
+  border: 2.2px solid #6c3914;
   border-radius: 22px;
-  box-shadow: 0 5px 0 rgba(34, 112, 56, 0.2);
+  box-shadow: 0 5px 0 rgba(78, 39, 12, 0.28);
 }
 
 .bank-stats {
-  background: linear-gradient(135deg, #ffffff 0%, #edfae6 100%);
+  background: linear-gradient(135deg, #fffaf0 0%, #f6e7cc 100%);
   color: var(--dn-ink);
 }
 
 .stat-main-num {
-  color: #16a34a;
+  color: #d97706;
 }
 
 .stamp-bank-grid {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 250, 240, 0.94);
 }
 
 .bank-subtabs {
-  background: #e2f6dd;
-  border: 2px solid #79c98c;
+  background: #f2dfc0;
+  border: 2px solid #7d451b;
   border-radius: 999px;
-  box-shadow: 0 3px 0 rgba(34, 112, 56, 0.16);
+  box-shadow: 0 3px 0 rgba(78, 39, 12, 0.24);
 }
 
 .bank-subtab-btn {
   border-radius: 999px;
-  color: #266138;
+  color: #6b3814;
 }
 
 .bank-subtab-btn.active {
-  background: linear-gradient(135deg, #22c55e 0%, #65a30d 100%);
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #ffffff;
 }
 
 .love-btn {
-  background: linear-gradient(180deg, #ffffff 0%, #e7fae2 100%);
-  color: #166534;
-  border: 2px solid #63bd79;
-  box-shadow: 0 3px 0 rgba(22, 101, 52, 0.2);
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e0be 100%);
+  color: #5b2e10;
+  border: 2px solid #7d451b;
+  box-shadow: 0 3px 0 rgba(78, 39, 12, 0.26);
 }
 
 .big-reward-card {
-  background: linear-gradient(135deg, #ffffff 0%, #f3fce9 100%);
+  background: linear-gradient(135deg, #fffaf0 0%, #f8ebd2 100%);
   color: var(--dn-ink);
 }
 
 .big-reward-badge {
   background: #fef3c7;
   color: #92400e;
-  border: 1.5px solid #f59e0b;
+  border: 1.5px solid #d97706;
 }
 
 .quick-reward-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f4fdf0 100%);
+  background: linear-gradient(180deg, #fffaf0 0%, #f6e7cc 100%);
   color: var(--dn-ink);
 }
 
 .quick-reward-card.empty {
-  border: 2.2px dashed #7bc98d;
-  background: rgba(255, 255, 255, 0.68);
+  border: 2.2px dashed #fff0d4;
+  background: rgba(114, 59, 18, 0.36);
+  color: #fff6e5;
 }
 
 .quick-reward-card.ready {
-  background: linear-gradient(145deg, #dcfce7 0%, #fef9c3 100%);
-  border-color: #22c55e;
-  box-shadow: 0 5px 0 rgba(21, 128, 61, 0.26), 0 0 12px rgba(74, 222, 128, 0.28);
+  background: linear-gradient(145deg, #fef9c3 0%, #fde68a 100%);
+  border-color: #d97706;
+  box-shadow: 0 5px 0 rgba(120, 53, 15, 0.32), 0 0 12px rgba(251, 191, 36, 0.34);
 }
 
 .quick-reward-card.is-cooldown {
@@ -305,40 +296,40 @@ body.main-page-active {
 }
 
 .quick-reward-cd-fill {
-  box-shadow: 2px 0 10px rgba(34, 197, 94, 0.35);
+  box-shadow: 2px 0 10px rgba(217, 119, 6, 0.35);
 }
 
 .quick-reward-cd-time {
-  background: #ffffff;
-  border: 1.5px solid #22c55e;
+  background: #fffbeb;
+  border: 1.5px solid #d97706;
   border-radius: 999px;
   padding: 1px 9px;
   display: inline-block;
   align-self: center;
-  color: #15803d;
-  box-shadow: 0 2px 0 rgba(22, 101, 52, 0.16);
+  color: #92400e;
+  box-shadow: 0 2px 0 rgba(120, 53, 15, 0.2);
 }
 
 .redemption-item {
-  background: linear-gradient(180deg, #ffffff 0%, #f3fcf0 100%);
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e6cb 100%);
   color: var(--dn-ink);
 }
 
-/* 成就牆記錄泡泡：明亮翡翠嫩葉光澤 */
+/* 成就牆記錄泡泡：暖琥珀羊皮紙光澤 */
 .achievement-card {
   background: linear-gradient(
     128deg,
-    #f0fdf4 0%,
-    #dcfce7 32%,
-    #f7fee7 56%,
-    #bbf7d0 100%
+    #fffdf5 0%,
+    #fef3c7 36%,
+    #fffbeb 58%,
+    #fde68a 100%
   );
-  border: 2.2px solid #4ade80;
-  border-left: 7px solid #16a34a;
+  border: 2.2px solid #d97706;
+  border-left: 7px solid #b45309;
   border-radius: 22px;
-  color: #14532d;
+  color: #451a03;
   box-shadow:
-    0 5px 0 rgba(22, 101, 52, 0.22),
+    0 5px 0 rgba(92, 40, 10, 0.28),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
 }
 
@@ -346,7 +337,7 @@ body.main-page-active {
 .achievement-card .achievement-name,
 .achievement-card h3,
 .achievement-card h4 {
-  color: #14532d;
+  color: #451a03;
 }
 
 .achievement-card .achievement-meta,
@@ -355,26 +346,26 @@ body.main-page-active {
 .achievement-card .achievement-sub,
 .achievement-card div,
 .achievement-card p {
-  color: #2d6a42;
+  color: #78350f;
 }
 
 .achievement-card [class*="age"],
 .achievement-card [class*="badge"],
 .achievement-card [class*="tag"] {
   background: #ffffff;
-  color: #15803d;
-  border: 1px solid #86efac;
+  color: #92400e;
+  border: 1px solid #f59e0b;
 }
 
-/* 恐龍世界專屬畫框與獎章細節 */
+/* 恐龍世界專屬骨頭畫框與琥珀獎章細節 */
 .history-frame-box:not(.anim-frame-staging),
 .history-frame-box.anim-frame-staging.anim-frame-shrunk {
-  filter: drop-shadow(0 8px 14px rgba(22, 86, 40, 0.22));
+  filter: drop-shadow(0 8px 14px rgba(58, 28, 8, 0.34));
 }
 
 .history-frame-box:not(.anim-frame-staging) .history-frame-content,
 .history-frame-box.anim-frame-staging.anim-frame-shrunk .history-frame-content {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(168, 98, 42, 0.42);
   border-radius: 16px;
 }
 
@@ -384,78 +375,79 @@ body.main-page-active {
     repeating-linear-gradient(
       135deg,
       transparent 0px,
-      transparent 26px,
-      rgba(255, 255, 255, 0.34) 28px,
-      rgba(254, 249, 195, 0.26) 44px,
+      transparent 28px,
+      rgba(255, 248, 230, 0.16) 30px,
+      rgba(254, 240, 138, 0.14) 44px,
       transparent 46px,
-      transparent 160px
+      transparent 168px
     ),
     linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.24) 0%,
-      rgba(220, 252, 231, 0.1) 50%,
-      rgba(254, 240, 138, 0.16) 100%
+      rgba(255, 250, 235, 0.16) 0%,
+      rgba(192, 118, 57, 0.04) 50%,
+      rgba(251, 191, 36, 0.12) 100%
     );
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.65),
-    inset 0 4px 10px rgba(74, 222, 128, 0.12);
+    inset 0 0 0 1.5px rgba(255, 245, 222, 0.42),
+    inset 0 4px 10px rgba(92, 44, 12, 0.16);
 }
 
 .history-medal-badge {
-  filter: drop-shadow(0 5px 8px rgba(102, 62, 10, 0.26));
+  filter: drop-shadow(0 6px 10px rgba(84, 42, 6, 0.42));
 }
 
 .zero-wind-main {
-  stroke: #4ade80;
+  stroke: #fde68a;
 }
 
 .zero-medal-shadow {
-  background: radial-gradient(ellipse at center, rgba(22, 86, 40, 0.22) 0%, rgba(22, 86, 40, 0.08) 58%, transparent 78%);
+  background: radial-gradient(ellipse at center, rgba(64, 30, 8, 0.34) 0%, rgba(64, 30, 8, 0.12) 58%, transparent 78%);
 }
 
 .zero-medal-caption {
-  color: #467856;
+  color: #fff6e5;
+  text-shadow: 0 1px 2px rgba(68, 34, 10, 0.65);
 }
 
 /* 彈窗與按鈕 */
 .modal-box {
-  background: linear-gradient(180deg, #ffffff 0%, #f2fcf0 100%);
-  border: 2.6px solid #5eb874;
+  background: linear-gradient(180deg, #fffdf8 0%, #f7ead1 100%);
+  border: 2.6px solid #6c3914;
   border-radius: 26px;
   color: var(--dn-ink);
-  box-shadow: 0 8px 0 rgba(22, 101, 52, 0.22), 0 18px 36px rgba(15, 66, 31, 0.22);
+  box-shadow: 0 8px 0 rgba(78, 39, 12, 0.32), 0 18px 36px rgba(52, 24, 6, 0.3);
 }
 
-.modal-title { color: #144023; }
+.modal-title { color: #3b1e08; }
 
 .menu-list-btn {
-  background: linear-gradient(180deg, #ffffff 0%, #edfbe8 100%);
-  border: 2px solid #7bc98d;
+  background: linear-gradient(180deg, #fffdf8 0%, #f4e4c7 100%);
+  border: 2px solid #8a4f22;
   border-radius: 18px;
-  color: #164b27;
+  color: #451a03;
 }
 
 .btn {
   border-radius: 999px;
-  border: 2px solid #59b36f;
-  box-shadow: 0 3px 0 rgba(22, 101, 52, 0.2);
+  border: 2px solid #7d451b;
+  box-shadow: 0 3px 0 rgba(78, 39, 12, 0.26);
   font-weight: 800;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
-  border-color: #15803d;
+  background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+  border-color: #78350f;
   color: #ffffff;
-  box-shadow: 0 3px 0 #14532d;
+  box-shadow: 0 3px 0 #5c280a;
 }
 
 .btn-secondary {
-  background: linear-gradient(180deg, #f3fcf0 0%, #dcfce7 100%);
-  color: #166534;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1dec0 100%);
+  color: #5b2e10;
 }
 
 .redeem-bar {
-  background: #ffffff;
-  border-top: 2.5px solid #22c55e;
-  color: #144023;
+  background: #fffaf0;
+  border-top: 2.5px solid #d97706;
+  color: #3b1e08;
 }

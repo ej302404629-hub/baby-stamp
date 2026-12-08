@@ -23,8 +23,9 @@
   {
     "id": "dino-world",
     "name": "恐龍世界風",
-    "desc": "深綠叢林層疊葉影背景、藤蔓氣泡卡片與恐龍蛋獎章",
+    "desc": "考古土色石礫背景、恐龍骨頭畫框、化石坑任務與琥珀獎章",
     "css": "themes/dino-world/theme.css",
-    "preview": ["#0f2017", "#1e3a28", "#4ade80", "#fbbf24"]
+    "preview": ["#c07639", "#8f5b15", "#f1dfb9", "#f8b600"]
   }
+
 ]
