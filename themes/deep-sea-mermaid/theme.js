@@ -13,6 +13,7 @@
   let fishSeq = 0;
   let bodyClassObserver = null;
   let visibilityBound = false;
+  let achShellResizeObserver = null;
 
   const BG_MEDIA = {
     enabled: true,
@@ -413,6 +414,10 @@
         outline: none !important;
         color: #99f6e4 !important;
       }
+      html[data-theme="${THEME_ID}"] .achievement-card {
+        margin-top: 18px !important;
+        margin-bottom: 18px !important;
+      }
       html[data-theme="${THEME_ID}"] .mermaid-ach-shells {
         position: absolute;
         inset: 0;
@@ -624,10 +629,62 @@
       </svg>`;
   }
 
-  function mountAchievementShells() {
-    if (!isThemeActive()) return;
-    const cards = document.querySelectorAll(".achievement-card");
-    if (!cards.length) return;
+  function sampleRoundedRectPoint(d, w, h, r) {
+    const topLen = Math.max(0, w - 2 * r);
+    const sideLen = Math.max(0, h - 2 * r);
+    const arcLen = 0.5 * Math.PI * r;
+
+    if (d <= topLen) {
+      return { x: r + d, y: 0, nx: 0, ny: -1, tx: 1, ty: 0, baseRot: 0 };
+    }
+    d -= topLen;
+    if (d <= arcLen) {
+      const a = -0.5 * Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
+      return { x: w - r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 45 };
+    }
+    d -= arcLen;
+    if (d <= sideLen) {
+      return { x: w, y: r + d, nx: 1, ny: 0, tx: 0, ty: 1, baseRot: 90 };
+    }
+    d -= sideLen;
+    if (d <= arcLen) {
+      const a = arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0;
+      return { x: w - r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 135 };
+    }
+    d -= arcLen;
+    if (d <= topLen) {
+      return { x: w - r - d, y: h, nx: 0, ny: 1, tx: -1, ty: 0, baseRot: 180 };
+    }
+    d -= topLen;
+    if (d <= arcLen) {
+      const a = 0.5 * Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
+      return { x: r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 225 };
+    }
+    d -= arcLen;
+    if (d <= sideLen) {
+      return { x: 0, y: h - r - d, nx: -1, ny: 0, tx: 0, ty: -1, baseRot: 270 };
+    }
+    d -= sideLen;
+    const a = Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
+    return { x: r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 315 };
+  }
+
+  function renderCardShellBorder(card, cardIdx) {
+    const w = Math.round(card.offsetWidth);
+    const h = Math.round(card.offsetHeight);
+    if (w < 40 || h < 40) return;
+
+    const dimsKey = `${w}x${h}`;
+    let wrap = card.querySelector(".mermaid-ach-shells");
+    if (wrap && wrap.dataset.dims === dimsKey) return;
+
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "mermaid-ach-shells";
+      wrap.setAttribute("aria-hidden", "true");
+      card.appendChild(wrap);
+    }
+    wrap.dataset.dims = dimsKey;
 
     const palettes = [
       ["#ff85b3", "#be185d", "#fff1f2"],
@@ -639,55 +696,91 @@
       ["#fbcfe8", "#db2777", "#ffffff"]
     ];
 
-    const presets = [
-      [
-        { pos: "top:-11px;left:7%;", size: 22, rot: -24, p: 0, s: "scallop" },
-        { pos: "top:-6px;left:34%;", size: 17, rot: 18, p: 3, s: "conch" },
-        { pos: "top:-13px;right:22%;", size: 21, rot: -14, p: 1, s: "scallop" },
-        { pos: "top:18%;right:-10px;", size: 19, rot: 34, p: 2, s: "conch" },
-        { pos: "bottom:-10px;right:9%;", size: 23, rot: 22, p: 5, s: "scallop" },
-        { pos: "bottom:-6px;left:46%;", size: 16, rot: -28, p: 4, s: "conch" },
-        { pos: "bottom:-12px;left:13%;", size: 20, rot: 15, p: 6, s: "scallop" }
-      ],
-      [
-        { pos: "top:-8px;left:16%;", size: 18, rot: 26, p: 4, s: "conch" },
-        { pos: "top:-13px;left:52%;", size: 23, rot: -18, p: 5, s: "scallop" },
-        { pos: "top:-7px;right:6%;", size: 19, rot: 28, p: 0, s: "scallop" },
-        { pos: "top:42%;left:-10px;", size: 18, rot: -32, p: 1, s: "conch" },
-        { pos: "bottom:-12px;left:24%;", size: 22, rot: -15, p: 2, s: "scallop" },
-        { pos: "bottom:-5px;right:33%;", size: 17, rot: 21, p: 3, s: "conch" },
-        { pos: "bottom:-10px;right:4%;", size: 20, rot: -26, p: 6, s: "scallop" }
-      ],
-      [
-        { pos: "top:-12px;left:4%;", size: 20, rot: -16, p: 2, s: "scallop" },
-        { pos: "top:-5px;left:41%;", size: 16, rot: 24, p: 6, s: "conch" },
-        { pos: "top:-11px;right:14%;", size: 22, rot: 14, p: 3, s: "scallop" },
-        { pos: "bottom:22%;right:-9px;", size: 18, rot: -30, p: 0, s: "conch" },
-        { pos: "bottom:-11px;right:24%;", size: 21, rot: 25, p: 1, s: "scallop" },
-        { pos: "bottom:-6px;left:31%;", size: 17, rot: -22, p: 5, s: "conch" },
-        { pos: "bottom:-10px;left:5%;", size: 19, rot: 19, p: 4, s: "scallop" }
-      ]
-    ];
+    const cs = window.getComputedStyle(card);
+    const rawR = parseFloat(cs.borderRadius) || 18;
+    const r = Math.min(rawR, w / 2, h / 2);
+    const perimeter = 2 * Math.max(0, w - 2 * r) + 2 * Math.max(0, h - 2 * r) + 2 * Math.PI * r;
+    const step = 15.5;
+    const count = Math.max(18, Math.round(perimeter / step));
+    const exactStep = perimeter / count;
+
+    const pseudoRand = (n) => {
+      const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    let prevPal = -1;
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const seed = (cardIdx + 1) * 1009 + i * 37;
+      const r1 = pseudoRand(seed + 1);
+      const r2 = pseudoRand(seed + 2);
+      const r3 = pseudoRand(seed + 3);
+      const r4 = pseudoRand(seed + 4);
+      const r5 = pseudoRand(seed + 5);
+      const r6 = pseudoRand(seed + 6);
+
+      const pt = sampleRoundedRectPoint((i + 0.5) * exactStep, w, h, r);
+      const size = Math.round(16 + r1 * 6.5);
+      const radialJitter = (r2 - 0.5) * 6.5;
+      const tangentJitter = (r3 - 0.5) * 3.8;
+      const rot = Math.round(pt.baseRot + (r4 - 0.5) * 66);
+
+      let palIdx = Math.floor(r5 * palettes.length);
+      if (palIdx === prevPal) palIdx = (palIdx + 1) % palettes.length;
+      prevPal = palIdx;
+
+      const shape = r6 < 0.62 ? "scallop" : "conch";
+      const cx = pt.x + pt.nx * radialJitter + pt.tx * tangentJitter;
+      const cy = pt.y + pt.ny * radialJitter + pt.ty * tangentJitter;
+      const left = (cx - size / 2).toFixed(1);
+      const top = (cy - size / 2).toFixed(1);
+      const z = (i % 3) + 1;
+
+      items.push(
+        `<span class="mermaid-ach-shell" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;z-index:${z};transform:rotate(${rot}deg);">${createMiniShellSVG(palettes[palIdx], shape)}</span>`
+      );
+    }
+
+    wrap.innerHTML = items.join("");
+  }
+
+  function mountAchievementShells() {
+    if (!isThemeActive()) return;
+    const cards = document.querySelectorAll(".achievement-card");
+    if (!cards.length) return;
+
+    if (!achShellResizeObserver && typeof ResizeObserver === "function") {
+      achShellResizeObserver = new ResizeObserver((entries) => {
+        if (!isThemeActive()) return;
+        const allCards = Array.from(document.querySelectorAll(".achievement-card"));
+        entries.forEach((entry) => {
+          const idx = allCards.indexOf(entry.target);
+          if (idx >= 0) renderCardShellBorder(entry.target, idx);
+        });
+      });
+    }
 
     cards.forEach((card, idx) => {
-      if (card.querySelector(".mermaid-ach-shells")) return;
-      const layout = presets[idx % presets.length];
-      const wrap = document.createElement("div");
-      wrap.className = "mermaid-ach-shells";
-      wrap.setAttribute("aria-hidden", "true");
-      wrap.innerHTML = layout
-        .map((item) => {
-          const pal = palettes[(item.p + idx) % palettes.length];
-          return `<span class="mermaid-ach-shell" style="${item.pos}width:${item.size}px;height:${item.size}px;transform:rotate(${item.rot}deg);">${createMiniShellSVG(pal, item.s)}</span>`;
-        })
-        .join("");
-      card.appendChild(wrap);
+      if (achShellResizeObserver && !card.dataset.mermaidShellObserved) {
+        card.dataset.mermaidShellObserved = "1";
+        achShellResizeObserver.observe(card);
+      }
+      renderCardShellBorder(card, idx);
     });
   }
 
   function unmountAchievementShells() {
+    if (achShellResizeObserver) {
+      achShellResizeObserver.disconnect();
+      achShellResizeObserver = null;
+    }
+    document.querySelectorAll(".achievement-card[data-mermaid-shell-observed]").forEach((card) => {
+      delete card.dataset.mermaidShellObserved;
+    });
     document.querySelectorAll(".mermaid-ach-shells").forEach((el) => el.remove());
   }
+
   function getFishSVG(type) {
     const id = ++fishSeq;
     if (type === "yellow") {
