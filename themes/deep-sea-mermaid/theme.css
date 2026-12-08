@@ -40,7 +40,6 @@ body.main-page-active {
   color: var(--ocean-text-main);
 }
 
-
 .sync-bar {
   background: rgba(6, 24, 48, 0.82);
   border-bottom: 1px solid rgba(94, 234, 212, 0.2);
@@ -386,7 +385,8 @@ html[data-theme="deep-sea-mermaid"] #my-families-switch-list .menu-list-btn {
   color: #cffafe;
   border: 1px solid rgba(94, 234, 212, 0.32);
 }
-/* ---------- 灰色字體統一改為高辨識淺藍色 ---------- */
+
+/* ---------- 灰色字體與四大區塊深色字修正 ---------- */
 html[data-theme="deep-sea-mermaid"] .task-item.past-task .task-title,
 html[data-theme="deep-sea-mermaid"] .task-item.past-task .task-meta,
 html[data-theme="deep-sea-mermaid"] .stat-label,
@@ -415,3 +415,63 @@ html[data-theme="deep-sea-mermaid"] ::placeholder {
   opacity: 0.85;
 }
 
+/* 1. 目標模式卡片（目標名稱、長按編輯提示、進度文字） */
+html[data-theme="deep-sea-mermaid"] .simple-goal-card,
+html[data-theme="deep-sea-mermaid"] .simple-goal-card * {
+  color: #bae6fd !important;
+}
+html[data-theme="deep-sea-mermaid"] .simple-goal-card [class*="title"],
+html[data-theme="deep-sea-mermaid"] .simple-goal-card [class*="name"],
+html[data-theme="deep-sea-mermaid"] .simple-goal-card h2,
+html[data-theme="deep-sea-mermaid"] .simple-goal-card h3 {
+  color: #f0fdfa !important;
+}
+html[data-theme="deep-sea-mermaid"] .simple-goal-card [class*="badge"],
+html[data-theme="deep-sea-mermaid"] .simple-goal-card [class*="badge"] * {
+  color: #9f1239 !important;
+}
+
+/* 2. 寶貝成就篩選列（解鎖成就、達成目標） */
+html[data-theme="deep-sea-mermaid"] [class*="ach-filter"],
+html[data-theme="deep-sea-mermaid"] [class*="ach-filter"] *,
+html[data-theme="deep-sea-mermaid"] [id*="ach"] label,
+html[data-theme="deep-sea-mermaid"] [id*="ach"] label * {
+  color: #e0f2fe !important;
+  text-shadow: 0 1px 4px rgba(4, 16, 34, 0.75);
+}
+
+/* 3. 大獎勵卡片（點擊設定、進度與說明文字） */
+html[data-theme="deep-sea-mermaid"] .big-reward-card,
+html[data-theme="deep-sea-mermaid"] .big-reward-card * {
+  color: #bae6fd !important;
+}
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="title"],
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="name"] {
+  color: #f0fdfa !important;
+}
+html[data-theme="deep-sea-mermaid"] .big-reward-card .big-reward-badge,
+html[data-theme="deep-sea-mermaid"] .big-reward-card .big-reward-badge *,
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="badge"],
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="badge"] * {
+  color: #042f2e !important;
+}
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="photo"],
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="photo"] *,
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="img"],
+html[data-theme="deep-sea-mermaid"] .big-reward-card [class*="img"] * {
+  color: #475569 !important;
+}
+
+/* 4. 集點銀行統計卡（已兌換、累積總數、處罰） */
+html[data-theme="deep-sea-mermaid"] .bank-stats,
+html[data-theme="deep-sea-mermaid"] .bank-stats * {
+  color: #bae6fd !important;
+}
+html[data-theme="deep-sea-mermaid"] .bank-stats .stat-main-num,
+html[data-theme="deep-sea-mermaid"] .bank-stats .stat-main-num * {
+  color: #5eead4 !important;
+}
+html[data-theme="deep-sea-mermaid"] .bank-stats .love-btn,
+html[data-theme="deep-sea-mermaid"] .bank-stats .love-btn * {
+  color: #fffdf7 !important;
+}
