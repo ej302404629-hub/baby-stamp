@@ -137,28 +137,45 @@ body.main-page-active {
   color: #d97706;
 }
 
-/* 任務卡片：明亮探險葉脈卡片（無繞框飛行動畫，改為清新層次） */
+/* 任務卡片：考古挖掘化石坑（暖土坑外框 + 內嵌局部恐龍化石底層） */
 .task-item {
-  background: linear-gradient(180deg, #ffffff 0%, #f5fdf1 100%);
-  border: 2.2px solid #6ec282;
+  background: linear-gradient(180deg, #c67c3e 0%, #b1662b 100%);
+  border: 2.6px solid #6c3914;
   border-radius: 22px;
   box-shadow:
-    0 5px 0 rgba(34, 112, 56, 0.22),
-    0 8px 16px rgba(22, 101, 52, 0.08);
+    0 5px 0 #5b2e10,
+    0 8px 16px rgba(68, 34, 10, 0.22);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
-  background: linear-gradient(180deg, #ffffff 0%, #f4fde5 100%);
-  border-color: #84cc16;
+  background: linear-gradient(180deg, #c87f42 0%, #b3682d 100%);
+  border-color: #6c3914;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
-  background: linear-gradient(180deg, #ffffff 0%, #ecfdf3 100%);
-  border-color: #4ade80;
+  background: linear-gradient(180deg, #c2783a 0%, #ad6228 100%);
+  border-color: #6a3713;
 }
 
-.task-title { color: #143a20; }
-.task-meta { color: #457554; }
+.task-title {
+  color: #fffaf0;
+  text-shadow: 0 1.5px 3px rgba(58, 28, 8, 0.88), 0 0 8px rgba(74, 38, 12, 0.52);
+}
+
+.task-meta {
+  color: #f6dfc0;
+  text-shadow: 0 1px 2px rgba(58, 28, 8, 0.82);
+}
+
+.task-item.edit-selected .task-title {
+  color: #7f1d1d;
+  text-shadow: none;
+}
+
+.task-item.edit-selected .task-meta {
+  color: #991b1b;
+  text-shadow: none;
+}
 
 .task-item.achievement-task {
   background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 58%, #fde68a 100%);
@@ -168,21 +185,36 @@ body.main-page-active {
     0 6px 14px rgba(245, 158, 11, 0.2);
 }
 
-.task-item.achievement-task .task-title { color: #78350f; }
-.task-item.achievement-task .task-meta { color: #92400e; }
+.task-item.achievement-task .task-title {
+  color: #78350f;
+  text-shadow: none;
+}
+
+.task-item.achievement-task .task-meta {
+  color: #92400e;
+  text-shadow: none;
+}
 
 .task-item.past-task {
-  background: linear-gradient(180deg, #f4f8f4 0%, #e7efe8 100%);
-  border-color: #b4c9b8;
-  opacity: 0.84;
+  background: linear-gradient(180deg, #9d7552 0%, #866141 100%);
+  border-color: #5b3e26;
+  filter: saturate(0.76);
+  opacity: 0.88;
 }
 
 .stamp-box:not(.stamped) {
-  background: #f0fdf4;
-  border: 2.2px dashed #60c47a;
+  background: rgba(74, 38, 12, 0.42);
+  border: 2.2px dashed rgba(247, 217, 178, 0.68);
   border-radius: 16px;
-  box-shadow: inset 0 2px 5px rgba(22, 101, 52, 0.08);
+  box-shadow: inset 0 2px 6px rgba(48, 23, 6, 0.45);
 }
+
+.task-item.achievement-task .stamp-box:not(.stamped) {
+  background: rgba(255, 251, 235, 0.72);
+  border-color: #d97706;
+  box-shadow: inset 0 2px 5px rgba(180, 83, 9, 0.14);
+}
+
 
 .task-add-btn {
   border: 2.4px dashed #22c55e;

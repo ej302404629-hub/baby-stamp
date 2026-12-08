@@ -5,6 +5,7 @@
   let dnFrameSeq = 0;
   let dnMedalSeq = 0;
   let dnFlashSeq = 0;
+  let dnFossilSeq = 0;
   let dnRuntimeInitialized = false;
 
   function escapeHTML(str) {
@@ -180,6 +181,33 @@
         0%, 100% { transform: rotate(-6deg); }
         50% { transform: rotate(7deg); }
       }
+      /* === 任務泡泡底層：挖掘化石坑與半埋恐龍局部骨骼 === */
+      html[data-theme="dino-world"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-selected) {
+        position: relative;
+      }
+      html[data-theme="dino-world"] #task-wall-list > .task-item > :not(.dn-task-fossil-pit):not(.dn-task-sprout-svg) {
+        position: relative;
+        z-index: 2;
+      }
+      .dn-task-fossil-pit {
+        display: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+      }
+      html[data-theme="dino-world"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-selected) > .dn-task-fossil-pit {
+        display: block;
+      }
+      .dn-task-fossil-pit svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .dn-leaf-cluster,
@@ -264,6 +292,144 @@
     `;
     return svg;
   }
+  /* 任務泡泡專屬：挖掘化石坑（隨機 3 種放大局部恐龍化石，色調略亮於土色、邊緣埋於土中） */
+  function createTaskFossilPitSVG(taskId, idx) {
+    const seed = hashString(taskId || `fossil_${idx}`);
+    const variant = seed % 3;
+    const seq = ++dnFossilSeq;
+    const maskId = `dnFossilMask_${seq}`;
+    const pitGradId = `dnPitFloor_${seq}`;
+    const boneGradId = `dnBoneTone_${seq}`;
+
+    // 三種恐龍放大局部（僅取軀幹/前肢/翼骨局部填滿坑底，顏色略亮於 #8f5427 土色）
+    let partialBones = "";
+    if (variant === 0) {
+      // 暴龍局部：粗壯脊椎、弧形肋骨群與前肢小爪手
+      partialBones = `
+        <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 放大肋骨群（上下延伸沒入土中） -->
+          <path d="M 108 18 C 98 42, 102 68, 120 92 L 130 88 C 114 66, 110 44, 118 20 Z" />
+          <path d="M 136 16 C 126 42, 130 70, 150 96 L 160 91 C 143 68, 139 44, 146 18 Z" />
+          <path d="M 164 15 C 156 42, 160 72, 180 96 L 190 90 C 173 68, 169 44, 175 17 Z" />
+          <path d="M 192 17 C 186 44, 190 70, 208 94 L 217 88 C 202 66, 198 44, 203 19 Z" />
+          <path d="M 220 20 C 216 44, 220 68, 236 88 L 244 82 C 231 64, 227 44, 231 22 Z" />
+          <!-- 上緣粗大脊椎節 -->
+          <rect x="82" y="10" width="18" height="14" rx="5" transform="rotate(6 91 17)" />
+          <rect x="104" y="11" width="20" height="15" rx="5" transform="rotate(3 114 18)" />
+          <rect x="128" y="11" width="21" height="15" rx="5" />
+          <rect x="154" y="11" width="21" height="15" rx="5" />
+          <rect x="180" y="12" width="21" height="15" rx="5" transform="rotate(-3 190 19)" />
+          <rect x="206" y="14" width="20" height="15" rx="5" transform="rotate(-5 216 21)" />
+          <rect x="232" y="17" width="19" height="14" rx="5" transform="rotate(-7 241 24)" />
+          <!-- 暴龍前肢小手與二趾爪（中左焦點） -->
+          <path d="M 104 28 C 94 42, 86 52, 78 60 C 74 64, 80 71, 86 67 C 95 58, 104 47, 114 33 Z" />
+          <path d="M 80 62 C 68 68, 58 72, 48 74 C 54 79, 66 78, 82 70 Z" />
+          <path d="M 84 66 C 74 75, 65 82, 56 88 C 65 88, 76 82, 89 72 Z" />
+          <circle cx="82" cy="64" r="5.5" />
+        </g>`;
+    } else if (variant === 1) {
+      // 三角龍局部：頭盾鋸齒後緣、寬厚肩胛骨與粗壯前腿骨
+      partialBones = `
+        <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 左側放大頭盾邊緣與骨棘 -->
+          <path d="M 28 -4 C 66 4, 88 26, 86 54 C 84 74, 68 92, 34 100 L 14 96 L 14 0 Z" />
+          <path d="M 76 14 L 94 6 L 86 24 Z" />
+          <path d="M 84 32 L 103 28 L 88 44 Z" />
+          <path d="M 84 52 L 101 54 L 84 64 Z" />
+          <ellipse cx="56" cy="48" rx="14" ry="11" fill="#8d5326" stroke="#6f3e19" stroke-width="1.5" />
+          <!-- 粗壯前肩胛與前腿關節（中央） -->
+          <path d="M 118 22 C 132 24, 146 38, 148 56 C 150 66, 138 72, 130 64 C 122 54, 114 38, 112 26 Z" />
+          <path d="M 134 62 C 126 76, 118 86, 112 96 L 128 96 C 135 86, 142 75, 147 64 Z" />
+          <!-- 右側粗大肋骨與背椎 -->
+          <path d="M 164 20 C 158 46, 162 72, 174 96 L 185 92 C 174 70, 170 46, 176 22 Z" />
+          <path d="M 192 18 C 186 46, 192 74, 206 96 L 217 90 C 204 70, 199 46, 204 20 Z" />
+          <path d="M 220 20 C 216 46, 222 72, 236 92 L 246 86 C 234 68, 229 46, 232 22 Z" />
+          <rect x="114" y="10" width="20" height="14" rx="5" />
+          <rect x="139" y="10" width="21" height="14" rx="5" />
+          <rect x="165" y="10" width="21" height="14" rx="5" />
+          <rect x="191" y="11" width="21" height="14" rx="5" />
+          <rect x="217" y="13" width="20" height="14" rx="5" />
+        </g>`;
+    } else {
+      // 翼龍局部：折疊長翼指關節、胸腔細肋骨與細長小爪
+      partialBones = `
+        <g fill="url(#${boneGradId})" stroke="#6f3e19" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 左至右上揚的放大翼骨長節與三角翼框 -->
+          <path d="M 38 78 L 138 24 L 146 34 L 46 88 Z" />
+          <path d="M 142 26 L 266 16 L 268 27 L 144 37 Z" />
+          <path d="M 142 32 L 198 76 L 188 84 L 134 38 Z" />
+          <path d="M 192 78 L 284 44 L 288 54 L 198 88 Z" />
+          <circle cx="142" cy="31" r="8.5" />
+          <circle cx="194" cy="80" r="7.5" />
+          <!-- 中央細緻翼龍胸肋骨 -->
+          <path d="M 122 46 C 114 60, 116 74, 128 86 L 135 81 C 125 71, 124 60, 130 49 Z" />
+          <path d="M 142 50 C 136 64, 138 76, 150 88 L 157 83 C 147 73, 146 63, 150 53 Z" />
+          <path d="M 162 54 C 158 66, 160 76, 170 86 L 176 81 C 168 73, 167 64, 170 56 Z" />
+          <!-- 細小爪指 -->
+          <path d="M 136 22 L 122 10 L 130 26 Z" />
+          <path d="M 142 20 L 136 6 L 146 21 Z" />
+        </g>`;
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "dn-task-fossil-pit";
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML = `
+      <svg viewBox="0 0 360 112" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="${pitGradId}" cx="50%" cy="50%" r="62%">
+            <stop offset="0%" stop-color="#985b2c" />
+            <stop offset="68%" stop-color="#8b5124" />
+            <stop offset="100%" stop-color="#744019" />
+          </radialGradient>
+          <linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#c39263" />
+            <stop offset="55%" stop-color="#b48050" />
+            <stop offset="100%" stop-color="#9e6b3d" />
+          </linearGradient>
+          <radialGradient id="${maskId}_grad" cx="50%" cy="50%" r="46%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+            <stop offset="46%" stop-color="#ffffff" stop-opacity="0.86" />
+            <stop offset="74%" stop-color="#808080" stop-opacity="0.34" />
+            <stop offset="94%" stop-color="#000000" stop-opacity="0" />
+            <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+          </radialGradient>
+          <mask id="${maskId}">
+            <rect x="0" y="0" width="320" height="96" fill="url(#${maskId}_grad)" />
+          </mask>
+        </defs>
+
+        <!-- 外圈土坡高光與立體邊緣 -->
+        <rect x="0" y="0" width="360" height="112" fill="#be7538" />
+        <path d="M 0 12 Q 60 4, 128 11 T 256 9 T 360 12 L 360 0 L 0 0 Z" fill="#d28a4c" opacity="0.58" />
+
+        <!-- 內凹不規則波浪化石坑壁與陰影 -->
+        <path d="M 16 14 C 74 9, 134 17, 194 12 C 254 8, 304 16, 344 14 C 351 38, 346 74, 344 98 C 288 103, 224 95, 166 100 C 106 104, 54 96, 16 98 C 10 72, 15 38, 16 14 Z"
+          fill="#6f3c16" />
+        <path d="M 20 19 C 78 14, 136 22, 196 17 C 254 13, 302 20, 340 19 C 345 42, 341 72, 340 94 C 286 99, 224 91, 166 96 C 108 100, 56 92, 20 94 C 15 70, 19 42, 20 19 Z"
+          fill="url(#${pitGradId})" />
+
+        <!-- 內嵌等比例局部恐龍化石（邊緣漸層埋入土中，只露中間） -->
+        <svg x="18" y="10" width="324" height="92" viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice">
+          <g mask="url(#${maskId})">
+            ${partialBones}
+          </g>
+        </svg>
+
+        <!-- 坑緣覆土陰影與小石礫點綴 -->
+        <path d="M 18 18 C 78 13, 136 21, 196 16 C 254 12, 302 19, 342 18" fill="none" stroke="#5b2f10" stroke-width="3.2" opacity="0.48" />
+        <ellipse cx="14" cy="18" rx="6.5" ry="4" transform="rotate(-18 14 18)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.2" />
+        <ellipse cx="184" cy="9" rx="5.5" ry="3.2" fill="#9f744f" stroke="#6b3b17" stroke-width="1.1" />
+        <ellipse cx="344" cy="16" rx="5.2" ry="3.2" transform="rotate(14 344 16)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.1" />
+        <ellipse cx="22" cy="98" rx="5.5" ry="3.2" transform="rotate(12 22 98)" fill="#9c714c" stroke="#6b3b17" stroke-width="1.1" />
+        <ellipse cx="332" cy="99" rx="6.5" ry="3.8" transform="rotate(-14 332 99)" fill="#a87d56" stroke="#6b3b17" stroke-width="1.2" />
+        <circle cx="96" cy="8" r="2.1" fill="#7c451b" opacity="0.65" />
+        <circle cx="272" cy="103" r="2.2" fill="#7c451b" opacity="0.65" />
+        <circle cx="350" cy="62" r="2.4" fill="#9c714c" stroke="#6b3b17" stroke-width="0.9" />
+      </svg>
+    `;
+    return wrap;
+  }
 
   function syncTodayTaskSprouts() {
     if (document.documentElement.dataset.theme !== "dino-world") return;
@@ -274,15 +440,25 @@
       (el) => el.classList && el.classList.contains("task-item")
     );
     items.forEach((item, idx) => {
-      if (item.classList.contains("achievement-task") || item.classList.contains("past-task")) {
+      const taskId = item.dataset.taskId || `row_${idx}`;
+      if (item.classList.contains("achievement-task")) {
+        item.querySelector(":scope > .dn-task-sprout-svg")?.remove();
+        item.querySelector(":scope > .dn-task-fossil-pit")?.remove();
+        return;
+      }
+      if (!item.querySelector(":scope > .dn-task-fossil-pit")) {
+        item.insertBefore(createTaskFossilPitSVG(taskId, idx), item.firstChild);
+      }
+      if (item.classList.contains("past-task")) {
         item.querySelector(":scope > .dn-task-sprout-svg")?.remove();
         return;
       }
       if (!item.querySelector(":scope > .dn-task-sprout-svg")) {
-        item.appendChild(createTaskSproutSVG(item.dataset.taskId, idx));
+        item.appendChild(createTaskSproutSVG(taskId, idx));
       }
     });
   }
+
 
   function initDinoRuntime() {
     if (dnRuntimeInitialized) {
