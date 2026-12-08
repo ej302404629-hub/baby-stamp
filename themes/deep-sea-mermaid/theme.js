@@ -407,9 +407,23 @@
         color: #fde047;
       }
       html[data-theme="${THEME_ID}"] .mode-switch-arrow {
-        background: rgba(14, 48, 86, 0.88);
-        border: 1px solid rgba(94, 234, 212, 0.35);
-        color: #99f6e4;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        color: #99f6e4 !important;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ach-shells {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: visible;
+        z-index: 3;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ach-shell {
+        position: absolute;
+        display: block;
+        filter: drop-shadow(0 2px 4px rgba(2, 12, 28, 0.55));
       }
       html[data-theme="${THEME_ID}"] .ach-filter-bar,
       html[data-theme="${THEME_ID}"] .ach-filter-wrap {
@@ -587,6 +601,92 @@
 
   function unmountShellIcons() {
     document.querySelectorAll(".mermaid-shell-icon").forEach((el) => el.remove());
+  }
+  function createMiniShellSVG(palette, shape) {
+    const [c1, c2, stroke] = palette;
+    if (shape === "conch") {
+      return `
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M5 17 C6 10 13 5 21 6 C25 7 26 12 22 17 C18 22 10 23 6 20 Z"
+                fill="${c1}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M9 17 C10 12 15 9 20 10 C22 11 22 14 19 16 C16 18 12 18 11 16 C10 14 13 12 16 13"
+                fill="none" stroke="${c2}" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="15" cy="14" r="1.4" fill="#fff7ed"/>
+        </svg>`;
+    }
+    return `
+      <svg viewBox="0 0 28 26" aria-hidden="true">
+        <path d="M5 18 C3 12 6 6 11 6 C12 4 16 4 17 6 C22 6 25 12 23 18 L18 22 L10 22 Z"
+              fill="${c1}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M14 6 L14 20 M9 8 L12 20 M19 8 L16 20"
+              stroke="${c2}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="14" cy="18.5" r="2.1" fill="#fff7ed"/>
+      </svg>`;
+  }
+
+  function mountAchievementShells() {
+    if (!isThemeActive()) return;
+    const cards = document.querySelectorAll(".achievement-card");
+    if (!cards.length) return;
+
+    const palettes = [
+      ["#ff85b3", "#be185d", "#fff1f2"],
+      ["#5eead4", "#0f766e", "#f0fdfa"],
+      ["#d8b4fe", "#7e22ce", "#faf5ff"],
+      ["#fde047", "#d97706", "#fefce8"],
+      ["#7dd3fc", "#0369a1", "#f0f9ff"],
+      ["#fdba74", "#ea580c", "#fff7ed"],
+      ["#fbcfe8", "#db2777", "#ffffff"]
+    ];
+
+    const presets = [
+      [
+        { pos: "top:-11px;left:7%;", size: 22, rot: -24, p: 0, s: "scallop" },
+        { pos: "top:-6px;left:34%;", size: 17, rot: 18, p: 3, s: "conch" },
+        { pos: "top:-13px;right:22%;", size: 21, rot: -14, p: 1, s: "scallop" },
+        { pos: "top:18%;right:-10px;", size: 19, rot: 34, p: 2, s: "conch" },
+        { pos: "bottom:-10px;right:9%;", size: 23, rot: 22, p: 5, s: "scallop" },
+        { pos: "bottom:-6px;left:46%;", size: 16, rot: -28, p: 4, s: "conch" },
+        { pos: "bottom:-12px;left:13%;", size: 20, rot: 15, p: 6, s: "scallop" }
+      ],
+      [
+        { pos: "top:-8px;left:16%;", size: 18, rot: 26, p: 4, s: "conch" },
+        { pos: "top:-13px;left:52%;", size: 23, rot: -18, p: 5, s: "scallop" },
+        { pos: "top:-7px;right:6%;", size: 19, rot: 28, p: 0, s: "scallop" },
+        { pos: "top:42%;left:-10px;", size: 18, rot: -32, p: 1, s: "conch" },
+        { pos: "bottom:-12px;left:24%;", size: 22, rot: -15, p: 2, s: "scallop" },
+        { pos: "bottom:-5px;right:33%;", size: 17, rot: 21, p: 3, s: "conch" },
+        { pos: "bottom:-10px;right:4%;", size: 20, rot: -26, p: 6, s: "scallop" }
+      ],
+      [
+        { pos: "top:-12px;left:4%;", size: 20, rot: -16, p: 2, s: "scallop" },
+        { pos: "top:-5px;left:41%;", size: 16, rot: 24, p: 6, s: "conch" },
+        { pos: "top:-11px;right:14%;", size: 22, rot: 14, p: 3, s: "scallop" },
+        { pos: "bottom:22%;right:-9px;", size: 18, rot: -30, p: 0, s: "conch" },
+        { pos: "bottom:-11px;right:24%;", size: 21, rot: 25, p: 1, s: "scallop" },
+        { pos: "bottom:-6px;left:31%;", size: 17, rot: -22, p: 5, s: "conch" },
+        { pos: "bottom:-10px;left:5%;", size: 19, rot: 19, p: 4, s: "scallop" }
+      ]
+    ];
+
+    cards.forEach((card, idx) => {
+      if (card.querySelector(".mermaid-ach-shells")) return;
+      const layout = presets[idx % presets.length];
+      const wrap = document.createElement("div");
+      wrap.className = "mermaid-ach-shells";
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.innerHTML = layout
+        .map((item) => {
+          const pal = palettes[(item.p + idx) % palettes.length];
+          return `<span class="mermaid-ach-shell" style="${item.pos}width:${item.size}px;height:${item.size}px;transform:rotate(${item.rot}deg);">${createMiniShellSVG(pal, item.s)}</span>`;
+        })
+        .join("");
+      card.appendChild(wrap);
+    });
+  }
+
+  function unmountAchievementShells() {
+    document.querySelectorAll(".mermaid-ach-shells").forEach((el) => el.remove());
   }
   function getFishSVG(type) {
     const id = ++fishSeq;
@@ -1380,9 +1480,11 @@
       ensureThemeStyle();
       mountOceanBackdrop();
       mountShellIcons();
+      mountAchievementShells();
     } else {
       unmountOceanBackdrop();
       unmountShellIcons();
+      unmountAchievementShells();
     }
   }
 
@@ -1400,8 +1502,12 @@
     });
 
     domObserver = new MutationObserver(() => {
-      if (isThemeActive()) mountShellIcons();
+      if (isThemeActive()) {
+        mountShellIcons();
+        mountAchievementShells();
+      }
     });
+
     if (document.body) {
       domObserver.observe(document.body, { childList: true, subtree: true });
     }

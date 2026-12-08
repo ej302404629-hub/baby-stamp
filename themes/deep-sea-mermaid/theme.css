@@ -271,10 +271,24 @@ body.main-page-active {
   color: var(--cd-time-color);
 }
 
-.redemption-item {
-  background: rgba(10, 34, 66, 0.84);
-  border: 1px solid rgba(94, 234, 212, 0.24);
-  color: var(--ocean-text-main);
+html[data-theme="deep-sea-mermaid"] .redemption-item {
+  background: linear-gradient(135deg, rgba(11, 38, 72, 0.94), rgba(16, 52, 92, 0.92)) !important;
+  border: 1px solid rgba(94, 234, 212, 0.34) !important;
+  color: #f0fdfa !important;
+  box-shadow: 0 6px 18px rgba(2, 10, 24, 0.38);
+}
+
+html[data-theme="deep-sea-mermaid"] .redemption-item *:not(button):not(.btn) {
+  color: #f0fdfa !important;
+}
+
+html[data-theme="deep-sea-mermaid"] .redemption-item .redemption-meta,
+html[data-theme="deep-sea-mermaid"] .redemption-item .redemption-time,
+html[data-theme="deep-sea-mermaid"] .redemption-item [class*="meta"],
+html[data-theme="deep-sea-mermaid"] .redemption-item [class*="sub"],
+html[data-theme="deep-sea-mermaid"] .redemption-item [class*="date"],
+html[data-theme="deep-sea-mermaid"] .redemption-item small {
+  color: #bae6fd !important;
 }
 
 .redeem-bar {
@@ -284,18 +298,22 @@ body.main-page-active {
 
 /* ---------- 成就牆 ---------- */
 .achievement-card {
+  position: relative;
+  overflow: visible !important;
   background: linear-gradient(145deg, rgba(13, 44, 82, 0.92), rgba(11, 31, 62, 0.92));
   border: 1px solid rgba(94, 234, 212, 0.35);
   box-shadow: 0 10px 24px rgba(2, 10, 24, 0.42);
   color: var(--ocean-text-main);
+  margin-top: 12px;
+  margin-bottom: 12px;
 }
 
 .achievement-name {
-  color: #f0fdfa;
+  color: #f0fdfa !important;
 }
 
 .achievement-meta {
-  color: var(--ocean-text-sub);
+  color: var(--ocean-text-sub) !important;
 }
 
 .achievement-age-tag {
@@ -309,6 +327,28 @@ body.main-page-active {
   border-color: rgba(255, 154, 184, 0.55);
   box-shadow: 0 10px 26px rgba(255, 126, 182, 0.22);
 }
+
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold .achievement-name,
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="name"],
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="title"] {
+  color: #fff1f2 !important;
+  text-shadow: 0 1px 6px rgba(15, 23, 42, 0.55);
+}
+
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold .achievement-meta,
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="meta"],
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="date"] {
+  color: #fbcfe8 !important;
+}
+
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold .achievement-age-tag,
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="tag"],
+html[data-theme="deep-sea-mermaid"] .achievement-card.rose-gold [class*="badge"] {
+  background: rgba(255, 241, 242, 0.92) !important;
+  color: #9f1239 !important;
+  border-color: rgba(251, 113, 133, 0.5) !important;
+}
+
 
 /* ---------- 歷史畫框與獎章 ---------- */
 .history-frame-box:not(.anim-frame-staging) {
