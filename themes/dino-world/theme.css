@@ -29,7 +29,7 @@ body.main-page-active {
   background-color: #c07639;
   background-image:
     /* 1. 隨機散落小石頭與泥土顆粒（與化石坑表層土色一致） */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg%3E%3C!-- 左上石群 --%3E%3Cellipse cx='42' cy='38' rx='9' ry='5.8' transform='rotate(-18 42 38)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.5'/%3E%3Cellipse cx='40' cy='36.5' rx='4.2' ry='2.1' transform='rotate(-18 40 36.5)' fill='%23c8a482' opacity='0.65'/%3E%3Ccircle cx='66' cy='52' r='2.6' fill='%238c5222' opacity='0.6'/%3E%3Cellipse cx='88' cy='28' rx='5.2' ry='3.4' transform='rotate(14 88 28)' fill='%23a27a57' stroke='%23683a16' stroke-width='1.2'/%3E%3C!-- 右上石群 --%3E%3Cellipse cx='236' cy='46' rx='7.2' ry='4.6' transform='rotate(16 236 46)' fill='%23b28c68' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='216' cy='62' r='2.2' fill='%237c451b' opacity='0.58'/%3E%3Cellipse cx='286' cy='78' rx='5.8' ry='3.8' transform='rotate(-12 286 78)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3C!-- 中間零星小礫與土點 --%3E%3Cellipse cx='148' cy='128' rx='6.4' ry='4.1' transform='rotate(-8 148 128)' fill='%23ab8460' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='126' cy='144' r='2.4' fill='%23854d1f' opacity='0.55'/%3E%3Ccircle cx='178' cy='112' r='2.1' fill='%237c451b' opacity='0.55'/%3E%3Cellipse cx='46' cy='186' rx='5.4' ry='3.5' transform='rotate(22 46 186)' fill='%23a57e5a' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='262' cy='192' rx='8.4' ry='5.2' transform='rotate(-16 262 192)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.4'/%3E%3Cellipse cx='260' cy='190.5' rx='3.8' ry='1.9' transform='rotate(-16 260 190.5)' fill='%23c8a482' opacity='0.6'/%3E%3C!-- 下半部小石頭與泥點 --%3E%3Cellipse cx='96' cy='268' rx='7.8' ry='4.8' transform='rotate(12 96 268)' fill='%23b08965' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='122' cy='282' r='2.8' fill='%23854d1f' opacity='0.58'/%3E%3Cellipse cx='198' cy='256' rx='5.5' ry='3.4' transform='rotate(-20 198 256)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='292' cy='286' rx='6.6' ry='4.2' transform='rotate(18 292 286)' fill='%23a8815d' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='28' cy='292' r='2.5' fill='%237c451b' opacity='0.56'/%3E%3Ccircle cx='164' cy='298' r='2.2' fill='%238c5222' opacity='0.56'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg%3E%3Cellipse cx='42' cy='38' rx='9' ry='5.8' transform='rotate(-18 42 38)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.5'/%3E%3Cellipse cx='40' cy='36.5' rx='4.2' ry='2.1' transform='rotate(-18 40 36.5)' fill='%23c8a482' opacity='0.65'/%3E%3Ccircle cx='66' cy='52' r='2.6' fill='%238c5222' opacity='0.6'/%3E%3Cellipse cx='88' cy='28' rx='5.2' ry='3.4' transform='rotate(14 88 28)' fill='%23a27a57' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='236' cy='46' rx='7.2' ry='4.6' transform='rotate(16 236 46)' fill='%23b28c68' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='216' cy='62' r='2.2' fill='%237c451b' opacity='0.58'/%3E%3Cellipse cx='286' cy='78' rx='5.8' ry='3.8' transform='rotate(-12 286 78)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='148' cy='128' rx='6.4' ry='4.1' transform='rotate(-8 148 128)' fill='%23ab8460' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='126' cy='144' r='2.4' fill='%23854d1f' opacity='0.55'/%3E%3Ccircle cx='178' cy='112' r='2.1' fill='%237c451b' opacity='0.55'/%3E%3Cellipse cx='46' cy='186' rx='5.4' ry='3.5' transform='rotate(22 46 186)' fill='%23a57e5a' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='262' cy='192' rx='8.4' ry='5.2' transform='rotate(-16 262 192)' fill='%23ad8662' stroke='%23683a16' stroke-width='1.4'/%3E%3Cellipse cx='260' cy='190.5' rx='3.8' ry='1.9' transform='rotate(-16 260 190.5)' fill='%23c8a482' opacity='0.6'/%3E%3Cellipse cx='96' cy='268' rx='7.8' ry='4.8' transform='rotate(12 96 268)' fill='%23b08965' stroke='%23683a16' stroke-width='1.4'/%3E%3Ccircle cx='122' cy='282' r='2.8' fill='%23854d1f' opacity='0.58'/%3E%3Cellipse cx='198' cy='256' rx='5.5' ry='3.4' transform='rotate(-20 198 256)' fill='%239f7754' stroke='%23683a16' stroke-width='1.2'/%3E%3Cellipse cx='292' cy='286' rx='6.6' ry='4.2' transform='rotate(18 292 286)' fill='%23a8815d' stroke='%23683a16' stroke-width='1.3'/%3E%3Ccircle cx='28' cy='292' r='2.5' fill='%237c451b' opacity='0.56'/%3E%3Ccircle cx='164' cy='298' r='2.2' fill='%238c5222' opacity='0.56'/%3E%3C/g%3E%3C/svg%3E"),
     /* 2. 暖陽土坡柔和光影漸層 */
     linear-gradient(180deg, #c97f42 0%, #c07639 48%, #b3692d 100%);
   background-size: 320px 320px, 100% 100%;
@@ -128,7 +128,7 @@ body.main-page-active {
   color: #d97706;
 }
 
-/* 任務卡片：考古挖掘化石坑（暖土坑外框 + 內嵌直向恐龍化石底層） */
+/* 任務卡片：考古挖掘化石坑（加大內距，確保文字與蓋章框完全落在坑內） */
 .task-item {
   background: linear-gradient(180deg, #c67c3e 0%, #b1662b 100%);
   border: 2.6px solid #6c3914;
@@ -136,6 +136,10 @@ body.main-page-active {
   box-shadow:
     0 5px 0 #5b2e10,
     0 8px 16px rgba(68, 34, 10, 0.26);
+}
+
+.task-item:not(.achievement-task):not(.edit-selected) {
+  padding: 20px 24px 22px;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
