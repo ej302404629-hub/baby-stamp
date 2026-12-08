@@ -419,8 +419,8 @@
         margin-bottom: 18px !important;
       }
       html[data-theme="${THEME_ID}"] .achievement-card {
-        margin-top: 18px !important;
-        margin-bottom: 18px !important;
+        margin-top: 16px !important;
+        margin-bottom: 16px !important;
       }
       html[data-theme="${THEME_ID}"] .mermaid-ach-shells {
         position: absolute;
@@ -429,10 +429,10 @@
         overflow: visible;
         z-index: 3;
       }
-      html[data-theme="${THEME_ID}"] .mermaid-ach-shell {
+      html[data-theme="${THEME_ID}"] .mermaid-ach-ribbon-svg {
         position: absolute;
         display: block;
-        filter: drop-shadow(0 2px 4px rgba(2, 12, 28, 0.55));
+        overflow: visible;
       }
       html[data-theme="${THEME_ID}"] .ach-filter-bar,
       html[data-theme="${THEME_ID}"] .ach-filter-wrap {
@@ -611,66 +611,69 @@
   function unmountShellIcons() {
     document.querySelectorAll(".mermaid-shell-icon").forEach((el) => el.remove());
   }
-  function createMiniShellSVG(palette, shape) {
-    const [c1, c2, stroke] = palette;
-    if (shape === "conch") {
-      return `
-        <svg viewBox="0 0 28 28" aria-hidden="true">
-          <path d="M5 17 C6 10 13 5 21 6 C25 7 26 12 22 17 C18 22 10 23 6 20 Z"
-                fill="${c1}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M9 17 C10 12 15 9 20 10 C22 11 22 14 19 16 C16 18 12 18 11 16 C10 14 13 12 16 13"
-                fill="none" stroke="${c2}" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="15" cy="14" r="1.4" fill="#fff7ed"/>
-        </svg>`;
-    }
-    return `
-      <svg viewBox="0 0 28 26" aria-hidden="true">
-        <path d="M5 18 C3 12 6 6 11 6 C12 4 16 4 17 6 C22 6 25 12 23 18 L18 22 L10 22 Z"
-              fill="${c1}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M14 6 L14 20 M9 8 L12 20 M19 8 L16 20"
-              stroke="${c2}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
-        <circle cx="14" cy="18.5" r="2.1" fill="#fff7ed"/>
-      </svg>`;
-  }
-
   function sampleRoundedRectPoint(d, w, h, r) {
     const topLen = Math.max(0, w - 2 * r);
     const sideLen = Math.max(0, h - 2 * r);
     const arcLen = 0.5 * Math.PI * r;
 
     if (d <= topLen) {
-      return { x: r + d, y: 0, nx: 0, ny: -1, tx: 1, ty: 0, baseRot: 0 };
+      return { x: r + d, y: 0, nx: 0, ny: -1 };
     }
     d -= topLen;
     if (d <= arcLen) {
       const a = -0.5 * Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
-      return { x: w - r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 45 };
+      return { x: w - r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
     }
     d -= arcLen;
     if (d <= sideLen) {
-      return { x: w, y: r + d, nx: 1, ny: 0, tx: 0, ty: 1, baseRot: 90 };
+      return { x: w, y: r + d, nx: 1, ny: 0 };
     }
     d -= sideLen;
     if (d <= arcLen) {
       const a = arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0;
-      return { x: w - r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 135 };
+      return { x: w - r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
     }
     d -= arcLen;
     if (d <= topLen) {
-      return { x: w - r - d, y: h, nx: 0, ny: 1, tx: -1, ty: 0, baseRot: 180 };
+      return { x: w - r - d, y: h, nx: 0, ny: 1 };
     }
     d -= topLen;
     if (d <= arcLen) {
       const a = 0.5 * Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
-      return { x: r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 225 };
+      return { x: r + Math.cos(a) * r, y: h - r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
     }
     d -= arcLen;
     if (d <= sideLen) {
-      return { x: 0, y: h - r - d, nx: -1, ny: 0, tx: 0, ty: -1, baseRot: 270 };
+      return { x: 0, y: h - r - d, nx: -1, ny: 0 };
     }
     d -= sideLen;
     const a = Math.PI + (arcLen > 0 ? (d / arcLen) * (0.5 * Math.PI) : 0);
-    return { x: r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a), tx: -Math.sin(a), ty: Math.cos(a), baseRot: 315 };
+    return { x: r + Math.cos(a) * r, y: r + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function buildClosedWavePath(w, h, r, pad, waves, amp, phase) {
+    const perimeter = 2 * Math.max(0, w - 2 * r) + 2 * Math.max(0, h - 2 * r) + 2 * Math.PI * r;
+    const samples = waves * 6;
+    const pts = [];
+
+    for (let i = 0; i < samples; i++) {
+      const t = i / samples;
+      const pt = sampleRoundedRectPoint(t * perimeter, w, h, r);
+      const offset = Math.sin(t * waves * Math.PI * 2 + phase) * amp;
+      pts.push({
+        x: pt.x + pad + pt.nx * offset,
+        y: pt.y + pad + pt.ny * offset
+      });
+    }
+
+    const last = pts[pts.length - 1];
+    let d = `M ${((last.x + pts[0].x) / 2).toFixed(1)} ${((last.y + pts[0].y) / 2).toFixed(1)}`;
+    for (let i = 0; i < pts.length; i++) {
+      const curr = pts[i];
+      const next = pts[(i + 1) % pts.length];
+      d += ` Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${((curr.x + next.x) / 2).toFixed(1)} ${((curr.y + next.y) / 2).toFixed(1)}`;
+    }
+    return d + " Z";
   }
 
   function renderCardShellBorder(card, cardIdx) {
@@ -690,64 +693,45 @@
     }
     wrap.dataset.dims = dimsKey;
 
-    const palettes = [
-      ["#ff85b3", "#be185d", "#fff1f2"],
-      ["#5eead4", "#0f766e", "#f0fdfa"],
-      ["#d8b4fe", "#7e22ce", "#faf5ff"],
-      ["#fde047", "#d97706", "#fefce8"],
-      ["#7dd3fc", "#0369a1", "#f0f9ff"],
-      ["#fdba74", "#ea580c", "#fff7ed"],
-      ["#fbcfe8", "#db2777", "#ffffff"]
-    ];
-
     const cs = window.getComputedStyle(card);
     const rawR = parseFloat(cs.borderRadius) || 18;
     const r = Math.min(rawR, w / 2, h / 2);
     const perimeter = 2 * Math.max(0, w - 2 * r) + 2 * Math.max(0, h - 2 * r) + 2 * Math.PI * r;
-    const step = 15.5;
-    const count = Math.max(18, Math.round(perimeter / step));
-    const exactStep = perimeter / count;
+    const waves = Math.max(10, Math.round(perimeter / 46));
+    const pad = 10;
+    const svgW = w + pad * 2;
+    const svgH = h + pad * 2;
+    const seq = ++frameSeq;
+    const phaseShift = (cardIdx % 3) * 0.9;
 
-    const pseudoRand = (n) => {
-      const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
+    const ribbonMain = buildClosedWavePath(w, h, r, pad, waves, 4.6, phaseShift);
+    const ribbonSub = buildClosedWavePath(w, h, r, pad, waves, 3.8, phaseShift + Math.PI * 0.85);
+    const ribbonGlow = buildClosedWavePath(w, h, r, pad, waves, 4.6, phaseShift + 0.14);
 
-    let prevPal = -1;
-    const items = [];
-    for (let i = 0; i < count; i++) {
-      const seed = (cardIdx + 1) * 1009 + i * 37;
-      const r1 = pseudoRand(seed + 1);
-      const r2 = pseudoRand(seed + 2);
-      const r3 = pseudoRand(seed + 3);
-      const r4 = pseudoRand(seed + 4);
-      const r5 = pseudoRand(seed + 5);
-      const r6 = pseudoRand(seed + 6);
-
-      const pt = sampleRoundedRectPoint((i + 0.5) * exactStep, w, h, r);
-      const size = Math.round(16 + r1 * 6.5);
-      const radialJitter = (r2 - 0.5) * 6.5;
-      const tangentJitter = (r3 - 0.5) * 3.8;
-      const rot = Math.round(pt.baseRot + (r4 - 0.5) * 66);
-
-      let palIdx = Math.floor(r5 * palettes.length);
-      if (palIdx === prevPal) palIdx = (palIdx + 1) % palettes.length;
-      prevPal = palIdx;
-
-      const shape = r6 < 0.62 ? "scallop" : "conch";
-      const cx = pt.x + pt.nx * radialJitter + pt.tx * tangentJitter;
-      const cy = pt.y + pt.ny * radialJitter + pt.ty * tangentJitter;
-      const left = (cx - size / 2).toFixed(1);
-      const top = (cy - size / 2).toFixed(1);
-      const z = (i % 3) + 1;
-
-      items.push(
-        `<span class="mermaid-ach-shell" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;z-index:${z};transform:rotate(${rot}deg);">${createMiniShellSVG(palettes[palIdx], shape)}</span>`
-      );
-    }
-
-    wrap.innerHTML = items.join("");
+    wrap.innerHTML = `
+      <svg class="mermaid-ach-ribbon-svg"
+           style="left:-${pad}px;top:-${pad}px;width:${svgW}px;height:${svgH}px;"
+           viewBox="0 0 ${svgW} ${svgH}" aria-hidden="true">
+        <defs>
+          <linearGradient id="mar_rib_a_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="32%" stop-color="#818cf8"/>
+            <stop offset="68%" stop-color="#a855f7"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+          <linearGradient id="mar_rib_b_${seq}" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#c4b5fd"/>
+            <stop offset="45%" stop-color="#60a5fa"/>
+            <stop offset="100%" stop-color="#c084fc"/>
+          </linearGradient>
+        </defs>
+        <path d="${ribbonMain}" fill="none" stroke="url(#mar_rib_a_${seq})" stroke-width="5.2" stroke-linecap="round" opacity="0.42"/>
+        <path d="${ribbonSub}" fill="none" stroke="url(#mar_rib_b_${seq})" stroke-width="2.6" stroke-linecap="round" opacity="0.82"/>
+        <path d="${ribbonMain}" fill="none" stroke="url(#mar_rib_a_${seq})" stroke-width="2.4" stroke-linecap="round" opacity="0.95"/>
+        <path d="${ribbonGlow}" fill="none" stroke="#e0f2fe" stroke-width="1" stroke-linecap="round" opacity="0.62"/>
+      </svg>`;
   }
+
 
   function mountAchievementShells() {
     if (!isThemeActive()) return;
