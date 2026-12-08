@@ -157,29 +157,21 @@
         42%, 49% { transform: translateX(2.2px); }
       }
 
-      /* === 當日任務卡邊角：隨微風輕擺的小蕨芽 + 淡淡恐龍小腳印 === */
+      /* === 當日任務卡邊角：斜插在土坡上的考古小鏟子 === */
       .dn-task-sprout-svg {
         display: none;
         position: absolute;
-        top: -11px;
-        left: 14px;
-        width: 28px;
-        height: 22px;
+        top: -14px;
+        left: 11px;
+        width: 30px;
+        height: 28px;
         pointer-events: none;
         z-index: 3;
         overflow: visible;
+        filter: drop-shadow(0 2px 2px rgba(62, 30, 8, 0.38));
       }
       html[data-theme="dino-world"] #task-wall-list > .task-item:not(.achievement-task):not(.past-task):not(.edit-mode-item) > .dn-task-sprout-svg {
         display: block;
-      }
-      .dn-sprout-sway {
-        transform-box: view-box;
-        transform-origin: 14px 20px;
-        animation: dnSproutSway 3.4s ease-in-out infinite;
-      }
-      @keyframes dnSproutSway {
-        0%, 100% { transform: rotate(-6deg); }
-        50% { transform: rotate(7deg); }
       }
       /* === 任務泡泡底層：不規則挖掘化石坑與等比例半埋恐龍骨骼 === */
       html[data-theme="dino-world"] #task-wall-list > .task-item:not(.achievement-task):not(.edit-selected) {
@@ -217,8 +209,8 @@
         inset: 11px 15px;
         z-index: 1;
         overflow: hidden;
-        -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.88) 46%, rgba(0, 0, 0, 0.34) 74%, rgba(0, 0, 0, 0) 96%);
-        mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.88) 46%, rgba(0, 0, 0, 0.34) 74%, rgba(0, 0, 0, 0) 96%);
+        -webkit-mask-image: radial-gradient(ellipse 34% 28% at 50% 56%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.92) 68%, rgba(0, 0, 0, 0.36) 86%, rgba(0, 0, 0, 0) 100%);
+        mask-image: radial-gradient(ellipse 34% 28% at 50% 56%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.92) 68%, rgba(0, 0, 0, 0.36) 86%, rgba(0, 0, 0, 0) 100%);
       }
       .dn-pit-fossil-svg {
         width: 100%;
@@ -288,28 +280,33 @@
     `);
   }
 
-  /* 任務卡片頂部邊緣的小蕨芽（靜態定位、微風搖晃，不繞框也不遮擋文字） */
+  /* 任務卡片左上角邊緣的考古小鏟子（斜插在化石坑土坡上） */
   function createTaskSproutSVG(taskId, idx) {
     const svgNS = "http://www.w3.org/2000/svg";
-    const seed = hashString(taskId || `row_${idx}`);
-    const delay = -(((seed % 34) / 10).toFixed(1));
-    const hasFlower = seed % 3 === 0;
-
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("class", "dn-task-sprout-svg");
-    svg.setAttribute("viewBox", "0 0 28 22");
+    svg.setAttribute("viewBox", "0 0 32 30");
     svg.setAttribute("aria-hidden", "true");
     svg.innerHTML = `
-      <g class="dn-sprout-sway" style="animation-delay:${delay}s;">
-        <path d="M 14 20 C 14 14, 10 9, 4 8 C 5 14, 9 18, 14 17 Z"
-          fill="#4ade80" stroke="#15803d" stroke-width="1.35" stroke-linejoin="round" />
-        <path d="M 14 20 C 14 13, 18 7, 24 6 C 23 13, 19 17, 14 17 Z"
-          fill="#a3e635" stroke="#15803d" stroke-width="1.35" stroke-linejoin="round" />
-        ${hasFlower ? `<circle cx="14.5" cy="9.5" r="2.8" fill="#fbbf24" stroke="#92400e" stroke-width="1" />` : ""}
+      <g transform="translate(16, 15) rotate(-32) translate(-16, -15)">
+        <!-- D 型木頭握把與木柄 -->
+        <path d="M 12.2 2.4 L 19.8 2.4 C 21 2.4, 21.6 3.2, 21.4 4.4 L 20.4 7.4 C 20 8.3, 19.2 8.7, 18.2 8.7 L 13.8 8.7 C 12.8 8.7, 12 8.3, 11.6 7.4 L 10.6 4.4 C 10.4 3.2, 11 2.4, 12.2 2.4 Z"
+          fill="#d97706" stroke="#5c2d0c" stroke-width="1.5" stroke-linejoin="round" />
+        <rect x="13.8" y="4.5" width="4.4" height="2.4" rx="1" fill="#ebf9e6" stroke="#5c2d0c" stroke-width="0.9" />
+        <rect x="14.3" y="8.2" width="3.4" height="8.2" rx="1.2" fill="#b45309" stroke="#5c2d0c" stroke-width="1.4" />
+        <!-- 金屬套環與尖頭鏟面 -->
+        <rect x="13.4" y="15.2" width="5.2" height="2.6" rx="1" fill="#94a3b8" stroke="#334155" stroke-width="1.2" />
+        <path d="M 10.6 17.6 L 21.4 17.6 L 20.6 22.8 C 20.2 25.4, 18 27.6, 16 28.4 C 14 27.6, 11.8 25.4, 11.4 22.8 Z"
+          fill="#cbd5e1" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M 13.2 19.2 L 13.8 23.6" stroke="#f8fafc" stroke-width="1.4" stroke-linecap="round" opacity="0.9" />
       </g>
+      <!-- 鏟尖插入處的小土堆 -->
+      <path d="M 14 26.8 Q 20 22.5, 26.5 26.8 Q 20.5 28.8, 14 26.8 Z"
+        fill="#8f5122" stroke="#5b2e10" stroke-width="1.2" stroke-linejoin="round" />
     `;
     return svg;
   }
+
   /* 三款完整大恐龍骨骼（620×260 原始等比例畫布），用於在化石坑內隨機取景露出局部 */
   function getFullDinoSkeletonSVG(variant, boneGradId) {
     if (variant === 0) {
