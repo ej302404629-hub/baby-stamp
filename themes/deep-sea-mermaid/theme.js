@@ -563,58 +563,108 @@
     const id = ++fishSeq;
     if (type === "yellow") {
       return `
-        <svg viewBox="0 0 72 44" aria-hidden="true">
+        <svg viewBox="0 0 80 76" aria-hidden="true">
           <defs>
-            <linearGradient id="mf_y_${id}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="65%" stop-color="#f59e0b"/>
-              <stop offset="100%" stop-color="#ea580c"/>
-            </linearGradient>
+            <clipPath id="mf_angel_${id}">
+              <path d="M16 7 C38 5 55 11 63 24 C67 30 70 33 74 35 C71 37 71 39 74 41 C69 44 66 48 62 54 C54 65 37 71 16 69 C28 57 31 46 31 38 C31 30 28 19 16 7 Z"/>
+            </clipPath>
           </defs>
-          <path class="mermaid-fish-tail" d="M18 22 L4 11 Q8 22 4 33 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1"/>
-          <path d="M16 22 C24 7 48 6 64 22 C50 37 26 37 16 22 Z" fill="url(#mf_y_${id})" stroke="#fef9c3" stroke-width="1.2"/>
-          <path d="M34 11 Q39 22 34 33 M44 12 Q48 22 44 32" fill="none" stroke="rgba(255,251,235,0.55)" stroke-width="2" stroke-linecap="round"/>
-          <path d="M32 23 Q37 27 33 30" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>
-          <circle cx="53" cy="19" r="2.6" fill="#0f172a"/>
-          <circle cx="53.8" cy="18.2" r="0.9" fill="#ffffff"/>
+          <!-- 扇形黃尾與深藍鰭條 -->
+          <g class="mermaid-fish-tail">
+            <path d="M31 38 L12 26 Q17 38 13 50 Z" fill="#f5b814"/>
+            <path d="M30 37 L15 30 M30 38 L16 36 M30 39 L16 42 M30 40 L15 47" stroke="#0f3252" stroke-width="1.35" stroke-linecap="round"/>
+          </g>
+          <!-- 黃深藍條紋神仙魚身體 -->
+          <g clip-path="url(#mf_angel_${id})">
+            <rect x="12" y="4" width="66" height="68" fill="#f5b814"/>
+            <path d="M14 5 L28 5 C35 20 36 56 28 71 L14 71 Z" fill="#0f3252"/>
+            <path d="M43 5 L56 6 C59 24 59 52 56 70 L43 71 C46 52 46 24 43 5 Z" fill="#0f3252"/>
+          </g>
+          <!-- 眼睛 -->
+          <circle cx="62" cy="31.5" r="3.1" fill="#ffffff" stroke="#0f3252" stroke-width="1.4"/>
+          <circle cx="62.4" cy="31.5" r="1.35" fill="#0f3252"/>
+          <circle cx="63" cy="30.8" r="0.5" fill="#ffffff"/>
         </svg>`;
     }
     if (type === "bluegold") {
       return `
-        <svg viewBox="0 0 78 44" aria-hidden="true">
+        <svg viewBox="0 0 108 50" aria-hidden="true">
           <defs>
-            <linearGradient id="mf_bg_${id}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#1d4ed8"/>
-              <stop offset="55%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#fde047"/>
-            </linearGradient>
+            <clipPath id="mf_teal_${id}">
+              <path d="M21 21 C32 23 44 13 65 13 C81 13 94 17 103 24 C95 34 80 41 62 39 C45 37 33 31 21 28 Z"/>
+            </clipPath>
           </defs>
-          <path class="mermaid-fish-tail" d="M18 22 L3 10 Q10 22 3 34 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
-          <path d="M30 12 Q43 3 54 13" fill="#1d4ed8" opacity="0.9"/>
-          <path d="M16 22 C26 9 52 9 70 23 C54 36 28 36 16 22 Z" fill="url(#mf_bg_${id})" stroke="#bae6fd" stroke-width="1.2"/>
-          <path d="M30 24 Q44 30 56 26" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
-          <circle cx="58" cy="20" r="2.7" fill="#0f172a"/>
-          <circle cx="58.9" cy="19.1" r="0.95" fill="#ffffff"/>
+          <!-- 深藍尾鰭 -->
+          <path class="mermaid-fish-tail" d="M23 24 L11 8 Q6 16 4 32 Q12 31 23 27 Z" fill="#0e3554"/>
+          <!-- 深藍背鰭與腹鰭 -->
+          <path d="M43 18 Q54 6 69 15 Z" fill="#0e3554"/>
+          <path d="M32 32 Q40 41 48 36 Z" fill="#0e3554"/>
+          <path d="M52 36 Q56 44 59 38 Z" fill="#0e3554"/>
+          <!-- 藍綠長身與淺藍魚頭、斑點 -->
+          <g clip-path="url(#mf_teal_${id})">
+            <rect x="18" y="10" width="88" height="34" fill="#1296b4"/>
+            <path d="M82 11 Q74 26 84 42 L106 42 L106 11 Z" fill="#a9d8ea"/>
+            <g fill="#a9d8ea">
+              <ellipse cx="34" cy="25" rx="2.1" ry="1.4"/>
+              <ellipse cx="42" cy="28" rx="2.8" ry="1.8"/>
+              <ellipse cx="48" cy="22" rx="2.7" ry="1.6"/>
+              <ellipse cx="56" cy="25" rx="3.4" ry="2"/>
+              <ellipse cx="54" cy="31" rx="2.4" ry="1.5"/>
+              <ellipse cx="63" cy="20" rx="2.6" ry="1.5"/>
+              <ellipse cx="66" cy="28" rx="3.2" ry="1.9"/>
+              <ellipse cx="72" cy="22" rx="2.5" ry="1.6"/>
+              <ellipse cx="77" cy="25" rx="3.1" ry="2"/>
+            </g>
+          </g>
+          <!-- 深藍胸鰭 -->
+          <path d="M73 33 Q79 42 84 46 Q87 38 82 32 Z" fill="#0e3554"/>
+          <!-- 眼睛 -->
+          <circle cx="91" cy="22" r="2.9" fill="#ffffff" stroke="#0e3554" stroke-width="1.3"/>
+          <circle cx="91.4" cy="22" r="1.25" fill="#0e3554"/>
+          <circle cx="91.9" cy="21.4" r="0.45" fill="#ffffff"/>
         </svg>`;
     }
     return `
-      <svg viewBox="0 0 72 46" aria-hidden="true">
+      <svg viewBox="0 0 92 64" aria-hidden="true">
         <defs>
-          <linearGradient id="mf_c_${id}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ff85b3"/>
-            <stop offset="60%" stop-color="#fb7185"/>
-            <stop offset="100%" stop-color="#f43f5e"/>
-          </linearGradient>
+          <clipPath id="mf_red_${id}">
+            <path d="M22 32 C26 14 48 10 68 15 C78 18 84 26 88 32 C84 38 78 46 68 49 C48 54 26 50 22 32 Z"/>
+          </clipPath>
         </defs>
-        <path class="mermaid-fish-tail" d="M19 23 L5 12 Q10 23 5 34 Z" fill="#fb7185" stroke="#ffe4e6" stroke-width="1"/>
-        <path d="M30 12 Q40 4 49 12" fill="#fda4af"/>
-        <path d="M17 23 C25 9 49 8 65 23 C50 38 26 38 17 23 Z" fill="url(#mf_c_${id})" stroke="#ffe4e6" stroke-width="1.2"/>
-        <path d="M32 11 Q36 23 32 35" fill="none" stroke="#fff7ed" stroke-width="3.6" stroke-linecap="round" opacity="0.88"/>
-        <path d="M45 12 Q49 23 45 34" fill="none" stroke="#99f6e4" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
-        <circle cx="54" cy="20" r="2.6" fill="#0f172a"/>
-        <circle cx="54.8" cy="19.2" r="0.9" fill="#ffffff"/>
+        <!-- 深藍尾鰭 -->
+        <g class="mermaid-fish-tail">
+          <path d="M24 32 L5 22 Q7 32 8 42 Z" fill="#0e3554"/>
+          <path d="M21 31 L9 26 M21 32 L9 32 M21 33 L10 38" stroke="#1e6b88" stroke-width="1.2" stroke-linecap="round"/>
+        </g>
+        <!-- 深藍上下背鰭與臀鰭 -->
+        <path d="M21 30 C24 11 45 4 68 11 L65 18 C46 14 30 18 24 31 Z" fill="#0e3554"/>
+        <path d="M31 19 L34 11 M39 16 L41 8 M47 15 L49 7 M55 15 L57 8 M62 16 L64 10" stroke="#1e6b88" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M21 34 C24 53 45 60 68 53 L65 46 C46 50 30 46 24 33 Z" fill="#0e3554"/>
+        <path d="M31 45 L34 53 M39 48 L41 56 M47 49 L49 57 M55 49 L57 56 M62 48 L64 54" stroke="#1e6b88" stroke-width="1.15" stroke-linecap="round"/>
+        <!-- 紅底白點身體與淺膚色魚頭 -->
+        <g clip-path="url(#mf_red_${id})">
+          <rect x="20" y="10" width="70" height="44" fill="#ef3b19"/>
+          <path d="M74 13 Q65 32 74 51 L90 51 L90 13 Z" fill="#f7d8c2"/>
+          <g fill="#fff6eb">
+            <circle cx="33" cy="34" r="2.2"/>
+            <circle cx="40" cy="23" r="2.1"/>
+            <circle cx="42" cy="40" r="2.3"/>
+            <circle cx="49" cy="29" r="2.2"/>
+            <circle cx="52" cy="18" r="1.9"/>
+            <circle cx="54" cy="44" r="2.1"/>
+            <circle cx="59" cy="35" r="2.3"/>
+            <circle cx="61" cy="23" r="2.1"/>
+            <circle cx="67" cy="31" r="2.2"/>
+            <circle cx="66" cy="42" r="2"/>
+          </g>
+        </g>
+        <!-- 眼睛 -->
+        <circle cx="77" cy="29" r="3" fill="#ffffff" stroke="#0e3554" stroke-width="1.35"/>
+        <circle cx="77.4" cy="29" r="1.3" fill="#0e3554"/>
+        <circle cx="78" cy="28.3" r="0.45" fill="#ffffff"/>
       </svg>`;
   }
+
 
   function createOceanBackdropHTML() {
     const bubbles = [
