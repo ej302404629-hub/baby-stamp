@@ -133,55 +133,44 @@
         pointer-events: none;
       }
 
-      /* === 設定按鈕：搖晃破殼的恐龍蛋（眨眼偷看） === */
-      .dn-gear-egg-svg {
+      /* === 設定按鈕：無圓框、朝左看的暴龍頭骨（按下時張嘴） === */
+      .dn-gear-skull-svg {
         display: none;
         width: 100%;
         height: 100%;
         pointer-events: none;
+        overflow: visible;
+        transform: scale(1.14);
+        filter: drop-shadow(0 2px 2px rgba(62, 30, 8, 0.34));
       }
       html[data-theme="dino-world"] #btn-open-settings {
-        background: linear-gradient(180deg, #fffdf5 0%, #f5e5c7 100%);
-        border-color: #6c3914;
-        padding: 3px;
-        box-shadow: 0 3px 0 rgba(78, 39, 12, 0.3);
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible;
       }
-      html[data-theme="dino-world"] #btn-open-settings > svg:not(.dn-gear-egg-svg),
-      html[data-theme="dino-world"] .inline-gear-icon > svg:not(.dn-gear-egg-svg) {
+      html[data-theme="dino-world"] #btn-open-settings > svg:not(.dn-gear-skull-svg),
+      html[data-theme="dino-world"] .inline-gear-icon > svg:not(.dn-gear-skull-svg) {
         display: none;
       }
-      html[data-theme="dino-world"] #btn-open-settings > .dn-gear-egg-svg,
-      html[data-theme="dino-world"] .inline-gear-icon > .dn-gear-egg-svg {
+      html[data-theme="dino-world"] #btn-open-settings > .dn-gear-skull-svg,
+      html[data-theme="dino-world"] .inline-gear-icon > .dn-gear-skull-svg {
         display: block;
       }
-      html[data-theme="dino-world"] .dn-egg-wobble {
+      html[data-theme="dino-world"] .dn-gear-cranium,
+      html[data-theme="dino-world"] .dn-gear-jaw {
         transform-box: view-box;
-        transform-origin: 50px 84px;
-        animation: dnEggWobble 4.8s ease-in-out infinite;
+        transform-origin: 74px 58px;
+        transition: transform 0.16s cubic-bezier(0.22, 1.32, 0.36, 1);
       }
-      html[data-theme="dino-world"] .dn-egg-top-cap {
-        transform-box: view-box;
-        transform-origin: 50px 44px;
-        animation: dnEggCapLift 4.8s ease-in-out infinite;
+      html[data-theme="dino-world"] #btn-open-settings:active .dn-gear-cranium,
+      html[data-theme="dino-world"] #btn-open-settings.dn-skull-chomp .dn-gear-cranium {
+        transform: rotate(7deg);
       }
-      html[data-theme="dino-world"] .dn-egg-pupils {
-        animation: dnEggLook 4.8s ease-in-out infinite;
-      }
-      @keyframes dnEggWobble {
-        0%, 62%, 100% { transform: rotate(0deg); }
-        68% { transform: rotate(-7deg); }
-        74% { transform: rotate(6deg); }
-        80% { transform: rotate(-4deg); }
-        86% { transform: rotate(0deg); }
-      }
-      @keyframes dnEggCapLift {
-        0%, 18%, 60%, 100% { transform: translateY(0px) rotate(0deg); }
-        26%, 48% { transform: translateY(-4.5px) rotate(-5deg); }
-      }
-      @keyframes dnEggLook {
-        0%, 22%, 58%, 100% { transform: translateX(0px); }
-        30%, 37% { transform: translateX(-2.2px); }
-        42%, 49% { transform: translateX(2.2px); }
+      html[data-theme="dino-world"] #btn-open-settings:active .dn-gear-jaw,
+      html[data-theme="dino-world"] #btn-open-settings.dn-skull-chomp .dn-gear-jaw {
+        transform: rotate(-28deg);
       }
 
       /* === 當日任務卡左上角：略縮小、往左上方移動（把手露出泡泡外） === */
@@ -330,9 +319,6 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .dn-egg-wobble,
-        .dn-egg-top-cap,
-        .dn-egg-pupils,
         .dn-shovel-toss-x,
         .dn-shovel-toss-y,
         html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-bone-piece,
@@ -349,45 +335,55 @@
     `;
   }
 
-  /* 設定按鈕專屬：快孵出來的搖晃恐龍蛋（裂縫露出好奇大眼睛） */
-  function ensureGearEggIcon() {
+  /* 設定按鈕專屬：朝左看的暴龍頭骨（無圓框，按下時嘴巴張開） */
+  function ensureGearSkullIcon() {
     const btn = document.getElementById("btn-open-settings");
-    if (!btn || btn.querySelector(".dn-gear-egg-svg")) return;
-    btn.insertAdjacentHTML("beforeend", `
-      <svg class="dn-gear-egg-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <radialGradient id="dnEggGrad" cx="35%" cy="30%" r="72%">
-            <stop offset="0%" stop-color="#ffffff" />
-            <stop offset="55%" stop-color="#fef9c3" />
-            <stop offset="100%" stop-color="#fde68a" />
-          </radialGradient>
-        </defs>
-        <path d="M 18 82 Q 34 74, 50 84 Q 66 74, 82 82 Q 66 93, 50 92 Q 34 93, 18 82 Z"
-          fill="#22c55e" stroke="#14532d" stroke-width="3.2" stroke-linejoin="round" />
-        <g class="dn-egg-wobble">
-          <ellipse cx="50" cy="48" rx="23" ry="13" fill="#14532d" />
-          <g class="dn-egg-pupils">
-            <circle cx="40" cy="48" r="5.2" fill="#ffffff" />
-            <circle cx="40.8" cy="48" r="2.6" fill="#0f172a" />
-            <circle cx="42" cy="46.8" r="1" fill="#ffffff" />
-            <circle cx="60" cy="48" r="5.2" fill="#ffffff" />
-            <circle cx="60.8" cy="48" r="2.6" fill="#0f172a" />
-            <circle cx="62" cy="46.8" r="1" fill="#ffffff" />
+    if (!btn) return;
+    btn.querySelector(".dn-gear-egg-svg")?.remove();
+    if (!btn.querySelector(".dn-gear-skull-svg")) {
+      btn.insertAdjacentHTML("beforeend", `
+        <svg class="dn-gear-skull-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="dnGearSkullGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+              <stop offset="0%" stop-color="#fffaf0" />
+              <stop offset="56%" stop-color="#f1dfb9" />
+              <stop offset="100%" stop-color="#d2af75" />
+            </linearGradient>
+          </defs>
+          <!-- 下顎骨（按下時繞右側關節往下張嘴） -->
+          <g class="dn-gear-jaw">
+            <path d="M 16 61 L 66 59 C 75 59, 80 54, 83 47 L 78 72 C 72 80, 56 84, 34 80 L 18 72 C 14 70, 13 64, 16 61 Z"
+              fill="url(#dnGearSkullGrad)" stroke="#582c0e" stroke-width="4" stroke-linejoin="round" />
+            <path d="M 24 61 L 28.5 53.5 L 33 61 M 36 60.5 L 40.5 53.5 L 45 60.5 M 48 60 L 52.5 53.5 L 57 60"
+              fill="#fffdf5" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
           </g>
-          <path d="M 22 50 L 32 57 L 43 49 L 52 58 L 63 49 L 78 52 C 78 74, 67 86, 50 86 C 33 86, 22 74, 22 50 Z"
-            fill="url(#dnEggGrad)" stroke="#14532d" stroke-width="4" stroke-linejoin="round" />
-          <circle cx="34" cy="70" r="5.5" fill="#4ade80" opacity="0.85" />
-          <circle cx="64" cy="68" r="6.2" fill="#84cc16" opacity="0.82" />
-          <circle cx="51" cy="77" r="3.6" fill="#22c55e" opacity="0.75" />
-          <g class="dn-egg-top-cap">
-            <path d="M 23 44 C 25 22, 37 12, 50 12 C 63 12, 75 22, 77 44 L 64 39 L 53 46 L 43 38 L 32 45 Z"
-              fill="url(#dnEggGrad)" stroke="#14532d" stroke-width="4" stroke-linejoin="round" />
-            <circle cx="42" cy="24" r="4.6" fill="#4ade80" opacity="0.82" />
-            <circle cx="61" cy="28" r="3.8" fill="#a3e635" opacity="0.82" />
+          <!-- 上頭骨與上排利齒 -->
+          <g class="dn-gear-cranium">
+            <path d="M 17 55 L 22 64.5 L 27 55 M 29 55.5 L 34 65 L 39 55.5 M 41 56 L 46 64.5 L 51 56 M 53 56 L 57.5 63.5 L 62 55.5"
+              fill="#fffdf5" stroke="#582c0e" stroke-width="2.4" stroke-linejoin="round" />
+            <path d="M 10 43 C 12 24, 35 14, 65 18 C 80 20, 91 31, 89 46 C 87 56, 77 61, 63 60 L 19 58 C 11 57, 9 50, 10 43 Z"
+              fill="url(#dnGearSkullGrad)" stroke="#582c0e" stroke-width="4.2" stroke-linejoin="round" />
+            <path d="M 26 26 Q 46 20, 68 25" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.84" />
+            <path d="M 56 18.5 L 53 27.5" fill="none" stroke="#8c5a2b" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+            <ellipse cx="64" cy="37" rx="10.5" ry="9.2" fill="#5b2e10" stroke="#3b1e08" stroke-width="2.6" />
+            <ellipse cx="40" cy="39.5" rx="7" ry="5.4" fill="#6b3814" stroke="#3b1e08" stroke-width="2.2" />
+            <circle cx="22.5" cy="43" r="4" fill="#6b3814" />
           </g>
-        </g>
-      </svg>
-    `);
+        </svg>
+      `);
+    }
+    if (!btn.dataset.dnSkullBound) {
+      btn.dataset.dnSkullBound = "1";
+      let chompTimer = 0;
+      const triggerChomp = () => {
+        if (document.documentElement.dataset.theme !== "dino-world") return;
+        btn.classList.add("dn-skull-chomp");
+        clearTimeout(chompTimer);
+        chompTimer = setTimeout(() => btn.classList.remove("dn-skull-chomp"), 340);
+      };
+      btn.addEventListener("pointerdown", triggerChomp);
+      btn.addEventListener("click", triggerChomp);
+    }
   }
 
   /* 任務卡片左上角邊緣的考古小鏟子 */
@@ -875,14 +871,14 @@
   function initDinoRuntime() {
     if (dnRuntimeInitialized) {
       ensureDinoAnimStyle();
-      ensureGearEggIcon();
+      ensureGearSkullIcon();
       syncAllTaskFossilPitsAndFrames();
       return;
     }
     dnRuntimeInitialized = true;
     wasMidnightLocked = document.body.classList.contains("midnight-lock");
     ensureDinoAnimStyle();
-    ensureGearEggIcon();
+    ensureGearSkullIcon();
 
     if (typeof ResizeObserver === "function") {
       dnFrameResizeObserver = new ResizeObserver((entries) => {
@@ -908,7 +904,7 @@
       const themeObserver = new MutationObserver(() => {
         if (document.documentElement.dataset.theme === "dino-world") {
           ensureDinoAnimStyle();
-          ensureGearEggIcon();
+          ensureGearSkullIcon();
           syncAllTaskFossilPitsAndFrames();
         }
       });
@@ -930,8 +926,8 @@
     }
   }
 
-  /* 四角暴龍頭骨造型角框（含相交瞬間的閃光星芒層） */
-  function getBoneCornerSVG(posClass, joinTransform, gid, includeFlash = true) {
+  /* 四角暴龍頭骨造型角框（0° 為橫向往左看，依四角各自角度純旋轉，無鏡像翻轉） */
+  function getBoneCornerSVG(posClass, joinTransform, cx, cy, skullDeg, gid, includeFlash = true) {
     return `
       <svg class="wood-corner ${posClass}" viewBox="0 0 54 54" overflow="visible">
         <defs>
@@ -947,40 +943,38 @@
             <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
           </radialGradient>
         </defs>
+        <!-- 兩側銜接骨端 -->
         <g${joinTransform ? ` transform="${joinTransform}"` : ""}>
-          <!-- 暴龍頭骨造型角框（閃光結束時彈出就位） -->
           <g class="dn-skull-corner">
-            <!-- 兩側銜接骨端 -->
             <path d="M 16 12 L 38 12 L 38 24 L 16 24 Z" fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
             <path d="M 12 16 L 24 16 L 24 38 L 12 38 Z" fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
-            <!-- 45° 斜向 Q 版暴龍頭骨 -->
-            <g transform="translate(22, 22) rotate(45) translate(-22, -22)">
-              <!-- 下顎骨 -->
-              <path d="M 8 28 L 30 27 C 35 27, 38 24, 39 20 L 35 32 C 32 36, 24 37, 15 35 L 9 32 Z"
-                fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
-              <!-- 上顎尖牙 -->
-              <path d="M 11 24 L 13.2 29 L 15.4 24 M 16.5 24 L 18.8 29.2 L 21 24 M 22 24 L 24.2 28.8 L 26.4 24"
-                fill="#fffdf5" stroke="#582c0e" stroke-width="1.4" stroke-linejoin="round" />
-              <!-- 粗壯上頭骨 -->
-              <path d="M 5 18 C 6 9, 17 4, 31 6 C 38 7, 43 12, 42 19 C 41 24, 36 26, 29 26 L 9 25 C 5.5 24.5, 4.5 21.5, 5 18 Z"
-                fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.3" stroke-linejoin="round" />
-              <!-- 頭骨高光與細裂紋 -->
-              <path d="M 13 10 Q 22 7.5, 32 9.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
-              <path d="M 27 6.5 L 25.5 11" fill="none" stroke="#8c5a2b" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
-              <!-- 眼窩、眶前孔與鼻孔 -->
-              <ellipse cx="30.5" cy="15.2" rx="5.2" ry="4.5" fill="#5b2e10" stroke="#3b1e08" stroke-width="1.4" />
-              <ellipse cx="19.5" cy="16.2" rx="3.4" ry="2.6" fill="#6b3814" stroke="#3b1e08" stroke-width="1.2" />
-              <circle cx="11.2" cy="17.8" r="2" fill="#6b3814" />
-            </g>
           </g>
-          ${includeFlash ? `
-          <!-- 角落相交時的閃光特效 -->
-          <g class="dn-corner-flash">
-            <circle cx="21" cy="21" r="22" fill="url(#${gid}_spark)" />
-            <path d="M 21 -2 L 24.8 15.8 L 44 21 L 24.8 26.2 L 21 44 L 17.2 26.2 L -2 21 L 17.2 15.8 Z" fill="#ffffff" />
-            <path d="M 9 9 L 17 17 M 33 9 L 25 17 M 9 33 L 17 25 M 33 33 L 25 25" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" />
-          </g>` : ""}
         </g>
+        <!-- 暴龍頭骨（0° = 橫向往左看，依 skullDeg 旋轉） -->
+        <g transform="translate(${cx}, ${cy}) rotate(${skullDeg})">
+          <g class="dn-skull-corner">
+            <path d="M -15 6 L 7 5 C 12 5, 15 2, 16 -2 L 12 10 C 9 14, 1 15, -8 13 L -14 10 Z"
+              fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M -12 2 L -9.8 7 L -7.6 2 M -6.5 2 L -4.2 7.2 L -2 2 M -1 2 L 1.2 6.8 L 3.4 2"
+              fill="#fffdf5" stroke="#582c0e" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M -18 -4 C -17 -13, -6 -18, 8 -16 C 15 -15, 20 -10, 19 -3 C 18 2, 13 4, 6 4 L -14 3 C -17.5 2.5, -18.5 -0.5, -18 -4 Z"
+              fill="url(#${gid}_skull)" stroke="#582c0e" stroke-width="2.3" stroke-linejoin="round" />
+            <path d="M -10 -12 Q -1 -14.5, 9 -12.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
+            <path d="M 4 -15.5 L 2.5 -11" fill="none" stroke="#8c5a2b" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
+            <ellipse cx="7.5" cy="-6.8" rx="5.2" ry="4.5" fill="#5b2e10" stroke="#3b1e08" stroke-width="1.4" />
+            <ellipse cx="-3.5" cy="-5.8" rx="3.4" ry="2.6" fill="#6b3814" stroke="#3b1e08" stroke-width="1.2" />
+            <circle cx="-11.8" cy="-4.2" r="2" fill="#6b3814" />
+          </g>
+        </g>
+        ${includeFlash ? `
+        <!-- 角落相交時的閃光特效 -->
+        <g transform="translate(${cx}, ${cy})">
+          <g class="dn-corner-flash">
+            <circle cx="0" cy="0" r="22" fill="url(#${gid}_spark)" />
+            <path d="M 0 -23 L 3.8 -5.2 L 23 0 L 3.8 5.2 L 0 23 L -3.8 5.2 L -23 0 L -3.8 -5.2 Z" fill="#ffffff" />
+            <path d="M -12 -12 L -4 -4 M 12 -12 L 4 -4 M -12 12 L -4 4 M 12 12 L 4 4" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" />
+          </g>
+        </g>` : ""}
       </svg>`;
   }
 
@@ -996,10 +990,10 @@
         <svg class="wood-rail-bottom" viewBox="0 0 300 ${DN_BONE_THICKNESS}" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildHorizontalRailInner(300, boneLen, `dnb_init_b_${seq}`, true)}</svg>
         <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildVerticalRailInner(300, boneLen, `dnb_init_l_${seq}`, false)}</svg>
         <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} 300" preserveAspectRatio="xMidYMid meet" overflow="visible">${buildVerticalRailInner(300, boneLen, `dnb_init_r_${seq}`, true)}</svg>
-        ${getBoneCornerSVG("wood-corner-tl", "", `dnf_${seq}_tl`, true)}
-        ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", `dnf_${seq}_tr`, true)}
-        ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", `dnf_${seq}_br`, true)}
-        ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", `dnf_${seq}_bl`, true)}
+        ${getBoneCornerSVG("wood-corner-tl", "", 21, 21, 45, `dnf_${seq}_tl`, true)}
+        ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", 33, 21, 135, `dnf_${seq}_tr`, true)}
+        ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", 33, 33, -135, `dnf_${seq}_br`, true)}
+        ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", 21, 33, -45, `dnf_${seq}_bl`, true)}
       </div>`;
   }
 
@@ -1178,10 +1172,11 @@
       <svg class="wood-rail-bottom" viewBox="0 0 ${railW} ${DN_BONE_THICKNESS}" overflow="visible">${buildHorizontalRailInner(railW, boneLen, `dnb_exp_b_${seq}`, true)}</svg>
       <svg class="wood-rail-left" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${buildVerticalRailInner(railH, boneLen, `dnb_exp_l_${seq}`, false)}</svg>
       <svg class="wood-rail-right" viewBox="0 0 ${DN_BONE_THICKNESS} ${railH}" overflow="visible">${buildVerticalRailInner(railH, boneLen, `dnb_exp_r_${seq}`, true)}</svg>
-      ${getBoneCornerSVG("wood-corner-tl", "", `dnf_exp_${seq}_tl`, false)}
-      ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", `dnf_exp_${seq}_tr`, false)}
-      ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", `dnf_exp_${seq}_bl`, false)}
-      ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", `dnf_exp_${seq}_br`, false)}
+      ${getBoneCornerSVG("wood-corner-tl", "", 21, 21, 45, `dnf_exp_${seq}_tl`, false)}
+      ${getBoneCornerSVG("wood-corner-tr", "translate(54,0) scale(-1,1)", 33, 21, 135, `dnf_exp_${seq}_tr`, false)}
+      ${getBoneCornerSVG("wood-corner-bl", "translate(0,54) scale(1,-1)", 21, 33, -45, `dnf_exp_${seq}_bl`, false)}
+      ${getBoneCornerSVG("wood-corner-br", "translate(54,54) scale(-1,-1)", 33, 33, -135, `dnf_exp_${seq}_br`, false)}
+
     `;
 
     const parts = [
