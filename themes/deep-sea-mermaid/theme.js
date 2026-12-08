@@ -9,6 +9,8 @@
   let runtimeInitialized = false;
   let themeObserver = null;
   let domObserver = null;
+  let fishSpawnTimer = null;
+  let fishSeq = 0;
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -70,6 +72,249 @@
       }
       html[data-theme="${THEME_ID}"] .mermaid-shell-bubble {
         animation: mermaidTinyBubble 3.8s ease-in-out infinite;
+      }
+      /* ---------- 動態深海背景層（光束、海底光影、水草、氣泡、小魚） ---------- */
+      #mermaid-ocean-bg {
+        display: none;
+      }
+      html[data-theme="${THEME_ID}"] #mermaid-ocean-bg {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-surface-glow {
+        position: absolute;
+        top: -8%;
+        left: 50%;
+        width: 120%;
+        height: 44%;
+        transform: translateX(-50%);
+        background: radial-gradient(ellipse 52% 68% at 50% 0%, rgba(240, 253, 255, 0.78) 0%, rgba(125, 211, 252, 0.32) 45%, rgba(14, 116, 174, 0) 78%);
+        animation: mermaidSurfacePulse 6s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-rays {
+        position: absolute;
+        top: -6%;
+        left: 0;
+        width: 100%;
+        height: 78%;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ray {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        transform-origin: top center;
+        background: linear-gradient(180deg, rgba(224, 252, 255, 0.42) 0%, rgba(125, 211, 252, 0.16) 48%, rgba(56, 189, 248, 0) 100%);
+        clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+        filter: blur(2px);
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ray-1 {
+        left: 16%;
+        width: 24%;
+        animation: mermaidRayShiftA 7s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ray-2 {
+        left: 34%;
+        width: 28%;
+        animation: mermaidRayShiftB 8.5s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ray-3 {
+        left: 48%;
+        width: 24%;
+        animation: mermaidRayShiftA 6.4s ease-in-out infinite reverse;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-ray-4 {
+        left: 60%;
+        width: 22%;
+        animation: mermaidRayShiftB 9.2s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-seabed-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 31vh;
+        min-height: 170px;
+        max-height: 300px;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-seabed-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-caustic-a {
+        animation: mermaidCausticDriftA 7.2s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-caustic-b {
+        animation: mermaidCausticDriftB 8.8s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-seaweed {
+        position: absolute;
+        bottom: -8px;
+        width: 155px;
+        height: 54vh;
+        min-height: 260px;
+        max-height: 460px;
+        opacity: 0.88;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-seaweed-left {
+        left: -14px;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-seaweed-right {
+        right: -14px;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-kelp-a {
+        transform-box: fill-box;
+        transform-origin: bottom center;
+        animation: mermaidSeaweedSwayA 6.4s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-kelp-b {
+        transform-box: fill-box;
+        transform-origin: bottom center;
+        animation: mermaidSeaweedSwayB 7.8s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-bubbles-layer,
+      html[data-theme="${THEME_ID}"] .mermaid-fish-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-bubble {
+        position: absolute;
+        bottom: -32px;
+        border-radius: 50%;
+        border: 1.4px solid rgba(207, 250, 254, 0.52);
+        background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.72) 0%, rgba(165, 243, 252, 0.16) 45%, rgba(56, 189, 248, 0.04) 100%);
+        animation: mermaidBubbleRise var(--b-dur, 12s) linear infinite;
+        animation-delay: var(--b-delay, 0s);
+        will-change: transform, opacity;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-fish {
+        position: absolute;
+        top: var(--f-top, 45%);
+        left: 0;
+        width: var(--f-size, 56px);
+        height: auto;
+        opacity: 0.9;
+        filter: drop-shadow(0 4px 8px rgba(3, 15, 38, 0.35));
+        will-change: transform;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-fish.dir-ltr {
+        animation: mermaidSwimLTR var(--f-dur, 15s) linear forwards;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-fish.dir-rtl {
+        animation: mermaidSwimRTL var(--f-dur, 15s) linear forwards;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-fish-bob {
+        animation: mermaidFishBob 3.2s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .mermaid-fish-tail {
+        transform-box: fill-box;
+        transform-origin: right center;
+        animation: mermaidTailWag 0.7s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-surface-glow,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-ray,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-caustic-a,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-caustic-b,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-kelp-a,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-kelp-b,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-bubble,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-fish,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-fish-bob,
+      html[data-theme="${THEME_ID}"] body.midnight-lock .mermaid-fish-tail {
+        animation-play-state: paused !important;
+      }
+
+      @keyframes mermaidSurfacePulse {
+        0%, 100% { opacity: 0.85; transform: translateX(-50%) scaleX(1); }
+        50% { opacity: 1; transform: translateX(-50%) scaleX(1.08); }
+      }
+      @keyframes mermaidRayShiftA {
+        0%, 100% { opacity: 0.32; transform: rotate(-16deg) scaleX(0.92); }
+        33% { opacity: 0.68; transform: rotate(-10deg) scaleX(1.12); }
+        66% { opacity: 0.45; transform: rotate(-19deg) scaleX(1.02); }
+      }
+      @keyframes mermaidRayShiftB {
+        0%, 100% { opacity: 0.56; transform: rotate(12deg) scaleX(1.08); }
+        35% { opacity: 0.28; transform: rotate(18deg) scaleX(0.9); }
+        70% { opacity: 0.66; transform: rotate(7deg) scaleX(1.14); }
+      }
+      @keyframes mermaidCausticDriftA {
+        0%, 100% { opacity: 0.45; transform: translateX(-18px) scaleX(0.96); }
+        33% { opacity: 0.82; transform: translateX(14px) scaleX(1.06); }
+        66% { opacity: 0.55; transform: translateX(-6px) scaleX(1.01); }
+      }
+      @keyframes mermaidCausticDriftB {
+        0%, 100% { opacity: 0.68; transform: translateX(16px) scaleX(1.05); }
+        40% { opacity: 0.36; transform: translateX(-16px) scaleX(0.94); }
+        75% { opacity: 0.78; transform: translateX(6px) scaleX(1.02); }
+      }
+      @keyframes mermaidSeaweedSwayA {
+        0%, 100% { transform: rotate(-4deg) skewX(-2deg); }
+        50% { transform: rotate(5deg) skewX(3deg); }
+      }
+      @keyframes mermaidSeaweedSwayB {
+        0%, 100% { transform: rotate(4deg) skewX(2deg); }
+        50% { transform: rotate(-5deg) skewX(-3deg); }
+      }
+      @keyframes mermaidBubbleRise {
+        0% {
+          transform: translate3d(0, 0, 0) scale(0.32);
+          opacity: 0;
+        }
+        12% {
+          opacity: 0.68;
+        }
+        38% {
+          transform: translate3d(8px, -38vh, 0) scale(0.68);
+          opacity: 0.76;
+        }
+        70% {
+          transform: translate3d(-7px, -72vh, 0) scale(1.08);
+          opacity: 0.72;
+        }
+        92% {
+          opacity: 0.55;
+        }
+        100% {
+          transform: translate3d(5px, -108vh, 0) scale(1.42);
+          opacity: 0;
+        }
+      }
+      @keyframes mermaidSwimLTR {
+        0% { transform: translate3d(-120px, 0, 0); }
+        100% { transform: translate3d(calc(100vw + 140px), 0, 0); }
+      }
+      @keyframes mermaidSwimRTL {
+        0% { transform: translate3d(calc(100vw + 120px), 0, 0) scaleX(-1); }
+        100% { transform: translate3d(-140px, 0, 0) scaleX(-1); }
+      }
+      @keyframes mermaidFishBob {
+        0%, 100% { transform: translateY(-4px); }
+        50% { transform: translateY(5px); }
+      }
+      @keyframes mermaidTailWag {
+        0%, 100% { transform: scaleX(1); }
+        50% { transform: scaleX(0.76); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html[data-theme="${THEME_ID}"] .mermaid-surface-glow,
+        html[data-theme="${THEME_ID}"] .mermaid-ray,
+        html[data-theme="${THEME_ID}"] .mermaid-caustic-a,
+        html[data-theme="${THEME_ID}"] .mermaid-caustic-b,
+        html[data-theme="${THEME_ID}"] .mermaid-kelp-a,
+        html[data-theme="${THEME_ID}"] .mermaid-kelp-b,
+        html[data-theme="${THEME_ID}"] .mermaid-bubble,
+        html[data-theme="${THEME_ID}"] .mermaid-fish,
+        html[data-theme="${THEME_ID}"] .mermaid-fish-bob,
+        html[data-theme="${THEME_ID}"] .mermaid-fish-tail {
+          animation: none !important;
+        }
       }
 
       /* ---------- 畫框珍珠與珊瑚微動畫 ---------- */
@@ -193,52 +438,71 @@
   function createBlinkingShellSVG() {
     const id = ++shellSeq;
     return `
-      <svg class="mermaid-shell-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <svg class="mermaid-shell-icon" viewBox="0 0 64 60" aria-hidden="true">
         <defs>
-          <linearGradient id="ms_shell_top_${id}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffd1e8"/>
-            <stop offset="50%" stop-color="#ff8ec7"/>
-            <stop offset="100%" stop-color="#a855f7"/>
+          <linearGradient id="ms_shell_top_${id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff8fb1"/>
+            <stop offset="58%" stop-color="#ff658c"/>
+            <stop offset="100%" stop-color="#ec4878"/>
           </linearGradient>
-          <linearGradient id="ms_shell_in_${id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1e3a6d"/>
-            <stop offset="100%" stop-color="#0f2547"/>
+          <linearGradient id="ms_shell_bot_${id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff6b93"/>
+            <stop offset="100%" stop-color="#d63362"/>
           </linearGradient>
-          <radialGradient id="ms_pearl_${id}" cx="35%" cy="32%" r="65%">
+          <radialGradient id="ms_pearl_${id}" cx="36%" cy="32%" r="68%">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="55%" stop-color="#fff1f2"/>
-            <stop offset="100%" stop-color="#bae6fd"/>
+            <stop offset="60%" stop-color="#fff0f5"/>
+            <stop offset="100%" stop-color="#ffd6e5"/>
           </radialGradient>
         </defs>
-        <!-- 小氣泡 -->
-        <circle class="mermaid-shell-bubble" cx="40" cy="9" r="2.2" fill="none" stroke="#99f6e4" stroke-width="1.2"/>
-        <circle class="mermaid-shell-bubble" cx="9" cy="11" r="1.6" fill="none" stroke="#bae6fd" stroke-width="1.1"/>
-        <!-- 上扇貝殼 -->
-        <path d="M7 27 C7 14 15 8 24 8 C33 8 41 14 41 27 L36 33 L12 33 Z"
-              fill="url(#ms_shell_top_${id})" stroke="#fff7ed" stroke-width="1.5" stroke-linejoin="round"/>
-        <!-- 貝殼扇紋 -->
-        <path d="M24 9 L24 27 M17 11 L20 27 M31 11 L28 27 M11 16 L16 27 M37 16 L32 27"
-              stroke="rgba(255,255,255,0.45)" stroke-width="1.1" stroke-linecap="round"/>
-        <!-- 張開的貝殼內腔 -->
-        <ellipse cx="24" cy="31" rx="14.5" ry="7.2" fill="url(#ms_shell_in_${id})" stroke="#5eead4" stroke-width="1.3"/>
-        <!-- 發光珍珠 -->
-        <circle class="mermaid-shell-pearl" cx="24" cy="30.5" r="5.3" fill="url(#ms_pearl_${id})" stroke="#fde68a" stroke-width="0.9"/>
-        <circle cx="22.3" cy="28.8" r="1.4" fill="#ffffff" opacity="0.95"/>
-        <!-- 下唇緣 -->
-        <path d="M10 33 Q24 41 38 33 Q33 41 24 41 Q15 41 10 33 Z"
-              fill="#f472b6" stroke="#fff7ed" stroke-width="1.2"/>
-        <!-- 會眨眼的可愛眼睛 -->
+        <!-- 粉紅七瓣扇貝上蓋（參考圖造型） -->
+        <path d="M12 37
+                 C5 34 4 24 11 21
+                 C8 14 14 8 21 11
+                 C22 4 31 3 34 8
+                 C39 4 47 7 46 13
+                 C53 12 58 19 54 24
+                 C60 27 59 35 51 38
+                 L12 37 Z"
+              fill="url(#ms_shell_top_${id})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- 扇貝內部放射紋路 -->
+        <path d="M11 21 Q22 25 26 33 M21 11 Q26 21 29 31 M34 8 Q33 19 33 30 M46 13 Q41 22 37 31 M54 24 Q45 27 40 33"
+              fill="none" stroke="#d63362" stroke-width="1.35" stroke-linecap="round" opacity="0.65"/>
+        <!-- 下殼外層深粉紅波浪緣 -->
+        <path d="M7 40
+                 C6 45 11 49 16 49
+                 C19 54 27 56 32 54
+                 C38 56 46 54 49 49
+                 C54 49 58 45 57 40
+                 C54 36 47 35 32 35
+                 C17 35 10 36 7 40 Z"
+              fill="url(#ms_shell_bot_${id})" stroke="#111827" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- 下殼白色波浪內裡 -->
+        <path d="M11 40
+                 C12 35 20 33 32 33
+                 C44 33 52 35 53 40
+                 C50 41 48 44 44 44
+                 C41 47 36 46 32 45
+                 C28 46 23 47 20 44
+                 C16 44 14 41 11 40 Z"
+              fill="#ffffff" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
+        <!-- 內裡淡灰陰影紋 -->
+        <path d="M23 42 Q26 37 29 38 M35 38 Q38 37 41 42 M19 39 Q23 36 26 36 M38 36 Q41 36 45 39"
+              fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- 中央大珍珠 -->
+        <circle class="mermaid-shell-pearl" cx="32" cy="31" r="10.2" fill="url(#ms_pearl_${id})" stroke="#111827" stroke-width="2.5"/>
+        <circle cx="28.3" cy="27.2" r="2.7" fill="#ffffff" opacity="0.95"/>
+        <!-- 珍珠上會眨眼的可愛小眼睛與腮紅 -->
         <g class="mermaid-shell-eye">
-          <ellipse cx="18.2" cy="21.5" rx="2.1" ry="2.5" fill="#0f172a"/>
-          <circle cx="17.5" cy="20.6" r="0.8" fill="#ffffff"/>
+          <ellipse cx="28.4" cy="31.8" rx="1.35" ry="1.8" fill="#111827"/>
+          <circle cx="28" cy="31.1" r="0.5" fill="#ffffff"/>
         </g>
         <g class="mermaid-shell-eye">
-          <ellipse cx="29.8" cy="21.5" rx="2.1" ry="2.5" fill="#0f172a"/>
-          <circle cx="29.1" cy="20.6" r="0.8" fill="#ffffff"/>
+          <ellipse cx="35.6" cy="31.8" rx="1.35" ry="1.8" fill="#111827"/>
+          <circle cx="35.2" cy="31.1" r="0.5" fill="#ffffff"/>
         </g>
-        <!-- 小腮紅 -->
-        <ellipse cx="14.2" cy="24.2" rx="2" ry="1.1" fill="#fecdd3" opacity="0.75"/>
-        <ellipse cx="33.8" cy="24.2" rx="2" ry="1.1" fill="#fecdd3" opacity="0.75"/>
+        <ellipse cx="25.8" cy="34.2" rx="1.6" ry="0.9" fill="#ff9ebb" opacity="0.8"/>
+        <ellipse cx="38.2" cy="34.2" rx="1.6" ry="0.9" fill="#ff9ebb" opacity="0.8"/>
       </svg>`;
   }
 
@@ -258,6 +522,260 @@
 
   function unmountShellIcons() {
     document.querySelectorAll(".mermaid-shell-icon").forEach((el) => el.remove());
+  }
+  function getFishSVG(type) {
+    const id = ++fishSeq;
+    if (type === "yellow") {
+      return `
+        <svg viewBox="0 0 72 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="mf_y_${id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="65%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </linearGradient>
+          </defs>
+          <path class="mermaid-fish-tail" d="M18 22 L4 11 Q8 22 4 33 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1"/>
+          <path d="M16 22 C24 7 48 6 64 22 C50 37 26 37 16 22 Z" fill="url(#mf_y_${id})" stroke="#fef9c3" stroke-width="1.2"/>
+          <path d="M34 11 Q39 22 34 33 M44 12 Q48 22 44 32" fill="none" stroke="rgba(255,251,235,0.55)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M32 23 Q37 27 33 30" fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="53" cy="19" r="2.6" fill="#0f172a"/>
+          <circle cx="53.8" cy="18.2" r="0.9" fill="#ffffff"/>
+        </svg>`;
+    }
+    if (type === "bluegold") {
+      return `
+        <svg viewBox="0 0 78 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="mf_bg_${id}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1d4ed8"/>
+              <stop offset="55%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#fde047"/>
+            </linearGradient>
+          </defs>
+          <path class="mermaid-fish-tail" d="M18 22 L3 10 Q10 22 3 34 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
+          <path d="M30 12 Q43 3 54 13" fill="#1d4ed8" opacity="0.9"/>
+          <path d="M16 22 C26 9 52 9 70 23 C54 36 28 36 16 22 Z" fill="url(#mf_bg_${id})" stroke="#bae6fd" stroke-width="1.2"/>
+          <path d="M30 24 Q44 30 56 26" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="58" cy="20" r="2.7" fill="#0f172a"/>
+          <circle cx="58.9" cy="19.1" r="0.95" fill="#ffffff"/>
+        </svg>`;
+    }
+    return `
+      <svg viewBox="0 0 72 46" aria-hidden="true">
+        <defs>
+          <linearGradient id="mf_c_${id}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff85b3"/>
+            <stop offset="60%" stop-color="#fb7185"/>
+            <stop offset="100%" stop-color="#f43f5e"/>
+          </linearGradient>
+        </defs>
+        <path class="mermaid-fish-tail" d="M19 23 L5 12 Q10 23 5 34 Z" fill="#fb7185" stroke="#ffe4e6" stroke-width="1"/>
+        <path d="M30 12 Q40 4 49 12" fill="#fda4af"/>
+        <path d="M17 23 C25 9 49 8 65 23 C50 38 26 38 17 23 Z" fill="url(#mf_c_${id})" stroke="#ffe4e6" stroke-width="1.2"/>
+        <path d="M32 11 Q36 23 32 35" fill="none" stroke="#fff7ed" stroke-width="3.6" stroke-linecap="round" opacity="0.88"/>
+        <path d="M45 12 Q49 23 45 34" fill="none" stroke="#99f6e4" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
+        <circle cx="54" cy="20" r="2.6" fill="#0f172a"/>
+        <circle cx="54.8" cy="19.2" r="0.9" fill="#ffffff"/>
+      </svg>`;
+  }
+
+  function createOceanBackdropHTML() {
+    const bubbles = [
+      { left: 6, size: 12, dur: 11, delay: -2 },
+      { left: 14, size: 18, dur: 14, delay: -7 },
+      { left: 22, size: 10, dur: 10, delay: -4 },
+      { left: 31, size: 15, dur: 13, delay: -9 },
+      { left: 42, size: 11, dur: 12, delay: -1 },
+      { left: 53, size: 17, dur: 15, delay: -6 },
+      { left: 64, size: 10, dur: 10.5, delay: -3 },
+      { left: 73, size: 16, dur: 13.5, delay: -8 },
+      { left: 82, size: 13, dur: 11.5, delay: -5 },
+      { left: 91, size: 19, dur: 14.5, delay: -10 }
+    ];
+    const bubblesHTML = bubbles
+      .map(
+        (b) =>
+          `<span class="mermaid-bubble" style="left:${b.left}%;width:${b.size}px;height:${b.size}px;--b-dur:${b.dur}s;--b-delay:${b.delay}s;"></span>`
+      )
+      .join("");
+
+    return `
+      <div class="mermaid-surface-glow"></div>
+      <div class="mermaid-rays">
+        <div class="mermaid-ray mermaid-ray-1"></div>
+        <div class="mermaid-ray mermaid-ray-2"></div>
+        <div class="mermaid-ray mermaid-ray-3"></div>
+        <div class="mermaid-ray mermaid-ray-4"></div>
+      </div>
+
+      <!-- 海底地形與會動的波光（越遠越深藍融入深海） -->
+      <div class="mermaid-seabed-wrap">
+        <svg class="mermaid-seabed-svg" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="msb_far" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#07224d" stop-opacity="0"/>
+              <stop offset="45%" stop-color="#0a3269" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#114d8c" stop-opacity="0.92"/>
+            </linearGradient>
+            <linearGradient id="msb_mid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0f4782" stop-opacity="0.78"/>
+              <stop offset="55%" stop-color="#1c6fa8" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#2a8ec2" stop-opacity="0.96"/>
+            </linearGradient>
+            <linearGradient id="msb_front" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2889bd" stop-opacity="0.88"/>
+              <stop offset="100%" stop-color="#53bce0" stop-opacity="0.94"/>
+            </linearGradient>
+            <linearGradient id="msb_caustic" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0"/>
+              <stop offset="50%" stop-color="#ccfbf1" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- 遠景融入深海的沙丘 -->
+          <path d="M0 72 Q260 32 580 62 T1200 44 L1200 260 L0 260 Z" fill="url(#msb_far)"/>
+          <!-- 中景海底起伏 -->
+          <path d="M0 122 Q320 82 640 120 T1200 98 L1200 260 L0 260 Z" fill="url(#msb_mid)"/>
+          <!-- 近景淺亮海底地面 -->
+          <path d="M0 176 Q290 144 620 182 T1200 162 L1200 260 L0 260 Z" fill="url(#msb_front)"/>
+          <!-- 流動的海底焦散水波光 -->
+          <g class="mermaid-caustic-a">
+            <ellipse cx="260" cy="196" rx="175" ry="12" fill="url(#msb_caustic)"/>
+            <ellipse cx="760" cy="178" rx="210" ry="11" fill="url(#msb_caustic)"/>
+            <path d="M80 226 Q240 212 420 226 T760 220" fill="none" stroke="rgba(224, 252, 255, 0.48)" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+          <g class="mermaid-caustic-b">
+            <ellipse cx="510" cy="222" rx="220" ry="13" fill="url(#msb_caustic)"/>
+            <ellipse cx="990" cy="206" rx="165" ry="10" fill="url(#msb_caustic)"/>
+            <path d="M430 198 Q620 186 820 200 T1140 192" fill="none" stroke="rgba(186, 230, 253, 0.42)" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- 右下角海底珊瑚礁剪影 -->
+          <g opacity="0.65">
+            <path d="M890 260 C895 215 928 205 942 260 Z" fill="#134e4a"/>
+            <path d="M936 260 C942 194 985 186 998 260 Z" fill="#0f766e"/>
+            <path d="M992 260 C1002 204 1044 198 1054 260 Z" fill="#115e59"/>
+            <path d="M1046 260 C1058 182 1106 176 1118 260 Z" fill="#0d9488"/>
+            <path d="M1112 260 C1122 208 1168 198 1190 260 Z" fill="#134e4a"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 左側緩緩飄動的水草 -->
+      <svg class="mermaid-seaweed mermaid-seaweed-left" viewBox="0 0 160 360" aria-hidden="true">
+        <defs>
+          <linearGradient id="ms_kelp_l1" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#064e3b"/>
+            <stop offset="55%" stop-color="#16a34a"/>
+            <stop offset="100%" stop-color="#86efac"/>
+          </linearGradient>
+          <linearGradient id="ms_kelp_l2" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#065f46"/>
+            <stop offset="60%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#bef264"/>
+          </linearGradient>
+        </defs>
+        <path class="mermaid-kelp-a" d="M26 360 C12 290 48 235 28 165 C14 115 44 65 76 18 C64 78 38 118 52 170 C68 230 34 292 42 360 Z" fill="url(#ms_kelp_l1)"/>
+        <path class="mermaid-kelp-b" d="M58 360 C46 305 84 252 68 190 C56 144 82 104 110 66 C94 118 76 150 88 198 C100 248 68 304 72 360 Z" fill="url(#ms_kelp_l2)" opacity="0.88"/>
+        <path class="mermaid-kelp-a" d="M8 360 C-4 300 22 248 14 190 C8 145 24 108 42 78 C32 122 24 156 30 202 C38 256 16 306 20 360 Z" fill="#0d9488" opacity="0.78"/>
+      </svg>
+
+      <!-- 右側緩緩飄動的水草 -->
+      <svg class="mermaid-seaweed mermaid-seaweed-right" viewBox="0 0 160 360" aria-hidden="true">
+        <defs>
+          <linearGradient id="ms_kelp_r1" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#064e3b"/>
+            <stop offset="55%" stop-color="#16a34a"/>
+            <stop offset="100%" stop-color="#86efac"/>
+          </linearGradient>
+          <linearGradient id="ms_kelp_r2" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#065f46"/>
+            <stop offset="60%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#bef264"/>
+          </linearGradient>
+        </defs>
+        <path class="mermaid-kelp-b" d="M134 360 C148 290 112 235 132 165 C146 115 116 65 84 18 C96 78 122 118 108 170 C92 230 126 292 118 360 Z" fill="url(#ms_kelp_r1)"/>
+        <path class="mermaid-kelp-a" d="M102 360 C114 305 76 252 92 190 C104 144 78 104 50 66 C66 118 84 150 72 198 C60 248 92 304 88 360 Z" fill="url(#ms_kelp_r2)" opacity="0.88"/>
+        <path class="mermaid-kelp-b" d="M150 360 C162 300 136 248 144 190 C150 145 134 108 116 78 C126 122 134 156 128 202 C120 256 142 306 138 360 Z" fill="#0d9488" opacity="0.78"/>
+      </svg>
+
+      <!-- 上升變大的氣泡層 -->
+      <div class="mermaid-bubbles-layer">${bubblesHTML}</div>
+
+      <!-- 隨機游過的三種小魚層 -->
+      <div class="mermaid-fish-layer"></div>
+    `;
+  }
+
+  function spawnRandomFish() {
+    if (!isThemeActive()) return;
+    const bg = document.getElementById("mermaid-ocean-bg");
+    const layer = bg && bg.querySelector(".mermaid-fish-layer");
+    if (!layer) return;
+
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || (document.body && document.body.classList.contains("midnight-lock"))) return;
+    if (layer.children.length >= 4) return;
+
+    const types = ["yellow", "bluegold", "coral"];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const dir = Math.random() < 0.5 ? "dir-ltr" : "dir-rtl";
+    const top = Math.round(16 + Math.random() * 58);
+    const size = Math.round(44 + Math.random() * 26);
+    const dur = (11 + Math.random() * 9).toFixed(1);
+
+    const fishEl = document.createElement("div");
+    fishEl.className = `mermaid-fish ${dir}`;
+    fishEl.style.setProperty("--f-top", `${top}%`);
+    fishEl.style.setProperty("--f-size", `${size}px`);
+    fishEl.style.setProperty("--f-dur", `${dur}s`);
+    fishEl.innerHTML = `<div class="mermaid-fish-bob">${getFishSVG(type)}</div>`;
+
+    const cleanup = () => {
+      if (fishEl.parentNode) fishEl.remove();
+    };
+    fishEl.addEventListener("animationend", cleanup, { once: true });
+    setTimeout(cleanup, (parseFloat(dur) + 1.5) * 1000);
+    layer.appendChild(fishEl);
+  }
+
+  function scheduleNextFish() {
+    if (fishSpawnTimer) {
+      clearTimeout(fishSpawnTimer);
+      fishSpawnTimer = null;
+    }
+    if (!isThemeActive()) return;
+    const delay = 2800 + Math.random() * 3400;
+    fishSpawnTimer = setTimeout(() => {
+      spawnRandomFish();
+      scheduleNextFish();
+    }, delay);
+  }
+
+  function mountOceanBackdrop() {
+    if (!isThemeActive() || !document.body) return;
+    let bg = document.getElementById("mermaid-ocean-bg");
+    if (!bg) {
+      bg = document.createElement("div");
+      bg.id = "mermaid-ocean-bg";
+      bg.setAttribute("aria-hidden", "true");
+      bg.innerHTML = createOceanBackdropHTML();
+      document.body.prepend(bg);
+      spawnRandomFish();
+      setTimeout(spawnRandomFish, 1200);
+    }
+    if (!fishSpawnTimer) {
+      scheduleNextFish();
+    }
+  }
+
+  function unmountOceanBackdrop() {
+    if (fishSpawnTimer) {
+      clearTimeout(fishSpawnTimer);
+      fishSpawnTimer = null;
+    }
+    const bg = document.getElementById("mermaid-ocean-bg");
+    if (bg) bg.remove();
   }
 
   function getCornerCoralSVG(seq, flipX, flipY) {
@@ -526,54 +1044,72 @@
 
   async function drawExportBackground(ctx, width, height, helpers) {
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, "#061830");
-    grad.addColorStop(0.45, "#0b2b52");
-    grad.addColorStop(0.78, "#082140");
-    grad.addColorStop(1, "#041022");
+    grad.addColorStop(0, "#48c6e0");
+    grad.addColorStop(0.24, "#1d87bf");
+    grad.addColorStop(0.55, "#0e4a8a");
+    grad.addColorStop(0.8, "#082757");
+    grad.addColorStop(1, "#051635");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    const glow1 = ctx.createRadialGradient(width * 0.2, height * 0.1, 10, width * 0.2, height * 0.1, width * 0.55);
-    glow1.addColorStop(0, "rgba(45, 212, 191, 0.24)");
-    glow1.addColorStop(1, "rgba(45, 212, 191, 0)");
-    ctx.fillStyle = glow1;
+    const topGlow = ctx.createRadialGradient(width * 0.5, 0, 10, width * 0.5, 0, width * 0.65);
+    topGlow.addColorStop(0, "rgba(240, 253, 255, 0.78)");
+    topGlow.addColorStop(0.42, "rgba(125, 211, 252, 0.3)");
+    topGlow.addColorStop(1, "rgba(14, 116, 174, 0)");
+    ctx.fillStyle = topGlow;
     ctx.fillRect(0, 0, width, height);
 
-    const glow2 = ctx.createRadialGradient(width * 0.85, height * 0.18, 10, width * 0.85, height * 0.18, width * 0.48);
-    glow2.addColorStop(0, "rgba(255, 126, 182, 0.18)");
-    glow2.addColorStop(1, "rgba(255, 126, 182, 0)");
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    const rays = [
+      [0.44, 0.08, 0.24],
+      [0.48, 0.26, 0.46],
+      [0.52, 0.5, 0.7],
+      [0.56, 0.72, 0.92]
+    ];
+    rays.forEach(([topX, botL, botR]) => {
+      const rGrad = ctx.createLinearGradient(width * topX, 0, width * ((botL + botR) / 2), height * 0.72);
+      rGrad.addColorStop(0, "rgba(224, 252, 255, 0.28)");
+      rGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = rGrad;
+      ctx.beginPath();
+      ctx.moveTo(width * (topX - 0.04), 0);
+      ctx.lineTo(width * (topX + 0.04), 0);
+      ctx.lineTo(width * botR, height * 0.72);
+      ctx.lineTo(width * botL, height * 0.72);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
 
-    const bubbleSvg =
-      "data:image/svg+xml," +
-      encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
-          <g fill="none">
-            <circle cx="34" cy="46" r="11" stroke="#99f6e4" stroke-opacity="0.26" stroke-width="1.5"/>
-            <circle cx="30" cy="42" r="3" fill="#ffffff" fill-opacity="0.35"/>
-            <circle cx="148" cy="34" r="6" stroke="#bae6fd" stroke-opacity="0.24" stroke-width="1.2"/>
-            <circle cx="186" cy="112" r="14" stroke="#5eead4" stroke-opacity="0.22" stroke-width="1.6"/>
-            <circle cx="181" cy="107" r="3.6" fill="#ffffff" fill-opacity="0.32"/>
-            <circle cx="78" cy="144" r="8" stroke="#fbcfe8" stroke-opacity="0.24" stroke-width="1.3"/>
-            <circle cx="128" cy="188" r="5" stroke="#99f6e4" stroke-opacity="0.26" stroke-width="1.1"/>
-            <circle cx="196" cy="186" r="7" stroke="#5eead4" stroke-opacity="0.22" stroke-width="1.2"/>
-          </g>
-        </svg>`
-      );
+    const floorY = height * 0.76;
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+    floorGrad.addColorStop(0, "rgba(10, 50, 105, 0.2)");
+    floorGrad.addColorStop(0.5, "rgba(28, 111, 168, 0.85)");
+    floorGrad.addColorStop(1, "rgba(83, 188, 224, 0.92)");
+    ctx.fillStyle = floorGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY + 26);
+    ctx.quadraticCurveTo(width * 0.3, floorY - 14, width * 0.6, floorY + 22);
+    ctx.quadraticCurveTo(width * 0.82, floorY + 42, width, floorY + 12);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
 
-    if (helpers && typeof helpers.loadImage === "function") {
-      try {
-        const tile = await helpers.loadImage(bubbleSvg);
-        const pattern = ctx.createPattern(tile, "repeat");
-        if (pattern) {
-          ctx.save();
-          ctx.fillStyle = pattern;
-          ctx.fillRect(0, 0, width, height);
-          ctx.restore();
-        }
-      } catch (_) {}
-    }
+    ctx.save();
+    ctx.strokeStyle = "rgba(207, 250, 254, 0.42)";
+    ctx.lineWidth = 1.6;
+    const bubblePoints = [
+      [0.12, 0.22, 11], [0.18, 0.48, 8], [0.24, 0.72, 5],
+      [0.78, 0.18, 12], [0.85, 0.44, 9], [0.72, 0.68, 6],
+      [0.46, 0.28, 9], [0.58, 0.56, 7], [0.9, 0.74, 5]
+    ];
+    bubblePoints.forEach(([bx, by, br]) => {
+      ctx.beginPath();
+      ctx.arc(width * bx, height * by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.restore();
   }
 
   async function drawExportFrame(ctx, rect, helpers) {
@@ -629,11 +1165,14 @@
   function syncThemeRuntime() {
     if (isThemeActive()) {
       ensureThemeStyle();
+      mountOceanBackdrop();
       mountShellIcons();
     } else {
+      unmountOceanBackdrop();
       unmountShellIcons();
     }
   }
+
 
   function initRuntime() {
     if (runtimeInitialized) return;
