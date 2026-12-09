@@ -598,34 +598,25 @@
       flex-shrink: 0;
     }
     .stamp-style-btn {
-      position: relative;
-      width: 48px;
-      height: 58px;
-      padding: 0;
-      border: none;
-      background: transparent;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid #dcd5cc;
+      background: #f5f1eb;
+      padding: 4px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.16s ease;
+      transition: transform 0.16s ease, background-color 0.2s ease;
     }
     .stamp-style-btn:active {
-      transform: scale(0.92) translateY(2px);
-    }
-    .stamp-style-btn-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
+      transform: scale(0.92);
     }
     .stamp-style-btn-inner {
-      position: absolute;
-      left: 9px;
-      top: 22px;
-      width: 30px;
-      height: 30px;
+      width: 100%;
+      height: 100%;
       border-radius: 50%;
       overflow: hidden;
       display: flex;
@@ -3670,18 +3661,9 @@
         </div>
         <div class="header-actions">
           <button class="stamp-style-btn" id="btn-open-stamp-style" title="圖章樣式" aria-label="圖章樣式">
-            <svg class="stamp-style-btn-svg" viewBox="0 0 100 121" aria-hidden="true">
-              <!-- 圓形印章蘑菇型把手 -->
-              <path d="M37 44 C38 34 38 28 29 26 C19 24 19 15 27 10 C35 5 65 5 73 10 C81 15 81 24 71 26 C62 28 62 34 63 44 Z"
-                fill="#CFA8A3" stroke="#7A7267" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" />
-              <!-- 握把小亮點 -->
-              <path d="M35 12 Q45 9 54 11" fill="none" stroke="#F7F4EF" stroke-width="3" stroke-linecap="round" />
-              <!-- 印章雙層圓框 -->
-              <circle cx="50" cy="77" r="41" fill="#F5F1EB" stroke="#7A7267" stroke-width="4.5" />
-              <circle cx="50" cy="77" r="34" fill="#FFFFFF" stroke="#7A7267" stroke-width="2.6" />
-            </svg>
             <div class="stamp-style-btn-inner" id="header-stamp-preview"></div>
           </button>
+
           <button class="gear-btn" id="btn-open-settings" title="設定" aria-label="設定">
             <svg viewBox="0 0 100 100" width="100%" height="100%">
               <!-- 略帶不規則手繪感的莫蘭迪 7 齒齒輪外框 -->
