@@ -9015,60 +9015,76 @@
       ]);
       const trophyImg = trophyLoadedImg || fallbackTrophyImg;
 
-      // 4. 逐張精準繪製成就卡片
+      // 4. 逐張精準繪製成就卡片（支援主題外掛 drawExportAchievementCard 自訂底圖與配色）
       let curY = FRAME_Y + CONTENT_PAD_Y;
-      layouts.forEach((item) => {
+      for (let cardIdx = 0; cardIdx < layouts.length; cardIdx++) {
+        const item = layouts[cardIdx];
         const { isSimpleGoal, displayDate, tags, titleLines, titleH, metaH, cardH } = item;
+        const cardRect = { x: CARD_X, y: curY, width: CARD_W, height: cardH, radius: 16 };
+        let customStyle = null;
 
-        // 卡片陰影與漸層底色
-        ctx.save();
-        ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.22)" : "rgba(0, 0, 0, 0.08)";
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 4;
-        drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
-        const bgGrad = ctx.createLinearGradient(CARD_X, curY, CARD_X + CARD_W, curY + cardH);
-        if (isSimpleGoal) {
-          bgGrad.addColorStop(0, "#fff5f6");
-          bgGrad.addColorStop(0.48, "#fde2e4");
-          bgGrad.addColorStop(1, "#f8c8cf");
-        } else {
-          bgGrad.addColorStop(0, "#fffbeb");
-          bgGrad.addColorStop(1, "#fef3c7");
+        if (typeof plugin?.drawExportAchievementCard === "function") {
+          customStyle = await plugin.drawExportAchievementCard(
+            ctx,
+            cardRect,
+            { index: cardIdx, ach: item.ach, isSimpleGoal, displayDate, tags },
+            helpers
+          );
         }
-        ctx.fillStyle = bgGrad;
-        ctx.fill();
-        ctx.restore();
 
-        // 左側 6px 裝飾邊條（裁切於圓角卡片內）
-        ctx.save();
-        drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
-        ctx.clip();
-        ctx.fillStyle = isSimpleGoal ? "#b76e79" : "#d97706";
-        ctx.fillRect(CARD_X, curY, 6, cardH);
-        ctx.restore();
+        if (!customStyle) {
+          // 預設卡片陰影與漸層底色
+          ctx.save();
+          ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.22)" : "rgba(0, 0, 0, 0.08)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 4;
+          drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
+          const bgGrad = ctx.createLinearGradient(CARD_X, curY, CARD_X + CARD_W, curY + cardH);
+          if (isSimpleGoal) {
+            bgGrad.addColorStop(0, "#fff5f6");
+            bgGrad.addColorStop(0.48, "#fde2e4");
+            bgGrad.addColorStop(1, "#f8c8cf");
+          } else {
+            bgGrad.addColorStop(0, "#fffbeb");
+            bgGrad.addColorStop(1, "#fef3c7");
+          }
+          ctx.fillStyle = bgGrad;
+          ctx.fill();
+          ctx.restore();
 
-        // 卡片外框線
-        drawCanvasRoundRect(ctx, CARD_X + 1, curY + 1, CARD_W - 2, cardH - 2, 15.5);
-        ctx.strokeStyle = isSimpleGoal ? "#d48c95" : "#f59e0b";
-        ctx.lineWidth = 2;
-        ctx.stroke();
+          // 左側 6px 裝飾邊條（裁切於圓角卡片內）
+          ctx.save();
+          drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
+          ctx.clip();
+          ctx.fillStyle = isSimpleGoal ? "#b76e79" : "#d97706";
+          ctx.fillRect(CARD_X, curY, 6, cardH);
+          ctx.restore();
+
+          // 卡片外框線
+          drawCanvasRoundRect(ctx, CARD_X + 1, curY + 1, CARD_W - 2, cardH - 2, 15.5);
+          ctx.strokeStyle = isSimpleGoal ? "#d48c95" : "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        const st = customStyle && typeof customStyle === "object" ? customStyle : {};
 
         // 左側圓形徽章
         const iconCx = CARD_X + 16 + 23;
         const iconCy = curY + cardH / 2;
         ctx.save();
-        ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.26)" : "rgba(245, 158, 11, 0.28)";
+        ctx.shadowColor = st.badgeShadow || (isSimpleGoal ? "rgba(183, 110, 121, 0.26)" : "rgba(245, 158, 11, 0.28)");
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 2;
         ctx.beginPath();
         ctx.arc(iconCx, iconCy, 23, 0, Math.PI * 2);
-        ctx.fillStyle = isSimpleGoal ? "#fff9fa" : "#fffdf5";
+        ctx.fillStyle = st.badgeBg || (isSimpleGoal ? "#fff9fa" : "#fffdf5");
         ctx.fill();
         ctx.restore();
 
         ctx.beginPath();
         ctx.arc(iconCx, iconCy, 22, 0, Math.PI * 2);
-        ctx.strokeStyle = isSimpleGoal ? "#c97b84" : "#f59e0b";
+        ctx.strokeStyle = st.badgeBorder || (isSimpleGoal ? "#c97b84" : "#f59e0b");
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -9086,8 +9102,14 @@
         const textX = CARD_X + TEXT_OFFSET_X;
         let textY = curY + (cardH - blockH) / 2;
 
+        ctx.save();
+        if (st.textShadowColor) {
+          ctx.shadowColor = st.textShadowColor;
+          ctx.shadowBlur = 3;
+          ctx.shadowOffsetY = 1;
+        }
         ctx.font = `800 17px ${FONT_FAMILY}`;
-        ctx.fillStyle = isSimpleGoal ? "#6d2e3b" : "#78350f";
+        ctx.fillStyle = st.titleColor || (isSimpleGoal ? "#6d2e3b" : "#78350f");
         ctx.textBaseline = "top";
         titleLines.forEach((line, idx) => {
           ctx.fillText(line, textX, textY + idx * 23);
@@ -9096,9 +9118,10 @@
         let metaX = textX;
         let metaY = textY + titleH + 6;
         ctx.font = `700 13px ${FONT_FAMILY}`;
-        ctx.fillStyle = isSimpleGoal ? "#8f4150" : "#92400e";
+        ctx.fillStyle = st.metaColor || (isSimpleGoal ? "#8f4150" : "#92400e");
         ctx.fillText(displayDate, metaX, metaY + 3);
         metaX += ctx.measureText(displayDate).width;
+        ctx.restore();
 
         ctx.font = `700 12px ${FONT_FAMILY}`;
         tags.forEach((tag) => {
@@ -9110,15 +9133,21 @@
             metaX += 10;
           }
           drawCanvasRoundRect(ctx, metaX, metaY + 1, tagW, 19, 9.5);
-          ctx.fillStyle = isSimpleGoal ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.78)";
+          ctx.fillStyle = st.tagBg || (isSimpleGoal ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.78)");
           ctx.fill();
-          ctx.fillStyle = isSimpleGoal ? "#9f4656" : "#b45309";
+          if (st.tagBorder) {
+            ctx.strokeStyle = st.tagBorder;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          ctx.fillStyle = st.tagColor || (isSimpleGoal ? "#9f4656" : "#b45309");
           ctx.fillText(tag, metaX + 8, metaY + 4);
           metaX += tagW;
         });
 
         curY += cardH + CARD_GAP;
-      });
+      }
+
 
       // 5. 繪製玻璃反光層與主題裱框（支援主題覆寫 drawExportFrame）
       const frameRect = { x: FRAME_X, y: FRAME_Y, width: FRAME_W, height: FRAME_H };

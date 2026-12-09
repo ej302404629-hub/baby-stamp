@@ -9,6 +9,17 @@
     poster: "themes/rainbow-unicorn/bg-poster.jpg",
     hideSvgSceneOnVideo: true
   };
+  const CARD_GLITTER_IMG = "themes/rainbow-unicorn/glitter-bg.webp";
+  const CARD_GLITTER_OFFSETS = [
+    [12, 18],
+    [168, 142],
+    [74, 286],
+    [246, 76],
+    [118, 412],
+    [292, 218],
+    [44, 354]
+  ];
+  let cachedGlitterImg = null;
 
   let frameSeq = 0;
   let medalSeq = 0;
@@ -1176,6 +1187,94 @@
       if (imgs[idx]) ctx.drawImage(imgs[idx], p.dx, p.dy, p.dw, p.dh);
     });
   }
+  /* =========================================================
+     7. 匯出成就卡片底圖繪製（亮粉無限循環＋依排列交錯取位）
+     ========================================================= */
+
+  async function drawExportAchievementCard(ctx, rect, info, helpers) {
+    const { x, y, width, height, radius = 16 } = rect;
+    const isSimpleGoal = Boolean(info?.isSimpleGoal);
+    const cardIdx = Number(info?.index) || 0;
+
+    if (!cachedGlitterImg && helpers && typeof helpers.loadImage === "function") {
+      try {
+        const loaded = await helpers.loadImage(CARD_GLITTER_IMG);
+        if (loaded && loaded.width > 0 && loaded.height > 0) {
+          cachedGlitterImg = loaded;
+        }
+      } catch (_) {}
+    }
+
+    // 卡片陰影底層
+    ctx.save();
+    ctx.shadowColor = isSimpleGoal ? "rgba(242, 152, 198, 0.28)" : "rgba(169, 130, 224, 0.16)";
+    ctx.shadowBlur = isSimpleGoal ? 18 : 14;
+    ctx.shadowOffsetY = isSimpleGoal ? 6 : 4;
+    helpers.drawRoundRect(ctx, x, y, width, height, radius);
+    ctx.fillStyle = isSimpleGoal ? "#ffe4ee" : "#ffe8f3";
+    ctx.fill();
+    ctx.restore();
+
+    // 裁切至圓角卡片內，鋪上交錯位移的亮粉底圖與柔光漸層
+    ctx.save();
+    helpers.drawRoundRect(ctx, x, y, width, height, radius);
+    ctx.clip();
+
+    if (cachedGlitterImg) {
+      const pattern = ctx.createPattern(cachedGlitterImg, "repeat");
+      if (pattern) {
+        const tileScale = 340 / cachedGlitterImg.width;
+        const [ox, oy] = CARD_GLITTER_OFFSETS[cardIdx % CARD_GLITTER_OFFSETS.length];
+        ctx.save();
+        ctx.translate(x + ox, y + oy);
+        ctx.scale(tileScale, tileScale);
+        ctx.fillStyle = pattern;
+        ctx.fillRect(
+          (-ox - 2) / tileScale,
+          (-oy - 2) / tileScale,
+          (width + 4) / tileScale,
+          (height + 4) / tileScale
+        );
+        ctx.restore();
+      }
+    }
+
+    const overlayGrad = ctx.createLinearGradient(x, y, x + width * 0.85, y + height);
+    if (isSimpleGoal) {
+      overlayGrad.addColorStop(0, "rgba(255, 249, 242, 0.54)");
+      overlayGrad.addColorStop(0.5, "rgba(255, 232, 244, 0.38)");
+      overlayGrad.addColorStop(1, "rgba(248, 236, 255, 0.5)");
+    } else {
+      overlayGrad.addColorStop(0, "rgba(255, 255, 255, 0.56)");
+      overlayGrad.addColorStop(0.55, "rgba(255, 242, 250, 0.44)");
+      overlayGrad.addColorStop(1, "rgba(255, 232, 245, 0.52)");
+    }
+    ctx.fillStyle = overlayGrad;
+    ctx.fillRect(x, y, width, height);
+
+    // 頂部微亮內緣光澤
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.fillRect(x, y, width, 1.5);
+    ctx.restore();
+
+    // 卡片粉彩外框線
+    helpers.drawRoundRect(ctx, x + 0.75, y + 0.75, width - 1.5, height - 1.5, radius - 0.5);
+    ctx.strokeStyle = isSimpleGoal ? "#f0adc7" : "#f2b7da";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    return {
+      titleColor: "#4f316d",
+      metaColor: "#6f538a",
+      textShadowColor: "rgba(255, 255, 255, 0.92)",
+      tagBg: "rgba(255, 245, 252, 0.92)",
+      tagBorder: "#eabef2",
+      tagColor: "#8854bf",
+      badgeBg: "rgba(255, 252, 255, 0.96)",
+      badgeBorder: isSimpleGoal ? "#f0adc7" : "#e6c9fb",
+      badgeShadow: "rgba(182, 130, 224, 0.25)"
+    };
+  }
 
   /* =========================================================
      執行期擴充：混合影片背景 + 客製設定圖示 + 任務星光繞行
@@ -1995,8 +2094,10 @@
     getZeroMedalHTML,
     getCornerFlashSVG,
     drawExportBackground,
+    drawExportAchievementCard,
     drawExportFrame
   });
+
 
   initRuntime();
 })();
