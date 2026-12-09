@@ -34,5 +34,13 @@
     "css": "themes/deep-sea-mermaid/theme.css",
     "preview": ["#071c36", "#0e3058", "#2dd4bf", "#ff7eb6"]
   }
+  {
+    "id": "rainbow-unicorn",
+    "name": "彩虹獨角獸",
+    "desc": "夢幻粉彩雲海與柔光彩虹，搭配珍珠雲朵獨角獸畫框與星光獎章",
+    "css": "themes/rainbow-unicorn/theme.css",
+    "preview": ["#f6eeff", "#fff9fe", "#ff8ec9", "#7dd8ff"]
+  }
+ 
 
 ]

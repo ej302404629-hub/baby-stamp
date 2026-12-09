@@ -1,0 +1,471 @@
+/* =========================================================
+   寶貝集章主題：彩虹獨角獸 (rainbow-unicorn)
+   ========================================================= */
+
+:root {
+  --ru-bg-top: #f7ecff;
+  --ru-bg-mid: #ffeef9;
+  --ru-bg-bottom: #e7f6ff;
+
+  --ru-surface: rgba(255, 255, 255, 0.88);
+  --ru-surface-soft: rgba(255, 248, 254, 0.92);
+  --ru-surface-tint: rgba(244, 240, 255, 0.9);
+  --ru-border: #ead7fb;
+  --ru-border-strong: #d7b4f8;
+
+  --ru-text-main: #4a3560;
+  --ru-text-sub: #7f6799;
+  --ru-text-muted: #9f8bb6;
+
+  --ru-pink: #ff86c8;
+  --ru-lavender: #a98bff;
+  --ru-sky: #6fd3ff;
+  --ru-mint: #7ce6cf;
+  --ru-gold: #f5b942;
+
+  --ru-rainbow-grad: linear-gradient(120deg, #ff99cf 0%, #ffd28a 26%, #9ef0d6 52%, #87d7ff 76%, #bca0ff 100%);
+  --ru-btn-grad: linear-gradient(135deg, #ff86c8 0%, #b38cff 55%, #73d2ff 100%);
+  --ru-shadow-soft: 0 8px 22px rgba(154, 114, 214, 0.14);
+  --ru-shadow-card: 0 5px 14px rgba(169, 130, 224, 0.12);
+
+  /* 冷卻進度條必要變數 */
+  --cd-card-bg: rgba(250, 243, 255, 0.94);
+  --cd-card-border: #dec6fa;
+  --cd-fill-bg: linear-gradient(90deg, rgba(255, 160, 214, 0.36) 0%, rgba(182, 148, 255, 0.36) 55%, rgba(126, 216, 255, 0.38) 100%);
+  --cd-fill-edge: #ff86c8;
+  --cd-text-color: #5b3f77;
+  --cd-time-color: #d94ea3;
+}
+
+/* =========================================================
+   頁面背景與同步狀態列
+   ========================================================= */
+
+body.main-page-active {
+  isolation: isolate;
+  color: var(--ru-text-main);
+  background-color: var(--ru-bg-top);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' opacity='0.52'%3E%3Cpath d='M42 26l2.4 7.6L52 36l-7.6 2.4L42 46l-2.4-7.6L32 36l7.6-2.4z' fill='%23ff9ed4'/%3E%3Cpath d='M168 62l1.8 5.2L175 69l-5.2 1.8L168 76l-1.8-5.2L161 69l5.2-1.8z' fill='%237fd8ff'/%3E%3Cpath d='M110 144l2.2 6.8 6.8 2.2-6.8 2.2-2.2 6.8-2.2-6.8-6.8-2.2 6.8-2.2z' fill='%23ffd07a'/%3E%3Ccircle cx='34' cy='168' r='2.6' fill='%23b59aff'/%3E%3Ccircle cx='188' cy='182' r='2.2' fill='%2388ebd3'/%3E%3Ccircle cx='126' cy='34' r='2' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(168deg, var(--ru-bg-top) 0%, var(--ru-bg-mid) 48%, var(--ru-bg-bottom) 100%);
+  background-size: 220px 220px, 100% 100%;
+  background-attachment: scroll, fixed;
+}
+
+.sync-bar {
+  background: rgba(255, 252, 255, 0.84);
+  border-bottom: 1px solid rgba(226, 200, 252, 0.72);
+  color: var(--ru-text-sub);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* =========================================================
+   頁首與分頁切換
+   ========================================================= */
+
+.main-header {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 243, 252, 0.9) 52%, rgba(238, 249, 255, 0.92) 100%);
+  border: 1.5px solid rgba(230, 203, 255, 0.95);
+  box-shadow: var(--ru-shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.header-kid-name {
+  color: #543375;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.header-guardian-tag {
+  background: linear-gradient(135deg, #fff0fa 0%, #edf6ff 100%);
+  color: #8255b3;
+  border: 1px solid #e3c8fb;
+}
+
+.lvl-badge {
+  background: linear-gradient(135deg, #ff9bd2 0%, #b594ff 54%, #7cd8ff 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(179, 134, 245, 0.32);
+}
+
+.gear-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid #e7ccf9;
+  color: #8e5fc7;
+  box-shadow: 0 3px 10px rgba(173, 134, 232, 0.18);
+}
+
+.gear-btn:hover {
+  background: #fff6fd;
+  border-color: #d6aef9;
+}
+
+.tabs {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid rgba(232, 208, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(164, 126, 224, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.tab-btn {
+  color: var(--ru-text-sub);
+  font-weight: 700;
+}
+
+.tab-btn.active {
+  background: var(--ru-btn-grad);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(182, 134, 245, 0.34);
+}
+
+/* =========================================================
+   日期列與今日集章統計
+   ========================================================= */
+
+.date-bar {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid var(--ru-border);
+  box-shadow: var(--ru-shadow-card);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.date-text {
+  color: #533673;
+}
+
+.date-sub {
+  color: var(--ru-text-sub);
+}
+
+.date-nav-btn {
+  background: linear-gradient(135deg, #fff4fc 0%, #eef7ff 100%);
+  border: 1px solid #e2c5fa;
+  color: #8052b8;
+}
+
+.date-nav-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ffe7f7 0%, #e1f2ff 100%);
+  border-color: #cda6f6;
+}
+
+.daily-stamp-summary {
+  background: linear-gradient(120deg, rgba(255, 241, 251, 0.92) 0%, rgba(244, 240, 255, 0.92) 52%, rgba(235, 249, 255, 0.92) 100%);
+  border: 1.5px solid #e5cbfb;
+  color: #634485;
+  box-shadow: 0 4px 12px rgba(173, 134, 232, 0.12);
+}
+
+.daily-stamp-count {
+  color: #d94ea3;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* =========================================================
+   任務牆
+   ========================================================= */
+
+.task-item {
+  position: relative;
+  background: var(--ru-surface);
+  border: 1.5px solid var(--ru-border);
+  box-shadow: var(--ru-shadow-card);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 242, 251, 0.9) 100%);
+  border-color: #f3c8e8;
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 248, 255, 0.9) 100%);
+  border-color: #c8e5fc;
+}
+
+.task-item:not(.past-task):not(.achievement-task)::after {
+  content: "✦";
+  position: absolute;
+  top: 7px;
+  right: 11px;
+  font-size: 12px;
+  line-height: 1;
+  color: #dfb6ff;
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.task-title {
+  color: #4d3269;
+}
+
+.task-meta {
+  color: var(--ru-text-sub);
+}
+
+.task-item.achievement-task {
+  background: linear-gradient(135deg, #fffaf0 0%, #fff0f9 50%, #eef7ff 100%);
+  border: 1.5px solid #f2c879;
+  box-shadow: 0 6px 18px rgba(240, 186, 94, 0.2);
+}
+
+.task-item.past-task {
+  background: rgba(249, 245, 254, 0.78);
+  border-color: #e5daf2;
+  color: #8b7aa0;
+}
+
+.stamp-box:not(.stamped) {
+  background: linear-gradient(135deg, rgba(255, 247, 253, 0.94) 0%, rgba(242, 249, 255, 0.94) 100%);
+  border: 2px dashed #d6b6fa;
+  color: #b58ee8;
+}
+
+.stamp-box:not(.stamped):hover {
+  border-color: #ff86c8;
+  background: rgba(255, 240, 250, 0.96);
+}
+
+.task-add-btn {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 241, 255, 0.9) 100%);
+  border: 2px dashed #cfadf7;
+  color: #8253ba;
+}
+
+.task-add-btn:hover {
+  background: linear-gradient(135deg, #fff3fb 0%, #eef7ff 100%);
+  border-color: #ff86c8;
+  color: #c94698;
+}
+
+/* =========================================================
+   集章存摺、獎勵與兌換紀錄
+   ========================================================= */
+
+.bank-stats {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 243, 252, 0.9) 50%, rgba(238, 249, 255, 0.92) 100%);
+  border: 1.5px solid #e6cbfa;
+  box-shadow: var(--ru-shadow-soft);
+}
+
+.stat-main-num {
+  background: linear-gradient(125deg, #e74ca8 0%, #8f63e8 54%, #38a8e8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.stamp-bank-grid {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid var(--ru-border);
+  box-shadow: var(--ru-shadow-card);
+}
+
+.bank-subtabs {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1.5px solid var(--ru-border);
+}
+
+.bank-subtab-btn {
+  color: var(--ru-text-sub);
+}
+
+.bank-subtab-btn.active {
+  background: linear-gradient(135deg, #ff94ce 0%, #ae8dff 60%, #7ad6ff 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(176, 132, 240, 0.3);
+}
+
+.love-btn {
+  background: linear-gradient(135deg, #ff82c4 0%, #ffa896 55%, #ffd27a 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(255, 130, 196, 0.32);
+}
+
+.big-reward-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 243, 251, 0.93) 50%, rgba(238, 250, 255, 0.94) 100%);
+  border: 2px solid #e5c6fb;
+  box-shadow: var(--ru-shadow-soft);
+}
+
+.big-reward-badge {
+  background: linear-gradient(135deg, #ff86c8 0%, #b18cff 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(185, 130, 244, 0.3);
+}
+
+.quick-reward-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #e8d2fb;
+  box-shadow: var(--ru-shadow-card);
+  color: var(--ru-text-main);
+}
+
+.quick-reward-card.empty {
+  background: rgba(255, 250, 255, 0.72);
+  border: 2px dashed #dac1f6;
+  color: var(--ru-text-muted);
+}
+
+.quick-reward-card.ready {
+  background: linear-gradient(135deg, #fff5fc 0%, #f1edff 55%, #eaf8ff 100%);
+  border-color: #ff99d1;
+  box-shadow: 0 6px 16px rgba(255, 146, 206, 0.24);
+}
+
+.quick-reward-card.is-cooldown {
+  background: var(--cd-card-bg);
+  border-color: var(--cd-card-border);
+  color: var(--cd-text-color);
+}
+
+.quick-reward-cd-fill {
+  background: var(--cd-fill-bg);
+  border-right: 2px solid var(--cd-fill-edge);
+}
+
+.quick-reward-cd-time {
+  color: var(--cd-time-color);
+  font-weight: 700;
+}
+
+.redemption-item {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid #ead8fb;
+  box-shadow: 0 4px 10px rgba(169, 130, 224, 0.1);
+}
+
+.redeem-bar {
+  background: rgba(255, 252, 255, 0.94);
+  border-top: 1.5px solid #e6cbfa;
+  box-shadow: 0 -6px 18px rgba(164, 126, 224, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* =========================================================
+   成就牆
+   ========================================================= */
+
+.achievement-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 244, 252, 0.92) 55%, rgba(239, 249, 255, 0.93) 100%);
+  border: 1.5px solid #e6c9fb;
+  box-shadow: var(--ru-shadow-card);
+}
+
+.achievement-name {
+  color: #4f316d;
+}
+
+.achievement-meta {
+  color: var(--ru-text-sub);
+}
+
+.achievement-age-tag {
+  background: linear-gradient(135deg, #fff0fa 0%, #ebf6ff 100%);
+  border: 1px solid #e2c5fa;
+  color: #8854bf;
+}
+
+.achievement-card.rose-gold {
+  background: linear-gradient(145deg, #fff9f5 0%, #ffedf7 48%, #f2edff 100%);
+  border: 1.5px solid #f4b7cf;
+  box-shadow: 0 8px 20px rgba(242, 152, 198, 0.22);
+}
+
+/* =========================================================
+   歷史畫框與獎章
+   ========================================================= */
+
+.history-frame-box:not(.anim-frame-staging) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 246, 253, 0.94) 55%, rgba(241, 249, 255, 0.95) 100%);
+  box-shadow:
+    0 12px 28px rgba(162, 118, 228, 0.2),
+    0 2px 6px rgba(255, 142, 202, 0.16);
+}
+
+.history-frame-content {
+  background: radial-gradient(circle at 18% 12%, rgba(255, 224, 244, 0.35), transparent 52%),
+              radial-gradient(circle at 86% 88%, rgba(196, 236, 255, 0.36), transparent 54%),
+              rgba(255, 255, 255, 0.72);
+}
+
+.history-glass-layer {
+  background:
+    linear-gradient(132deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 226, 247, 0.16) 24%, rgba(255, 255, 255, 0) 48%, rgba(198, 238, 255, 0.16) 76%, rgba(255, 255, 255, 0.34) 100%);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.65);
+}
+
+.history-medal-badge {
+  filter: drop-shadow(0 6px 12px rgba(167, 115, 230, 0.28));
+}
+
+.zero-wind-main {
+  color: #8f77ad;
+}
+
+.zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(166, 134, 214, 0.28) 0%, rgba(166, 134, 214, 0) 72%);
+}
+
+.zero-medal-caption {
+  color: #8a70aa;
+}
+
+/* =========================================================
+   彈窗與按鈕
+   ========================================================= */
+
+.modal-box {
+  background: linear-gradient(160deg, #ffffff 0%, #fff7fd 56%, #f3f9ff 100%);
+  border: 1.5px solid #e6cbfa;
+  box-shadow: 0 18px 42px rgba(132, 92, 194, 0.24);
+  color: var(--ru-text-main);
+}
+
+.modal-title {
+  color: #543375;
+}
+
+.menu-list-btn {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #ebd8fb;
+  color: #543774;
+}
+
+.menu-list-btn:hover {
+  background: linear-gradient(135deg, #fff1fa 0%, #eef7ff 100%);
+  border-color: #d6b2f8;
+}
+
+.btn {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.btn-primary {
+  background: var(--ru-btn-grad);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 5px 14px rgba(176, 130, 240, 0.34);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.04);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #fff5fc 0%, #eff7ff 100%);
+  color: #6b4894;
+  border: 1.5px solid #e2c5fa;
+}
+
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #ffeaf7 0%, #e4f3ff 100%);
+  border-color: #cfa9f6;
+}
