@@ -24,6 +24,11 @@
   let taskResizeObserver = null;
   let taskAnimRaf = 0;
   let lastFrameTs = 0;
+  let unicornHostEl = null;
+  let unicornPeekTimer = 0;
+  let unicornHideTimer = 0;
+  let unicornLastZone = -1;
+  let settingsBlinkTimer = 0;
 
   const taskOrbits = new Map();
   const reducedMotionQuery =
@@ -96,15 +101,137 @@
       #${THEME_ID}-bg-layer.has-video-bg .theme-bg-video {
         opacity: 1;
       }
-      #${THEME_ID}-bg-layer.has-video-bg.hide-svg-scene .ru-svg-scene {
+      #${THEME_ID}-bg-layer.has-video-bg.hide-svg-scene .ru-svg-scene,
+      #${THEME_ID}-bg-layer.has-video-bg.hide-svg-scene .ru-cloud-stage {
         opacity: 0;
         transition: opacity 0.55s ease;
+      }
+      #${THEME_ID}-bg-layer .ru-cloud-stage {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: clamp(235px, 34vh, 360px);
+        pointer-events: none;
+        overflow: visible;
+      }
+      #${THEME_ID}-bg-layer .ru-cloud-back,
+      #${THEME_ID}-bg-layer .ru-cloud-front {
+        position: absolute;
+        left: -4%;
+        width: 108%;
+        bottom: -26px;
+        height: 100%;
+        display: block;
+      }
+      #${THEME_ID}-bg-layer .ru-cloud-back {
+        z-index: 1;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        overflow: visible;
+      }
+      #${THEME_ID}-bg-layer .ru-cloud-front {
+        z-index: 3;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor {
+        position: absolute;
+        left: 50%;
+        bottom: 24%;
+        width: clamp(162px, 42vw, 224px);
+        aspect-ratio: 260 / 220;
+        transform: translate3d(-50%, 118%, 0) scale(0.9);
+        opacity: 0;
+        transition:
+          transform 0.92s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.42s ease;
+        will-change: transform, opacity;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head {
+        transform: translate3d(-50%, 6%, 0) scale(1);
+        opacity: 1;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings {
+        transform: translate3d(-50%, 38%, 0) scale(1);
+        opacity: 1;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-flip {
+        width: 100%;
+        height: 100%;
+        transform: scaleX(var(--ru-uni-flip, 1));
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-bob {
+        width: 100%;
+        height: 100%;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-unicorn-bob {
+        animation: ruUnicornPeekBob 2.6s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-unicorn-bob {
+        animation: ruUnicornWingsBob 1.35s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 6px 14px rgba(154, 110, 214, 0.22));
+      }
+      #${THEME_ID}-bg-layer .ru-uni-head {
+        transition: transform 0.35s ease, opacity 0.28s ease;
+      }
+      #${THEME_ID}-bg-layer .ru-uni-wings-group {
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-head {
+        transform: translateY(96px);
+        opacity: 0;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wings-group {
+        transform: translateY(-34px) scale(1.1);
+        transform-box: fill-box;
+        transform-origin: center bottom;
+      }
+      #${THEME_ID}-bg-layer .ru-uni-wing-l {
+        transform-box: fill-box;
+        transform-origin: 92% 74%;
+      }
+      #${THEME_ID}-bg-layer .ru-uni-wing-r {
+        transform-box: fill-box;
+        transform-origin: 8% 74%;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-wing-l {
+        animation: ruWingGentleL 1.9s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-wing-r {
+        animation: ruWingGentleR 1.9s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wing-l {
+        animation: ruWingFlapL 0.62s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wing-r {
+        animation: ruWingFlapR 0.62s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-uni-eyes-closed {
+        opacity: 0;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-eyes-open {
+        animation: ruUnicornAutoBlinkOpen 3.2s ease-in-out infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-eyes-closed {
+        animation: ruUnicornAutoBlinkClosed 3.2s ease-in-out infinite;
       }
       #${THEME_ID}-bg-layer .ru-cloud-drift-a {
         animation: ruCloudDriftA 22s ease-in-out infinite alternate;
       }
       #${THEME_ID}-bg-layer .ru-cloud-drift-b {
-        animation: ruCloudDriftB 28s ease-in-out infinite alternate;
+        animation: ruCloudDriftB 26s ease-in-out infinite alternate;
+      }
+      #${THEME_ID}-bg-layer .ru-cloud-drift-c {
+        animation: ruCloudDriftC 32s ease-in-out infinite alternate;
       }
       #${THEME_ID}-bg-layer .ru-star-float {
         animation: ruTwinkleFloat 4.6s ease-in-out infinite;
@@ -115,24 +242,38 @@
       #${THEME_ID}-bg-layer .ru-star-float.d3 { animation-delay: -2.8s; animation-duration: 4.1s; }
       #${THEME_ID}-bg-layer .ru-star-float.d4 { animation-delay: -3.5s; animation-duration: 6.1s; }
 
-      /* 自訂設定按鈕圖示 */
+      /* 自訂設定按鈕圖示：彩虹獨角獸頭 */
       html[data-theme="${THEME_ID}"] #btn-open-settings {
-        background: transparent;
-        border-color: transparent;
-        box-shadow: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px;
+        overflow: visible;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings > svg:not(.ru-settings-svg) {
         display: none;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings .ru-settings-svg {
         display: block;
-        width: 28px;
-        height: 28px;
-        filter: drop-shadow(0 2px 6px rgba(173, 122, 238, 0.35));
-        transition: transform 0.35s ease;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 2px 5px rgba(164, 114, 224, 0.28));
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings:hover .ru-settings-svg {
-        transform: rotate(22deg) scale(1.06);
+        transform: rotate(-5deg) scale(1.06);
+      }
+      html[data-theme="${THEME_ID}"] #btn-open-settings .ru-btn-eye-closed {
+        opacity: 0;
+      }
+      html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-btn-eye-open {
+        animation: ruBtnEyeOpenBlink 0.34s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-btn-eye-closed {
+        animation: ruBtnEyeClosedBlink 0.34s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-settings-svg {
+        animation: ruBtnHeadNod 0.34s ease-in-out;
       }
       html:not([data-theme="${THEME_ID}"]) .ru-settings-svg {
         display: none;
@@ -173,7 +314,13 @@
       .achievement-export-frame .ru-corner-twinkle,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-a,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-b,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-c,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-star-float,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-unicorn-bob,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-l,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-r,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-eyes-open,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-eyes-closed,
       body.midnight-lock .ru-corner-twinkle {
         animation: none !important;
       }
@@ -197,6 +344,10 @@
         0% { transform: translateX(16px); }
         100% { transform: translateX(-16px); }
       }
+      @keyframes ruCloudDriftC {
+        0% { transform: translateX(-12px); }
+        100% { transform: translateX(14px); }
+      }
       @keyframes ruTwinkleFloat {
         0%, 100% { opacity: 0.35; transform: translateY(0px) scale(0.86); }
         50% { opacity: 0.95; transform: translateY(-7px) scale(1.12); }
@@ -205,13 +356,66 @@
         0%, 100% { opacity: 0.72; transform: scale(0.92); }
         50% { opacity: 1; transform: scale(1.16); }
       }
+      @keyframes ruUnicornPeekBob {
+        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+        50% { transform: translateY(-7px) rotate(2deg); }
+      }
+      @keyframes ruUnicornWingsBob {
+        0%, 100% { transform: translateY(2px); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes ruWingGentleL {
+        0%, 100% { transform: rotate(-4deg); }
+        50% { transform: rotate(10deg); }
+      }
+      @keyframes ruWingGentleR {
+        0%, 100% { transform: rotate(4deg); }
+        50% { transform: rotate(-10deg); }
+      }
+      @keyframes ruWingFlapL {
+        0%, 100% { transform: rotate(-18deg); }
+        48% { transform: rotate(26deg); }
+      }
+      @keyframes ruWingFlapR {
+        0%, 100% { transform: rotate(18deg); }
+        48% { transform: rotate(-26deg); }
+      }
+      @keyframes ruUnicornAutoBlinkOpen {
+        0%, 42%, 52%, 100% { opacity: 1; }
+        45%, 49% { opacity: 0; }
+      }
+      @keyframes ruUnicornAutoBlinkClosed {
+        0%, 42%, 52%, 100% { opacity: 0; }
+        45%, 49% { opacity: 1; }
+      }
+      @keyframes ruBtnEyeOpenBlink {
+        0%, 100% { opacity: 1; }
+        22%, 68% { opacity: 0; }
+      }
+      @keyframes ruBtnEyeClosedBlink {
+        0%, 100% { opacity: 0; }
+        22%, 68% { opacity: 1; }
+      }
+      @keyframes ruBtnHeadNod {
+        0%, 100% { transform: scale(1) translateY(0px); }
+        42% { transform: scale(0.95, 0.93) translateY(1.2px); }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         #${THEME_ID}-bg-layer .ru-cloud-drift-a,
         #${THEME_ID}-bg-layer .ru-cloud-drift-b,
+        #${THEME_ID}-bg-layer .ru-cloud-drift-c,
         #${THEME_ID}-bg-layer .ru-star-float,
+        #${THEME_ID}-bg-layer .ru-unicorn-bob,
+        #${THEME_ID}-bg-layer .ru-uni-wing-l,
+        #${THEME_ID}-bg-layer .ru-uni-wing-r,
+        #${THEME_ID}-bg-layer .ru-uni-eyes-open,
+        #${THEME_ID}-bg-layer .ru-uni-eyes-closed,
         html[data-theme="${THEME_ID}"] .ru-corner-twinkle {
           animation: none !important;
+        }
+        #${THEME_ID}-bg-layer .ru-unicorn-actor {
+          display: none !important;
         }
         html[data-theme="${THEME_ID}"] .ru-task-orbit-layer {
           display: none !important;
@@ -593,12 +797,18 @@
     });
     ctx.restore();
 
-    // 柔和雲海
+    // 柔和多層雲海（延伸補滿至底部外緣）
     drawFluffyCloud(ctx, width * 0.14, height * 0.14, width / 560, 0.58);
     drawFluffyCloud(ctx, width * 0.86, height * 0.18, width / 620, 0.52);
-    drawFluffyCloud(ctx, width * 0.2, height * 0.9, width / 420, 0.72);
-    drawFluffyCloud(ctx, width * 0.55, height * 0.94, width / 380, 0.78);
-    drawFluffyCloud(ctx, width * 0.88, height * 0.89, width / 440, 0.7);
+    drawFluffyCloud(ctx, width * 0.12, height * 0.84, width / 400, 0.56);
+    drawFluffyCloud(ctx, width * 0.48, height * 0.86, width / 360, 0.54);
+    drawFluffyCloud(ctx, width * 0.86, height * 0.83, width / 390, 0.56);
+    drawFluffyCloud(ctx, width * 0.24, height * 0.92, width / 360, 0.76);
+    drawFluffyCloud(ctx, width * 0.64, height * 0.93, width / 340, 0.78);
+    drawFluffyCloud(ctx, width * 0.96, height * 0.91, width / 380, 0.74);
+    drawFluffyCloud(ctx, width * 0.06, height * 0.99, width / 320, 0.92);
+    drawFluffyCloud(ctx, width * 0.42, height * 1.0, width / 300, 0.95);
+    drawFluffyCloud(ctx, width * 0.78, height * 0.99, width / 310, 0.94);
 
     // 閃耀星點
     const stars = [
@@ -718,16 +928,211 @@
           <path d="M8 1280 A632 632 0 0 1 1192 1280" stroke="#85d7ff" stroke-width="44"/>
           <path d="M50 1280 A590 590 0 0 1 1150 1280" stroke="#c3a3ff" stroke-width="44"/>
         </g>
-        <!-- 飄浮粉彩雲層 -->
+        <!-- 上層飄浮粉彩雲 -->
         <g class="ru-cloud-drift-a" fill="url(#ru_bg_cloud)">
           <circle cx="150" cy="240" r="68"/><circle cx="220" cy="220" r="84"/><circle cx="305" cy="242" r="64"/>
           <circle cx="940" cy="360" r="62"/><circle cx="1015" cy="340" r="78"/><circle cx="1095" cy="365" r="58"/>
         </g>
-        <g class="ru-cloud-drift-b" fill="url(#ru_bg_cloud)">
-          <circle cx="120" cy="1580" r="115"/><circle cx="270" cy="1540" r="135"/><circle cx="445" cy="1585" r="120"/>
-          <circle cx="670" cy="1610" r="145"/><circle cx="885" cy="1555" r="135"/><circle cx="1080" cy="1585" r="125"/>
-        </g>
       </svg>
+      <!-- 底部多層疊加雲海 + 雲後躲藏的長翅膀彩虹獨角獸 -->
+      <div class="ru-cloud-stage">
+        <!-- 後排蓬鬆雲層（位於獨角獸後方） -->
+        <svg class="ru-cloud-back" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="ru_cb_far" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+              <stop offset="65%" stop-color="#f7ebff" stop-opacity="0.88"/>
+              <stop offset="100%" stop-color="#eadbff" stop-opacity="0.86"/>
+            </linearGradient>
+            <linearGradient id="ru_cb_mid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff8fd" stop-opacity="0.95"/>
+              <stop offset="62%" stop-color="#ffe7f6" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#e5d9ff" stop-opacity="0.92"/>
+            </linearGradient>
+          </defs>
+          <g class="ru-cloud-drift-a">
+            <path d="M-120 460 L-120 225 C-75 180 10 175 58 215 C95 140 205 135 256 200 C305 150 400 152 442 208 C495 138 615 135 668 205 C718 152 818 155 862 212 C915 138 1035 138 1090 208 C1148 165 1245 175 1320 225 L1320 460 Z" fill="url(#ru_cb_far)"/>
+          </g>
+          <g class="ru-cloud-drift-b">
+            <path d="M-120 460 L-120 265 C-62 212 35 210 92 252 C145 182 260 180 318 245 C375 195 478 196 528 250 C592 182 708 184 762 248 C822 195 928 196 980 250 C1045 188 1158 192 1218 248 C1258 220 1295 224 1320 245 L1320 460 Z" fill="url(#ru_cb_mid)" stroke="#e5ccf8" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+        </svg>
+
+        <!-- 躲在雲層之間的彩虹獨角獸 -->
+        <div class="ru-unicorn-stage">
+          <div class="ru-unicorn-actor">
+            <div class="ru-unicorn-flip">
+              <div class="ru-unicorn-bob">
+                <svg class="ru-unicorn-svg" viewBox="0 0 260 220" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ru_uni_horn" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#fff8c4"/>
+                      <stop offset="52%" stop-color="#f8c54c"/>
+                      <stop offset="100%" stop-color="#d98723"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_mane_top" x1="0" y1="0" x2="1" y2="0.6">
+                      <stop offset="0%" stop-color="#c39bff"/>
+                      <stop offset="48%" stop-color="#ff99d1"/>
+                      <stop offset="82%" stop-color="#ffe08c"/>
+                      <stop offset="100%" stop-color="#9cf0d8"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_mane_side" x1="0" y1="0" x2="0.2" y2="1">
+                      <stop offset="0%" stop-color="#ff99cf"/>
+                      <stop offset="28%" stop-color="#ffdf88"/>
+                      <stop offset="55%" stop-color="#98f1d9"/>
+                      <stop offset="80%" stop-color="#85d7ff"/>
+                      <stop offset="100%" stop-color="#bc9eff"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_wing_l" x1="1" y1="0.7" x2="0" y2="0.1">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="36%" stop-color="#ffe7f5"/>
+                      <stop offset="62%" stop-color="#fff3c7"/>
+                      <stop offset="82%" stop-color="#cbf7ea"/>
+                      <stop offset="100%" stop-color="#d2c3ff"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_wing_r" x1="0" y1="0.7" x2="1" y2="0.1">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="36%" stop-color="#ffe7f5"/>
+                      <stop offset="62%" stop-color="#fff3c7"/>
+                      <stop offset="82%" stop-color="#c4ebff"/>
+                      <stop offset="100%" stop-color="#d7c2ff"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_body" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="80%" stop-color="#fdf6ff"/>
+                      <stop offset="100%" stop-color="#f1e4fc"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_muzzle" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#fff4fa"/>
+                      <stop offset="100%" stop-color="#ffd9eb"/>
+                    </linearGradient>
+                  </defs>
+
+                  <!-- 背上的粉彩羽毛翅膀（單獨露翅膀時可明顯上下拍動） -->
+                  <g class="ru-uni-wings-group">
+                    <g class="ru-uni-wing-l">
+                      <path d="M108 158 C88 122 52 90 18 96 C26 112 36 119 46 122 C28 122 20 132 25 142 C35 146 47 146 56 144 C42 150 38 162 48 168 C64 171 84 166 106 168 Z" fill="url(#ru_uni_wing_l)" stroke="#7c5b82" stroke-width="3" stroke-linejoin="round"/>
+                      <path d="M98 156 C82 132 58 114 38 116 C48 126 58 131 68 133 C54 136 50 144 58 150 C70 153 84 154 96 158" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+                    </g>
+                    <g class="ru-uni-wing-r">
+                      <path d="M152 158 C172 122 208 90 242 96 C234 112 224 119 214 122 C232 122 240 132 235 142 C225 146 213 146 204 144 C218 150 222 162 212 168 C196 171 176 166 154 168 Z" fill="url(#ru_uni_wing_r)" stroke="#7c5b82" stroke-width="3" stroke-linejoin="round"/>
+                      <path d="M162 156 C178 132 202 114 222 116 C212 126 202 131 192 133 C206 136 210 144 202 150 C190 153 176 154 164 158" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+                    </g>
+                  </g>
+
+                  <!-- 頭部與頸部（露頭偷看模式顯示，只露翅膀模式自動藏入雲後） -->
+                  <g class="ru-uni-head">
+                    <!-- 垂落側邊彩虹鬃毛 -->
+                    <path d="M154 68 C184 70 206 95 201 128 C197 154 206 174 190 192 C175 186 168 172 166 156 C164 138 154 114 150 86 Z" fill="url(#ru_uni_mane_side)" stroke="#744f72" stroke-width="3.2" stroke-linejoin="round"/>
+                    <path d="M174 88 C188 102 188 124 182 146 C178 158 182 168 176 176" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+
+                    <!-- 小頸部與上身 -->
+                    <path d="M90 142 C88 168 86 196 90 216 L172 216 C176 194 172 166 168 142 Z" fill="url(#ru_uni_body)" stroke="#6d4868" stroke-width="3.4" stroke-linejoin="round"/>
+
+                    <!-- 左耳與右耳 -->
+                    <path d="M84 88 C74 68 78 48 94 52 C104 55 110 66 112 78 Z" fill="#ffffff" stroke="#6d4868" stroke-width="3.2" stroke-linejoin="round"/>
+                    <path d="M87 82 C82 70 85 59 93 61 C99 63 103 70 104 77 Z" fill="#ffb8dc"/>
+                    <path d="M174 88 C184 68 180 48 164 52 C154 55 148 66 146 78 Z" fill="#ffffff" stroke="#6d4868" stroke-width="3.2" stroke-linejoin="round"/>
+                    <path d="M171 82 C176 70 173 59 165 61 C159 63 155 70 154 77 Z" fill="#ffb8dc"/>
+
+                    <!-- 金色螺旋獨角 -->
+                    <g transform="rotate(-7 128 56)">
+                      <path d="M128 10 L143 66 C135 70 121 70 113 66 Z" fill="url(#ru_uni_horn)" stroke="#784d27" stroke-width="3" stroke-linejoin="round"/>
+                      <path d="M121 31 L136 27 M117 44 L139 39 M115 56 L141 51" stroke="#8f5b25" stroke-width="2.2" stroke-linecap="round"/>
+                      <path d="M126 19 L121 56" stroke="#fffbe0" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                    </g>
+
+                    <!-- 圓潤臉部輪廓 -->
+                    <path d="M84 86 C86 64 106 54 130 54 C154 54 174 64 176 86 C182 104 182 128 171 146 C160 163 145 168 128 168 C111 168 95 162 85 145 C75 128 76 103 84 86 Z" fill="url(#ru_uni_body)" stroke="#6d4868" stroke-width="3.5" stroke-linejoin="round"/>
+
+                    <!-- 粉嫩小嘴部微凸 -->
+                    <ellipse cx="128" cy="144" rx="34" ry="20" fill="url(#ru_uni_muzzle)" opacity="0.88"/>
+
+                    <!-- 額頭蓬鬆彩虹瀏海 -->
+                    <path d="M98 76 C100 56 122 50 142 56 C160 61 174 72 178 88 C164 90 152 86 142 79 C130 88 112 91 96 86 C94 82 95 79 98 76 Z" fill="url(#ru_uni_mane_top)" stroke="#744f72" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M110 66 C126 60 146 64 162 76" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.78"/>
+
+                    <!-- 睜開的大眼睛 -->
+                    <g class="ru-uni-eyes-open">
+                      <!-- 左眼 -->
+                      <path d="M91 106 L86 101 M95 103 L91 97" stroke="#53334b" stroke-width="2.4" stroke-linecap="round"/>
+                      <ellipse cx="104" cy="114" rx="10" ry="11.5" fill="#46293d"/>
+                      <circle cx="100.5" cy="109.5" r="3.6" fill="#ffffff"/>
+                      <circle cx="108" cy="118.5" r="1.8" fill="#ffffff"/>
+                      <path d="M99 122 Q104 125 109 122" fill="none" stroke="#c39eff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                      <!-- 右眼 -->
+                      <path d="M165 106 L170 101 M161 103 L165 97" stroke="#53334b" stroke-width="2.4" stroke-linecap="round"/>
+                      <ellipse cx="152" cy="114" rx="10" ry="11.5" fill="#46293d"/>
+                      <circle cx="148.5" cy="109.5" r="3.6" fill="#ffffff"/>
+                      <circle cx="156" cy="118.5" r="1.8" fill="#ffffff"/>
+                      <path d="M147 122 Q152 125 157 122" fill="none" stroke="#85d7ff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                    </g>
+
+                    <!-- 眨眼時的彎彎笑眼 -->
+                    <g class="ru-uni-eyes-closed">
+                      <path d="M93 115 Q104 106 115 115" fill="none" stroke="#46293d" stroke-width="3.2" stroke-linecap="round"/>
+                      <path d="M91 112 L87 109" stroke="#46293d" stroke-width="2.2" stroke-linecap="round"/>
+                      <path d="M141 115 Q152 106 163 115" fill="none" stroke="#46293d" stroke-width="3.2" stroke-linecap="round"/>
+                      <path d="M165 112 L169 109" stroke="#46293d" stroke-width="2.2" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 腮紅、小鼻孔與微笑 -->
+                    <ellipse cx="89" cy="131" rx="8.5" ry="5" fill="#ff9cc9" opacity="0.7"/>
+                    <ellipse cx="167" cy="131" rx="8.5" ry="5" fill="#ff9cc9" opacity="0.7"/>
+                    <circle cx="120" cy="139" r="2.2" fill="#6d4868"/>
+                    <circle cx="136" cy="139" r="2.2" fill="#6d4868"/>
+                    <path d="M123 148 Q128 153 133 148" fill="none" stroke="#7d5374" stroke-width="2.2" stroke-linecap="round"/>
+
+                    <!-- 頭頂星光點綴 -->
+                    <path d="M56 64 L59 72 L67 75 L59 78 L56 86 L53 78 L45 75 L53 72 Z" fill="#ffd978"/>
+                    <path d="M206 54 L208.5 61 L215.5 63.5 L208.5 66 L206 73 L203.5 66 L196.5 63.5 L203.5 61 Z" fill="#ff9fd5"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 前排多層厚實雲海（位於獨角獸前方，補滿並延伸至螢幕底部外緣） -->
+        <svg class="ru-cloud-front" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="ru_cf_row1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="56%" stop-color="#fff0fa"/>
+              <stop offset="100%" stop-color="#e5d7ff"/>
+            </linearGradient>
+            <linearGradient id="ru_cf_row2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="58%" stop-color="#f6f3ff"/>
+              <stop offset="100%" stop-color="#dfecff"/>
+            </linearGradient>
+            <linearGradient id="ru_cf_row3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="68%" stop-color="#f8f2ff"/>
+              <stop offset="100%" stop-color="#e6f2ff"/>
+            </linearGradient>
+          </defs>
+          <!-- 中前層雲排 -->
+          <g class="ru-cloud-drift-c">
+            <path d="M-120 480 L-120 290 C-68 242 22 240 72 282 C128 218 238 218 292 276 C350 230 448 232 496 284 C558 216 672 216 728 278 C786 232 886 234 938 286 C998 220 1112 222 1170 282 C1222 246 1280 248 1320 278 L1320 480 Z" fill="url(#ru_cf_row1)" stroke="#dfC4f7" stroke-width="2.6" stroke-linejoin="round"/>
+          </g>
+          <!-- 前層主雲排 -->
+          <g class="ru-cloud-drift-b">
+            <path d="M-120 480 L-120 330 C-58 278 46 276 106 322 C164 268 278 270 336 322 C398 274 504 276 562 326 C626 266 742 268 802 324 C864 276 968 278 1026 328 C1088 272 1200 274 1260 326 C1286 306 1306 304 1320 314 L1320 480 Z" fill="url(#ru_cf_row2)" stroke="#d3dcf9" stroke-width="2.6" stroke-linejoin="round"/>
+          </g>
+          <!-- 最底層厚雲排（延伸溢出螢幕底邊） -->
+          <g class="ru-cloud-drift-a">
+            <path d="M-120 500 L-120 368 C-52 322 52 320 116 362 C182 316 294 316 362 362 C432 320 540 320 608 364 C678 318 790 318 858 362 C928 320 1038 320 1106 364 C1170 324 1262 324 1320 362 L1320 500 Z" fill="url(#ru_cf_row3)" stroke="#e4d0fa" stroke-width="2.4" stroke-linejoin="round"/>
+            <rect x="-120" y="396" width="1440" height="120" fill="#eef4ff"/>
+          </g>
+          <!-- 雲海上的微小星芒 -->
+          <g opacity="0.88">
+            <path class="ru-star-float d2" d="M220 310 L223 319 L232 322 L223 325 L220 334 L217 325 L208 322 L217 319 Z" fill="#ffd978"/>
+            <path class="ru-star-float d4" d="M620 334 L623 343 L632 346 L623 349 L620 358 L617 349 L608 346 L617 343 Z" fill="#ff9fd5"/>
+            <path class="ru-star-float d3" d="M960 312 L963 321 L972 324 L963 327 L960 336 L957 327 L948 324 L957 321 Z" fill="#8ad8ff"/>
+          </g>
+        </svg>
+      </div>
       <img class="theme-bg-poster" alt="" decoding="async" />
       <video class="theme-bg-video" autoplay muted loop playsinline preload="metadata"></video>
       <svg class="ru-fx-overlay" viewBox="0 0 1200 1800" preserveAspectRatio="xMidYMid slice">
@@ -746,6 +1151,7 @@
     bgLayerEl = container;
     bgPosterEl = container.querySelector(".theme-bg-poster");
     bgVideoEl = container.querySelector(".theme-bg-video");
+    unicornHostEl = container.querySelector(".ru-unicorn-actor");
 
     if (bgPosterEl) {
       bgPosterEl.addEventListener("load", () => {
@@ -804,34 +1210,187 @@
       }
     }
   }
+  function stopUnicornPeekLoop(hideImmediately = true) {
+    if (unicornPeekTimer) {
+      clearTimeout(unicornPeekTimer);
+      unicornPeekTimer = 0;
+    }
+    if (unicornHideTimer) {
+      clearTimeout(unicornHideTimer);
+      unicornHideTimer = 0;
+    }
+    if (hideImmediately && unicornHostEl) {
+      unicornHostEl.classList.remove("is-peek-head", "is-peek-wings");
+    }
+  }
+
+  function scheduleNextUnicornPeek(delayMs) {
+    stopUnicornPeekLoop(false);
+    if (!isThemeActive() || document.hidden || isMidnightLocked() || isReducedMotion() || !unicornHostEl) {
+      return;
+    }
+
+    const wait = typeof delayMs === "number" ? delayMs : 3600 + Math.random() * 4400;
+    unicornPeekTimer = window.setTimeout(() => {
+      unicornPeekTimer = 0;
+      if (!isThemeActive() || document.hidden || isMidnightLocked() || isReducedMotion() || !unicornHostEl) {
+        return;
+      }
+
+      const zones = [18, 34, 50, 66, 82];
+      let zoneIdx = Math.floor(Math.random() * zones.length);
+      if (zoneIdx === unicornLastZone) {
+        zoneIdx = (zoneIdx + 1 + Math.floor(Math.random() * (zones.length - 1))) % zones.length;
+      }
+      unicornLastZone = zoneIdx;
+      const posX = Math.max(14, Math.min(86, zones[zoneIdx] + (Math.random() * 10 - 5)));
+
+      const modeClass = Math.random() < 0.35 ? "is-peek-wings" : "is-peek-head";
+      const facing = Math.random() < 0.5 ? 1 : -1;
+
+      unicornHostEl.classList.remove("is-peek-head", "is-peek-wings");
+      unicornHostEl.style.left = `${posX.toFixed(1)}%`;
+      unicornHostEl.style.setProperty("--ru-uni-flip", String(facing));
+      void unicornHostEl.offsetWidth;
+      unicornHostEl.classList.add(modeClass);
+
+      const stayDuration = modeClass === "is-peek-wings"
+        ? 3000 + Math.random() * 1500
+        : 3400 + Math.random() * 1800;
+
+      unicornHideTimer = window.setTimeout(() => {
+        unicornHideTimer = 0;
+        if (unicornHostEl) {
+          unicornHostEl.classList.remove("is-peek-head", "is-peek-wings");
+        }
+        scheduleNextUnicornPeek(3200 + Math.random() * 4600);
+      }, stayDuration);
+    }, wait);
+  }
+
+  function syncUnicornPeekState() {
+    if (!unicornHostEl) return;
+    if (!isThemeActive() || document.hidden || isMidnightLocked() || isReducedMotion()) {
+      stopUnicornPeekLoop(true);
+      return;
+    }
+    if (!unicornPeekTimer && !unicornHideTimer) {
+      scheduleNextUnicornPeek(1600 + Math.random() * 1400);
+    }
+  }
+
+  function triggerSettingsUnicornBlink() {
+    if (!isThemeActive()) return;
+    const btn = document.getElementById("btn-open-settings");
+    if (!btn) return;
+    btn.classList.remove("is-blinking");
+    void btn.offsetWidth;
+    btn.classList.add("is-blinking");
+    if (settingsBlinkTimer) clearTimeout(settingsBlinkTimer);
+    settingsBlinkTimer = window.setTimeout(() => {
+      btn.classList.remove("is-blinking");
+      settingsBlinkTimer = 0;
+    }, 360);
+  }
 
   function injectCustomSettingsIcon() {
     const btn = document.getElementById("btn-open-settings");
-    if (!btn || btn.querySelector(".ru-settings-svg")) return;
+    if (!btn) return;
 
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `
-      <svg class="ru-settings-svg" viewBox="0 0 36 36" aria-hidden="true">
-        <defs>
-          <linearGradient id="ru_gear_grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ff8fcf"/>
-            <stop offset="50%" stop-color="#b490ff"/>
-            <stop offset="100%" stop-color="#76d5ff"/>
-          </linearGradient>
-          <linearGradient id="ru_gear_horn" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fff4b5"/>
-            <stop offset="100%" stop-color="#f2b23d"/>
-          </linearGradient>
-        </defs>
-        <!-- 迷你獨角獸角頂飾 -->
-        <path d="M18 1.5 L21 9.5 L15 9.5 Z" fill="url(#ru_gear_horn)" stroke="#d98e2b" stroke-width="0.9" stroke-linejoin="round"/>
-        <!-- 星芒齒輪 -->
-        <path d="M18 8.5 L20.6 11.4 L24.5 10.6 L24.6 14.5 L28 16.5 L25.8 19.8 L27.3 23.4 L23.5 24.4 L22.2 28.2 L18.5 26.8 L15.4 29.2 L13.4 25.8 L9.5 25.4 L10.2 21.5 L7.2 19 L9.8 16 L8.8 12.2 L12.7 11.8 L14.5 8.5 L18 10 Z" fill="url(#ru_gear_grad)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
-        <circle cx="18" cy="19" r="4.6" fill="#ffffff"/>
-        <path d="M18 15.8 L18.9 18.1 L21.2 19 L18.9 19.9 L18 22.2 L17.1 19.9 L14.8 19 L17.1 18.1 Z" fill="#ff86c8"/>
-      </svg>`;
-    const svg = wrap.firstElementChild;
-    if (svg) btn.appendChild(svg);
+    if (!btn.querySelector(".ru-settings-svg")) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `
+        <svg class="ru-settings-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="ru_btn_horn" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff7bf"/>
+              <stop offset="55%" stop-color="#f7c24a"/>
+              <stop offset="100%" stop-color="#d88623"/>
+            </linearGradient>
+            <linearGradient id="ru_btn_mane" x1="0" y1="0" x2="0.25" y2="1">
+              <stop offset="0%" stop-color="#ff99cf"/>
+              <stop offset="30%" stop-color="#ffdf87"/>
+              <stop offset="58%" stop-color="#98f1d9"/>
+              <stop offset="82%" stop-color="#85d7ff"/>
+              <stop offset="100%" stop-color="#ba9cff"/>
+            </linearGradient>
+            <linearGradient id="ru_btn_bangs" x1="0" y1="0" x2="1" y2="0.5">
+              <stop offset="0%" stop-color="#c39bff"/>
+              <stop offset="55%" stop-color="#ff9ad3"/>
+              <stop offset="100%" stop-color="#ffe18d"/>
+            </linearGradient>
+            <linearGradient id="ru_btn_face" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="78%" stop-color="#fdf5ff"/>
+              <stop offset="100%" stop-color="#f2e4fc"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 飄逸彩虹鬃毛 -->
+          <path d="M36 18 C48 18 57 28 55 41 C54 49 56 54 50 58 C44 56 41 51 40 45 C39 38 37 29 34 22 Z" fill="url(#ru_btn_mane)" stroke="#6d4868" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M44 25 C49 31 50 40 47 49" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+
+          <!-- 頸部與圓潤臉龐（向左微側視角） -->
+          <path d="M24 44 C24 50 23 55 24 59 L45 59 C46 53 45 47 43 41 Z" fill="url(#ru_btn_face)" stroke="#6d4868" stroke-width="2.2" stroke-linejoin="round"/>
+
+          <!-- 雙耳 -->
+          <path d="M25 22 C22 14 25 10 30 12 C33 14 34 17 34 21 Z" fill="#ffffff" stroke="#6d4868" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M26.8 20 C25.2 15.8 26.5 13.8 29 14.8 C30.8 15.5 31.5 17.6 31.4 19.6 Z" fill="#ffb8dc"/>
+          <path d="M36 22 C41 14 46 13 47 18 C47.5 21 45 24 42 26 Z" fill="#ffffff" stroke="#6d4868" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M38.2 22 C41.2 17.5 44 17 44.4 19.6 C44.6 21.4 43 23 41 24 Z" fill="#ffb8dc"/>
+
+          <!-- 金色螺旋獨角 -->
+          <path d="M13 6 L27 21 C24 23.5 21 24.5 18 24.5 Z" fill="url(#ru_btn_horn)" stroke="#7a4e26" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M16.5 13.5 L21.5 14.5 M17.5 18.8 L24 19.2" stroke="#8f5b25" stroke-width="1.5" stroke-linecap="round"/>
+
+          <!-- 臉部輪廓 -->
+          <path d="M20 24 C23 18 33 17 40 22 C46 27 48 36 44 44 C40 50 33 52 25 51 C17 50 11 46 11 40 C11 35 15 32 18 30 C18 27 19 25.5 20 24 Z" fill="url(#ru_btn_face)" stroke="#6d4868" stroke-width="2.3" stroke-linejoin="round"/>
+
+          <!-- 柔粉鼻口區 -->
+          <path d="M12.5 39.5 C12.5 35.5 17.5 33.5 21.5 36.5 C24.5 38.8 24.5 45.5 20.5 48.5 C15.8 48.5 12.5 44.5 12.5 39.5 Z" fill="#ffdfee" opacity="0.72"/>
+
+          <!-- 額頭彩虹瀏海 -->
+          <path d="M20 25 C22 19 31 18 39 21 C43 23 46 26 46 30 C41 31 36 29 32 26 C29 29 24 30 19 28 C19 26.8 19.4 25.8 20 25 Z" fill="url(#ru_btn_bangs)" stroke="#6d4868" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M25 22.5 C31 20.8 37 22.2 42 26" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+
+          <!-- 睜眼狀態 -->
+          <g class="ru-btn-eye-open">
+            <path d="M35.5 33 L38.5 30.8 M36.8 35.6 L40 34.4" stroke="#4d2e44" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="30.5" cy="36.2" rx="4.4" ry="5" fill="#46293d"/>
+            <circle cx="29" cy="34.2" r="1.7" fill="#ffffff"/>
+            <circle cx="32.2" cy="38" r="0.9" fill="#ffffff"/>
+          </g>
+
+          <!-- 按下按鈕時的眨眼狀態 -->
+          <g class="ru-btn-eye-closed">
+            <path d="M25.5 36.5 Q30.5 40.8 35.5 36.2" fill="none" stroke="#46293d" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M35.6 36.6 L38.4 38.2" stroke="#46293d" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- 腮紅、小鼻孔與甜美微笑 -->
+          <ellipse cx="35.5" cy="43.5" rx="3.8" ry="2.2" fill="#ff9cc9" opacity="0.78"/>
+          <circle cx="15.8" cy="40.5" r="1.2" fill="#6d4868"/>
+          <path d="M15.8 45.2 Q18.5 47.4 21.4 45.5" fill="none" stroke="#7d5374" stroke-width="1.5" stroke-linecap="round"/>
+
+          <!-- 角落小星光 -->
+          <path d="M54 9 L55.4 12.6 L59 14 L55.4 15.4 L54 19 L52.6 15.4 L49 14 L52.6 12.6 Z" fill="#ffd86e"/>
+        </svg>`;
+      const svg = wrap.firstElementChild;
+      if (svg) btn.appendChild(svg);
+    }
+
+    if (!btn.dataset.ruBlinkBound) {
+      btn.dataset.ruBlinkBound = "1";
+      let lastBlinkTrigger = 0;
+      const onPress = () => {
+        const now = Date.now();
+        if (now - lastBlinkTrigger < 180) return;
+        lastBlinkTrigger = now;
+        triggerSettingsUnicornBlink();
+      };
+      btn.addEventListener("pointerdown", onPress, { passive: true });
+      btn.addEventListener("click", onPress);
+    }
   }
 
   /* 任務卡片繞行流光星點 */
@@ -974,6 +1533,7 @@
     mountBackdropLayer();
     injectCustomSettingsIcon();
     syncMediaPlayback();
+    syncUnicornPeekState();
     syncTaskOrbits();
   }
 
@@ -996,6 +1556,7 @@
       if (document.body) {
         bodyClassObserver = new MutationObserver(() => {
           syncMediaPlayback();
+          syncUnicornPeekState();
           syncTaskOrbits();
           injectCustomSettingsIcon();
           if (!taskWallObserver && document.getElementById("task-wall-list")) {
@@ -1010,6 +1571,7 @@
 
       document.addEventListener("visibilitychange", () => {
         syncMediaPlayback();
+        syncUnicornPeekState();
         if (!document.hidden && isThemeActive()) {
           syncTaskOrbits();
         }
@@ -1018,10 +1580,12 @@
       if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === "function") {
         reducedMotionQuery.addEventListener("change", () => {
           syncMediaPlayback();
+          syncUnicornPeekState();
           syncTaskOrbits();
         });
       }
     };
+
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", boot, { once: true });
