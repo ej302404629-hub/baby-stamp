@@ -263,16 +263,56 @@
         opacity: 0;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-btn-eye-open {
-        animation: ruBtnEyeOpenBlink 0.34s ease-in-out forwards;
+        animation: ruBtnEyeOpenBlink 0.42s ease-in-out forwards;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-btn-eye-closed {
-        animation: ruBtnEyeClosedBlink 0.34s ease-in-out forwards;
+        animation: ruBtnEyeClosedBlink 0.42s ease-in-out forwards;
       }
       html[data-theme="${THEME_ID}"] #btn-open-settings.is-blinking .ru-settings-svg {
-        animation: ruBtnHeadNod 0.34s ease-in-out;
+        animation: ruBtnHeadNod 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       html:not([data-theme="${THEME_ID}"]) .ru-settings-svg {
         display: none;
+      }
+
+      /* 畫框右下角彩虹獨角獸出現與眨眼動畫（裱框與歷史檢視啟用） */
+      html[data-theme="${THEME_ID}"] .ru-frame-uni-enter {
+        transform-origin: 23px 24px;
+        animation: ruFrameUniReveal 0.85s cubic-bezier(0.22, 1.38, 0.36, 1) 0.52s both;
+      }
+      html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-open {
+        animation: ruFrameUniBlinkOpen 1.65s ease-in-out 0.52s 1 both;
+      }
+      html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-closed {
+        opacity: 0;
+        animation: ruFrameUniBlinkClosed 1.65s ease-in-out 0.52s 1 both;
+      }
+      html[data-theme="${THEME_ID}"] .ru-frame-uni-sparkle {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: ruFrameUniSparklePop 1.35s ease-out 0.52s 1 both;
+      }
+
+      /* 背景天空飄落反光彩色亮片 */
+      #${THEME_ID}-bg-layer .ru-seq-fall {
+        will-change: transform, opacity;
+      }
+      #${THEME_ID}-bg-layer .ru-seq-fall.is-a {
+        animation: ruSequinFallA 14s linear infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-seq-fall.is-b {
+        animation: ruSequinFallB 15s linear infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-seq-spin {
+        transform-origin: 0 0;
+        animation: ruSequinSpin 3.4s ease-in-out infinite;
+        will-change: transform;
+      }
+      #${THEME_ID}-bg-layer .ru-seq-glint {
+        transform-origin: 0 0;
+        opacity: 0;
+        animation: ruSequinGlint 2.8s ease-in-out infinite;
+        will-change: transform, opacity;
       }
 
       /* 任務卡片繞行流光星點 */
@@ -308,17 +348,41 @@
         animation-delay: -1.6s;
       }
       .achievement-export-frame .ru-corner-twinkle,
+      .achievement-export-frame .ru-frame-uni-enter,
+      .achievement-export-frame .ru-frame-uni-eye-open,
+      .achievement-export-frame .ru-frame-uni-eye-closed,
+      .achievement-export-frame .ru-frame-uni-sparkle,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-a,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-b,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-c,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-star-float,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-fall,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-spin,
+      body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-glint,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-unicorn-bob,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-l,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-r,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-eyes-open,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-eyes-closed,
-      body.midnight-lock .ru-corner-twinkle {
+      body.midnight-lock .ru-corner-twinkle,
+      body.midnight-lock .ru-frame-uni-enter,
+      body.midnight-lock .ru-frame-uni-eye-open,
+      body.midnight-lock .ru-frame-uni-eye-closed,
+      body.midnight-lock .ru-frame-uni-sparkle {
         animation: none !important;
+      }
+      .achievement-export-frame .ru-frame-uni-enter,
+      .achievement-export-frame .ru-frame-uni-eye-open,
+      .achievement-export-frame .ru-frame-uni-sparkle,
+      body.midnight-lock .ru-frame-uni-enter,
+      body.midnight-lock .ru-frame-uni-eye-open,
+      body.midnight-lock .ru-frame-uni-sparkle {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .achievement-export-frame .ru-frame-uni-eye-closed,
+      body.midnight-lock .ru-frame-uni-eye-closed {
+        opacity: 0 !important;
       }
 
       /* 簡易模式配色一致化 */
@@ -393,8 +457,56 @@
         22%, 68% { opacity: 1; }
       }
       @keyframes ruBtnHeadNod {
-        0%, 100% { transform: scale(1) translateY(0px); }
-        42% { transform: scale(0.95, 0.93) translateY(1.2px); }
+        0% { transform: scale(1) rotate(0deg) translateY(0px); }
+        34% { transform: scale(0.94, 0.92) rotate(-13deg) translateY(1.2px); }
+        68% { transform: scale(1.05, 1.04) rotate(7deg) translateY(-0.6px); }
+        100% { transform: scale(1) rotate(0deg) translateY(0px); }
+      }
+      @keyframes ruFrameUniReveal {
+        0% { opacity: 0; transform: translate(0px, 19px) scale(0.58) rotate(12deg); }
+        42% { opacity: 1; transform: translate(0px, -2.6px) scale(1.07) rotate(-4deg); }
+        70% { opacity: 1; transform: translate(0px, 0.8px) scale(0.98) rotate(1.8deg); }
+        100% { opacity: 1; transform: translate(0px, 0px) scale(1) rotate(0deg); }
+      }
+      @keyframes ruFrameUniBlinkOpen {
+        0%, 66%, 82%, 100% { opacity: 1; }
+        71%, 77% { opacity: 0; }
+      }
+      @keyframes ruFrameUniBlinkClosed {
+        0%, 66%, 82%, 100% { opacity: 0; }
+        71%, 77% { opacity: 1; }
+      }
+      @keyframes ruFrameUniSparklePop {
+        0%, 58% { opacity: 0; transform: scale(0.2); }
+        78% { opacity: 1; transform: scale(1.22); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes ruSequinFallA {
+        0% { transform: translate(0px, -90px); opacity: 0; }
+        8% { opacity: 0.92; }
+        34% { transform: translate(34px, 540px); opacity: 0.92; }
+        68% { transform: translate(-26px, 1180px); opacity: 0.85; }
+        88% { opacity: 0.52; }
+        100% { transform: translate(18px, 1760px); opacity: 0; }
+      }
+      @keyframes ruSequinFallB {
+        0% { transform: translate(0px, -90px); opacity: 0; }
+        8% { opacity: 0.92; }
+        36% { transform: translate(-32px, 580px); opacity: 0.9; }
+        70% { transform: translate(28px, 1220px); opacity: 0.84; }
+        88% { opacity: 0.5; }
+        100% { transform: translate(-18px, 1760px); opacity: 0; }
+      }
+      @keyframes ruSequinSpin {
+        0% { transform: rotate(0deg) scale(1, 1); }
+        25% { transform: rotate(95deg) scale(0.18, 0.96); }
+        50% { transform: rotate(190deg) scale(-1, 1); }
+        75% { transform: rotate(280deg) scale(0.22, 0.96); }
+        100% { transform: rotate(360deg) scale(1, 1); }
+      }
+      @keyframes ruSequinGlint {
+        0%, 36%, 56%, 100% { opacity: 0; transform: scale(0.25) rotate(0deg); }
+        46% { opacity: 0.98; transform: scale(1.28) rotate(32deg); }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -402,15 +514,32 @@
         #${THEME_ID}-bg-layer .ru-cloud-drift-b,
         #${THEME_ID}-bg-layer .ru-cloud-drift-c,
         #${THEME_ID}-bg-layer .ru-star-float,
+        #${THEME_ID}-bg-layer .ru-seq-fall,
+        #${THEME_ID}-bg-layer .ru-seq-spin,
+        #${THEME_ID}-bg-layer .ru-seq-glint,
         #${THEME_ID}-bg-layer .ru-unicorn-bob,
         #${THEME_ID}-bg-layer .ru-uni-wing-l,
         #${THEME_ID}-bg-layer .ru-uni-wing-r,
         #${THEME_ID}-bg-layer .ru-uni-eyes-open,
         #${THEME_ID}-bg-layer .ru-uni-eyes-closed,
-        html[data-theme="${THEME_ID}"] .ru-corner-twinkle {
+        html[data-theme="${THEME_ID}"] .ru-corner-twinkle,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-enter,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-open,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-closed,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-sparkle {
           animation: none !important;
         }
-        #${THEME_ID}-bg-layer .ru-unicorn-actor {
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-enter,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-open,
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-sparkle {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        html[data-theme="${THEME_ID}"] .ru-frame-uni-eye-closed {
+          opacity: 0 !important;
+        }
+        #${THEME_ID}-bg-layer .ru-unicorn-actor,
+        #${THEME_ID}-bg-layer .ru-sequin-layer {
           display: none !important;
         }
         html[data-theme="${THEME_ID}"] .ru-task-orbit-layer {
@@ -423,6 +552,143 @@
   /* =========================================================
      1. 畫框 HTML
      ========================================================= */
+  /* 共用新版 3/4 側面彩虹獨角獸頭像 SVG（設定按鈕與畫框右下角共用，0..100 座標系） */
+  function getUnicornBadgeInnerHTML(prefix, options = {}) {
+    const openEyeClass = options.openEyeClass ? ` class="${options.openEyeClass}"` : "";
+    const closedEyeClass = options.closedEyeClass ? ` class="${options.closedEyeClass}"` : "";
+    const sparkleClass = options.sparkleClass ? ` class="${options.sparkleClass}"` : "";
+    const includeClosedEyes = options.includeClosedEyes !== false;
+
+    return `
+      <defs>
+        <linearGradient id="${prefix}_horn" x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stop-color="#fff8bd"/>
+          <stop offset="42%" stop-color="#ffd54f"/>
+          <stop offset="78%" stop-color="#e7a628"/>
+          <stop offset="100%" stop-color="#c67d1b"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_pink_puff" x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="#ffccd6"/>
+          <stop offset="55%" stop-color="#ff9ab1"/>
+          <stop offset="100%" stop-color="#f280a2"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_bangs" x1="0.1" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stop-color="#f7c4ff"/>
+          <stop offset="45%" stop-color="#d892fc"/>
+          <stop offset="100%" stop-color="#b16ce6"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_mane_up" x1="0.65" y1="0" x2="0.2" y2="1">
+          <stop offset="0%" stop-color="#ffaa96"/>
+          <stop offset="28%" stop-color="#ffe67d"/>
+          <stop offset="64%" stop-color="#d5f28f"/>
+          <stop offset="100%" stop-color="#7fdba3"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_mane_lo" x1="0.3" y1="0" x2="0.55" y2="1">
+          <stop offset="0%" stop-color="#90f0df"/>
+          <stop offset="32%" stop-color="#87d8ff"/>
+          <stop offset="68%" stop-color="#ba94ff"/>
+          <stop offset="100%" stop-color="#ec8de4"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_body" x1="0.2" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="74%" stop-color="#fffcfe"/>
+          <stop offset="100%" stop-color="#f2e8f6"/>
+        </linearGradient>
+        <linearGradient id="${prefix}_muzzle" x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="#ffe8ef"/>
+          <stop offset="60%" stop-color="#ffd9e5"/>
+          <stop offset="100%" stop-color="#ffc5d7"/>
+        </linearGradient>
+        <radialGradient id="${prefix}_blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff99b8" stop-opacity="0.74"/>
+          <stop offset="68%" stop-color="#ffa9c4" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#ffb8ce" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="${prefix}_head_clip">
+          <path d="M31 39 C32 30 43 27 56 28.5 C68 30 76 37 78 47 C81.5 54 82 63 77.5 69.5 C72.5 76 63 78 52 76 C43 74.5 36.5 70 33 63.5 C29 56.5 29.5 46.5 31 39 Z"/>
+        </clipPath>
+      </defs>
+
+      <!-- 小段白胖頸部底座 -->
+      <path d="M34 68 C33 78 33 86 35 92 L58 92 C60 85 59 77 56 71 Z" fill="url(#${prefix}_body)" stroke="#553233" stroke-width="2.6" stroke-linejoin="round"/>
+
+      <!-- 遠側小耳朵 -->
+      <path d="M62 28.5 C65 21 69 16 72 17 C74.5 18.5 74 25.5 71 32 Z" fill="#ffffff" stroke="#553233" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M65.5 27 C67.5 22.5 69.5 20 71 20.5 C72 21.5 71.5 25 70 28.5 Z" fill="#ffbfd3"/>
+
+      <!-- 金角後方珊瑚粉頭頂鬃毛 -->
+      <path d="M33.5 32.5 C35 23 44 17 54.5 18.5 C57.5 19 59.5 21.5 59 24.5 C52 26.5 43 29.5 33.5 32.5 Z" fill="url(#${prefix}_pink_puff)" stroke="#553233" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M41 23.5 C45.5 21 51 20.5 54.5 22" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+
+      <!-- 圓潤 3/4 側面臉龐 -->
+      <path d="M31 39 C32 30 43 27 56 28.5 C68 30 76 37 78 47 C81.5 54 82 63 77.5 69.5 C72.5 76 63 78 52 76 C43 74.5 36.5 70 33 63.5 C29 56.5 29.5 46.5 31 39 Z" fill="url(#${prefix}_body)"/>
+
+      <!-- 粉嫩口鼻與臉部柔光陰影 -->
+      <g clip-path="url(#${prefix}_head_clip)">
+        <path d="M31 63 C39 72 53 75 69 72 C76 70.5 80.5 66.5 82.5 62 L83 80 L29 80 Z" fill="#efe2f4" opacity="0.5"/>
+        <path d="M53 73 C53 63 59 55 69 53 C77 51.5 84 56 84 65 C84 74 75 80 63 79 C57 78.5 53 76 53 73 Z" fill="url(#${prefix}_muzzle)"/>
+        <path d="M58 62 C61.5 57.5 68 55.5 74 55.5" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+      </g>
+
+      <!-- 臉部外框暖棕描邊 -->
+      <path d="M31 39 C32 30 43 27 56 28.5 C68 30 76 37 78 47 C81.5 54 82 63 77.5 69.5 C72.5 76 63 78 52 76 C43 74.5 36.5 70 33 63.5 C29 56.5 29.5 46.5 31 39 Z" fill="none" stroke="#553233" stroke-width="2.7" stroke-linejoin="round"/>
+
+      <!-- 腮紅與小鼻孔 -->
+      <ellipse cx="43.5" cy="64" rx="6.2" ry="3.3" fill="url(#${prefix}_blush)"/>
+      <ellipse cx="65" cy="64.5" rx="1.6" ry="1.2" transform="rotate(-12 65 64.5)" fill="#4b2a29"/>
+      <ellipse cx="76" cy="60.5" rx="1.3" ry="1.1" transform="rotate(-14 76 60.5)" fill="#4b2a29"/>
+
+      <!-- 看向鏡頭的閃亮大眼（睜眼） -->
+      <g${openEyeClass}>
+        <path d="M41.5 51.2 L38 48.5 M43.8 48.6 L41.5 45.2" stroke="#462624" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="47.5" cy="54.5" rx="6.4" ry="7" fill="#462624"/>
+        <path d="M43.2 58.2 Q47.5 61.5 51.8 58.2" fill="none" stroke="#9b615a" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+        <circle cx="45.2" cy="51.6" r="2.3" fill="#ffffff"/>
+        <circle cx="50.4" cy="57.2" r="1.15" fill="#ffffff"/>
+        <path d="M73.5 44.2 L75.8 41 M75 46.4 L78.2 44.2" stroke="#462624" stroke-width="1.7" stroke-linecap="round"/>
+        <ellipse cx="70" cy="48.5" rx="4.7" ry="5.9" fill="#462624"/>
+        <path d="M67 51.8 Q70 54.2 73 51.8" fill="none" stroke="#9b615a" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
+        <circle cx="68.6" cy="46.2" r="1.75" fill="#ffffff"/>
+        <circle cx="71.6" cy="50.8" r="0.9" fill="#ffffff"/>
+      </g>
+
+      ${includeClosedEyes ? `
+      <!-- 眨眼狀態 -->
+      <g${closedEyeClass}>
+        <path d="M40.5 55 Q47.5 50 54.5 55" fill="none" stroke="#462624" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M40.5 54.5 L37.8 52.8 M42 52.8 L39.8 50.2" stroke="#462624" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M65.2 49 Q70 45.2 74.8 49" fill="none" stroke="#462624" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M74.8 48.5 L77.6 46.8" stroke="#462624" stroke-width="1.6" stroke-linecap="round"/>
+      </g>` : ""}
+
+      <!-- 下層彩虹流動鬃毛 -->
+      <path d="M10 54 C6 63 8 73 15 79 C18 81.5 18 84 15.5 85 C13 85.5 11.5 83 13 81.5 C9 82.5 7.5 88 12 91.5 C18 95.5 28 93 32 85 C36 77 34 68 28 62 C24 58 17 55 10 54 Z" fill="url(#${prefix}_mane_lo)" stroke="#553233" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M14.5 83.5 C17.5 87 23 85 23.5 80.5" fill="none" stroke="#553233" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M14 64 C15 71 19 76 25.5 79" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+
+      <!-- 上層蓬鬆彩虹鬃毛 -->
+      <path d="M39 22.5 C26 20.5 14 28 10 41 C6.5 53 12 65 23 67 C29.5 68 34 63.5 33 58 C32 53.5 27 52.5 24.5 55.5 C22.5 57.5 24.5 60 27 59 C24 60.5 20 57.5 20 52 C20 44.5 25 38 32 33 C35 30 38 26 39 22.5 Z" fill="url(#${prefix}_mane_up)" stroke="#553233" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M21.5 28 C15 34 13 43 15 52.5" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" opacity="0.78"/>
+
+      <!-- 近側白耳朵 -->
+      <path d="M29.5 42.5 C25 36 23.5 28.5 26 25.5 C29 23.5 34.5 28.5 37.5 35" fill="#ffffff" stroke="#553233" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M30.5 39.5 C27.5 35 26.5 30.5 28.5 28.5 C30.5 27.5 33.5 31 35 35 Z" fill="#ffb4cc" stroke="#553233" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <!-- 額頭蓬鬆紫色捲瀏海 -->
+      <path d="M34.5 33.5 C38 41 46 44.5 55 42.5 C58 41.5 60 40 61 38 C53 37.5 45 35.5 37.5 30.5 Z" fill="url(#${prefix}_bangs)" stroke="#553233" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M34 33 C36 24 47.5 22.5 57.5 26.5 C63.5 29 67 30.5 70 29.5 C72.5 28.5 72.5 24.5 76.5 24 C81 23.5 84 28.5 82 34 C79.5 40 70.5 43.5 60.5 42 C52 41 46 37 42.5 34 C39 35.5 35.5 35.5 34 33 Z" fill="url(#${prefix}_bangs)" stroke="#553233" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M75 27.5 C77.5 27 79 29.5 77.5 32 C75.5 34.5 70.5 35 67.5 32.5" fill="none" stroke="#553233" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M42 28 C49.5 26.5 57 29.5 64.5 34 M40.5 37.5 C45 40 50 40.5 54 39.5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+
+      <!-- 金色螺旋獨角 -->
+      <path d="M52 29 Q59 16 67.5 5 C68.5 3.5 69.5 4 69 6 Q66 20 62.5 33 Q57 32 52 29 Z" fill="url(#${prefix}_horn)" stroke="#553233" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M63.5 10.5 Q65.5 12 67 12.5 M60.5 16 Q63.5 18 66 18.5 M57 21.5 Q61 24 64.5 25 M54 26.5 Q58.5 29 63 30.5" fill="none" stroke="#6b4120" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M55.5 27 Q60.5 17 66.5 7.5" fill="none" stroke="#fffce2" stroke-width="1.5" stroke-linecap="round" opacity="0.82"/>
+
+      <!-- 點綴星光 -->
+      <path${sparkleClass} d="M88 64 L89.5 68 L93.5 69.5 L89.5 71 L88 75 L86.5 71 L82.5 69.5 L86.5 68 Z" fill="#ffe059"/>
+    `;
+  }
 
   function getFrameHTML(context = "history") {
     ensureThemeStyle();
@@ -561,11 +827,33 @@
           <path class="${twClass}" d="M19 24 L20.6 28 L24.6 29.6 L20.6 31.2 L19 35.2 L17.4 31.2 L13.4 29.6 L17.4 28 Z" fill="#ffd269" stroke="#ffffff" stroke-width="0.8"/>
         </svg>
 
-        <!-- 右下角：鏡像小彩虹弧 + 蓬鬆雲朵 -->
+        <!-- 右下角：彩虹弧 + 從雲後探頭的新版彩虹獨角獸 + 蓬鬆雲朵 -->
         <svg class="wood-corner wood-corner-br" viewBox="0 0 44 44" overflow="visible">
-          <g transform="translate(44 0) scale(-1 1)">
+          <defs>
+            <clipPath id="ru_unic_${seq}">
+              <rect x="-24" y="-34" width="92" height="64"/>
+            </clipPath>
+          </defs>
+          <!-- 後層小彩虹弧 -->
+          <g transform="translate(44 0) scale(-1 1)" opacity="0.9">
             <path d="M8 25 A15 15 0 0 1 33 14" fill="none" stroke="url(#${arcGrad})" stroke-width="6.5" stroke-linecap="round"/>
             <path d="M10 26 A12 12 0 0 1 30 17" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.85"/>
+          </g>
+          <!-- 從雲後探出的彩虹獨角獸（面向畫框內側，裱框與歷史檢視帶出現與眨眼動畫） -->
+          <g clip-path="url(#ru_unic_${seq})">
+            <g class="${isAnimated ? "ru-frame-uni-enter" : ""}">
+              <g transform="translate(45 -18) scale(-0.46 0.46)">
+                ${getUnicornBadgeInnerHTML(`ru_funi_${seq}`, {
+                  openEyeClass: isAnimated ? "ru-frame-uni-eye-open" : "",
+                  closedEyeClass: isAnimated ? "ru-frame-uni-eye-closed" : "",
+                  includeClosedEyes: isAnimated,
+                  sparkleClass: isAnimated ? "ru-frame-uni-sparkle" : ""
+                })}
+              </g>
+            </g>
+          </g>
+          <!-- 前層蓬鬆雲朵與星光 -->
+          <g transform="translate(44 2) scale(-1 1)">
             <path d="M4 34 C0 34 0 26 6 25 C7 19 15 18 19 22 C24 19 32 22 31 28 C36 29 36 36 30 37 L9 37 C6 37 4 36 4 34 Z" fill="url(#${cloudGrad})" stroke="#d5b3f8" stroke-width="1.4" stroke-linejoin="round"/>
             <path class="${twAltClass}" d="M19 24 L20.6 28 L24.6 29.6 L20.6 31.2 L19 35.2 L17.4 31.2 L13.4 29.6 L17.4 28 Z" fill="#ff95ce" stroke="#ffffff" stroke-width="0.8"/>
           </g>
@@ -853,7 +1141,7 @@
       { sel: ".wood-corner-tl", x: rect.x - 2, y: rect.y - 2, w: 36, h: 36, bx: 14, by: 14 },
       { sel: ".wood-corner-tr", x: rect.x + rect.width - 34, y: rect.y - 2, w: 36, h: 36, bx: 14, by: 14 },
       { sel: ".wood-corner-bl", x: rect.x - 2, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 14, by: 14 },
-      { sel: ".wood-corner-br", x: rect.x + rect.width - 34, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 14, by: 14 }
+      { sel: ".wood-corner-br", x: rect.x + rect.width - 34, y: rect.y + rect.height - 34, w: 36, h: 36, bx: 18, by: 22 }
     ];
 
     const scale = helpers.scale || 2;
@@ -892,6 +1180,103 @@
   /* =========================================================
      執行期擴充：混合影片背景 + 客製設定圖示 + 任務星光繞行
      ========================================================= */
+  /* 預繪 6 色切面亮片模板並透過 <use> 低密度隨機飄落與反光閃爍 */
+  function buildFallingSequinsHTML() {
+    const count = 12;
+    const colStep = 1100 / count;
+    const items = [];
+
+    for (let i = 0; i < count; i++) {
+      const tplIdx = Math.floor(Math.random() * 6);
+      const x = Math.round(50 + i * colStep + (Math.random() - 0.5) * colStep * 0.65);
+      const scale = (0.72 + Math.random() * 0.44).toFixed(2);
+      const fallDur = (11.5 + Math.random() * 8).toFixed(2);
+      const fallDelay = (-(Math.random() * Number(fallDur))).toFixed(2);
+      const spinDur = (2.4 + Math.random() * 2.2).toFixed(2);
+      const spinDelay = (-(Math.random() * Number(spinDur))).toFixed(2);
+      const glintDur = (2.2 + Math.random() * 2.1).toFixed(2);
+      const glintDelay = (-(Math.random() * Number(glintDur))).toFixed(2);
+      const variant = i % 2 === 0 ? "is-a" : "is-b";
+
+      items.push(`
+        <g transform="translate(${x} 0)">
+          <g class="ru-seq-fall ${variant}" style="animation-duration:${fallDur}s;animation-delay:${fallDelay}s;">
+            <g transform="scale(${scale})">
+              <g class="ru-seq-spin" style="animation-duration:${spinDur}s;animation-delay:${spinDelay}s;">
+                <use href="#ru_seq_c${tplIdx}"/>
+              </g>
+              <use class="ru-seq-glint" href="#ru_seq_glint" style="animation-duration:${glintDur}s;animation-delay:${glintDelay}s;"/>
+            </g>
+          </g>
+        </g>`);
+    }
+
+    return `
+      <defs>
+        <linearGradient id="ru_sq_g0" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff0f9"/>
+          <stop offset="45%" stop-color="#ff8ccf"/>
+          <stop offset="100%" stop-color="#ffcee9"/>
+        </linearGradient>
+        <linearGradient id="ru_sq_g1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fffbe0"/>
+          <stop offset="48%" stop-color="#ffd154"/>
+          <stop offset="100%" stop-color="#ffefaa"/>
+        </linearGradient>
+        <linearGradient id="ru_sq_g2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e8f9ff"/>
+          <stop offset="48%" stop-color="#70d2ff"/>
+          <stop offset="100%" stop-color="#c4eeff"/>
+        </linearGradient>
+        <linearGradient id="ru_sq_g3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e8fff7"/>
+          <stop offset="48%" stop-color="#6ce8c6"/>
+          <stop offset="100%" stop-color="#c2faea"/>
+        </linearGradient>
+        <linearGradient id="ru_sq_g4" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f6ebff"/>
+          <stop offset="48%" stop-color="#b78cff"/>
+          <stop offset="100%" stop-color="#e2ccff"/>
+        </linearGradient>
+        <linearGradient id="ru_sq_g5" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff1e8"/>
+          <stop offset="48%" stop-color="#ffa185"/>
+          <stop offset="100%" stop-color="#ffd8ca"/>
+        </linearGradient>
+
+        <!-- 6 片預先繪製的多彩亮片模板 -->
+        <g id="ru_seq_c0">
+          <polygon points="0,-13 10,0 0,13 -10,0" fill="url(#ru_sq_g0)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="0,-13 10,0 0,-1 -4,-6" fill="#ffffff" opacity="0.58"/>
+        </g>
+        <g id="ru_seq_c1">
+          <polygon points="-6,-11 6,-11 12,0 6,11 -6,11 -12,0" fill="url(#ru_sq_g1)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="-6,-11 6,-11 12,0 -2,-1" fill="#ffffff" opacity="0.56"/>
+        </g>
+        <g id="ru_seq_c2">
+          <circle cx="0" cy="0" r="10.5" fill="url(#ru_sq_g2)" stroke="#ffffff" stroke-width="1.2"/>
+          <path d="M-7 -4 L4 -8 L7 -3 L-4 2 Z" fill="#ffffff" opacity="0.62"/>
+        </g>
+        <g id="ru_seq_c3">
+          <polygon points="0,-13 10,0 0,13 -10,0" fill="url(#ru_sq_g3)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="0,-13 10,0 0,-1 -4,-6" fill="#ffffff" opacity="0.58"/>
+        </g>
+        <g id="ru_seq_c4">
+          <polygon points="-6,-11 6,-11 12,0 6,11 -6,11 -12,0" fill="url(#ru_sq_g4)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="-6,-11 6,-11 12,0 -2,-1" fill="#ffffff" opacity="0.56"/>
+        </g>
+        <g id="ru_seq_c5">
+          <circle cx="0" cy="0" r="10.5" fill="url(#ru_sq_g5)" stroke="#ffffff" stroke-width="1.2"/>
+          <path d="M-7 -4 L4 -8 L7 -3 L-4 2 Z" fill="#ffffff" opacity="0.62"/>
+        </g>
+
+        <!-- 共用反光高光星芒 -->
+        <g id="ru_seq_glint">
+          <path d="M0,-16 L2.4,-2.4 L16,0 L2.4,2.4 L0,16 L-2.4,2.4 L-16,0 L-2.4,-2.4 Z" fill="#ffffff"/>
+        </g>
+      </defs>
+      <g class="ru-sequin-layer">${items.join("")}</g>`;
+  }
 
   function mountBackdropLayer() {
     if (bgLayerEl || !document.body) return;
@@ -1212,6 +1597,7 @@
       <img class="theme-bg-poster" alt="" decoding="async" />
       <video class="theme-bg-video" autoplay muted loop playsinline preload="metadata"></video>
       <svg class="ru-fx-overlay" viewBox="0 0 1200 1800" preserveAspectRatio="xMidYMid slice">
+        ${buildFallingSequinsHTML()}
         <g>
           <path class="ru-star-float" d="M180 180 L185 196 L201 201 L185 206 L180 222 L175 206 L159 201 L175 196 Z" fill="#ffffff"/>
           <path class="ru-star-float d2" d="M1020 220 L1024 233 L1037 237 L1024 241 L1020 254 L1016 241 L1003 237 L1016 233 Z" fill="#ffaad9"/>
@@ -1366,7 +1752,7 @@
     settingsBlinkTimer = window.setTimeout(() => {
       btn.classList.remove("is-blinking");
       settingsBlinkTimer = 0;
-    }, 360);
+    }, 440);
   }
 
   function injectCustomSettingsIcon() {
@@ -1376,81 +1762,14 @@
     if (!btn.querySelector(".ru-settings-svg")) {
       const wrap = document.createElement("div");
       wrap.innerHTML = `
-        <svg class="ru-settings-svg" viewBox="0 0 64 64" aria-hidden="true">
-          <defs>
-            <linearGradient id="ru_btn_horn" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fff7bf"/>
-              <stop offset="55%" stop-color="#f7c24a"/>
-              <stop offset="100%" stop-color="#d88623"/>
-            </linearGradient>
-            <linearGradient id="ru_btn_mane" x1="0" y1="0" x2="0.25" y2="1">
-              <stop offset="0%" stop-color="#ff99cf"/>
-              <stop offset="30%" stop-color="#ffdf87"/>
-              <stop offset="58%" stop-color="#98f1d9"/>
-              <stop offset="82%" stop-color="#85d7ff"/>
-              <stop offset="100%" stop-color="#ba9cff"/>
-            </linearGradient>
-            <linearGradient id="ru_btn_bangs" x1="0" y1="0" x2="1" y2="0.5">
-              <stop offset="0%" stop-color="#c39bff"/>
-              <stop offset="55%" stop-color="#ff9ad3"/>
-              <stop offset="100%" stop-color="#ffe18d"/>
-            </linearGradient>
-            <linearGradient id="ru_btn_face" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="78%" stop-color="#fdf5ff"/>
-              <stop offset="100%" stop-color="#f2e4fc"/>
-            </linearGradient>
-          </defs>
-
-          <!-- 飄逸彩虹鬃毛 -->
-          <path d="M36 18 C48 18 57 28 55 41 C54 49 56 54 50 58 C44 56 41 51 40 45 C39 38 37 29 34 22 Z" fill="url(#ru_btn_mane)" stroke="#6d4868" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M44 25 C49 31 50 40 47 49" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
-
-          <!-- 頸部與圓潤臉龐（向左微側視角） -->
-          <path d="M24 44 C24 50 23 55 24 59 L45 59 C46 53 45 47 43 41 Z" fill="url(#ru_btn_face)" stroke="#6d4868" stroke-width="2.2" stroke-linejoin="round"/>
-
-          <!-- 雙耳 -->
-          <path d="M25 22 C22 14 25 10 30 12 C33 14 34 17 34 21 Z" fill="#ffffff" stroke="#6d4868" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M26.8 20 C25.2 15.8 26.5 13.8 29 14.8 C30.8 15.5 31.5 17.6 31.4 19.6 Z" fill="#ffb8dc"/>
-          <path d="M36 22 C41 14 46 13 47 18 C47.5 21 45 24 42 26 Z" fill="#ffffff" stroke="#6d4868" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M38.2 22 C41.2 17.5 44 17 44.4 19.6 C44.6 21.4 43 23 41 24 Z" fill="#ffb8dc"/>
-
-          <!-- 金色螺旋獨角 -->
-          <path d="M13 6 L27 21 C24 23.5 21 24.5 18 24.5 Z" fill="url(#ru_btn_horn)" stroke="#7a4e26" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M16.5 13.5 L21.5 14.5 M17.5 18.8 L24 19.2" stroke="#8f5b25" stroke-width="1.5" stroke-linecap="round"/>
-
-          <!-- 臉部輪廓 -->
-          <path d="M20 24 C23 18 33 17 40 22 C46 27 48 36 44 44 C40 50 33 52 25 51 C17 50 11 46 11 40 C11 35 15 32 18 30 C18 27 19 25.5 20 24 Z" fill="url(#ru_btn_face)" stroke="#6d4868" stroke-width="2.3" stroke-linejoin="round"/>
-
-          <!-- 柔粉鼻口區 -->
-          <path d="M12.5 39.5 C12.5 35.5 17.5 33.5 21.5 36.5 C24.5 38.8 24.5 45.5 20.5 48.5 C15.8 48.5 12.5 44.5 12.5 39.5 Z" fill="#ffdfee" opacity="0.72"/>
-
-          <!-- 額頭彩虹瀏海 -->
-          <path d="M20 25 C22 19 31 18 39 21 C43 23 46 26 46 30 C41 31 36 29 32 26 C29 29 24 30 19 28 C19 26.8 19.4 25.8 20 25 Z" fill="url(#ru_btn_bangs)" stroke="#6d4868" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M25 22.5 C31 20.8 37 22.2 42 26" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
-
-          <!-- 睜眼狀態 -->
-          <g class="ru-btn-eye-open">
-            <path d="M35.5 33 L38.5 30.8 M36.8 35.6 L40 34.4" stroke="#4d2e44" stroke-width="1.6" stroke-linecap="round"/>
-            <ellipse cx="30.5" cy="36.2" rx="4.4" ry="5" fill="#46293d"/>
-            <circle cx="29" cy="34.2" r="1.7" fill="#ffffff"/>
-            <circle cx="32.2" cy="38" r="0.9" fill="#ffffff"/>
-          </g>
-
-          <!-- 按下按鈕時的眨眼狀態 -->
-          <g class="ru-btn-eye-closed">
-            <path d="M25.5 36.5 Q30.5 40.8 35.5 36.2" fill="none" stroke="#46293d" stroke-width="2.3" stroke-linecap="round"/>
-            <path d="M35.6 36.6 L38.4 38.2" stroke="#46293d" stroke-width="1.6" stroke-linecap="round"/>
-          </g>
-
-          <!-- 腮紅、小鼻孔與甜美微笑 -->
-          <ellipse cx="35.5" cy="43.5" rx="3.8" ry="2.2" fill="#ff9cc9" opacity="0.78"/>
-          <circle cx="15.8" cy="40.5" r="1.2" fill="#6d4868"/>
-          <path d="M15.8 45.2 Q18.5 47.4 21.4 45.5" fill="none" stroke="#7d5374" stroke-width="1.5" stroke-linecap="round"/>
-
-          <!-- 角落小星光 -->
-          <path d="M54 9 L55.4 12.6 L59 14 L55.4 15.4 L54 19 L52.6 15.4 L49 14 L52.6 12.6 Z" fill="#ffd86e"/>
+        <svg class="ru-settings-svg" viewBox="0 0 100 100" aria-hidden="true">
+          ${getUnicornBadgeInnerHTML("ru_btn", {
+            openEyeClass: "ru-btn-eye-open",
+            closedEyeClass: "ru-btn-eye-closed",
+            includeClosedEyes: true
+          })}
         </svg>`;
+
       const svg = wrap.firstElementChild;
       if (svg) btn.appendChild(svg);
     }
