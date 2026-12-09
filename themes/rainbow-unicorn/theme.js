@@ -141,10 +141,10 @@
       #${THEME_ID}-bg-layer .ru-unicorn-actor {
         position: absolute;
         left: 50%;
-        bottom: 24%;
-        width: clamp(162px, 42vw, 224px);
-        aspect-ratio: 260 / 220;
-        transform: translate3d(-50%, 118%, 0) scale(0.9);
+        bottom: calc(max(40.5%, 15.3vw) - 26px);
+        width: clamp(192px, 48vw, 260px);
+        aspect-ratio: 320 / 280;
+        transform: translate3d(-50%, 116%, 0) scale(0.92);
         opacity: 0;
         transition:
           transform 0.92s cubic-bezier(0.22, 1, 0.36, 1),
@@ -152,11 +152,11 @@
         will-change: transform, opacity;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head {
-        transform: translate3d(-50%, 6%, 0) scale(1);
+        transform: translate3d(-50%, 44%, 0) scale(1);
         opacity: 1;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings {
-        transform: translate3d(-50%, 38%, 0) scale(1);
+        transform: translate3d(-50%, 58%, 0) scale(1);
         opacity: 1;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-flip {
@@ -180,40 +180,36 @@
         overflow: visible;
         filter: drop-shadow(0 6px 14px rgba(154, 110, 214, 0.22));
       }
-      #${THEME_ID}-bg-layer .ru-uni-head {
+      #${THEME_ID}-bg-layer .ru-uni-head,
+      #${THEME_ID}-bg-layer .ru-uni-body {
         transition: transform 0.35s ease, opacity 0.28s ease;
       }
       #${THEME_ID}-bg-layer .ru-uni-wings-group {
         transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-head {
-        transform: translateY(96px);
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-head,
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-body {
+        transform: translateY(112px);
         opacity: 0;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wings-group {
-        transform: translateY(-34px) scale(1.1);
-        transform-box: fill-box;
-        transform-origin: center bottom;
+        transform: translateX(52px);
       }
-      #${THEME_ID}-bg-layer .ru-uni-wing-l {
-        transform-box: fill-box;
-        transform-origin: 92% 74%;
-      }
+      #${THEME_ID}-bg-layer .ru-uni-wing-l,
       #${THEME_ID}-bg-layer .ru-uni-wing-r {
-        transform-box: fill-box;
-        transform-origin: 8% 74%;
+        transform-origin: 0 0;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-wing-l {
-        animation: ruWingGentleL 1.9s ease-in-out infinite;
+        animation: ruWingGentleL 1.65s ease-in-out infinite;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-head .ru-uni-wing-r {
-        animation: ruWingGentleR 1.9s ease-in-out infinite;
+        animation: ruWingGentleR 1.65s ease-in-out -0.14s infinite;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wing-l {
-        animation: ruWingFlapL 0.62s ease-in-out infinite;
+        animation: ruWingFlapL 0.64s ease-in-out infinite;
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wing-r {
-        animation: ruWingFlapR 0.62s ease-in-out infinite;
+        animation: ruWingFlapR 0.64s ease-in-out -0.09s infinite;
       }
       #${THEME_ID}-bg-layer .ru-uni-eyes-closed {
         opacity: 0;
@@ -357,28 +353,28 @@
         50% { opacity: 1; transform: scale(1.16); }
       }
       @keyframes ruUnicornPeekBob {
-        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-        50% { transform: translateY(-7px) rotate(2deg); }
+        0%, 100% { transform: translateY(1px) rotate(-1deg); }
+        50% { transform: translateY(-5px) rotate(1.4deg); }
       }
       @keyframes ruUnicornWingsBob {
         0%, 100% { transform: translateY(2px); }
-        50% { transform: translateY(-6px); }
+        50% { transform: translateY(-3px); }
       }
       @keyframes ruWingGentleL {
-        0%, 100% { transform: rotate(-4deg); }
-        50% { transform: rotate(10deg); }
+        0%, 100% { transform: rotate(-7deg); }
+        50% { transform: rotate(11deg); }
       }
       @keyframes ruWingGentleR {
-        0%, 100% { transform: rotate(4deg); }
-        50% { transform: rotate(-10deg); }
+        0%, 100% { transform: rotate(-10deg); }
+        50% { transform: rotate(8deg); }
       }
       @keyframes ruWingFlapL {
-        0%, 100% { transform: rotate(-18deg); }
-        48% { transform: rotate(26deg); }
+        0%, 100% { transform: rotate(-16deg); }
+        48% { transform: rotate(19deg); }
       }
       @keyframes ruWingFlapR {
-        0%, 100% { transform: rotate(18deg); }
-        48% { transform: rotate(-26deg); }
+        0%, 100% { transform: rotate(-20deg); }
+        48% { transform: rotate(13deg); }
       }
       @keyframes ruUnicornAutoBlinkOpen {
         0%, 42%, 52%, 100% { opacity: 1; }
@@ -963,131 +959,211 @@
           <div class="ru-unicorn-actor">
             <div class="ru-unicorn-flip">
               <div class="ru-unicorn-bob">
-                <svg class="ru-unicorn-svg" viewBox="0 0 260 220" aria-hidden="true">
+                <svg class="ru-unicorn-svg" viewBox="0 0 320 280" aria-hidden="true">
                   <defs>
-                    <linearGradient id="ru_uni_horn" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#fff8c4"/>
-                      <stop offset="52%" stop-color="#f8c54c"/>
-                      <stop offset="100%" stop-color="#d98723"/>
+                    <linearGradient id="ru_uni_horn" x1="0.15" y1="0" x2="0.85" y2="1">
+                      <stop offset="0%" stop-color="#fff8bd"/>
+                      <stop offset="42%" stop-color="#ffd54f"/>
+                      <stop offset="78%" stop-color="#e7a628"/>
+                      <stop offset="100%" stop-color="#c67d1b"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_mane_top" x1="0" y1="0" x2="1" y2="0.6">
-                      <stop offset="0%" stop-color="#c39bff"/>
-                      <stop offset="48%" stop-color="#ff99d1"/>
-                      <stop offset="82%" stop-color="#ffe08c"/>
-                      <stop offset="100%" stop-color="#9cf0d8"/>
+                    <linearGradient id="ru_uni_pink_puff" x1="0.2" y1="0" x2="0.8" y2="1">
+                      <stop offset="0%" stop-color="#ffccd6"/>
+                      <stop offset="55%" stop-color="#ff9ab1"/>
+                      <stop offset="100%" stop-color="#f280a2"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_mane_side" x1="0" y1="0" x2="0.2" y2="1">
-                      <stop offset="0%" stop-color="#ff99cf"/>
-                      <stop offset="28%" stop-color="#ffdf88"/>
-                      <stop offset="55%" stop-color="#98f1d9"/>
-                      <stop offset="80%" stop-color="#85d7ff"/>
-                      <stop offset="100%" stop-color="#bc9eff"/>
+                    <linearGradient id="ru_uni_bangs" x1="0.1" y1="0" x2="0.85" y2="1">
+                      <stop offset="0%" stop-color="#f7c4ff"/>
+                      <stop offset="45%" stop-color="#d892fc"/>
+                      <stop offset="100%" stop-color="#b16ce6"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_wing_l" x1="1" y1="0.7" x2="0" y2="0.1">
+                    <linearGradient id="ru_uni_mane_upper" x1="0.65" y1="0" x2="0.2" y2="1">
+                      <stop offset="0%" stop-color="#ffaa96"/>
+                      <stop offset="28%" stop-color="#ffe67d"/>
+                      <stop offset="64%" stop-color="#d5f28f"/>
+                      <stop offset="100%" stop-color="#7fdba3"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_mane_lower" x1="0.3" y1="0" x2="0.55" y2="1">
+                      <stop offset="0%" stop-color="#90f0df"/>
+                      <stop offset="32%" stop-color="#87d8ff"/>
+                      <stop offset="68%" stop-color="#ba94ff"/>
+                      <stop offset="100%" stop-color="#ec8de4"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_tail" x1="0.55" y1="0" x2="0.25" y2="1">
+                      <stop offset="0%" stop-color="#92f3eb"/>
+                      <stop offset="42%" stop-color="#8ecfff"/>
+                      <stop offset="76%" stop-color="#c392ff"/>
+                      <stop offset="100%" stop-color="#e98be0"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_wing_near" x1="0.12" y1="0.08" x2="0.92" y2="0.92">
+                      <stop offset="0%" stop-color="#ffe7ef"/>
+                      <stop offset="28%" stop-color="#ffffff"/>
+                      <stop offset="72%" stop-color="#fff8fa"/>
+                      <stop offset="100%" stop-color="#eadcf5"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_wing_far" x1="0.2" y1="0" x2="0.85" y2="1">
+                      <stop offset="0%" stop-color="#ffdce9"/>
+                      <stop offset="42%" stop-color="#fff4f8"/>
+                      <stop offset="100%" stop-color="#e3d3f0"/>
+                    </linearGradient>
+                    <linearGradient id="ru_uni_body" x1="0.2" y1="0" x2="0.4" y2="1">
                       <stop offset="0%" stop-color="#ffffff"/>
-                      <stop offset="36%" stop-color="#ffe7f5"/>
-                      <stop offset="62%" stop-color="#fff3c7"/>
-                      <stop offset="82%" stop-color="#cbf7ea"/>
-                      <stop offset="100%" stop-color="#d2c3ff"/>
+                      <stop offset="74%" stop-color="#fffcfe"/>
+                      <stop offset="100%" stop-color="#f2e8f6"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_wing_r" x1="0" y1="0.7" x2="1" y2="0.1">
-                      <stop offset="0%" stop-color="#ffffff"/>
-                      <stop offset="36%" stop-color="#ffe7f5"/>
-                      <stop offset="62%" stop-color="#fff3c7"/>
-                      <stop offset="82%" stop-color="#c4ebff"/>
-                      <stop offset="100%" stop-color="#d7c2ff"/>
+                    <linearGradient id="ru_uni_muzzle" x1="0.2" y1="0" x2="0.8" y2="1">
+                      <stop offset="0%" stop-color="#ffe8ef"/>
+                      <stop offset="60%" stop-color="#ffd9e5"/>
+                      <stop offset="100%" stop-color="#ffc5d7"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_body" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#ffffff"/>
-                      <stop offset="80%" stop-color="#fdf6ff"/>
-                      <stop offset="100%" stop-color="#f1e4fc"/>
+                    <radialGradient id="ru_uni_blush" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#ff99b8" stop-opacity="0.72"/>
+                      <stop offset="68%" stop-color="#ffa9c4" stop-opacity="0.34"/>
+                      <stop offset="100%" stop-color="#ffb8ce" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="ru_uni_hoof" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#ffe878"/>
+                      <stop offset="65%" stop-color="#e4a62d"/>
+                      <stop offset="100%" stop-color="#c38119"/>
                     </linearGradient>
-                    <linearGradient id="ru_uni_muzzle" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#fff4fa"/>
-                      <stop offset="100%" stop-color="#ffd9eb"/>
-                    </linearGradient>
+                    <clipPath id="ru_uni_head_clip">
+                      <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z"/>
+                    </clipPath>
                   </defs>
 
-                  <!-- 背上的粉彩羽毛翅膀（單獨露翅膀時可明顯上下拍動） -->
+                  <!-- 身體、尾巴與四肢（露頭模式時大部分藏在雲後，只露翅膀模式自動下沉隱藏） -->
+                  <g class="ru-uni-body">
+                    <!-- 蓬鬆彩虹尾巴 -->
+                    <path d="M104 148 C76 136 42 150 32 184 C27 201 34 226 16 238 C36 251 66 246 78 224 C86 210 78 186 88 173 C94 165 102 162 110 162 Z" fill="url(#ru_uni_tail)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M84 156 C62 156 46 172 44 196 C43 210 42 222 34 230" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+
+                    <!-- 遠側前後腿 -->
+                    <path d="M126 210 L132 252 C142 257 154 256 161 251 L156 210 Z" fill="url(#ru_uni_body)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M130 238 C140 242 152 242 160 237 L161 251 C154 256 142 257 132 252 Z" fill="url(#ru_uni_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+                    <path d="M196 196 L216 218 L206 238 C215 246 226 246 234 239 L244 216 L216 184 Z" fill="url(#ru_uni_body)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M212 225 C220 231 229 232 237 228 L234 239 C226 246 215 246 206 238 Z" fill="url(#ru_uni_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+
+                    <!-- 圓潤白胖身軀與近側雙腿 -->
+                    <path d="M116 146 C96 154 88 178 96 204 C96 216 86 226 88 242 L92 260 C102 266 116 266 124 260 L122 226 C140 229 158 228 172 224 L176 262 C186 268 200 268 208 261 L204 216 C219 204 226 184 220 156 L168 144 Z" fill="url(#ru_uni_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                    <!-- 近側金色蹄子 -->
+                    <path d="M90 246 C100 251 114 251 123 246 L124 260 C116 266 102 266 92 260 Z" fill="url(#ru_uni_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+                    <path d="M174 248 C184 253 198 253 207 248 L208 261 C200 268 186 268 176 262 Z" fill="url(#ru_uni_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+                    <!-- 臀部金色小斑點 -->
+                    <circle cx="112" cy="171" r="3.4" fill="#e6b33a"/>
+                    <circle cx="122" cy="173" r="4" fill="#e6b33a"/>
+                    <circle cx="107" cy="183" r="4.4" fill="#e6b33a"/>
+                  </g>
+
+                  <!-- 背上的雙層羽毛翅膀（以根部為軸心上下拍動；露翅模式只露出後半段羽毛） -->
                   <g class="ru-uni-wings-group">
-                    <g class="ru-uni-wing-l">
-                      <path d="M108 158 C88 122 52 90 18 96 C26 112 36 119 46 122 C28 122 20 132 25 142 C35 146 47 146 56 144 C42 150 38 162 48 168 C64 171 84 166 106 168 Z" fill="url(#ru_uni_wing_l)" stroke="#7c5b82" stroke-width="3" stroke-linejoin="round"/>
-                      <path d="M98 156 C82 132 58 114 38 116 C48 126 58 131 68 133 C54 136 50 144 58 150 C70 153 84 154 96 158" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+                    <!-- 遠側翅膀（後方較高） -->
+                    <g transform="translate(136 134)">
+                      <g class="ru-uni-wing-r">
+                        <g transform="translate(-136 -134)">
+                          <path d="M136 134 C134 108 126 80 116 62 C112 54 103 57 104 68 C104 75 107 82 109 86 C100 84 95 90 99 98 C102 104 108 109 112 112 C105 113 103 120 108 126 C115 133 126 137 136 134 Z" fill="url(#ru_uni_wing_far)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                          <path d="M111 66 C116 80 122 98 126 118" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+                        </g>
+                      </g>
                     </g>
-                    <g class="ru-uni-wing-r">
-                      <path d="M152 158 C172 122 208 90 242 96 C234 112 224 119 214 122 C232 122 240 132 235 142 C225 146 213 146 204 144 C218 150 222 162 212 168 C196 171 176 166 154 168 Z" fill="url(#ru_uni_wing_r)" stroke="#7c5b82" stroke-width="3" stroke-linejoin="round"/>
-                      <path d="M162 156 C178 132 202 114 222 116 C212 126 202 131 192 133 C206 136 210 144 202 150 C190 153 176 154 164 158" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+
+                    <!-- 近側主翅膀（前方較大、含內層羽毛鱗片） -->
+                    <g transform="translate(128 148)">
+                      <g class="ru-uni-wing-l">
+                        <g transform="translate(-128 -148)">
+                          <path d="M128 148 C132 126 122 103 104 89 C88 77 72 67 63 66 C54 65 53 75 60 84 C65 90 71 95 75 98 C62 94 53 98 56 107 C59 115 68 120 76 122 C67 123 64 130 70 136 C75 141 84 142 90 142 C82 145 81 152 89 156 C98 160 115 158 128 148 Z" fill="url(#ru_uni_wing_near)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                          <!-- 翅膀內側柔粉陰影與雙層小羽毛 -->
+                          <path d="M123 145 C120 130 112 114 96 102 C89 97 82 96 79 99 C88 103 92 110 86 114 C94 116 97 123 92 128 C100 130 103 136 99 141 C106 140 112 142 117 147 Z" fill="#f7dde9" opacity="0.55"/>
+                          <path d="M118 143 C112 138 106 138 102 140 C106 134 102 128 95 127 C99 121 96 114 88 112 C94 107 90 99 81 97" fill="none" stroke="#553233" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                          <!-- 主羽前緣亮光 -->
+                          <path d="M115 112 C102 96 84 82 67 74" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.88"/>
+                          <path d="M98 125 C84 114 71 107 63 105" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.72"/>
+                        </g>
+                      </g>
                     </g>
                   </g>
 
-                  <!-- 頭部與頸部（露頭偷看模式顯示，只露翅膀模式自動藏入雲後） -->
+                  <!-- 頭部、彩虹長鬃毛、紫捲瀏海與螺旋金角（露頭模式顯示，露翅模式隱藏） -->
                   <g class="ru-uni-head">
-                    <!-- 垂落側邊彩虹鬃毛 -->
-                    <path d="M154 68 C184 70 206 95 201 128 C197 154 206 174 190 192 C175 186 168 172 166 156 C164 138 154 114 150 86 Z" fill="url(#ru_uni_mane_side)" stroke="#744f72" stroke-width="3.2" stroke-linejoin="round"/>
-                    <path d="M174 88 C188 102 188 124 182 146 C178 158 182 168 176 176" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+                    <!-- 遠側小耳朵（從金角後方探出） -->
+                    <path d="M234 65 C240 50 248 40 254 42 C259 45 258 59 252 72 Z" fill="#ffffff" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M241 62 C245 53 249 48 252 49 C254 51 253 58 250 65 Z" fill="#ffbfd3"/>
 
-                    <!-- 小頸部與上身 -->
-                    <path d="M90 142 C88 168 86 196 90 216 L172 216 C176 194 172 166 168 142 Z" fill="url(#ru_uni_body)" stroke="#6d4868" stroke-width="3.4" stroke-linejoin="round"/>
+                    <!-- 金角後方的珊瑚粉頭頂鬃毛 -->
+                    <path d="M177 73 C180 54 198 42 219 45 C225 46 229 51 228 57 C214 61 196 67 177 73 Z" fill="url(#ru_uni_pink_puff)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M192 55 C201 50 212 49 219 52" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.72"/>
 
-                    <!-- 左耳與右耳 -->
-                    <path d="M84 88 C74 68 78 48 94 52 C104 55 110 66 112 78 Z" fill="#ffffff" stroke="#6d4868" stroke-width="3.2" stroke-linejoin="round"/>
-                    <path d="M87 82 C82 70 85 59 93 61 C99 63 103 70 104 77 Z" fill="#ffb8dc"/>
-                    <path d="M174 88 C184 68 180 48 164 52 C154 55 148 66 146 78 Z" fill="#ffffff" stroke="#6d4868" stroke-width="3.2" stroke-linejoin="round"/>
-                    <path d="M171 82 C176 70 173 59 165 61 C159 63 155 70 154 77 Z" fill="#ffb8dc"/>
+                    <!-- 圓潤 3/4 側面臉龐 -->
+                    <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z" fill="url(#ru_uni_body)"/>
 
-                    <!-- 金色螺旋獨角 -->
-                    <g transform="rotate(-7 128 56)">
-                      <path d="M128 10 L143 66 C135 70 121 70 113 66 Z" fill="url(#ru_uni_horn)" stroke="#784d27" stroke-width="3" stroke-linejoin="round"/>
-                      <path d="M121 31 L136 27 M117 44 L139 39 M115 56 L141 51" stroke="#8f5b25" stroke-width="2.2" stroke-linecap="round"/>
-                      <path d="M126 19 L121 56" stroke="#fffbe0" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                    <!-- 裁切在臉部內的粉嫩微凸口鼻與柔光陰影 -->
+                    <g clip-path="url(#ru_uni_head_clip)">
+                      <path d="M172 134 C188 152 216 158 248 152 C262 149 271 141 275 132 L276 168 L168 168 Z" fill="#efe2f4" opacity="0.5"/>
+                      <path d="M216 154 C216 134 228 118 248 114 C264 111 278 120 278 138 C278 156 260 168 236 166 C224 165 216 160 216 154 Z" fill="url(#ru_uni_muzzle)"/>
+                      <path d="M226 132 C233 123 246 119 258 119" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>
                     </g>
 
-                    <!-- 圓潤臉部輪廓 -->
-                    <path d="M84 86 C86 64 106 54 130 54 C154 54 174 64 176 86 C182 104 182 128 171 146 C160 163 145 168 128 168 C111 168 95 162 85 145 C75 128 76 103 84 86 Z" fill="url(#ru_uni_body)" stroke="#6d4868" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- 臉部外輪廓暖棕描邊 -->
+                    <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z" fill="none" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
 
-                    <!-- 粉嫩小嘴部微凸 -->
-                    <ellipse cx="128" cy="144" rx="34" ry="20" fill="url(#ru_uni_muzzle)" opacity="0.88"/>
+                    <!-- 粉暈腮紅與雙小鼻孔 -->
+                    <ellipse cx="197" cy="136" rx="12" ry="6.2" fill="url(#ru_uni_blush)"/>
+                    <ellipse cx="240" cy="137" rx="2.6" ry="2" transform="rotate(-12 240 137)" fill="#4b2a29"/>
+                    <ellipse cx="262" cy="129" rx="2.1" ry="1.8" transform="rotate(-14 262 129)" fill="#4b2a29"/>
 
-                    <!-- 額頭蓬鬆彩虹瀏海 -->
-                    <path d="M98 76 C100 56 122 50 142 56 C160 61 174 72 178 88 C164 90 152 86 142 79 C130 88 112 91 96 86 C94 82 95 79 98 76 Z" fill="url(#ru_uni_mane_top)" stroke="#744f72" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M110 66 C126 60 146 64 162 76" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.78"/>
-
-                    <!-- 睜開的大眼睛 -->
+                    <!-- 看向鏡頭的閃亮大眼（睜眼） -->
                     <g class="ru-uni-eyes-open">
-                      <!-- 左眼 -->
-                      <path d="M91 106 L86 101 M95 103 L91 97" stroke="#53334b" stroke-width="2.4" stroke-linecap="round"/>
-                      <ellipse cx="104" cy="114" rx="10" ry="11.5" fill="#46293d"/>
-                      <circle cx="100.5" cy="109.5" r="3.6" fill="#ffffff"/>
-                      <circle cx="108" cy="118.5" r="1.8" fill="#ffffff"/>
-                      <path d="M99 122 Q104 125 109 122" fill="none" stroke="#c39eff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
-                      <!-- 右眼 -->
-                      <path d="M165 106 L170 101 M161 103 L165 97" stroke="#53334b" stroke-width="2.4" stroke-linecap="round"/>
-                      <ellipse cx="152" cy="114" rx="10" ry="11.5" fill="#46293d"/>
-                      <circle cx="148.5" cy="109.5" r="3.6" fill="#ffffff"/>
-                      <circle cx="156" cy="118.5" r="1.8" fill="#ffffff"/>
-                      <path d="M147 122 Q152 125 157 122" fill="none" stroke="#85d7ff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+                      <!-- 近側大眼 -->
+                      <path d="M194 111 L188 106 M198 106 L194 100" stroke="#462624" stroke-width="3" stroke-linecap="round"/>
+                      <ellipse cx="205" cy="117" rx="12" ry="13" fill="#462624"/>
+                      <path d="M197 124 Q205 130 213 124" fill="none" stroke="#9b615a" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+                      <circle cx="200.5" cy="111.5" r="4.3" fill="#ffffff"/>
+                      <circle cx="210.5" cy="122" r="2.1" fill="#ffffff"/>
+                      <!-- 遠側眼睛（3/4 透視略窄） -->
+                      <path d="M256 97 L260 91 M259 101 L265 97" stroke="#462624" stroke-width="2.6" stroke-linecap="round"/>
+                      <ellipse cx="250" cy="105" rx="8.6" ry="11" fill="#462624"/>
+                      <path d="M244.5 111.5 Q250 116 255.5 111.5" fill="none" stroke="#9b615a" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                      <circle cx="247.5" cy="100.5" r="3.2" fill="#ffffff"/>
+                      <circle cx="253" cy="109.5" r="1.6" fill="#ffffff"/>
                     </g>
 
-                    <!-- 眨眼時的彎彎笑眼 -->
+                    <!-- 定時眨眼狀態 -->
                     <g class="ru-uni-eyes-closed">
-                      <path d="M93 115 Q104 106 115 115" fill="none" stroke="#46293d" stroke-width="3.2" stroke-linecap="round"/>
-                      <path d="M91 112 L87 109" stroke="#46293d" stroke-width="2.2" stroke-linecap="round"/>
-                      <path d="M141 115 Q152 106 163 115" fill="none" stroke="#46293d" stroke-width="3.2" stroke-linecap="round"/>
-                      <path d="M165 112 L169 109" stroke="#46293d" stroke-width="2.2" stroke-linecap="round"/>
+                      <path d="M192 118 Q205 109 218 118" fill="none" stroke="#462624" stroke-width="3.6" stroke-linecap="round"/>
+                      <path d="M192 117 L187 114 M195 114 L191 109" stroke="#462624" stroke-width="2.5" stroke-linecap="round"/>
+                      <path d="M241 106 Q250 99 259 106" fill="none" stroke="#462624" stroke-width="3.3" stroke-linecap="round"/>
+                      <path d="M259 105 L264 102" stroke="#462624" stroke-width="2.4" stroke-linecap="round"/>
                     </g>
 
-                    <!-- 腮紅、小鼻孔與微笑 -->
-                    <ellipse cx="89" cy="131" rx="8.5" ry="5" fill="#ff9cc9" opacity="0.7"/>
-                    <ellipse cx="167" cy="131" rx="8.5" ry="5" fill="#ff9cc9" opacity="0.7"/>
-                    <circle cx="120" cy="139" r="2.2" fill="#6d4868"/>
-                    <circle cx="136" cy="139" r="2.2" fill="#6d4868"/>
-                    <path d="M123 148 Q128 153 133 148" fill="none" stroke="#7d5374" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- 下層流動彩虹長鬃毛（薄荷藍 → 天藍 → 薰衣草紫 → 粉紫捲尾） -->
+                    <path d="M130 116 C122 134 126 154 140 166 C146 171 146 176 141 178 C136 179 133 174 136 171 C128 173 125 184 134 191 C146 199 166 194 174 178 C182 162 178 144 166 132 C158 124 144 118 130 116 Z" fill="url(#ru_uni_mane_lower)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M139 175 C145 182 156 178 157 169" fill="none" stroke="#553233" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M138 136 C140 150 148 160 161 166" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.72"/>
 
-                    <!-- 頭頂星光點綴 -->
-                    <path d="M56 64 L59 72 L67 75 L59 78 L56 86 L53 78 L45 75 L53 72 Z" fill="#ffd978"/>
-                    <path d="M206 54 L208.5 61 L215.5 63.5 L208.5 66 L206 73 L203.5 66 L196.5 63.5 L203.5 61 Z" fill="#ff9fd5"/>
+                    <!-- 上層蓬鬆彩虹鬃毛（暖橘 → 奶油黃 → 嫩薄荷綠捲尾） -->
+                    <path d="M188 53 C162 49 138 64 130 90 C123 114 134 138 156 142 C169 144 178 135 176 124 C174 115 164 113 159 119 C155 123 159 128 164 126 C158 129 150 123 150 112 C150 97 160 84 174 74 C180 68 186 60 188 53 Z" fill="url(#ru_uni_mane_upper)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M153 64 C140 76 136 94 140 113" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.78"/>
+
+                    <!-- 近側白耳朵（層疊於彩虹鬃毛上） -->
+                    <path d="M169 93 C160 80 157 65 162 59 C168 55 179 65 185 78" fill="#ffffff" stroke="#553233" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M171 87 C165 78 163 69 167 65 C171 63 177 70 180 78 Z" fill="#ffb4cc" stroke="#553233" stroke-width="2.2" stroke-linejoin="round"/>
+
+                    <!-- 額頭蓬鬆紫色捲瀏海（下層波浪 + 上層大捲） -->
+                    <path d="M179 75 C186 90 202 97 220 93 C226 91 230 88 232 84 C216 83 200 79 185 69 Z" fill="url(#ru_uni_bangs)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                    <path d="M178 74 C182 56 205 53 225 61 C237 66 244 69 250 67 C255 65 255 57 263 56 C272 55 278 65 274 76 C269 88 251 95 231 92 C214 90 202 82 195 76 C188 79 181 79 178 74 Z" fill="url(#ru_uni_bangs)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M260 63 C265 62 268 67 265 72 C261 77 251 78 245 73" fill="none" stroke="#553233" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M194 64 C209 61 224 67 239 76 M191 83 C200 88 210 89 218 87" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+
+                    <!-- 金色螺旋獨角（前傾角度） -->
+                    <path d="M214 66 Q228 40 245 18 C247 15 249 16 248 20 Q242 48 235 74 Q224 72 214 66 Z" fill="url(#ru_uni_horn)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                    <path d="M237 29 Q241 32 244 33 M231 40 Q237 44 242 45 M224 51 Q232 56 239 58 M218 61 Q227 66 236 69" fill="none" stroke="#6b4120" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M221 62 Q231 42 243 23" fill="none" stroke="#fffce2" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
+
+                    <!-- 周圍暖金星光點綴 -->
+                    <path d="M284 134 L286.6 141 L293.6 143.6 L286.6 146.2 L284 153.2 L281.4 146.2 L274.4 143.6 L281.4 141 Z" fill="#ffe059"/>
+                    <circle cx="152" cy="40" r="2.6" fill="#ffe059"/>
                   </g>
                 </svg>
+
               </div>
             </div>
           </div>
