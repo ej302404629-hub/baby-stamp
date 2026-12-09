@@ -5036,8 +5036,20 @@
           });
         } else if (state.editMode === "task") {
           const deleteTaskSet = new Set(ids);
+          const todayStr = getTodayStr();
+          const allStampsList = Object.values(state.dbData.stamps || {});
           ids.forEach((id) => {
-            updates[`${ROOT_PATH}/tasks/${id}`] = null;
+            const taskObj = (state.dbData.tasks || {})[id];
+            const hasHistoryOrRedeemed = Boolean(
+              (taskObj && taskObj.startDate && taskObj.startDate < todayStr)
+              || allStampsList.some((s) => s && s.taskId === id && (s.date !== state.viewDate || s.redeemedId))
+            );
+            if (hasHistoryOrRedeemed) {
+              updates[`${ROOT_PATH}/tasks/${id}/deleted`] = true;
+              updates[`${ROOT_PATH}/tasks/${id}/deletedDate`] = todayStr;
+            } else {
+              updates[`${ROOT_PATH}/tasks/${id}`] = null;
+            }
           });
           // 一併刪除該任務在目前檢視日期尚未兌換的圖章（保留過去日期的歷史紀錄與已兌換圖章）
           Object.values(state.dbData.stamps || {}).forEach((s) => {
@@ -5166,7 +5178,7 @@
     }
 
     function getGuardianSVG(guardian) {
-      const c = guardian.color || "#3b82f6";
+      const c = sanitizeHexColor(guardian.color, "#3b82f6");
       const type = guardian.avatarType || "custom";
       let face = "";
       if (type === "dad") {
@@ -5792,6 +5804,19 @@
         }
       }
 
+      if (stamp.mode === "theme_stamp") {
+        const plugin = getActiveThemePlugin(stamp.themeId);
+        if (typeof plugin?.renderThemeStamp === "function") {
+          const themeSvg = plugin.renderThemeStamp(stamp, g);
+          if (themeSvg) return themeSvg;
+        }
+        if (stamp.themeId) {
+          const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+          const found = catalog.find((t) => t && t.id === stamp.themeId);
+          ensureThemeScriptLoaded(stamp.themeId, found);
+        }
+      }
+
       return getGuardianSVG(g);
     }
 
@@ -5801,12 +5826,15 @@
       if (!stamp || stamp.mode === "custom") {
         return renderStampGraphic(stamp);
       }
+      if (stamp.mode === "theme_stamp" && typeof getActiveThemePlugin(stamp.themeId)?.renderThemeStamp !== "function") {
+        return renderStampGraphic(stamp);
+      }
       const g = getGuardianForDisplay(stamp.guardianId);
       const mode = stamp.mode || "avatar";
-      const cacheKey = `${g.id}|${g.color}|${g.avatarType}|${mode}`;
+      const cacheKey = `${g.id}|${g.color}|${g.avatarType}|${mode}|${stamp.themeId || ""}|${stamp.themeStampId || ""}`;
       let dataUrl = stampSvgImgCache.get(cacheKey);
       if (!dataUrl) {
-        let svgStr = renderStampGraphic(stamp);
+        let svgStr = renderStampGraphic(stamp).trim();
         if (!svgStr.includes("xmlns=")) {
           svgStr = svgStr.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
         }
@@ -5911,7 +5939,7 @@
       if (!id || !plugin || typeof plugin !== "object") return;
       window.BABY_STAMP_THEMES[id] = plugin;
       themeScriptLoadStatus.set(id, "loaded");
-      if (state.activeThemeId === id) {
+      if (state.activeThemeId === id || state.currentPage === "main") {
         scheduleRender();
       }
     };
@@ -5979,6 +6007,117 @@
 
     // 背景預載主題清單
     loadThemeCatalog();
+    function getThemeBridge() {
+      return {
+        getContext() {
+          return {
+            kidId: state.currentKidId,
+            guardianId: state.currentGuardianId,
+            viewDate: state.viewDate,
+            today: getTodayStr(),
+            activeThemeId: state.activeThemeId
+          };
+        },
+        renderStampHTML(stamp) {
+          return renderStampGraphic(stamp);
+        },
+        showToast(msg) {
+          showToast(msg);
+        },
+        getThemeMeta(key) {
+          return state.dbData.settings?.themeMeta?.[key];
+        },
+        async setThemeMeta(key, value) {
+          if (!ROOT_PATH || !key) return;
+          if (!state.dbData.settings) state.dbData.settings = {};
+          if (!state.dbData.settings.themeMeta) state.dbData.settings.themeMeta = {};
+          state.dbData.settings.themeMeta[key] = value;
+          await set(ref(db, `${ROOT_PATH}/settings/themeMeta/${key}`), value);
+        },
+        async grantBonusTaskAndStamp({ afterTaskId, taskName = "魔法加碼", guardianId, date, themeId, themeStampId = "wizard-logo" }) {
+          if (!ROOT_PATH || !state.currentKidId) return null;
+          const targetDate = date || state.viewDate || getTodayStr();
+          const kidId = state.currentKidId;
+          const gId = guardianId || state.currentGuardianId;
+          const now = Date.now();
+          const newTaskId = uid("task");
+          const newStampId = `${kidId}_${newTaskId}_${targetDate}_0`;
+
+          const allTasks = Object.values(state.dbData.tasks || {})
+            .filter((t) => t && t.id)
+            .sort((a, b) => {
+              const oa = typeof a.order === "number" ? a.order : Number.MAX_SAFE_INTEGER;
+              const ob = typeof b.order === "number" ? b.order : Number.MAX_SAFE_INTEGER;
+              if (oa !== ob) return oa - ob;
+              return (a.id || "").localeCompare(b.id || "");
+            });
+
+          const afterIdx = allTasks.findIndex((t) => t.id === afterTaskId);
+          const orderedIds = allTasks.map((t) => t.id);
+          if (afterIdx >= 0) {
+            orderedIds.splice(afterIdx + 1, 0, newTaskId);
+          } else {
+            orderedIds.push(newTaskId);
+          }
+
+          const newTaskOrder = orderedIds.indexOf(newTaskId);
+          const updates = {};
+          orderedIds.forEach((tid, idx) => {
+            if (tid === newTaskId) return;
+            if (state.dbData.tasks[tid]?.order !== idx) {
+              updates[`${ROOT_PATH}/tasks/${tid}/order`] = idx;
+            }
+          });
+
+          const newTask = {
+            id: newTaskId,
+            name: taskName,
+            stampCount: 1,
+            isSingle: true,
+            isAchievement: false,
+            singleDate: targetDate,
+            startDate: targetDate,
+            weekdays: [],
+            kidIds: [kidId],
+            order: newTaskOrder,
+            themeBonus: themeId || state.activeThemeId || ""
+          };
+
+          const newStamp = {
+            id: newStampId,
+            kidId,
+            taskId: newTaskId,
+            slotIndex: 0,
+            date: targetDate,
+            guardianId: gId,
+            mode: "theme_stamp",
+            themeId: themeId || state.activeThemeId || "",
+            themeStampId,
+            noCancel: true,
+            offsetX: 0,
+            offsetY: 0,
+            rot: Math.round(((Math.random() * 2 - 1) * 5) * 10) / 10,
+            timestamp: now,
+            redeemedId: null
+          };
+
+          updates[`${ROOT_PATH}/tasks/${newTaskId}`] = newTask;
+          updates[`${ROOT_PATH}/stamps/${newStampId}`] = newStamp;
+
+          await update(ref(db), updates);
+          if (!state.dbData.tasks) state.dbData.tasks = {};
+          if (!state.dbData.stamps) state.dbData.stamps = {};
+          state.dbData.tasks[newTaskId] = newTask;
+          state.dbData.stamps[newStampId] = newStamp;
+          orderedIds.forEach((tid, idx) => {
+            if (state.dbData.tasks[tid]) state.dbData.tasks[tid].order = idx;
+          });
+          rebuildStampIndex();
+          renderTaskWall();
+          return { taskId: newTaskId, stampId: newStampId, task: newTask, stamp: newStamp };
+        }
+      };
+    }
     
     // === 圖片壓縮成 Base64（WebP 格式同步至 Firebase Realtime DB）===
     function compressImageFile(file) {
@@ -7146,7 +7285,7 @@
       const stampedTaskIds = new Set(dayKidStamps.map((s) => s.taskId));
 
       let tasks = Object.values(state.dbData.tasks || {})
-        .filter((t) => t.kidIds && t.kidIds.includes(state.currentKidId))
+        .filter((t) => t && t.kidIds && t.kidIds.includes(state.currentKidId) && (!isToday || !t.deleted))
         .map((t) => {
           const info = getTaskModeOnDate(t, dateStr, dow);
           return info ? { task: t, modeOnDate: info.mode, weekdaysOnDate: info.weekdays } : null;
@@ -7258,7 +7397,8 @@
         const isPunished = Boolean(existingStamp.punishedDate);
         const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
         const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
-        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}`;
+        const themeStampReady = existingStamp.mode === "theme_stamp" && typeof getActiveThemePlugin(existingStamp.themeId)?.renderThemeStamp === "function" ? 1 : 0;
+        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${existingStamp.themeId || ""}|${existingStamp.themeStampId || ""}|${themeStampReady}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}`;
         let innerHTML = "";
         if (isPunishedExpired) {
           innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
@@ -7318,7 +7458,8 @@
             }
 
             const metaEl = row.querySelector(".task-meta");
-            const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, taskStamps.length);
+            const cancellableCount = taskStamps.filter((s) => !s.noCancel).length;
+            const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, cancellableCount);
             if (metaEl && metaEl.dataset.metaSig !== metaView.sig) {
               metaEl.dataset.metaSig = metaView.sig;
               metaEl.innerHTML = metaView.html;
@@ -7377,10 +7518,12 @@
           hasSelectedAchievement || (hasSelectedRegular && isAch)
         );
         const scheduleText = modeOnDate === "routine" ? formatTaskWeekdays(weekdaysOnDate) : "";
-        const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, taskStamps.length);
+        const cancellableCount = taskStamps.filter((s) => !s.noCancel).length;
+        const metaView = buildTaskMetaView(modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, cancellableCount);
         const row = document.createElement("div");
         row.className = `task-item ${isAch ? "achievement-task" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${isEditDisabled ? "task-edit-disabled" : ""}`;
         row.dataset.taskId = task.id;
+        if (task.themeBonus) row.dataset.themeBonus = task.themeBonus;
         row.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
           ${isEditing ? `<div class="task-drag-handle" title="按住拖曳排序">☰</div>` : ""}
@@ -7410,6 +7553,7 @@
           const box = document.createElement("div");
           box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!isToday || isEditing ? "readonly" : ""}`;
           box.dataset.stampSig = boxView.sig;
+          box.dataset.slotIndex = String(slotIndex);
           box.innerHTML = boxView.html;
           if (interactive && isToday && !isEditing) {
             const taskIdForClick = task.id;
@@ -7795,27 +7939,58 @@
         }
         update(ref(db), updates);
 
-        // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
+        const kidIdSnapshot = state.currentKidId;
+        const viewDateSnapshot = state.viewDate;
         const customLevels = Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n));
         const maxLevel = Math.max(20, ...customLevels);
-        const nextLvl = Math.max(1, Math.min(maxLevel, Math.floor((beforeStats.total + 1) / beforeStats.threshold) + 1));
-        const leveledUp = nextLvl > beforeStats.lvl;
 
-        if (unlockedNow) {
-          const kidIdSnapshot = state.currentKidId;
-          playAchievementUnlockModal({
-            kidId: kidIdSnapshot,
-            taskId: task.id,
-            taskName: task.name,
-            dateStr: state.viewDate,
-            onClose: leveledUp ? () => playLevelUpEffect(kidIdSnapshot, nextLvl) : null
-          });
-        } else if (leveledUp) {
-          playLevelUpEffect(state.currentKidId, nextLvl);
+        // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
+        const finishPostStampRewards = (extraStamps = 0) => {
+          const totalAdded = 1 + Math.max(0, Number(extraStamps) || 0);
+          const nextLvl = Math.max(1, Math.min(maxLevel, Math.floor((beforeStats.total + totalAdded) / beforeStats.threshold) + 1));
+          const leveledUp = nextLvl > beforeStats.lvl;
+          if (unlockedNow) {
+            playAchievementUnlockModal({
+              kidId: kidIdSnapshot,
+              taskId: task.id,
+              taskName: task.name,
+              dateStr: viewDateSnapshot,
+              onClose: leveledUp ? () => playLevelUpEffect(kidIdSnapshot, nextLvl) : null
+            });
+          } else if (leveledUp) {
+            playLevelUpEffect(kidIdSnapshot, nextLvl);
+          }
+        };
+
+        const activePlugin = getActiveThemePlugin();
+        const themeHookResult = typeof activePlugin?.onAfterStamp === "function"
+          ? activePlugin.onAfterStamp({
+              task,
+              stamp: newStamp,
+              slotIndex,
+              boxEl,
+              bridge: getThemeBridge()
+            })
+          : null;
+
+        if (themeHookResult && typeof themeHookResult.then === "function") {
+          if (unlockedNow) state.unlockingAchievementTaskId = task.id;
+          themeHookResult
+            .then((res) => {
+              finishPostStampRewards(res && Number(res.extraStamps) ? Number(res.extraStamps) : 0);
+            })
+            .catch(() => {
+              finishPostStampRewards(0);
+            });
+        } else {
+          finishPostStampRewards(0);
+          showToast("蓋章成功！");
         }
-
-        showToast("蓋章成功！");
       } else {
+        if (existingStamp.noCancel) {
+          showToast("魔法加碼圖章無法取消");
+          return;
+        }
         if (state.lastTap.key === tapKey && now - state.lastTap.time < 420) {
           if (existingStamp.redeemedId) {
             showToast("此圖章已兌換，無法直接取消");
@@ -8549,6 +8724,7 @@
             renderAchievements();
           }
         }
+        document.documentElement.style.removeProperty("--midnight-scale");
         document.body.classList.remove("midnight-lock");
         updateAchievementExportBar();
       }
@@ -8903,6 +9079,290 @@
         if (img) ctx.drawImage(img, p.dx, p.dy, p.dw, p.dh);
       });
     }
+    function splitCssTopLevel(str, sep = ",") {
+      const out = [];
+      let cur = "";
+      let depth = 0;
+      let quote = "";
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (quote) {
+          cur += ch;
+          if (ch === "\\" && i + 1 < str.length) {
+            cur += str[++i];
+          } else if (ch === quote) {
+            quote = "";
+          }
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          cur += ch;
+        } else if (ch === "(") {
+          depth++;
+          cur += ch;
+        } else if (ch === ")") {
+          depth = Math.max(0, depth - 1);
+          cur += ch;
+        } else if (ch === sep && depth === 0) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    }
+
+    function parseCssLinearGradient(ctx, gradStr, x, y, w, h) {
+      const m = gradStr.match(/^linear-gradient\(([\s\S]*)\)$/i);
+      if (!m) return null;
+      const parts = splitCssTopLevel(m[1], ",");
+      if (parts.length < 2) return null;
+
+      let deg = 180;
+      let startIdx = 0;
+      const first = parts[0].trim().toLowerCase();
+      if (/^-?\d+(?:\.\d+)?(?:deg|rad|turn)$/.test(first)) {
+        if (first.endsWith("deg")) deg = parseFloat(first);
+        else if (first.endsWith("turn")) deg = parseFloat(first) * 360;
+        else if (first.endsWith("rad")) deg = (parseFloat(first) * 180) / Math.PI;
+        startIdx = 1;
+      } else if (first.startsWith("to ")) {
+        const dirMap = {
+          "to top": 0,
+          "to top right": 45,
+          "to right top": 45,
+          "to right": 90,
+          "to bottom right": 135,
+          "to right bottom": 135,
+          "to bottom": 180,
+          "to bottom left": 225,
+          "to left bottom": 225,
+          "to left": 270,
+          "to top left": 315,
+          "to left top": 315
+        };
+        if (dirMap[first] !== undefined) deg = dirMap[first];
+        startIdx = 1;
+      }
+
+      const stops = parts.slice(startIdx);
+      if (stops.length < 2) return null;
+
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const halfLen = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const grad = ctx.createLinearGradient(
+        cx - dx * halfLen,
+        cy - dy * halfLen,
+        cx + dx * halfLen,
+        cy + dy * halfLen
+      );
+
+      let added = 0;
+      stops.forEach((rawStop, idx) => {
+        const s = rawStop.trim();
+        const pctMatch = s.match(/\s+(-?\d+(?:\.\d+)?)%\s*$/);
+        const color = (pctMatch ? s.slice(0, pctMatch.index) : s).trim();
+        const pos = pctMatch
+          ? Math.max(0, Math.min(1, parseFloat(pctMatch[1]) / 100))
+          : idx / Math.max(1, stops.length - 1);
+        try {
+          grad.addColorStop(pos, color);
+          added++;
+        } catch (_) {}
+      });
+      return added >= 2 ? grad : null;
+    }
+
+    async function probeAchievementCardCssSpec(isSimpleGoal) {
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:400px;visibility:hidden;pointer-events:none;";
+      host.innerHTML = `
+        <div class="achievement-card${isSimpleGoal ? " rose-gold" : ""}">
+          <div class="achievement-trophy"></div>
+          <div class="achievement-info">
+            <div class="achievement-name">A</div>
+            <div class="achievement-meta"><span>2026/01/01</span><span class="achievement-age-tag">5歲</span></div>
+          </div>
+        </div>`;
+      document.body.appendChild(host);
+
+      const cardEl = host.querySelector(".achievement-card");
+      const badgeEl = host.querySelector(".achievement-trophy");
+      const nameEl = host.querySelector(".achievement-name");
+      const metaEl = host.querySelector(".achievement-meta");
+      const tagEl = host.querySelector(".achievement-age-tag");
+
+      const cardCs = window.getComputedStyle(cardEl);
+      const badgeCs = window.getComputedStyle(badgeEl);
+      const nameCs = window.getComputedStyle(nameEl);
+      const metaCs = window.getComputedStyle(metaEl);
+      const tagCs = window.getComputedStyle(tagEl);
+
+      const isVisibleColor = (c) => Boolean(c && c !== "transparent" && c !== "rgba(0, 0, 0, 0)");
+      const extractColor = (s) => {
+        const m = String(s || "").match(/rgba?\([^)]+\)|#[0-9a-fA-F]{3,8}/);
+        return m ? m[0] : "";
+      };
+
+      const rawBgLayers = cardCs.backgroundImage && cardCs.backgroundImage !== "none"
+        ? splitCssTopLevel(cardCs.backgroundImage, ",")
+        : [];
+      const bgSizes = splitCssTopLevel(cardCs.backgroundSize || "auto", ",");
+      const bgRepeats = splitCssTopLevel(cardCs.backgroundRepeat || "repeat", ",");
+      const bgPositions = splitCssTopLevel(cardCs.backgroundPosition || "0px 0px", ",");
+
+      let tagBg = isVisibleColor(tagCs.backgroundColor) ? tagCs.backgroundColor : "";
+      if (!tagBg && tagCs.backgroundImage && /^linear-gradient\(/i.test(tagCs.backgroundImage)) {
+        tagBg = extractColor(tagCs.backgroundImage);
+      }
+
+      const cardBgColor = isVisibleColor(cardCs.backgroundColor) ? cardCs.backgroundColor : "";
+      const spec = {
+        bgColor: cardBgColor || (rawBgLayers.length > 0 ? "#ffffff" : (isSimpleGoal ? "#fde2e4" : "#fffbeb")),
+        layers: [],
+        borderWidth: Math.max(0, parseFloat(cardCs.borderTopWidth) || 0),
+        borderColor: isVisibleColor(cardCs.borderTopColor) ? cardCs.borderTopColor : "",
+        borderLeftWidth: Math.max(0, parseFloat(cardCs.borderLeftWidth) || 0),
+        borderLeftColor: isVisibleColor(cardCs.borderLeftColor) ? cardCs.borderLeftColor : "",
+        titleColor: nameCs.color || "",
+        metaColor: metaCs.color || "",
+        textShadowColor: nameCs.textShadow && nameCs.textShadow !== "none" ? extractColor(nameCs.textShadow) : "",
+        tagBg,
+        tagBorder: (parseFloat(tagCs.borderTopWidth) || 0) > 0 && isVisibleColor(tagCs.borderTopColor) ? tagCs.borderTopColor : "",
+        tagColor: tagCs.color || "",
+        badgeBg: isVisibleColor(badgeCs.backgroundColor) ? badgeCs.backgroundColor : "",
+        badgeBorder: isVisibleColor(badgeCs.borderTopColor) ? badgeCs.borderTopColor : ""
+      };
+
+      host.remove();
+
+      const layers = await Promise.all(rawBgLayers.map(async (raw, idx) => {
+        const size = bgSizes[idx] || bgSizes[bgSizes.length - 1] || "auto";
+        const repeat = bgRepeats[idx] || bgRepeats[bgRepeats.length - 1] || "repeat";
+        const pos = bgPositions[idx] || bgPositions[bgPositions.length - 1] || "0px 0px";
+        const urlMatch = raw.match(/^url\((["']?)(.*?)\1\)$/i);
+        if (urlMatch && urlMatch[2]) {
+          const img = await loadImageForCanvas(urlMatch[2].replace(/\\(["'])/g, "$1"));
+          return { type: "image", img, size, repeat, pos };
+        }
+        if (/^linear-gradient\(/i.test(raw)) {
+          return { type: "gradient", raw };
+        }
+        return null;
+      }));
+
+      spec.layers = layers.filter(Boolean);
+      return spec;
+    }
+
+    function drawDefaultExportAchievementCard(ctx, rect, isSimpleGoal, cssSpec) {
+      const { x, y, width, height, radius = 16 } = rect;
+      const spec = cssSpec || {};
+
+      // 卡片陰影與底色
+      ctx.save();
+      ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.22)" : "rgba(0, 0, 0, 0.08)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      drawCanvasRoundRect(ctx, x, y, width, height, radius);
+      ctx.fillStyle = spec.bgColor || (isSimpleGoal ? "#fde2e4" : "#fffbeb");
+      ctx.fill();
+      ctx.restore();
+
+      // 裁切於圓角卡片內，依 CSS 圖層由底到頂繪製背景圖 / 漸層與左側裝飾邊條
+      ctx.save();
+      drawCanvasRoundRect(ctx, x, y, width, height, radius);
+      ctx.clip();
+
+      const layers = Array.isArray(spec.layers) ? spec.layers : [];
+      for (let i = layers.length - 1; i >= 0; i--) {
+        const layer = layers[i];
+        if (layer.type === "gradient") {
+          const grad = parseCssLinearGradient(ctx, layer.raw, x, y, width, height);
+          if (grad) {
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, width, height);
+          }
+        } else if (layer.type === "image" && layer.img && layer.img.width > 0 && layer.img.height > 0) {
+          const img = layer.img;
+          const sizeStr = (layer.size || "").trim().toLowerCase();
+          if (sizeStr === "cover") {
+            const s = Math.max(width / img.width, height / img.height);
+            const dw = img.width * s;
+            const dh = img.height * s;
+            ctx.drawImage(img, x + (width - dw) / 2, y + (height - dh) / 2, dw, dh);
+          } else if (sizeStr === "contain") {
+            const s = Math.min(width / img.width, height / img.height);
+            const dw = img.width * s;
+            const dh = img.height * s;
+            ctx.drawImage(img, x + (width - dw) / 2, y + (height - dh) / 2, dw, dh);
+          } else {
+            const rep = /no-repeat/i.test(layer.repeat || "") ? "no-repeat" : "repeat";
+            const pattern = ctx.createPattern(img, rep);
+            if (pattern) {
+              const sizeParts = sizeStr.split(/\s+/);
+              let sx = 1;
+              let sy = 1;
+              if (sizeParts[0] && sizeParts[0].endsWith("px")) {
+                const tw = parseFloat(sizeParts[0]);
+                if (tw > 0) sx = tw / img.width;
+                sy = sizeParts[1] && sizeParts[1].endsWith("px")
+                  ? parseFloat(sizeParts[1]) / img.height
+                  : sx;
+              } else if (sizeParts[0] && sizeParts[0].endsWith("%")) {
+                const tw = (width * parseFloat(sizeParts[0])) / 100;
+                if (tw > 0) sx = tw / img.width;
+                sy = sizeParts[1] && sizeParts[1].endsWith("%")
+                  ? ((height * parseFloat(sizeParts[1])) / 100) / img.height
+                  : sx;
+              }
+              const posParts = (layer.pos || "0px 0px").trim().split(/\s+/);
+              const ox = posParts[0] && posParts[0].endsWith("px") ? parseFloat(posParts[0]) : 0;
+              const oy = posParts[1] && posParts[1].endsWith("px") ? parseFloat(posParts[1]) : 0;
+              ctx.save();
+              ctx.translate(x + ox, y + oy);
+              ctx.scale(sx, sy);
+              ctx.fillStyle = pattern;
+              ctx.fillRect((-ox - 2) / sx, (-oy - 2) / sy, (width + 4) / sx, (height + 4) / sy);
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      if (spec.borderLeftColor && spec.borderLeftWidth > (spec.borderWidth || 0) + 1) {
+        ctx.fillStyle = spec.borderLeftColor;
+        ctx.fillRect(x, y, spec.borderLeftWidth, height);
+      }
+      ctx.restore();
+
+      // 卡片外框線
+      if (spec.borderColor && spec.borderWidth > 0) {
+        const halfBw = spec.borderWidth / 2;
+        drawCanvasRoundRect(ctx, x + halfBw, y + halfBw, width - spec.borderWidth, height - spec.borderWidth, Math.max(0, radius - halfBw));
+        ctx.strokeStyle = spec.borderColor;
+        ctx.lineWidth = spec.borderWidth;
+        ctx.stroke();
+      }
+
+      return {
+        titleColor: spec.titleColor,
+        metaColor: spec.metaColor,
+        textShadowColor: spec.textShadowColor,
+        tagBg: spec.tagBg,
+        tagBorder: spec.tagBorder,
+        tagColor: spec.tagColor,
+        badgeBg: spec.badgeBg,
+        badgeBorder: spec.badgeBorder
+      };
+    }
 
     async function exportFramedAchievementsToPNG(records, { frameIndex = 0, totalFrames = 1, kidName = "" } = {}) {
       if (!Array.isArray(records) || records.length === 0) return;
@@ -9015,7 +9475,8 @@
       ]);
       const trophyImg = trophyLoadedImg || fallbackTrophyImg;
 
-      // 4. 逐張精準繪製成就卡片（支援主題外掛 drawExportAchievementCard 自訂底圖與配色）
+      // 4. 逐張精準繪製成就卡片（優先使用主題外掛 drawExportAchievementCard，否則自動讀取目前主題 CSS 樣式）
+      const cssCardSpecCache = new Map();
       let curY = FRAME_Y + CONTENT_PAD_Y;
       for (let cardIdx = 0; cardIdx < layouts.length; cardIdx++) {
         const item = layouts[cardIdx];
@@ -9033,39 +9494,13 @@
         }
 
         if (!customStyle) {
-          // 預設卡片陰影與漸層底色
-          ctx.save();
-          ctx.shadowColor = isSimpleGoal ? "rgba(183, 110, 121, 0.22)" : "rgba(0, 0, 0, 0.08)";
-          ctx.shadowBlur = 12;
-          ctx.shadowOffsetY = 4;
-          drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
-          const bgGrad = ctx.createLinearGradient(CARD_X, curY, CARD_X + CARD_W, curY + cardH);
-          if (isSimpleGoal) {
-            bgGrad.addColorStop(0, "#fff5f6");
-            bgGrad.addColorStop(0.48, "#fde2e4");
-            bgGrad.addColorStop(1, "#f8c8cf");
-          } else {
-            bgGrad.addColorStop(0, "#fffbeb");
-            bgGrad.addColorStop(1, "#fef3c7");
+          const cacheKey = isSimpleGoal ? "rose-gold" : "default";
+          if (!cssCardSpecCache.has(cacheKey)) {
+            cssCardSpecCache.set(cacheKey, await probeAchievementCardCssSpec(isSimpleGoal));
           }
-          ctx.fillStyle = bgGrad;
-          ctx.fill();
-          ctx.restore();
-
-          // 左側 6px 裝飾邊條（裁切於圓角卡片內）
-          ctx.save();
-          drawCanvasRoundRect(ctx, CARD_X, curY, CARD_W, cardH, 16);
-          ctx.clip();
-          ctx.fillStyle = isSimpleGoal ? "#b76e79" : "#d97706";
-          ctx.fillRect(CARD_X, curY, 6, cardH);
-          ctx.restore();
-
-          // 卡片外框線
-          drawCanvasRoundRect(ctx, CARD_X + 1, curY + 1, CARD_W - 2, cardH - 2, 15.5);
-          ctx.strokeStyle = isSimpleGoal ? "#d48c95" : "#f59e0b";
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          customStyle = drawDefaultExportAchievementCard(ctx, cardRect, isSimpleGoal, cssCardSpecCache.get(cacheKey));
         }
+
 
         const st = customStyle && typeof customStyle === "object" ? customStyle : {};
 
@@ -9102,6 +9537,7 @@
         const textX = CARD_X + TEXT_OFFSET_X;
         let textY = curY + (cardH - blockH) / 2;
 
+        ctx.textBaseline = "top";
         ctx.save();
         if (st.textShadowColor) {
           ctx.shadowColor = st.textShadowColor;
@@ -9110,7 +9546,6 @@
         }
         ctx.font = `800 17px ${FONT_FAMILY}`;
         ctx.fillStyle = st.titleColor || (isSimpleGoal ? "#6d2e3b" : "#78350f");
-        ctx.textBaseline = "top";
         titleLines.forEach((line, idx) => {
           ctx.fillText(line, textX, textY + idx * 23);
         });
@@ -13272,6 +13707,13 @@
         const newDate = isPreview ? oldDate : getTodayStr();
 
         if (quickAddBtn) quickAddBtn.classList.add("hidden");
+        const activePlugin = getActiveThemePlugin();
+        if (typeof activePlugin?.beforeMidnightTransition === "function") {
+          try {
+            await activePlugin.beforeMidnightTransition({ listEl, isPreview, scale });
+          } catch (e) {}
+        }
+
 
         // 1. 同時平滑往上滑到頂端＋錯開時間 Q 彈縮小回收未蓋章任務
         const rows = [...listEl.querySelectorAll(".task-item")];
@@ -13430,9 +13872,11 @@
         if (quickAddBtn) quickAddBtn.classList.remove("task-pop-in-prep", "task-pop-in");
       } finally {
         midnightAnimRunning = false;
+        document.documentElement.style.removeProperty("--midnight-scale");
         document.body.classList.remove("midnight-lock");
         renderTaskWall();
       }
+
     }
 
     function scheduleMidnightRollover() {
@@ -13441,7 +13885,11 @@
       const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 250);
       const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
 
-      midnightRolloverTimer = setTimeout(() => {
+      const checkRollover = () => {
+        if (document.body.classList.contains("theme-stage-lock")) {
+          midnightRolloverTimer = setTimeout(checkRollover, 1000);
+          return;
+        }
         const nowToday = getTodayStr();
         if (nowToday !== state.lastKnownToday) {
           const onTodayTaskWall = !document.hidden
@@ -13462,7 +13910,9 @@
           }
         }
         scheduleMidnightRollover();
-      }, delay);
+      };
+
+      midnightRolloverTimer = setTimeout(checkRollover, delay);
     }
     scheduleMidnightRollover();
     function resetAllTouchAndDragStates() {
@@ -13491,7 +13941,8 @@
         resetAllTouchAndDragStates();
         return;
       }
-      if (midnightAnimRunning) return;
+      if (midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
+
       const nowToday = getTodayStr();
       if (nowToday !== state.lastKnownToday) {
         if (state.viewDate === state.lastKnownToday) {
@@ -13839,8 +14290,13 @@
 
     window.addEventListener("popstate", () => {
       if (isExitingApp) return;
+      if (document.body.classList.contains("midnight-lock") || document.body.classList.contains("theme-stage-lock")) {
+        pushBackGuard();
+        return;
+      }
       openExitConfirmModal();
     });
+
 
     // === 監聽 Firebase 即時資料 ===
     const DEFAULT_SETTINGS = {

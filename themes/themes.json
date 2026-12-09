@@ -40,7 +40,15 @@
     "desc": "夢幻粉彩雲海與柔光彩虹，搭配珍珠雲朵獨角獸畫框與星光獎章",
     "css": "themes/rainbow-unicorn/theme.css",
     "preview": ["#f6eeff", "#fff9fe", "#ff8ec9", "#7dd8ff"]
+  },
+  {
+    "id": "mystic-wizard",
+    "name": "神秘魔法師",
+    "desc": "輕快暖奶油與蜜糖金星月童話風，含可愛魔法師三帽盲猜加碼彩蛋",
+    "css": "themes/mystic-wizard/theme.css",
+    "preview": ["#fdf5e6", "#fff1df", "#f5b841", "#9c74ba"]
   }
+
  
 
 ]
