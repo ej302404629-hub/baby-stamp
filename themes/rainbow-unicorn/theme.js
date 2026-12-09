@@ -1281,8 +1281,9 @@
      ========================================================= */
   /* 預繪 6 色切面亮片模板並透過 <use> 低密度隨機飄落與反光閃爍 */
   function buildFallingSequinsHTML() {
-    const count = 12;
+    const count = 36;
     const colStep = 1100 / count;
+
     const items = [];
 
     for (let i = 0; i < count; i++) {
