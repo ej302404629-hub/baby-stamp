@@ -44,9 +44,9 @@
   {
     "id": "mystic-wizard",
     "name": "神秘魔法師",
-    "desc": "輕快暖奶油與蜜糖金星月童話風，含可愛魔法師三帽盲猜加碼彩蛋",
+    "desc": "午夜星空紫與皇家魔法紫底紋，搭配古金星月畫框與互動選帽加碼驚喜",
     "css": "themes/mystic-wizard/theme.css",
-    "preview": ["#fdf5e6", "#fff1df", "#f5b841", "#9c74ba"]
+    "preview": ["#191735", "#49316F", "#68458D", "#F6D77A"]
   }
 
  

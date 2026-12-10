@@ -1,160 +1,187 @@
 /* =========================================================
    寶貝集章主題：神秘魔法師 (mystic-wizard)
-   色調：輕快暖奶油、蜜糖金、柔杏橘，點綴溫柔神秘暮紫星月
+   色調：午夜星空紫 #191735、皇家魔法紫 #49316F、星塵紫 #68458D、
+        夢幻薰衣草紫 #B99AD2、魔法古金 #D6A84F、星光亮金 #F6D77A、月光奶油白 #FFF0B8
    ========================================================= */
 
 html[data-theme="mystic-wizard"] {
-  --mw-bg-base: #fdf5e6;
-  --mw-bg-warm: #fcebd1;
-  --mw-card-cream: #fffbf2;
-  --mw-card-peach: #fff2e0;
-  --mw-gold: #f0a838;
-  --mw-gold-deep: #c97c1a;
-  --mw-gold-light: #fef0c2;
-  --mw-coral: #eb8467;
-  --mw-plum: #8d63ad;
-  --mw-plum-deep: #623f7e;
-  --mw-plum-soft: #f2e8fa;
-  --mw-ink: #4c2f4d;
-  --mw-ink-sub: #7e617d;
-  --mw-border: #e5be8d;
-  --mw-shadow: 0 5px 15px rgba(154, 102, 54, 0.14);
+  --mw-bg-deep: #191735;
+  --mw-royal: #49316f;
+  --mw-stardust: #68458d;
+  --mw-lavender: #b99ad2;
+  --mw-gold: #d6a84f;
+  --mw-gold-bright: #f6d77a;
+  --mw-cream: #fff0b8;
+  --mw-text: #faf5ff;
+  --mw-text-sub: #ddd0f0;
+  --mw-card-dark: #28214f;
+  --mw-card-mid: #362863;
+  --mw-shadow: 0 6px 18px rgba(8, 6, 24, 0.44);
 
   /* 常用獎勵冷卻條 6 組必要變數 */
-  --cd-card-bg: #f3e8da;
-  --cd-card-border: #dec3a4;
-  --cd-fill-bg: linear-gradient(90deg, rgba(240, 168, 56, 0.28), rgba(157, 114, 194, 0.34));
-  --cd-fill-edge: rgba(201, 124, 26, 0.68);
-  --cd-text-color: #6b4e68;
-  --cd-time-color: #9e5614;
+  --cd-card-bg: #221d42;
+  --cd-card-border: #55407f;
+  --cd-fill-bg: linear-gradient(90deg, rgba(185, 154, 210, 0.26), rgba(214, 168, 79, 0.48));
+  --cd-fill-edge: rgba(246, 215, 122, 0.85);
+  --cd-text-color: #d3c4ea;
+  --cd-time-color: #f6d77a;
 }
 
 /* === 頁面底紋與同步狀態列 === */
 html[data-theme="mystic-wizard"] body.main-page-active {
   isolation: isolate;
-  color: var(--mw-ink);
-  background-color: var(--mw-bg-base);
+  color: var(--mw-text);
+  background-color: var(--mw-bg-deep);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none'%3E%3Cpath d='M28 24 L30.5 31 L37.5 33.5 L30.5 36 L28 43 L25.5 36 L18.5 33.5 L25.5 31 Z' fill='%23f5b841' fill-opacity='0.34'/%3E%3Cpath d='M124 38 C117 41,115 50,120 56 C125 61,134 60,138 54 C132 55,127 52,126 47 C125 43,126 40,124 38 Z' fill='%23b58ad6' fill-opacity='0.28'/%3E%3Ccircle cx='78' cy='22' r='2.8' fill='%23eb9978' fill-opacity='0.32'/%3E%3Ccircle cx='146' cy='104' r='2.4' fill='%23f5b841' fill-opacity='0.38'/%3E%3Cpath d='M92 108 L94 113.5 L99.5 115.5 L94 117.5 L92 123 L90 117.5 L84.5 115.5 L90 113.5 Z' fill='%23e88c6a' fill-opacity='0.28'/%3E%3Ccircle cx='34' cy='124' r='3.2' fill='%23c49de0' fill-opacity='0.24'/%3E%3Cpath d='M48 82 Q52 78 56 82 Q52 86 48 82 Z' fill='%23f5b841' fill-opacity='0.3'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 16% 12%, rgba(254, 224, 168, 0.65) 0%, transparent 46%),
-    radial-gradient(circle at 86% 24%, rgba(236, 214, 248, 0.48) 0%, transparent 44%),
-    linear-gradient(180deg, #fff8ec 0%, #fdf1dc 52%, #fbe8cf 100%);
-  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
-  background-attachment: scroll, fixed, fixed, fixed;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' viewBox='0 0 168 168'%3E%3Cg fill='none'%3E%3Cpath d='M28 24 L30.2 30.2 L36.4 32.4 L30.2 34.6 L28 40.8 L25.8 34.6 L19.6 32.4 L25.8 30.2 Z' fill='%23f6d77a' fill-opacity='0.34'/%3E%3Cpath d='M126 36 C119 39,117 48,122 54 C127 59,136 58,140 52 C134 53,129 50,128 45 C127 41,128 38,126 36 Z' fill='%23b99ad2' fill-opacity='0.28'/%3E%3Ccircle cx='80' cy='22' r='2.2' fill='%23fff0b8' fill-opacity='0.34'/%3E%3Ccircle cx='148' cy='108' r='2' fill='%23f6d77a' fill-opacity='0.42'/%3E%3Cpath d='M94 112 L95.8 117 L100.8 118.8 L95.8 120.6 L94 125.6 L92.2 120.6 L87.2 118.8 L92.2 117 Z' fill='%23b99ad2' fill-opacity='0.32'/%3E%3Ccircle cx='34' cy='132' r='2.6' fill='%23d6a84f' fill-opacity='0.28'/%3E%3Ccircle cx='56' cy='84' r='1.5' fill='%23fff0b8' fill-opacity='0.42'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 18% 12%, rgba(104, 69, 141, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 86% 24%, rgba(185, 154, 210, 0.2) 0%, transparent 44%),
+    radial-gradient(circle at 50% 92%, rgba(214, 168, 79, 0.14) 0%, transparent 52%),
+    linear-gradient(180deg, #14122d 0%, #191735 50%, #241c4a 100%);
+  background-size: 168px 168px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: scroll, fixed, fixed, fixed, fixed;
 }
 
 html[data-theme="mystic-wizard"] .sync-bar {
-  background: rgba(255, 248, 234, 0.86);
-  color: var(--mw-ink-sub);
-  border-bottom: 1px solid rgba(229, 190, 141, 0.45);
+  background: rgba(20, 18, 44, 0.92);
+  color: var(--mw-text-sub);
+  border-bottom: 1px solid rgba(214, 168, 79, 0.34);
   font-weight: 700;
 }
 
 /* === Header 與頁籤列 === */
 html[data-theme="mystic-wizard"] .main-header {
-  background: linear-gradient(180deg, rgba(255, 250, 239, 0.96), rgba(255, 243, 222, 0.93));
-  border-bottom: 2px solid #ecd0a8;
-  box-shadow: 0 4px 14px rgba(145, 92, 52, 0.1);
+  background: linear-gradient(180deg, rgba(73, 49, 111, 0.96), rgba(45, 31, 78, 0.94));
+  border-bottom: 2px solid rgba(214, 168, 79, 0.56);
+  box-shadow: 0 5px 18px rgba(8, 6, 24, 0.45);
 }
 
 html[data-theme="mystic-wizard"] .header-kid-name {
-  color: var(--mw-ink);
-  letter-spacing: 0.3px;
+  color: var(--mw-cream);
+  letter-spacing: 0.4px;
+  text-shadow: 0 1px 4px rgba(15, 10, 35, 0.65);
 }
 
 html[data-theme="mystic-wizard"] .header-guardian-tag {
-  color: var(--mw-plum-deep);
+  color: var(--mw-gold-bright) !important;
 }
 
 html[data-theme="mystic-wizard"] .lvl-badge {
-  background: linear-gradient(135deg, #f8c146 0%, #e88b3a 60%, #9b6bc0 100%);
-  color: #fffdf8;
-  border: 1.5px solid #fff3c4;
+  background: linear-gradient(135deg, #f6d77a 0%, #d6a84f 100%);
+  color: #191735;
+  border: 1.5px solid #fff0b8;
   border-radius: 999px;
   padding: 2px 8px;
-  box-shadow: 0 2px 6px rgba(196, 122, 34, 0.32);
+  box-shadow: 0 2px 8px rgba(246, 215, 122, 0.38);
 }
 
-html[data-theme="mystic-wizard"] .gear-btn,
 html[data-theme="mystic-wizard"] .stamp-style-btn {
-  background: linear-gradient(145deg, #fffaf0, #fde8c8);
-  border: 2px solid #dfad6d;
-  box-shadow: 0 3px 8px rgba(148, 92, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: linear-gradient(145deg, #49316f, #2c1f4f);
+  border: 2px solid #d6a84f;
+  box-shadow: 0 3px 10px rgba(8, 6, 24, 0.4), inset 0 1px 0 rgba(246, 215, 122, 0.35);
+}
+
+/* 設定按鈕：移除預設圓形按鈕框，直接放大魔法帽當按鈕 */
+html[data-theme="mystic-wizard"] #btn-open-settings.gear-btn {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+html[data-theme="mystic-wizard"] .inline-gear-icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  vertical-align: -6px;
 }
 
 html[data-theme="mystic-wizard"] .tabs {
-  background: rgba(255, 247, 233, 0.92);
-  border-bottom: 1.5px solid rgba(229, 190, 141, 0.55);
+  background: rgba(45, 32, 78, 0.94);
+  border-bottom: 1.5px solid rgba(185, 154, 210, 0.28);
 }
 
 html[data-theme="mystic-wizard"] .tab-btn {
-  color: var(--mw-ink-sub);
+  color: var(--mw-text-sub);
   border-radius: 12px;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }
 
 html[data-theme="mystic-wizard"] .tab-btn.active {
-  background: linear-gradient(135deg, #f5b33d 0%, #ec8e52 100%);
-  color: #fffdf8;
-  box-shadow: 0 3px 10px rgba(226, 140, 56, 0.34), inset 0 1px 0 rgba(255, 250, 230, 0.55);
+  background: linear-gradient(135deg, #f6d77a 0%, #d6a84f 100%);
+  color: #191735;
+  box-shadow: 0 3px 12px rgba(214, 168, 79, 0.42), inset 0 1px 0 rgba(255, 248, 215, 0.72);
 }
 
 html[data-theme="mystic-wizard"] .mode-switch-arrow {
-  color: var(--mw-plum-deep);
+  color: var(--mw-gold-bright);
 }
 
 /* === 日期列與當日統計 === */
 html[data-theme="mystic-wizard"] .date-bar {
-  background: linear-gradient(135deg, #fffdf7 0%, #fff3df 100%);
-  border: 2px solid #e8c493;
+  background: linear-gradient(135deg, rgba(66, 44, 108, 0.94) 0%, rgba(40, 29, 76, 0.95) 100%);
+  border: 2px solid #68458d;
   border-radius: 18px;
   box-shadow: var(--mw-shadow);
 }
 
 html[data-theme="mystic-wizard"] .date-text {
-  color: var(--mw-ink);
+  color: var(--mw-cream);
 }
 
 html[data-theme="mystic-wizard"] .date-sub {
-  color: var(--mw-ink-sub);
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .readonly-tag {
+  background: rgba(185, 154, 210, 0.22);
+  color: var(--mw-gold-bright);
+  border: 1px solid rgba(246, 215, 122, 0.45);
 }
 
 html[data-theme="mystic-wizard"] .date-nav-btn {
-  background: linear-gradient(145deg, #fff6e5, #f9deb5);
-  color: var(--mw-plum-deep);
-  border: 1.5px solid #e1b57b;
-  box-shadow: 0 2px 5px rgba(154, 102, 54, 0.14);
+  background: linear-gradient(145deg, #49316f, #2d1f52);
+  color: var(--mw-gold-bright);
+  border: 1.5px solid #d6a84f;
+  box-shadow: 0 2px 6px rgba(8, 6, 24, 0.35);
 }
 
 html[data-theme="mystic-wizard"] .daily-stamp-summary {
-  background: linear-gradient(135deg, #fff9ee 0%, #f6ebfb 100%);
-  border: 2px solid #dfbe9a;
+  background: linear-gradient(135deg, rgba(60, 41, 102, 0.92) 0%, rgba(41, 29, 78, 0.94) 100%);
+  border: 2px solid rgba(214, 168, 79, 0.52);
   border-radius: 16px;
-  color: var(--mw-ink);
+  color: var(--mw-text);
   box-shadow: var(--mw-shadow);
 }
 
 html[data-theme="mystic-wizard"] .daily-stamp-count {
-  color: var(--mw-gold-deep);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--mw-gold-bright) !important;
+  text-shadow: 0 0 10px rgba(246, 215, 122, 0.38);
 }
 
 /* === 任務牆與魔法泡泡框 === */
 html[data-theme="mystic-wizard"] .task-item {
   border-radius: 20px;
-  border: 2.5px solid #e3b982;
-  box-shadow: 0 5px 14px rgba(150, 96, 48, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  border: 2px solid #68458d;
+  box-shadow: 0 6px 16px rgba(8, 6, 24, 0.42), inset 0 1px 0 rgba(185, 154, 210, 0.22);
   overflow: visible;
 }
 
 html[data-theme="mystic-wizard"] .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
-  background: linear-gradient(135deg, #fffdf7 0%, #fff3df 100%);
-  border-color: #e4ba82;
+  background: linear-gradient(135deg, rgba(56, 39, 98, 0.94) 0%, rgba(38, 28, 74, 0.96) 100%);
+  border-color: #68458d;
 }
 
 html[data-theme="mystic-wizard"] .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
-  background: linear-gradient(135deg, #fffaf4 0%, #fae9dc 55%, #f5e9fb 100%);
-  border-color: #d7b2c9;
+  background: linear-gradient(135deg, rgba(68, 46, 112, 0.94) 0%, rgba(45, 32, 84, 0.96) 100%);
+  border-color: #7d59a8;
 }
 
 html[data-theme="mystic-wizard"] .task-item:not(.past-task):not(.achievement-task)::after {
@@ -163,65 +190,99 @@ html[data-theme="mystic-wizard"] .task-item:not(.past-task):not(.achievement-tas
   top: 5px;
   left: 8px;
   font-size: 11px;
-  color: rgba(226, 152, 46, 0.62);
+  color: rgba(246, 215, 122, 0.72);
   pointer-events: none;
 }
 
 html[data-theme="mystic-wizard"] .task-title {
-  color: var(--mw-ink);
+  color: var(--mw-text);
 }
 
 html[data-theme="mystic-wizard"] .task-meta {
-  color: var(--mw-ink-sub);
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .task-item.edit-selected {
+  background: rgba(127, 29, 29, 0.88) !important;
+  border-color: #f87171 !important;
 }
 
 html[data-theme="mystic-wizard"] .task-item.achievement-task {
-  background: linear-gradient(135deg, #fff8d6 0%, #fde38a 52%, #f8c66c 100%);
-  border-color: #e09b24;
-  box-shadow: 0 6px 18px rgba(217, 146, 30, 0.28);
+  background: linear-gradient(135deg, #f6d77a 0%, #d6a84f 56%, #b5832c 100%);
+  border-color: #fff0b8;
+  box-shadow: 0 6px 20px rgba(214, 168, 79, 0.36);
+}
+
+html[data-theme="mystic-wizard"] .task-item.achievement-task .task-title {
+  color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .task-item.achievement-task .task-meta {
+  color: #362558;
+}
+
+html[data-theme="mystic-wizard"] .task-item.achievement-task .stamp-box:not(.stamped) {
+  background: rgba(25, 23, 53, 0.24);
+  border-color: #49316f;
+}
+
+html[data-theme="mystic-wizard"] .task-item.achievement-task.edit-selected .task-title {
+  color: #fff0b8;
+}
+
+html[data-theme="mystic-wizard"] .task-item.achievement-task.edit-selected .task-meta {
+  color: #fde68a;
 }
 
 html[data-theme="mystic-wizard"] .task-item.past-task {
-  background: rgba(255, 249, 238, 0.88);
-  border-color: #dfc39f;
+  background: rgba(38, 30, 68, 0.88);
+  border-color: #543e78;
 }
 
 html[data-theme="mystic-wizard"] .stamp-box:not(.stamped) {
-  background: radial-gradient(circle at 50% 42%, #fffef9 0%, #fdf0d8 100%);
-  border: 2.5px dashed #d8a25e;
+  background: radial-gradient(circle at 50% 42%, rgba(73, 49, 111, 0.62) 0%, rgba(25, 23, 53, 0.85) 100%);
+  border: 2.5px dashed #b99ad2;
   border-radius: 16px;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 10px rgba(185, 154, 210, 0.16);
 }
 
 html[data-theme="mystic-wizard"] .stamp-box.stamped {
-  background: rgba(255, 252, 244, 0.72);
-  border: 2px solid #e6c292;
+  background: rgba(255, 240, 184, 0.14);
+  border: 2px solid rgba(214, 168, 79, 0.65);
   border-radius: 16px;
 }
 
 html[data-theme="mystic-wizard"] .task-add-btn {
-  background: linear-gradient(135deg, rgba(255, 251, 242, 0.86), rgba(252, 236, 211, 0.86));
-  border: 2.5px dashed #d7a05d;
+  background: linear-gradient(135deg, rgba(56, 39, 98, 0.72), rgba(35, 26, 68, 0.78));
+  border: 2.5px dashed #d6a84f;
   border-radius: 20px;
-  color: #a76822;
+  color: var(--mw-gold-bright);
 }
 
-/* === 魔法加碼任務泡泡：魔法能量流動光環（僅限今日且處於本主題時；切換主題自動解除） === */
+html[data-theme="mystic-wizard"] .empty-hint {
+  color: var(--mw-text-sub);
+}
+
+/* === 魔法加碼任務泡泡：亮金搭配薰衣草紫流動光暈（僅限今日且處於本主題時） === */
 html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]:not(.past-task):not(.edit-selected):not(.magic-energy-dissipated) {
-  background: linear-gradient(135deg, #fffbf0 0%, #fef0cd 46%, #f3e4fc 100%);
-  border: 2.5px solid #e7a538;
+  background: linear-gradient(135deg, #3c296e 0%, #56398f 50%, #372566 100%);
+  border: 2.5px solid #f6d77a;
   box-shadow:
-    0 0 0 2px rgba(255, 243, 200, 0.88),
-    0 0 18px rgba(242, 168, 56, 0.42),
-    0 0 28px rgba(156, 110, 198, 0.28);
+    0 0 0 2px rgba(246, 215, 122, 0.35),
+    0 0 18px rgba(185, 154, 210, 0.52),
+    0 0 28px rgba(214, 168, 79, 0.34);
   overflow: hidden;
   transition: box-shadow 0.65s ease, border-color 0.65s ease, background 0.65s ease;
 }
 
+html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]:not(.past-task):not(.edit-selected):not(.magic-energy-dissipated) .task-title {
+  color: var(--mw-cream);
+}
+
 html[data-theme="mystic-wizard"] .history-frame-box .task-item[data-theme-bonus="mystic-wizard"] {
-  background: linear-gradient(135deg, #fffdf7 0%, #fff3df 100%) !important;
-  border-color: #e4ba82 !important;
-  box-shadow: 0 5px 14px rgba(150, 96, 48, 0.13) !important;
+  background: linear-gradient(135deg, rgba(56, 39, 98, 0.94) 0%, rgba(38, 28, 74, 0.96) 100%) !important;
+  border-color: #68458d !important;
+  box-shadow: 0 6px 16px rgba(8, 6, 24, 0.42) !important;
 }
 
 html[data-theme="mystic-wizard"] .history-frame-box .task-item[data-theme-bonus="mystic-wizard"]::before,
@@ -246,11 +307,11 @@ html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]:no
   border-radius: 22px;
   background: linear-gradient(
     115deg,
-    rgba(255, 214, 102, 0.06) 0%,
-    rgba(255, 206, 92, 0.44) 22%,
-    rgba(196, 148, 240, 0.36) 44%,
-    rgba(255, 232, 160, 0.46) 66%,
-    rgba(255, 214, 102, 0.06) 100%
+    rgba(246, 215, 122, 0.04) 0%,
+    rgba(185, 154, 210, 0.36) 24%,
+    rgba(246, 215, 122, 0.38) 48%,
+    rgba(185, 154, 210, 0.34) 72%,
+    rgba(246, 215, 122, 0.04) 100%
   );
   background-size: 240% 240%;
   animation: mwMagicFlow 3s linear infinite;
@@ -266,8 +327,8 @@ html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]:no
   left: 9px;
   font-size: 11px;
   letter-spacing: 2px;
-  color: #c97c1a;
-  text-shadow: 0 0 6px rgba(248, 198, 78, 0.9);
+  color: #f6d77a;
+  text-shadow: 0 0 8px rgba(185, 154, 210, 0.95);
   animation: mwSparklePulse 2s ease-in-out infinite;
   pointer-events: none;
   z-index: 3;
@@ -275,8 +336,8 @@ html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]:no
 }
 
 html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"].magic-energy-dissipating {
-  box-shadow: 0 5px 14px rgba(150, 96, 48, 0.13) !important;
-  border-color: #e4ba82 !important;
+  box-shadow: 0 6px 16px rgba(8, 6, 24, 0.42) !important;
+  border-color: #68458d !important;
 }
 
 html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"].magic-energy-dissipating::before,
@@ -296,74 +357,145 @@ html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"].ma
 
 /* === 集點銀行、獎勵與兌換紀錄 === */
 html[data-theme="mystic-wizard"] .bank-stats {
-  background: linear-gradient(135deg, #fffdf7 0%, #fef0d5 100%);
-  border: 2px solid #e4bc87;
+  background: linear-gradient(135deg, #49316f 0%, #2a1e4d 100%);
+  border: 2px solid #d6a84f;
   border-radius: 20px;
+  color: var(--mw-text);
   box-shadow: var(--mw-shadow);
 }
 
 html[data-theme="mystic-wizard"] .stat-main-num {
-  color: var(--mw-gold-deep);
+  color: var(--mw-gold-bright) !important;
+  text-shadow: 0 0 12px rgba(246, 215, 122, 0.35);
+}
+
+html[data-theme="mystic-wizard"] .stat-label {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .bank-stats-sub {
+  border-top-color: rgba(185, 154, 210, 0.25);
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .bank-stats-sub strong {
+  color: var(--mw-cream);
 }
 
 html[data-theme="mystic-wizard"] .stamp-bank-grid {
-  background: rgba(255, 251, 242, 0.93);
-  border: 2px solid #e6c394;
+  background: rgba(34, 26, 66, 0.92);
+  border: 2px solid #68458d;
   border-radius: 20px;
   box-shadow: var(--mw-shadow);
 }
 
+html[data-theme="mystic-wizard"] .bank-stamp-cell {
+  background: rgba(255, 240, 184, 0.08);
+}
+
 html[data-theme="mystic-wizard"] .bank-subtabs {
-  background: rgba(255, 248, 234, 0.92);
-  border: 1.5px solid #e4c194;
+  background: rgba(34, 26, 66, 0.92);
+  border: 1.5px solid #68458d;
   border-radius: 14px;
 }
 
 html[data-theme="mystic-wizard"] .bank-subtab-btn {
-  color: var(--mw-ink-sub);
+  color: var(--mw-text-sub);
 }
 
 html[data-theme="mystic-wizard"] .bank-subtab-btn.active {
-  background: linear-gradient(135deg, #f3af3c, #e98852);
-  color: #fffdf8;
+  background: linear-gradient(135deg, #f6d77a, #d6a84f);
+  color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .bank-subtab-btn[data-bank-tab="punished"].active {
+  background: #ef4444;
+  color: #ffffff;
 }
 
 html[data-theme="mystic-wizard"] .love-btn {
-  background: linear-gradient(135deg, #fff3c9, #fde0a0);
-  color: #8f4d11;
-  border: 2px solid #e5a136;
-  box-shadow: 0 3px 8px rgba(217, 146, 30, 0.2);
+  background: linear-gradient(135deg, #f6d77a, #d6a84f);
+  color: #191735;
+  border: 1.5px solid #fff0b8;
+  box-shadow: 0 3px 10px rgba(214, 168, 79, 0.35);
 }
 
 html[data-theme="mystic-wizard"] .big-reward-card {
-  background: linear-gradient(135deg, #fffdf7 0%, #feefd6 65%, #f6eafb 100%);
-  border: 2px solid #e3b26f;
+  background: linear-gradient(135deg, #49316f 0%, #34245d 62%, #251b47 100%);
+  border: 2px solid #d6a84f;
   border-radius: 20px;
   box-shadow: var(--mw-shadow);
 }
 
 html[data-theme="mystic-wizard"] .big-reward-badge {
-  background: linear-gradient(135deg, #fde8b2, #f8d288);
-  color: #7d4410;
-  border: 1px solid #e3a748;
+  background: linear-gradient(135deg, #f6d77a, #d6a84f);
+  color: #191735;
+  border: 1px solid #fff0b8;
+}
+
+html[data-theme="mystic-wizard"] .big-reward-edit-hint,
+html[data-theme="mystic-wizard"] .big-reward-progress-text {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .big-reward-name {
+  color: var(--mw-cream);
+}
+
+html[data-theme="mystic-wizard"] .big-reward-img-box {
+  background: rgba(25, 23, 53, 0.72);
+  border-color: #68458d;
+  color: var(--mw-lavender);
+}
+
+html[data-theme="mystic-wizard"] .big-reward-img-box.has-img {
+  border-color: #d6a84f;
+}
+
+html[data-theme="mystic-wizard"] .big-reward-progress-track {
+  background: rgba(25, 23, 53, 0.82);
+}
+
+html[data-theme="mystic-wizard"] .big-reward-progress-fill {
+  background: linear-gradient(90deg, #b99ad2, #d6a84f, #f6d77a);
+}
+
+html[data-theme="mystic-wizard"] .big-reward-remain:not(.done) {
+  color: var(--mw-gold-bright) !important;
+}
+
+html[data-theme="mystic-wizard"] .big-reward-remain.done {
+  color: #86efac;
 }
 
 html[data-theme="mystic-wizard"] .quick-reward-card {
-  background: linear-gradient(180deg, #fffdf8, #fff2de);
-  border: 2px solid #e4c295;
+  background: linear-gradient(180deg, #3c2a6c, #291e4f);
+  border: 2px solid #68458d;
   border-radius: 16px;
   box-shadow: var(--mw-shadow);
 }
 
+html[data-theme="mystic-wizard"] .quick-reward-name {
+  color: var(--mw-text);
+}
+
+html[data-theme="mystic-wizard"] .quick-reward-card:not(.ready):not(.is-cooldown) .quick-reward-cost {
+  color: var(--mw-gold-bright) !important;
+}
+
 html[data-theme="mystic-wizard"] .quick-reward-card.empty {
-  background: rgba(255, 250, 240, 0.72);
-  border: 2px dashed #d8af7c;
-  color: var(--mw-ink-sub);
+  background: rgba(41, 30, 79, 0.65);
+  border: 2px dashed #b99ad2;
+  color: var(--mw-text-sub);
 }
 
 html[data-theme="mystic-wizard"] .quick-reward-card.ready {
-  background: linear-gradient(180deg, #fffef6, #eefbe8);
-  border-color: #78bd73;
+  background: linear-gradient(180deg, #274847, #1c353a);
+  border-color: #4ade80;
+}
+
+html[data-theme="mystic-wizard"] .quick-reward-card.ready .quick-reward-cost {
+  color: #86efac;
 }
 
 html[data-theme="mystic-wizard"] .quick-reward-card.is-cooldown {
@@ -380,103 +512,186 @@ html[data-theme="mystic-wizard"] .quick-reward-cd-time {
   color: var(--cd-time-color);
 }
 
+/* 兌換紀錄卡片沿用各關主淺色底，維持深色文字確保可讀性 */
 html[data-theme="mystic-wizard"] .redemption-item {
   border-radius: 18px;
-  border: 1.5px solid rgba(224, 178, 120, 0.65);
+  border: 2px solid rgba(214, 168, 79, 0.68);
   box-shadow: var(--mw-shadow);
-  color: var(--mw-ink);
+  color: #191735;
 }
 
 html[data-theme="mystic-wizard"] .redeem-bar {
-  background: linear-gradient(135deg, #56366d 0%, #3d2450 100%);
-  border-top: 2px solid #f0b954;
-  color: #fff9ec;
+  background: linear-gradient(135deg, #332259 0%, #191735 100%);
+  border-top: 2px solid #d6a84f;
+  color: var(--mw-cream);
 }
 
-/* === 目標模式暖色魔法適配 === */
+/* === 目標模式深色星夜適配 === */
 html[data-theme="mystic-wizard"] .simple-mode-bar {
-  background: rgba(255, 247, 233, 0.94);
-  border-bottom: 1.5px solid rgba(229, 190, 141, 0.55);
+  background: rgba(45, 32, 78, 0.95);
+  border-bottom: 1.5px solid rgba(214, 168, 79, 0.45);
 }
 
 html[data-theme="mystic-wizard"] .simple-mode-title {
-  color: var(--mw-ink);
+  color: var(--mw-cream);
 }
 
 html[data-theme="mystic-wizard"] .simple-goal-card {
-  background: linear-gradient(135deg, #fffdf7 0%, #fef0da 62%, #f7ebfc 100%);
-  border: 2px solid #e1b277;
+  background: linear-gradient(135deg, #49316f 0%, #34245d 62%, #261c48 100%);
+  border: 2px solid #b99ad2;
   border-radius: 20px;
 }
 
+html[data-theme="mystic-wizard"] .simple-goal-badge {
+  background: rgba(185, 154, 210, 0.24);
+  color: var(--mw-cream);
+  border: 1px solid rgba(185, 154, 210, 0.55);
+}
+
+html[data-theme="mystic-wizard"] .simple-goal-hint,
+html[data-theme="mystic-wizard"] .simple-goal-deadline-row {
+  color: var(--mw-text-sub);
+  border-top-color: rgba(185, 154, 210, 0.28);
+}
+
+html[data-theme="mystic-wizard"] .simple-goal-name {
+  color: var(--mw-cream);
+}
+
+html[data-theme="mystic-wizard"] .simple-goal-days:not(.overdue) {
+  color: var(--mw-gold-bright) !important;
+}
+
 html[data-theme="mystic-wizard"] .simple-stamp-grid {
-  background: rgba(255, 251, 242, 0.94);
-  border: 2px solid #e4c194;
+  background: rgba(34, 26, 66, 0.92);
+  border: 2px solid #68458d;
   border-radius: 20px;
 }
 
 html[data-theme="mystic-wizard"] .simple-stamp-box {
-  background: #fff9ee;
-  border-color: #d9a96c;
+  background: rgba(25, 23, 53, 0.8);
+  border-color: #68458d;
+}
+
+html[data-theme="mystic-wizard"] .simple-stamp-num {
+  color: var(--mw-lavender);
 }
 
 html[data-theme="mystic-wizard"] .simple-stamp-box.is-next {
-  background: #fef3d2;
-  border-color: #e69d2c;
+  background: rgba(73, 49, 111, 0.86);
+  border-color: #f6d77a;
 }
 
-/* === 寶貝成就牆卡片 === */
+html[data-theme="mystic-wizard"] .simple-stamp-box.is-next .simple-stamp-num {
+  color: var(--mw-gold-bright) !important;
+}
+
+/* === 寶貝成就牆與過濾列 === */
+html[data-theme="mystic-wizard"] .ach-filter-label {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .ach-filter-circle {
+  border-color: var(--mw-lavender);
+}
+
+html[data-theme="mystic-wizard"] .ach-filter-input:checked + .ach-filter-circle {
+  border-color: var(--mw-gold-bright);
+  background: var(--mw-gold);
+}
+
+html[data-theme="mystic-wizard"] .ach-filter-input:checked + .ach-filter-circle::after {
+  border-color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .ach-filter-input:checked ~ .ach-filter-text {
+  color: var(--mw-cream);
+}
+
 html[data-theme="mystic-wizard"] .achievement-card {
-  background: linear-gradient(135deg, #fffdf4 0%, #feefc9 56%, #f8dfad 100%);
-  border: 2px solid #e2a743;
-  border-left: 6px solid #c97f1d;
+  background: linear-gradient(135deg, #3c296e 0%, #49316f 54%, #2b1e4d 100%);
+  border: 2px solid #d6a84f;
+  border-left: 6px solid #f6d77a;
   border-radius: 20px;
-  box-shadow: 0 5px 16px rgba(196, 130, 32, 0.18);
+  box-shadow: 0 6px 18px rgba(8, 6, 24, 0.44), 0 0 12px rgba(214, 168, 79, 0.16);
+}
+
+html[data-theme="mystic-wizard"] .achievement-trophy {
+  background: #221a42;
+  border-color: #d6a84f;
+  box-shadow: 0 3px 10px rgba(214, 168, 79, 0.3);
 }
 
 html[data-theme="mystic-wizard"] .achievement-name {
-  color: #5a3418;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  color: var(--mw-cream);
+  text-shadow: 0 1px 3px rgba(15, 10, 35, 0.7);
 }
 
 html[data-theme="mystic-wizard"] .achievement-meta {
-  color: #845026;
+  color: var(--mw-text-sub);
 }
 
 html[data-theme="mystic-wizard"] .achievement-age-tag {
-  background: rgba(255, 252, 242, 0.88);
-  color: #8f4e16;
-  border: 1px solid rgba(226, 167, 67, 0.5);
+  background: rgba(25, 23, 53, 0.72);
+  color: var(--mw-gold-bright);
+  border: 1px solid rgba(214, 168, 79, 0.6);
 }
 
 html[data-theme="mystic-wizard"] .achievement-card.rose-gold {
-  background: linear-gradient(135deg, #fff9f5 0%, #fde6dc 52%, #f4dff8 100%);
-  border: 2px solid #d9959e;
-  border-left: 6px solid #b86c82;
-  box-shadow: 0 5px 16px rgba(184, 108, 130, 0.2);
+  background: linear-gradient(135deg, #4b2d70 0%, #68458d 54%, #3c245a 100%);
+  border: 2px solid #b99ad2;
+  border-left: 6px solid #e2c6f8;
+  box-shadow: 0 6px 18px rgba(8, 6, 24, 0.44), 0 0 14px rgba(185, 154, 210, 0.24);
+}
+
+html[data-theme="mystic-wizard"] .achievement-card.rose-gold .achievement-trophy {
+  background: #281c47;
+  border-color: #b99ad2;
 }
 
 html[data-theme="mystic-wizard"] .achievement-card.rose-gold .achievement-name {
-  color: #5d2d45;
+  color: var(--mw-cream);
 }
 
 html[data-theme="mystic-wizard"] .achievement-card.rose-gold .achievement-meta {
-  color: #844564;
+  color: #eee4fb;
 }
 
 html[data-theme="mystic-wizard"] .achievement-card.rose-gold .achievement-age-tag {
-  background: rgba(255, 250, 252, 0.88);
-  color: #8c3f62;
-  border: 1px solid rgba(217, 149, 158, 0.5);
+  background: rgba(25, 23, 53, 0.66);
+  color: #ead8ff;
+  border: 1px solid rgba(185, 154, 210, 0.65);
+}
+
+html[data-theme="mystic-wizard"] .ach-export-check-badge {
+  border-color: #f6d77a;
+  background: rgba(25, 23, 53, 0.85);
+}
+
+html[data-theme="mystic-wizard"] .achievement-card.ach-export-selected .ach-export-check-badge {
+  background: #f6d77a;
+  border-color: #fff0b8;
+  color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .ach-frame-select-pill {
+  border-color: #d6a84f;
+  background: rgba(34, 26, 66, 0.96);
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .history-frame-box.ach-export-frame-selected .ach-frame-select-pill {
+  background: linear-gradient(135deg, #f6d77a, #d6a84f);
+  color: #191735;
 }
 
 /* === 歷史畫框、玻璃與獎章 === */
 html[data-theme="mystic-wizard"] .history-frame-box:not(.anim-frame-staging) {
-  filter: drop-shadow(0 8px 16px rgba(114, 68, 42, 0.22));
+  filter: drop-shadow(0 10px 20px rgba(8, 6, 24, 0.56));
 }
 
 html[data-theme="mystic-wizard"] .history-frame-content {
-  background: rgba(255, 249, 236, 0.34);
+  background: rgba(25, 23, 53, 0.44);
 }
 
 html[data-theme="mystic-wizard"] .history-glass-layer {
@@ -485,61 +700,204 @@ html[data-theme="mystic-wizard"] .history-glass-layer {
       135deg,
       transparent 0px,
       transparent 20px,
-      rgba(255, 250, 232, 0.36) 22px,
-      rgba(255, 246, 214, 0.42) 44px,
+      rgba(246, 215, 122, 0.14) 22px,
+      rgba(255, 240, 184, 0.2) 44px,
       transparent 46px,
       transparent 60px,
-      rgba(247, 230, 255, 0.34) 62px,
-      rgba(255, 252, 240, 0.4) 70px,
+      rgba(185, 154, 210, 0.22) 62px,
+      rgba(255, 248, 224, 0.18) 70px,
       transparent 72px,
       transparent 168px
     ),
     linear-gradient(
       155deg,
-      rgba(255, 244, 214, 0.28) 0%,
-      rgba(246, 228, 255, 0.16) 52%,
-      rgba(255, 236, 198, 0.26) 100%
+      rgba(185, 154, 210, 0.18) 0%,
+      rgba(73, 49, 111, 0.12) 52%,
+      rgba(246, 215, 122, 0.14) 100%
     );
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 248, 224, 0.72),
-    inset 0 4px 10px rgba(217, 152, 54, 0.16),
-    inset 0 -4px 10px rgba(108, 66, 128, 0.12);
+    inset 0 0 0 1.5px rgba(246, 215, 122, 0.55),
+    inset 0 4px 12px rgba(185, 154, 210, 0.18),
+    inset 0 -4px 12px rgba(10, 8, 28, 0.32);
 }
 
 html[data-theme="mystic-wizard"] .history-medal-badge {
-  filter: drop-shadow(0 4px 8px rgba(106, 62, 46, 0.3));
+  filter: drop-shadow(0 5px 10px rgba(8, 6, 24, 0.55));
 }
 
 html[data-theme="mystic-wizard"] .zero-wind-main {
-  stroke: #d6b696;
+  stroke: #b99ad2;
 }
 
 html[data-theme="mystic-wizard"] .zero-medal-shadow {
-  background: radial-gradient(ellipse at center, rgba(114, 68, 42, 0.32) 0%, rgba(114, 68, 42, 0.12) 58%, transparent 78%);
+  background: radial-gradient(ellipse at center, rgba(8, 6, 24, 0.55) 0%, rgba(8, 6, 24, 0.2) 58%, transparent 78%);
 }
 
 html[data-theme="mystic-wizard"] .zero-medal-caption {
-  color: var(--mw-ink-sub);
+  color: var(--mw-text-sub);
 }
 
-/* === 彈窗與按鈕 === */
+/* === 彈窗、表單、使用說明與按鈕 === */
 html[data-theme="mystic-wizard"] .modal-box {
-  background: linear-gradient(180deg, #fffdf8 0%, #fff4e2 100%);
-  border: 2.5px solid #e2b478;
+  background: linear-gradient(180deg, #2b2152 0%, #1d193d 100%);
+  border: 2px solid #d6a84f;
   border-radius: 24px;
-  color: var(--mw-ink);
-  box-shadow: 0 14px 36px rgba(92, 52, 34, 0.26);
+  color: var(--mw-text);
+  box-shadow: 0 16px 40px rgba(6, 4, 20, 0.68);
 }
 
 html[data-theme="mystic-wizard"] .modal-title {
-  color: var(--mw-ink);
+  color: var(--mw-cream);
 }
 
-html[data-theme="mystic-wizard"] .menu-list-btn {
-  background: linear-gradient(135deg, #fffdf7, #fef1dc);
-  border: 1.5px solid #e2be8f;
+html[data-theme="mystic-wizard"] .modal-box .form-label,
+html[data-theme="mystic-wizard"] .modal-box .cd-input-unit,
+html[data-theme="mystic-wizard"] .modal-box .stamp-picker-section-title,
+html[data-theme="mystic-wizard"] .modal-box .crop-zoom-row {
+  color: var(--mw-text);
+}
+
+html[data-theme="mystic-wizard"] .modal-box .preset-stamp-label,
+html[data-theme="mystic-wizard"] .modal-box p[style*="color:#4b5563"],
+html[data-theme="mystic-wizard"] .modal-box p[style*="color:#6b7280"],
+html[data-theme="mystic-wizard"] .modal-box p[style*="color:#374151"],
+html[data-theme="mystic-wizard"] .modal-box p[style*="color:#1f2937"],
+html[data-theme="mystic-wizard"] .modal-box div[style*="color:#4b5563"],
+html[data-theme="mystic-wizard"] .modal-box div[style*="color:#6b7280"],
+html[data-theme="mystic-wizard"] .modal-box span[style*="color:#6b7280"],
+html[data-theme="mystic-wizard"] .modal-box span[style*="color:#475569"] {
+  color: var(--mw-text-sub) !important;
+}
+
+/* 保留淺底動態區塊（家庭列表、誰最疼我排行榜）的深色文字可讀性 */
+html[data-theme="mystic-wizard"] #my-families-switch-list .menu-list-btn {
+  color: #191735 !important;
+}
+
+html[data-theme="mystic-wizard"] .modal-box div[style*="background:#"] {
+  color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .form-input,
+html[data-theme="mystic-wizard"] .setting-select {
+  background: #191735;
+  color: var(--mw-text) !important;
+  border-color: #68458d;
+}
+
+html[data-theme="mystic-wizard"] .chip-check {
+  background: #35275e;
+  color: var(--mw-text);
+  border: 1px solid #68458d;
+}
+
+html[data-theme="mystic-wizard"] .chip-check-achievement {
+  color: #191735 !important;
+}
+
+html[data-theme="mystic-wizard"] .menu-list-btn,
+html[data-theme="mystic-wizard"] .setting-select-box,
+html[data-theme="mystic-wizard"] .theme-option-card {
+  background: linear-gradient(135deg, #392968, #281f4d);
+  border: 1.5px solid #68458d;
   border-radius: 14px;
-  color: var(--mw-ink);
+  color: var(--mw-text);
+}
+
+html[data-theme="mystic-wizard"] .theme-option-name {
+  color: var(--mw-cream);
+}
+
+html[data-theme="mystic-wizard"] .theme-option-desc {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .theme-option-card.active {
+  background: linear-gradient(135deg, #49316f, #352562);
+  border-color: #f6d77a;
+  box-shadow: 0 0 0 2px rgba(246, 215, 122, 0.28);
+}
+
+html[data-theme="mystic-wizard"] .invite-code-box {
+  background: rgba(25, 23, 53, 0.78);
+  border-color: #d6a84f;
+}
+
+html[data-theme="mystic-wizard"] .invite-code-num {
+  color: var(--mw-gold-bright) !important;
+}
+
+html[data-theme="mystic-wizard"] .preset-stamp-icon,
+html[data-theme="mystic-wizard"] .custom-stamp-item {
+  background: rgba(25, 23, 53, 0.72);
+}
+
+html[data-theme="mystic-wizard"] .preset-stamp-icon.active-stamp,
+html[data-theme="mystic-wizard"] .custom-stamp-item.active-stamp {
+  border-color: #f6d77a;
+  background: rgba(73, 49, 111, 0.85);
+}
+
+html[data-theme="mystic-wizard"] .frame-overview-card {
+  background: #312358;
+  border-color: #68458d;
+}
+
+html[data-theme="mystic-wizard"] .frame-overview-card.active-current {
+  border-color: #f6d77a;
+  background: #49316f;
+}
+
+html[data-theme="mystic-wizard"] .frame-overview-title {
+  color: var(--mw-cream);
+}
+
+html[data-theme="mystic-wizard"] .frame-overview-desc {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .frame-preview-nav-btn {
+  background: #312358;
+  border-color: #68458d;
+  color: var(--mw-gold-bright);
+}
+
+html[data-theme="mystic-wizard"] .guide-tabs {
+  background: #191735;
+}
+
+html[data-theme="mystic-wizard"] .guide-tab-btn {
+  color: var(--mw-text-sub);
+}
+
+html[data-theme="mystic-wizard"] .guide-tab-btn.active {
+  background: linear-gradient(135deg, #f6d77a, #d6a84f);
+  color: #191735;
+}
+
+html[data-theme="mystic-wizard"] .guide-scroll-area {
+  color: var(--mw-text);
+}
+
+html[data-theme="mystic-wizard"] .guide-section {
+  background: rgba(45, 33, 82, 0.88);
+  border-color: #68458d;
+}
+
+html[data-theme="mystic-wizard"] .guide-section-title,
+html[data-theme="mystic-wizard"] .guide-link,
+html[data-theme="mystic-wizard"] .guide-table td:nth-child(2) {
+  color: var(--mw-gold-bright) !important;
+}
+
+html[data-theme="mystic-wizard"] .guide-table th {
+  background: #49316f;
+  color: var(--mw-cream);
+  border-color: #68458d;
+}
+
+html[data-theme="mystic-wizard"] .guide-table td {
+  border-color: #68458d;
 }
 
 html[data-theme="mystic-wizard"] .btn {
@@ -547,16 +905,16 @@ html[data-theme="mystic-wizard"] .btn {
 }
 
 html[data-theme="mystic-wizard"] .btn-primary {
-  background: linear-gradient(135deg, #f5b33d 0%, #eb8a4f 100%);
-  color: #fffdf8;
-  border: 1.5px solid #fbe0a4;
-  box-shadow: 0 4px 10px rgba(224, 136, 48, 0.28);
+  background: linear-gradient(135deg, #f6d77a 0%, #d6a84f 100%);
+  color: #191735;
+  border: 1.5px solid #fff0b8;
+  box-shadow: 0 4px 12px rgba(214, 168, 79, 0.34);
 }
 
 html[data-theme="mystic-wizard"] .btn-secondary {
-  background: #f5e6d3;
-  color: #624258;
-  border: 1.5px solid #dfc19d;
+  background: #49316f;
+  color: var(--mw-cream);
+  border: 1.5px solid #68458d;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -565,3 +923,4 @@ html[data-theme="mystic-wizard"] .btn-secondary {
     animation: none !important;
   }
 }
+

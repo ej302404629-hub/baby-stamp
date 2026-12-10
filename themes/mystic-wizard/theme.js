@@ -118,16 +118,17 @@
       }
       .mw-ambient-star {
         position: absolute;
-        color: #f3b23f;
-        opacity: 0.45;
+        color: #f6d77a;
+        text-shadow: 0 0 8px rgba(185, 154, 210, 0.72);
+        opacity: 0.55;
         animation: mwAmbientFloat var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
       }
       @keyframes mwAmbientFloat {
-        0%, 100% { transform: translateY(0) scale(0.92) rotate(0deg); opacity: 0.25; }
-        50% { transform: translateY(-10px) scale(1.12) rotate(14deg); opacity: 0.65; }
+        0%, 100% { transform: translateY(0) scale(0.92) rotate(0deg); opacity: 0.28; }
+        50% { transform: translateY(-10px) scale(1.12) rotate(14deg); opacity: 0.78; }
       }
 
-      /* 自訂設定按鈕：暖金魔法帽徽章 */
+      /* 自訂設定按鈕：無圓框放大版魔法帽直接當按鈕 */
       html[data-theme="${THEME_ID}"] #btn-open-settings > svg:not(.mw-gear-svg),
       html[data-theme="${THEME_ID}"] .inline-gear-icon > svg:not(.mw-gear-svg) {
         display: none;
@@ -136,8 +137,12 @@
         display: none;
         width: 100%;
         height: 100%;
+        overflow: visible;
       }
-      html[data-theme="${THEME_ID}"] #btn-open-settings .mw-gear-svg,
+      html[data-theme="${THEME_ID}"] #btn-open-settings .mw-gear-svg {
+        display: block;
+        filter: drop-shadow(0 3px 6px rgba(10, 8, 28, 0.58)) drop-shadow(0 0 8px rgba(246, 215, 122, 0.35));
+      }
       html[data-theme="${THEME_ID}"] .inline-gear-icon .mw-gear-svg {
         display: block;
       }
@@ -272,15 +277,15 @@
         left: 50%;
         bottom: max(28px, env(safe-area-inset-bottom, 20px));
         transform: translate(-50%, 12px) scale(0.92);
-        background: linear-gradient(135deg, #fffdf6 0%, #fef0cd 100%);
-        color: #543154;
-        border: 2.5px solid #f0b143;
+        background: linear-gradient(135deg, #49316f 0%, #271d4d 100%);
+        color: #fff0b8;
+        border: 2.5px solid #f6d77a;
         border-radius: 999px;
         padding: 9px 22px;
         font-size: 16px;
         font-weight: 900;
         letter-spacing: 0.4px;
-        box-shadow: 0 8px 22px rgba(18, 16, 42, 0.5), 0 0 18px rgba(247, 194, 78, 0.48);
+        box-shadow: 0 8px 22px rgba(12, 10, 34, 0.65), 0 0 18px rgba(185, 154, 210, 0.52);
         opacity: 0;
         transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
         text-align: center;
@@ -505,13 +510,18 @@
   function getSettingsHatSVG() {
     return `
       <svg class="mw-gear-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="44" fill="#fff6e2" stroke="#d69847" stroke-width="3.5" />
-        <path d="M 18 68 Q 50 56 82 68 Q 50 78 18 68 Z" fill="#8457ab" stroke="#4f2d56" stroke-width="3.6" stroke-linejoin="round" />
-        <path d="M 31 65 C 35 46, 44 26, 59 19 C 65 17, 70 22, 66 28 C 62 34, 65 48, 70 65 Z" fill="#9264b8" stroke="#4f2d56" stroke-width="3.6" stroke-linejoin="round" />
-        <path d="M 32 59 Q 50 54 69 59 L 70 65 Q 50 61 31 65 Z" fill="#f5b841" stroke="#4f2d56" stroke-width="2.4" />
-        <polygon points="50,49 52.6,55 59,55.5 54,59.5 55.6,66 50,62.5 44.4,66 46,59.5 41,55.5 47.4,55" fill="#fff3b0" stroke="#4f2d56" stroke-width="1.8" stroke-linejoin="round" />
-        <path d="M 24 34 L 26 39 L 31 41 L 26 43 L 24 48 L 22 43 L 17 41 L 22 39 Z" fill="#f3ad3a" />
-        <circle cx="77" cy="36" r="3" fill="#eb8467" />
+        <!-- 放大版滿版魔法帽直接當設定按鈕（無外圓框） -->
+        <path d="M 4 76 Q 50 58 96 76 Q 50 93 4 76 Z" fill="#49316f" stroke="#f6d77a" stroke-width="3.6" stroke-linejoin="round" />
+        <path d="M 10 75 Q 50 62 90 75 Q 50 87 10 75 Z" fill="#68458d" />
+        <path d="M 22 72 C 28 45, 42 18, 66 8 C 75 5, 83 12, 77 21 C 71 29, 75 50, 81 72 Z" fill="#68458d" stroke="#f6d77a" stroke-width="3.6" stroke-linejoin="round" />
+        <path d="M 25 71 C 30 48, 42 24, 62 13 C 54 32, 52 52, 55 71 Z" fill="#49316f" opacity="0.55" />
+        <path d="M 23 63 Q 52 56 79 63 L 81 73 Q 52 67 22 73 Z" fill="#d6a84f" stroke="#191735" stroke-width="2.6" stroke-linejoin="round" />
+        <path d="M 27 65 Q 52 59 76 65" fill="none" stroke="#fff0b8" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+        <polygon points="51,48 54.8,56.5 64,57.4 57,63.2 59.2,72.2 51,67.4 42.8,72.2 45,63.2 38,57.4 47.2,56.5" fill="#f6d77a" stroke="#191735" stroke-width="2.2" stroke-linejoin="round" />
+        <circle cx="77" cy="15" r="4.5" fill="#fff0b8" stroke="#d6a84f" stroke-width="1.8" />
+        <path d="M 17 26 L 19.6 32.8 L 26.4 35.4 L 19.6 38 L 17 44.8 L 14.4 38 L 7.6 35.4 L 14.4 32.8 Z" fill="#f6d77a" />
+        <path d="M 87 38 L 88.8 42.4 L 93.2 44.2 L 88.8 46 L 87 50.4 L 85.2 46 L 80.8 44.2 L 85.2 42.4 Z" fill="#b99ad2" />
+        <circle cx="31" cy="20" r="2.6" fill="#fff0b8" />
       </svg>`;
   }
 
@@ -523,21 +533,21 @@
       <svg class="wood-corner ${posClass}" viewBox="0 0 44 44" overflow="visible">
         <defs>
           <linearGradient id="${gid}_g" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#fff4bf" />
-            <stop offset="45%" stop-color="#f3b644" />
-            <stop offset="100%" stop-color="#c4781c" />
+            <stop offset="0%" stop-color="#fff0b8" />
+            <stop offset="48%" stop-color="#f6d77a" />
+            <stop offset="100%" stop-color="#d6a84f" />
           </linearGradient>
         </defs>
         <g${transformAttr ? ` transform="${transformAttr}"` : ""}>
           <path d="M 3.5 4.2 L 21 3.2 L 21 17.5 L 17.5 17.5 L 17.5 21 L 3.2 21 Z"
-            fill="#d9964e" stroke="#5a3350" stroke-width="2.1" stroke-linejoin="round" />
+            fill="#49316f" stroke="#191735" stroke-width="2.1" stroke-linejoin="round" />
           <path d="M 39 3 C 41.5 3, 41.8 6.4, 39.6 9.4 C 35 15.2, 28 16.5, 23.6 21 C 19.2 25.5, 15.2 35, 9.4 39.6 C 6.4 41.8, 3 41.5, 3 39 C 2.8 25.4, 5.2 15.4, 10.4 10.4 C 15.4 5.2, 25.4 2.8, 39 3 Z"
-            fill="url(#${gid}_g)" stroke="#5a3350" stroke-width="2" stroke-linejoin="round" />
-          <circle cx="16.5" cy="16.5" r="7.5" fill="#8d62b2" stroke="#5a3350" stroke-width="1.8" />
+            fill="url(#${gid}_g)" stroke="#191735" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="16.5" cy="16.5" r="7.5" fill="#68458d" stroke="#191735" stroke-width="1.8" />
           <path d="M 16.5 11.2 Q 17.6 15.4, 21.8 16.5 Q 17.6 17.6, 16.5 21.8 Q 15.4 17.6, 11.2 16.5 Q 15.4 15.4, 16.5 11.2 Z"
-            fill="#fff1a6" stroke="#5a3350" stroke-width="1.1" stroke-linejoin="round" />
-          <circle cx="34.5" cy="7.2" r="2.2" fill="#fff2b2" stroke="#5a3350" stroke-width="1.1" />
-          <circle cx="7.2" cy="34.5" r="2.2" fill="#fff2b2" stroke="#5a3350" stroke-width="1.1" />
+            fill="#fff0b8" stroke="#191735" stroke-width="1.1" stroke-linejoin="round" />
+          <circle cx="34.5" cy="7.2" r="2.2" fill="#b99ad2" stroke="#191735" stroke-width="1.1" />
+          <circle cx="7.2" cy="34.5" r="2.2" fill="#b99ad2" stroke="#191735" stroke-width="1.1" />
         </g>
       </svg>`;
   }
@@ -550,23 +560,23 @@
       <div class="history-wood-frame" aria-hidden="true">
         <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none" overflow="hidden">
           <path vector-effect="non-scaling-stroke" d="M 0 3 C 62 1, 130 5, 198 2 C 244 1, 276 4, 300 3 L 300 15 C 246 16, 180 12, 114 15 C 66 17, 28 13, 0 15 Z"
-            fill="#d99750" stroke="#5a3350" stroke-width="2.4" stroke-linejoin="round" />
-          <path vector-effect="non-scaling-stroke" d="M 16 7 L 284 7" fill="none" stroke="#fce29a" stroke-width="1.6" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
+            fill="#49316f" stroke="#191735" stroke-width="2.4" stroke-linejoin="round" />
+          <path vector-effect="non-scaling-stroke" d="M 16 7 L 284 7" fill="none" stroke="#f6d77a" stroke-width="1.6" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
         </svg>
         <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none" overflow="hidden">
           <path vector-effect="non-scaling-stroke" d="M 0 3 C 66 5, 138 1, 206 4 C 248 6, 278 2, 300 4 L 300 15 C 242 13, 178 17, 110 14 C 62 12, 26 16, 0 14 Z"
-            fill="#ce8a44" stroke="#5a3350" stroke-width="2.4" stroke-linejoin="round" />
-          <path vector-effect="non-scaling-stroke" d="M 16 10 L 284 10" fill="none" stroke="#fce29a" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
+            fill="#3e2861" stroke="#191735" stroke-width="2.4" stroke-linejoin="round" />
+          <path vector-effect="non-scaling-stroke" d="M 16 10 L 284 10" fill="none" stroke="#d6a84f" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
         </svg>
         <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none" overflow="hidden">
           <path vector-effect="non-scaling-stroke" d="M 3 0 C 1 64, 5 132, 2 200 C 1 246, 4 278, 3 300 L 15 300 C 16 244, 12 178, 15 112 C 17 64, 13 28, 15 0 Z"
-            fill="#d5924c" stroke="#5a3350" stroke-width="2.4" stroke-linejoin="round" />
-          <path vector-effect="non-scaling-stroke" d="M 8 16 L 8 284" fill="none" stroke="#fce29a" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
+            fill="#49316f" stroke="#191735" stroke-width="2.4" stroke-linejoin="round" />
+          <path vector-effect="non-scaling-stroke" d="M 8 16 L 8 284" fill="none" stroke="#f6d77a" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
         </svg>
         <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none" overflow="hidden">
           <path vector-effect="non-scaling-stroke" d="M 3 0 C 5 66, 1 136, 4 204 C 6 248, 2 278, 4 300 L 15 300 C 13 242, 17 176, 14 108 C 12 62, 16 26, 14 0 Z"
-            fill="#ca8540" stroke="#5a3350" stroke-width="2.4" stroke-linejoin="round" />
-          <path vector-effect="non-scaling-stroke" d="M 10 16 L 10 284" fill="none" stroke="#fce29a" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
+            fill="#3e2861" stroke="#191735" stroke-width="2.4" stroke-linejoin="round" />
+          <path vector-effect="non-scaling-stroke" d="M 10 16 L 10 284" fill="none" stroke="#d6a84f" stroke-width="1.5" stroke-dasharray="14 8 3 8" stroke-linecap="round" />
         </svg>
         ${getWizardCornerSVG("wood-corner-tl", "", `mwf_${seq}_tl`)}
         ${getWizardCornerSVG("wood-corner-tr", "translate(44,0) scale(-1,1)", `mwf_${seq}_tr`)}
@@ -584,20 +594,20 @@
         <svg viewBox="0 0 96 112" aria-hidden="true">
           <defs>
             <linearGradient id="mw_md_g_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fff0a6" />
-              <stop offset="55%" stop-color="#f5b841" />
-              <stop offset="100%" stop-color="#d68320" />
+              <stop offset="0%" stop-color="#fff0b8" />
+              <stop offset="50%" stop-color="#f6d77a" />
+              <stop offset="100%" stop-color="#d6a84f" />
             </linearGradient>
           </defs>
-          <path d="M 33 68 L 20 105 L 34 99 L 43 109 L 51 71 Z" fill="#eb8467" stroke="#542f52" stroke-width="3.4" stroke-linejoin="round" />
-          <path d="M 63 68 L 76 105 L 62 99 L 53 109 L 45 71 Z" fill="#9569ba" stroke="#542f52" stroke-width="3.4" stroke-linejoin="round" />
-          <circle cx="48" cy="51" r="32" fill="url(#mw_md_g_${seq})" stroke="#542f52" stroke-width="3.6" />
-          <circle cx="48" cy="51" r="24.5" fill="#fff7dc" stroke="#d48926" stroke-width="2.2" stroke-dasharray="4 3" />
-          <path d="M 27 25 Q 48 18 69 25 Q 48 31 27 25 Z" fill="#8255a8" stroke="#542f52" stroke-width="2.8" stroke-linejoin="round" />
-          <path d="M 36 23 C 39 12, 46 4, 57 3 C 60 3, 62 6, 59 9 C 56 12, 58 18, 61 23 Z" fill="#9668be" stroke="#542f52" stroke-width="2.8" stroke-linejoin="round" />
-          <path d="M 37 20 Q 48 17 60 20" fill="none" stroke="#fde07a" stroke-width="3" stroke-linecap="round" />
+          <path d="M 33 68 L 20 105 L 34 99 L 43 109 L 51 71 Z" fill="#49316f" stroke="#191735" stroke-width="3.4" stroke-linejoin="round" />
+          <path d="M 63 68 L 76 105 L 62 99 L 53 109 L 45 71 Z" fill="#68458d" stroke="#191735" stroke-width="3.4" stroke-linejoin="round" />
+          <circle cx="48" cy="51" r="32" fill="url(#mw_md_g_${seq})" stroke="#191735" stroke-width="3.6" />
+          <circle cx="48" cy="51" r="24.5" fill="#fff6d6" stroke="#d6a84f" stroke-width="2.2" stroke-dasharray="4 3" />
+          <path d="M 27 25 Q 48 18 69 25 Q 48 31 27 25 Z" fill="#49316f" stroke="#191735" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M 36 23 C 39 12, 46 4, 57 3 C 60 3, 62 6, 59 9 C 56 12, 58 18, 61 23 Z" fill="#68458d" stroke="#191735" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M 37 20 Q 48 17 60 20" fill="none" stroke="#f6d77a" stroke-width="3" stroke-linecap="round" />
           <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
-            fill="#542f52" font-size="${fontSize}" font-weight="900"
+            fill="#191735" font-size="${fontSize}" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">${escapeHTML(textStr)}</text>
         </svg>
       </div>`;
@@ -610,17 +620,17 @@
         <svg viewBox="0 0 96 112" aria-hidden="true">
           <defs>
             <linearGradient id="mw_zm_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#f3eaf8" />
-              <stop offset="100%" stop-color="#d5c2df" />
+              <stop offset="0%" stop-color="#68458d" />
+              <stop offset="100%" stop-color="#352559" />
             </linearGradient>
           </defs>
-          <path d="M 33 68 L 20 105 L 34 99 L 43 109 L 51 71 Z" fill="#cbb7d8" stroke="#542f52" stroke-width="3.4" stroke-linejoin="round" />
-          <path d="M 63 68 L 76 105 L 62 99 L 53 109 L 45 71 Z" fill="#d9c3ac" stroke="#542f52" stroke-width="3.4" stroke-linejoin="round" />
-          <circle cx="48" cy="51" r="32" fill="url(#mw_zm_${seq})" stroke="#542f52" stroke-width="3.6" />
-          <circle cx="48" cy="51" r="24.5" fill="#fdf9f3" stroke="#9d85a8" stroke-width="2.2" stroke-dasharray="4 3" />
-          <path d="M 41 16 C 45 11, 55 11, 57 18 C 52 15, 46 16, 41 16 Z" fill="#f5c663" stroke="#542f52" stroke-width="2" />
+          <path d="M 33 68 L 20 105 L 34 99 L 43 109 L 51 71 Z" fill="#3a2b5c" stroke="#191735" stroke-width="3.4" stroke-linejoin="round" />
+          <path d="M 63 68 L 76 105 L 62 99 L 53 109 L 45 71 Z" fill="#4e3875" stroke="#191735" stroke-width="3.4" stroke-linejoin="round" />
+          <circle cx="48" cy="51" r="32" fill="url(#mw_zm_${seq})" stroke="#191735" stroke-width="3.6" />
+          <circle cx="48" cy="51" r="24.5" fill="#251d47" stroke="#b99ad2" stroke-width="2.2" stroke-dasharray="4 3" />
+          <path d="M 41 16 C 45 11, 55 11, 57 18 C 52 15, 46 16, 41 16 Z" fill="#f6d77a" stroke="#191735" stroke-width="2" />
           <text x="48" y="52" text-anchor="middle" dominant-baseline="central"
-            fill="#6c5675" font-size="28" font-weight="900"
+            fill="#fff0b8" font-size="28" font-weight="900"
             font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif">0</text>
         </svg>
       </div>`;
@@ -632,14 +642,14 @@
       <svg viewBox="0 0 60 60" aria-hidden="true">
         <defs>
           <radialGradient id="${gid}" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#fffef4" stop-opacity="1" />
-            <stop offset="45%" stop-color="#fde07a" stop-opacity="0.95" />
-            <stop offset="76%" stop-color="#c38ef0" stop-opacity="0.45" />
-            <stop offset="100%" stop-color="#c38ef0" stop-opacity="0" />
+            <stop offset="0%" stop-color="#fff0b8" stop-opacity="1" />
+            <stop offset="45%" stop-color="#f6d77a" stop-opacity="0.95" />
+            <stop offset="76%" stop-color="#b99ad2" stop-opacity="0.48" />
+            <stop offset="100%" stop-color="#b99ad2" stop-opacity="0" />
           </radialGradient>
         </defs>
         <circle cx="30" cy="30" r="24" fill="url(#${gid})" />
-        <path d="M30 2 L35 23 L58 30 L35 37 L30 58 L25 37 L2 30 L25 23 Z" fill="#fff7cc" />
+        <path d="M30 2 L35 23 L58 30 L35 37 L30 58 L25 37 L2 30 L25 23 Z" fill="#fff0b8" />
         <path d="M30 10 L32.5 26.5 L50 30 L32.5 33.5 L30 50 L27.5 33.5 L10 30 L27.5 26.5 Z" fill="#ffffff" />
       </svg>`;
   }
@@ -657,21 +667,21 @@
     }
 
     const grad = ctx.createLinearGradient(0, 0, width * 0.25, height);
-    grad.addColorStop(0, "#fff8ec");
-    grad.addColorStop(0.52, "#fdf1dc");
-    grad.addColorStop(1, "#fbe8cf");
+    grad.addColorStop(0, "#14122d");
+    grad.addColorStop(0.52, "#191735");
+    grad.addColorStop(1, "#241c4a");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
     const glow1 = ctx.createRadialGradient(width * 0.16, height * 0.14, 10, width * 0.16, height * 0.14, width * 0.55);
-    glow1.addColorStop(0, "rgba(254, 224, 168, 0.55)");
-    glow1.addColorStop(1, "rgba(254, 224, 168, 0)");
+    glow1.addColorStop(0, "rgba(104, 69, 141, 0.48)");
+    glow1.addColorStop(1, "rgba(104, 69, 141, 0)");
     ctx.fillStyle = glow1;
     ctx.fillRect(0, 0, width, height);
 
     const glow2 = ctx.createRadialGradient(width * 0.85, height * 0.35, 10, width * 0.85, height * 0.35, width * 0.5);
-    glow2.addColorStop(0, "rgba(229, 204, 246, 0.38)");
-    glow2.addColorStop(1, "rgba(229, 204, 246, 0)");
+    glow2.addColorStop(0, "rgba(185, 154, 210, 0.24)");
+    glow2.addColorStop(1, "rgba(185, 154, 210, 0)");
     ctx.fillStyle = glow2;
     ctx.fillRect(0, 0, width, height);
 
@@ -681,7 +691,7 @@
         const ox = ((y / 92) % 2) * 38;
         const px = x + ox;
         if (px > width - 14) continue;
-        ctx.fillStyle = (Math.floor(x + y) % 3 === 0) ? "rgba(181, 138, 214, 0.28)" : "rgba(245, 184, 65, 0.34)";
+        ctx.fillStyle = (Math.floor(x + y) % 3 === 0) ? "rgba(185, 154, 210, 0.34)" : "rgba(246, 215, 122, 0.38)";
         ctx.beginPath();
         ctx.moveTo(px, y - 6);
         ctx.quadraticCurveTo(px + 1.5, y - 1.5, px + 6, y);
@@ -699,19 +709,19 @@
     const isSimple = Boolean(info?.isSimpleGoal);
 
     ctx.save();
-    ctx.shadowColor = isSimple ? "rgba(184, 108, 130, 0.22)" : "rgba(196, 130, 32, 0.2)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
+    ctx.shadowColor = "rgba(8, 6, 24, 0.45)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 5;
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     const bgGrad = ctx.createLinearGradient(x, y, x + width, y + height);
     if (isSimple) {
-      bgGrad.addColorStop(0, "#fff9f5");
-      bgGrad.addColorStop(0.55, "#fde6dc");
-      bgGrad.addColorStop(1, "#f4dff8");
+      bgGrad.addColorStop(0, "#4b2d70");
+      bgGrad.addColorStop(0.55, "#68458d");
+      bgGrad.addColorStop(1, "#3c245a");
     } else {
-      bgGrad.addColorStop(0, "#fffdf4");
-      bgGrad.addColorStop(0.58, "#feefc9");
-      bgGrad.addColorStop(1, "#f8dfad");
+      bgGrad.addColorStop(0, "#3c296e");
+      bgGrad.addColorStop(0.56, "#49316f");
+      bgGrad.addColorStop(1, "#2b1e4d");
     }
     ctx.fillStyle = bgGrad;
     ctx.fill();
@@ -720,12 +730,12 @@
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-    ctx.fillStyle = isSimple ? "#b86c82" : "#c97f1d";
+    ctx.fillStyle = isSimple ? "#e2c6f8" : "#f6d77a";
     ctx.fillRect(x, y, 6, height);
 
     const sx = x + width - 18;
     const sy = y + 16;
-    ctx.fillStyle = isSimple ? "rgba(184, 108, 130, 0.28)" : "rgba(224, 152, 36, 0.34)";
+    ctx.fillStyle = isSimple ? "rgba(234, 216, 255, 0.42)" : "rgba(246, 215, 122, 0.45)";
     ctx.beginPath();
     ctx.moveTo(sx, sy - 6);
     ctx.quadraticCurveTo(sx + 1.4, sy - 1.4, sx + 6, sy);
@@ -736,30 +746,32 @@
     ctx.restore();
 
     helpers.drawRoundRect(ctx, x + 1, y + 1, width - 2, height - 2, radius - 1);
-    ctx.strokeStyle = isSimple ? "#d9959e" : "#e2a743";
+    ctx.strokeStyle = isSimple ? "#b99ad2" : "#d6a84f";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     return isSimple
       ? {
-          titleColor: "#5d2d45",
-          metaColor: "#844564",
-          tagBg: "rgba(255, 250, 252, 0.88)",
-          tagBorder: "rgba(217, 149, 158, 0.5)",
-          tagColor: "#8c3f62",
-          badgeBg: "#fff9fa",
-          badgeBorder: "#d9959e",
-          badgeShadow: "rgba(184, 108, 130, 0.24)"
+          titleColor: "#fff0b8",
+          metaColor: "#eee4fb",
+          textShadowColor: "rgba(15, 10, 35, 0.7)",
+          tagBg: "rgba(25, 23, 53, 0.66)",
+          tagBorder: "rgba(185, 154, 210, 0.65)",
+          tagColor: "#ead8ff",
+          badgeBg: "#281c47",
+          badgeBorder: "#b99ad2",
+          badgeShadow: "rgba(185, 154, 210, 0.28)"
         }
       : {
-          titleColor: "#5a3418",
-          metaColor: "#845026",
-          tagBg: "rgba(255, 252, 242, 0.88)",
-          tagBorder: "rgba(226, 167, 67, 0.5)",
-          tagColor: "#8f4e16",
-          badgeBg: "#fffdf5",
-          badgeBorder: "#e2a743",
-          badgeShadow: "rgba(196, 130, 32, 0.26)"
+          titleColor: "#fff0b8",
+          metaColor: "#ddd0f0",
+          textShadowColor: "rgba(15, 10, 35, 0.7)",
+          tagBg: "rgba(25, 23, 53, 0.72)",
+          tagBorder: "rgba(214, 168, 79, 0.6)",
+          tagColor: "#f6d77a",
+          badgeBg: "#221a42",
+          badgeBorder: "#d6a84f",
+          badgeShadow: "rgba(214, 168, 79, 0.3)"
         };
   }
 
@@ -768,9 +780,9 @@
     helpers.drawRoundRect(ctx, rect.x + 11, rect.y + 11, rect.width - 22, rect.height - 22, 10);
     ctx.clip();
     const sheen = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.width * 0.7, rect.y + rect.height);
-    sheen.addColorStop(0, "rgba(255, 244, 214, 0.28)");
-    sheen.addColorStop(0.52, "rgba(246, 228, 255, 0.14)");
-    sheen.addColorStop(1, "rgba(255, 236, 198, 0.24)");
+    sheen.addColorStop(0, "rgba(185, 154, 210, 0.2)");
+    sheen.addColorStop(0.52, "rgba(73, 49, 111, 0.12)");
+    sheen.addColorStop(1, "rgba(246, 215, 122, 0.16)");
     ctx.fillStyle = sheen;
     ctx.fillRect(rect.x + 11, rect.y + 11, rect.width - 22, rect.height - 22);
     ctx.restore();
@@ -1360,7 +1372,8 @@
     if (bonusRows.length === 0) return;
 
     const dur = Math.round(780 * Math.min(1.4, Math.max(0.6, scale * 0.55)));
-    const moteColors = ["#fde07a", "#f5a638", "#d29cf5", "#ffaf87"];
+    const moteColors = ["#f6d77a", "#d6a84f", "#b99ad2", "#fff0b8"];
+
     const motes = [];
 
     bonusRows.forEach((row) => {
