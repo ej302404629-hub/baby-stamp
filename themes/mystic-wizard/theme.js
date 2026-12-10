@@ -2,13 +2,37 @@
   if (typeof window.registerBabyStampTheme !== "function") return;
 
   const THEME_ID = "mystic-wizard";
-  const TRIGGER_PROBABILITY = 0.4; // 五分之二（40%）機率
+  const TRIGGER_PROBABILITY = 1; // 100% 必觸發（日後調整機率請改此值，範圍 0～1，例如 0.4 為 40%）
 
   const BG_MEDIA = {
     enabled: true,
     video: "themes/mystic-wizard/bg.mp4",
     poster: "themes/mystic-wizard/bg-poster.jpg",
     hideSvgSceneOnVideo: true
+  };
+  const MAGIC_VIDEO = {
+    src: "themes/mystic-wizard/video_1.mp4", // 影片請放在 themes/mystic-wizard/ 資料夾內
+    introStart: 0.4,       // 影片淡入起始秒數
+    flyStartAt: 1.35,      // 圖章起飛往魔法師身上飛去的影片時間點
+    loopStart: 6.5,        // 兩頂帽子出現後，1 秒倒轉循環起點
+    loopEnd: 7.5,          // 1 秒倒轉循環終點（6.5s ⇄ 7.5s）
+    wizardPoint: { x: 0.5, y: 0.52 },
+    hats: {
+      left: {
+        start: 8.75,       // 左帽開啟起點
+        revealAt: 9.45,    // 左帽全開金光處（猜對時顯示發光 SVG 圖章）
+        holdAt: 9.95,      // 猜對定格時間點
+        wrongEnd: 10.25,   // 猜錯播完結束點
+        point: { x: 0.19, y: 0.46 }
+      },
+      right: {
+        start: 11.25,      // 右帽開啟起點（跳過左帽）
+        revealAt: 11.95,   // 右帽全開金光處（猜對時顯示發光 SVG 圖章）
+        holdAt: 12.7,      // 猜對定格時間點
+        wrongEnd: 13.2,    // 猜錯播完結束點
+        point: { x: 0.82, y: 0.46 }
+      }
+    }
   };
 
   let frameSeq = 0;
@@ -168,205 +192,153 @@
         -webkit-user-select: none;
         overflow: hidden;
       }
-      .mw-stage-backdrop {
+      /* 互動影片舞台層 */
+      .mw-video-backdrop {
         position: absolute;
         inset: 0;
-        background: radial-gradient(circle at 50% 38%, rgba(102, 66, 128, 0.62) 0%, rgba(58, 34, 68, 0.74) 100%);
-        backdrop-filter: blur(3px);
-        opacity: 0;
-        transition: opacity 0.35s ease;
-      }
-      .mw-stage-backdrop.is-visible {
-        opacity: 1;
-      }
-
-      .mw-stage-center {
-        position: absolute;
-        inset: 0;
+        background: #141838;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
+        opacity: 0;
+        transition: opacity 0.42s ease;
         pointer-events: none;
-        padding: 16px;
+      }
+      .mw-video-backdrop.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .mw-video-frame {
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .mw-show-video {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: fill;
+        pointer-events: none;
+      }
+      .mw-video-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
       }
 
-      /* 魔法師對話氣泡 */
+      /* 兩頂魔法帽點擊感應熱區（依影片實際比例對齊左右帽） */
+      .mw-hat-hotspot {
+        position: absolute;
+        border: 2.5px dashed rgba(253, 224, 122, 0);
+        border-radius: 50%;
+        background: transparent;
+        padding: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.26s ease, transform 0.16s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mw-hat-left {
+        left: 1%;
+        top: 35%;
+        width: 35%;
+        height: 21%;
+      }
+      .mw-hat-right {
+        left: 64%;
+        top: 37%;
+        width: 35%;
+        height: 21%;
+      }
+      .mw-hat-hotspot.is-selectable {
+        pointer-events: auto;
+        cursor: pointer;
+        opacity: 1;
+        border-color: rgba(253, 224, 122, 0.85);
+        box-shadow: 0 0 22px rgba(250, 204, 72, 0.55), inset 0 0 18px rgba(253, 224, 122, 0.25);
+        animation: mwHotspotPulse 1.35s ease-in-out infinite;
+      }
+      .mw-hat-hotspot.is-selectable:active {
+        transform: scale(0.92);
+      }
+      @keyframes mwHotspotPulse {
+        0%, 100% { transform: scale(0.97); box-shadow: 0 0 16px rgba(250, 204, 72, 0.45), inset 0 0 12px rgba(253, 224, 122, 0.2); }
+        50% { transform: scale(1.04); box-shadow: 0 0 28px rgba(253, 224, 122, 0.88), inset 0 0 22px rgba(253, 224, 122, 0.35); }
+      }
+
+      /* 影片下方引導提示氣泡 */
       .mw-speech-pill {
+        position: fixed;
+        left: 50%;
+        bottom: max(28px, env(safe-area-inset-bottom, 20px));
+        transform: translate(-50%, 12px) scale(0.92);
         background: linear-gradient(135deg, #fffdf6 0%, #fef0cd 100%);
         color: #543154;
         border: 2.5px solid #f0b143;
         border-radius: 999px;
-        padding: 8px 20px;
+        padding: 9px 22px;
         font-size: 16px;
         font-weight: 900;
         letter-spacing: 0.4px;
-        box-shadow: 0 8px 22px rgba(42, 20, 48, 0.32), 0 0 18px rgba(247, 194, 78, 0.42);
-        margin-bottom: 10px;
+        box-shadow: 0 8px 22px rgba(18, 16, 42, 0.5), 0 0 18px rgba(247, 194, 78, 0.48);
         opacity: 0;
-        transform: translateY(10px) scale(0.92);
         transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1);
         text-align: center;
         max-width: 90vw;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 368;
       }
       .mw-speech-pill.is-show {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate(-50%, 0) scale(1);
       }
 
-      /* 魔法師角色容器與表情切換 */
-      .mw-wizard-wrap {
-        position: relative;
-        width: 158px;
-        height: 158px;
-        margin-bottom: 14px;
-        opacity: 0;
-        transform: scale(0.35) translateY(22px);
-        transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.2, 1.32, 0.34, 1);
-        filter: drop-shadow(0 10px 20px rgba(42, 18, 52, 0.42));
+      /* SVG 繪製的圖章發光光環 */
+      .mw-stamp-glow-aura {
+        position: absolute;
+        inset: -38px;
+        pointer-events: none;
+        z-index: 1;
       }
-      .mw-wizard-wrap.is-in {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-      .mw-wizard-wrap.is-vanish {
-        opacity: 0;
-        transform: scale(0.35) translateY(-18px);
-        transition: opacity 0.32s ease, transform 0.36s ease-in;
-      }
-      .mw-wizard-svg {
+      .mw-stamp-glow-svg {
         width: 100%;
         height: 100%;
         display: block;
         overflow: visible;
-        animation: mwWizardHover 2.8s ease-in-out infinite;
       }
-      @keyframes mwWizardHover {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-7px); }
+      .mw-glow-rays {
+        transform-origin: 60px 60px;
+        animation: mwGlowSpin 5.5s linear infinite;
       }
-      .mw-wizard-svg .mw-eyes-happy,
-      .mw-wizard-svg .mw-eyes-oops { display: none; }
-      .mw-wizard-wrap.pose-happy .mw-eyes-normal { display: none; }
-      .mw-wizard-wrap.pose-happy .mw-eyes-happy { display: block; }
-      .mw-wizard-wrap.pose-oops .mw-eyes-normal { display: none; }
-      .mw-wizard-wrap.pose-oops .mw-eyes-oops { display: block; }
-      .mw-wizard-wrap.pose-steal .mw-wand-group {
-        transform-origin: 132px 118px;
-        animation: mwWandWave 0.52s ease-in-out 2;
+      .mw-glow-ring {
+        transform-origin: 60px 60px;
+        animation: mwGlowPulse 1.15s ease-in-out infinite;
       }
-      @keyframes mwWandWave {
-        0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(-22deg); }
-      }
-
-      /* 三頂尖魔法帽舞台（固定位置，不移動洗牌，直接盲猜） */
-      .mw-hats-arena {
+      .mw-stamp-core {
         position: relative;
-        width: min(340px, 92vw);
-        height: 142px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-      }
-      .mw-hat-slot {
-        position: relative;
-        width: 96px;
-        height: 112px;
-        flex-shrink: 0;
-        pointer-events: none;
-        opacity: 0;
-        transform: scale(0.35) translateY(18px);
-        transition: opacity 0.3s ease, transform 0.38s cubic-bezier(0.2, 1.3, 0.36, 1);
-      }
-      .mw-hat-slot.is-shown {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-      .mw-hat-slot.is-vanish {
-        opacity: 0;
-        transform: scale(0.3) translateY(-14px);
-        transition: opacity 0.28s ease, transform 0.32s ease-in;
-      }
-      .mw-hat-slot.is-selectable {
-        pointer-events: auto;
-        cursor: pointer;
-      }
-      .mw-hat-slot.is-selectable .mw-hat-body {
-        animation: mwHatInvite 1.35s ease-in-out infinite;
-        filter: drop-shadow(0 6px 14px rgba(248, 198, 76, 0.68));
-      }
-      .mw-hat-slot.is-selectable:active .mw-hat-body {
-        transform: scale(0.93);
-      }
-      @keyframes mwHatInvite {
-        0%, 100% { transform: translateY(0) scale(1); }
-        50% { transform: translateY(-7px) scale(1.04); }
-      }
-      .mw-hat-shadow {
-        position: absolute;
-        bottom: 4px;
-        left: 50%;
-        width: 68px;
-        height: 15px;
-        margin-left: -34px;
-        border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(36, 16, 46, 0.45) 0%, transparent 74%);
-        transition: transform 0.3s ease, opacity 0.3s ease;
-      }
-      .mw-hat-under-stamp {
-        position: absolute;
-        bottom: 12px;
-        left: 50%;
-        width: 48px;
-        height: 48px;
-        margin-left: -24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0;
-        transform: scale(0.7);
-        transition: opacity 0.22s ease, transform 0.28s ease;
-        z-index: 1;
-      }
-      .mw-hat-under-stamp.is-visible {
-        opacity: 1;
-        transform: scale(1);
-      }
-      .mw-hat-under-stamp.is-poured {
-        animation: mwStampDropOut 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
-      }
-      @keyframes mwStampDropOut {
-        0% { opacity: 0; transform: translateY(-28px) scale(0.55) rotate(-14deg); }
-        100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
-      }
-      .mw-hat-under-stamp.is-vanish {
-        animation: mwStampTeleportOut 0.58s ease-in forwards;
-      }
-      @keyframes mwStampTeleportOut {
-        0% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
-        45% { opacity: 1; transform: scale(1.22) rotate(16deg); filter: brightness(1.85); }
-        100% { opacity: 0; transform: scale(0.12) rotate(72deg); filter: brightness(2.4); }
-      }
-
-      .mw-hat-body {
-        position: relative;
+        z-index: 2;
         width: 100%;
         height: 100%;
-        z-index: 2;
-        transition: transform 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
-        filter: drop-shadow(0 8px 14px rgba(34, 15, 44, 0.38));
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      .mw-hat-slot.is-lifted .mw-hat-body {
-        transform: translateY(-48px) rotate(-14deg);
+      .mw-flying-stamp.is-pop-in {
+        animation: mwStampGlowPop 0.42s cubic-bezier(0.2, 1.35, 0.35, 1) forwards;
       }
-      .mw-hat-slot.is-lifted .mw-hat-shadow {
-        transform: scale(0.75);
-        opacity: 0.45;
+      @keyframes mwGlowSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
       }
-      .mw-hat-slot.is-pouring .mw-hat-body {
-        transform: translateY(-44px) rotate(135deg);
+      @keyframes mwGlowPulse {
+        0%, 100% { transform: scale(0.92); opacity: 0.8; }
+        50% { transform: scale(1.08); opacity: 1; }
+      }
+      @keyframes mwStampGlowPop {
+        0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+        72% { transform: scale(1.22) rotate(6deg); opacity: 1; }
+        100% { transform: scale(1.12) rotate(0deg); opacity: 1; }
       }
 
       /* 飛行中的圖章 */
@@ -435,26 +407,11 @@
         100% { transform: translate(-50%, -50%) translate3d(var(--sx), var(--sy), 0) scale(1.1) rotate(90deg); opacity: 0; }
       }
 
-      /* 空帽煙霧特效 */
-      .mw-empty-puff {
-        position: absolute;
-        bottom: 14px;
-        left: 50%;
-        width: 48px;
-        height: 48px;
-        margin-left: -24px;
-        pointer-events: none;
-        animation: mwEmptyPuff 0.6s ease-out forwards;
-      }
-      @keyframes mwEmptyPuff {
-        0% { opacity: 0.95; transform: scale(0.4) translateY(8px); }
-        100% { opacity: 0; transform: scale(1.35) translateY(-16px); }
-      }
-
       @media (prefers-reduced-motion: reduce) {
         .mw-ambient-star,
-        .mw-wizard-svg,
-        .mw-hat-slot.is-selectable .mw-hat-body {
+        .mw-hat-hotspot.is-selectable,
+        .mw-glow-rays,
+        .mw-glow-ring {
           animation: none !important;
         }
       }
@@ -511,121 +468,37 @@
       </svg>`;
   }
 
-  function getWizardCharacterSVG() {
+  function getStampGlowSVG() {
     const seq = ++stampSeq;
+    const rays = [];
+    for (let i = 0; i < 12; i++) {
+      const deg = i * 30;
+      const len = i % 2 === 0 ? 54 : 44;
+      const w = i % 2 === 0 ? 3.2 : 2;
+      rays.push(`<path d="M 60 ${60 - len} L ${60 + w} 60 L ${60 - w} 60 Z" fill="url(#mw_gl_ray_${seq})" transform="rotate(${deg} 60 60)" />`);
+    }
     return `
-      <svg class="mw-wizard-svg" viewBox="0 0 180 180" aria-hidden="true">
+      <svg class="mw-stamp-glow-svg" viewBox="0 0 120 120" aria-hidden="true">
         <defs>
-          <linearGradient id="mw_wiz_hat_${seq}" x1="12%" y1="0%" x2="88%" y2="100%">
-            <stop offset="0%" stop-color="#a578cc" />
-            <stop offset="55%" stop-color="#7c50a3" />
-            <stop offset="100%" stop-color="#5a347a" />
-          </linearGradient>
-          <linearGradient id="mw_wiz_cloak_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#f7ad6a" />
-            <stop offset="55%" stop-color="#ec895b" />
-            <stop offset="100%" stop-color="#d46b4c" />
-          </linearGradient>
-          <linearGradient id="mw_wiz_gold_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#fff4b8" />
-            <stop offset="55%" stop-color="#f5b841" />
-            <stop offset="100%" stop-color="#d6851c" />
+          <radialGradient id="mw_gl_bg_${seq}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+            <stop offset="32%" stop-color="#fff0a6" stop-opacity="0.95" />
+            <stop offset="64%" stop-color="#f5b841" stop-opacity="0.48" />
+            <stop offset="100%" stop-color="#c38ef0" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="mw_gl_ray_${seq}" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#fff8d6" stop-opacity="0" />
+            <stop offset="45%" stop-color="#fde07a" stop-opacity="0.85" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95" />
           </linearGradient>
         </defs>
-        <!-- 背後暖金光環 -->
-        <circle cx="90" cy="96" r="68" fill="#fde6aa" opacity="0.28" />
-        <!-- 暖橘斗篷身體 -->
-        <path d="M 46 154 C 48 122, 62 108, 90 108 C 118 108, 132 122, 134 154 C 118 162, 62 162, 46 154 Z"
-          fill="url(#mw_wiz_cloak_${seq})" stroke="#522d52" stroke-width="4" stroke-linejoin="round" />
-        <!-- 奶油荷葉領口 -->
-        <path d="M 60 116 Q 70 128 80 120 Q 90 130 100 120 Q 110 128 120 116 L 114 107 L 66 107 Z"
-          fill="#fff6df" stroke="#522d52" stroke-width="3.2" stroke-linejoin="round" />
-        <!-- 領口星月金扣 -->
-        <circle cx="90" cy="120" r="8" fill="url(#mw_wiz_gold_${seq})" stroke="#522d52" stroke-width="2.6" />
-        <circle cx="90" cy="120" r="3" fill="#fffdf2" />
-        <!-- 圓潤可愛臉蛋（上半帶一點神秘帽簷陰影） -->
-        <circle cx="90" cy="90" r="29" fill="#ffe9cc" stroke="#522d52" stroke-width="3.8" />
-        <path d="M 62 84 C 66 64, 114 64, 118 84 C 102 88, 78 88, 62 84 Z" fill="#6b4482" opacity="0.28" />
-        <!-- 腮紅 -->
-        <ellipse cx="70" cy="98" rx="6" ry="3.8" fill="#f79f8e" opacity="0.72" />
-        <ellipse cx="110" cy="98" rx="6" ry="3.8" fill="#f79f8e" opacity="0.72" />
-        <!-- 神秘發光暖金眼眸（一般表情） -->
-        <g class="mw-eyes-normal">
-          <ellipse cx="78" cy="91" rx="4.6" ry="5.5" fill="#4c2b52" />
-          <circle cx="79.5" cy="89.4" r="2.1" fill="#fde07a" />
-          <ellipse cx="102" cy="91" rx="4.6" ry="5.5" fill="#4c2b52" />
-          <circle cx="103.5" cy="89.4" r="2.1" fill="#fde07a" />
-          <path d="M 83 102 Q 86.5 106 90 102 Q 93.5 106 97 102" fill="none" stroke="#6c394f" stroke-width="2.8" stroke-linecap="round" />
-        </g>
-        <!-- 開心表情 -->
-        <g class="mw-eyes-happy">
-          <path d="M 72 92 Q 78 84 84 92" fill="none" stroke="#4c2b52" stroke-width="3.6" stroke-linecap="round" />
-          <path d="M 96 92 Q 102 84 108 92" fill="none" stroke="#4c2b52" stroke-width="3.6" stroke-linecap="round" />
-          <path d="M 82 101 Q 90 110 98 101 Z" fill="#f27a72" stroke="#522d52" stroke-width="2.2" stroke-linejoin="round" />
-        </g>
-        <!-- 俏皮眨眼表情（猜錯時） -->
-        <g class="mw-eyes-oops">
-          <ellipse cx="78" cy="91" rx="4.6" ry="5.5" fill="#4c2b52" />
-          <circle cx="79.5" cy="89.4" r="2.1" fill="#fde07a" />
-          <path d="M 96 92 Q 102 87 108 92" fill="none" stroke="#4c2b52" stroke-width="3.4" stroke-linecap="round" />
-          <path d="M 84 103 Q 90 107 96 102" fill="none" stroke="#6c394f" stroke-width="2.8" stroke-linecap="round" />
-        </g>
-        <!-- 可愛歪尖大魔法帽 -->
-        <path d="M 32 76 C 58 60, 122 60, 148 76 C 122 86, 58 86, 32 76 Z"
-          fill="url(#mw_wiz_hat_${seq})" stroke="#522d52" stroke-width="4" stroke-linejoin="round" />
-        <path d="M 52 72 C 56 42, 72 16, 102 12 C 115 10, 124 19, 116 28 C 110 34, 116 52, 126 72 Z"
-          fill="url(#mw_wiz_hat_${seq})" stroke="#522d52" stroke-width="4" stroke-linejoin="round" />
-        <!-- 帽帶與小星星飾品 -->
-        <path d="M 54 64 Q 90 58 125 64 L 126 72 Q 90 66 52 72 Z"
-          fill="url(#mw_wiz_gold_${seq})" stroke="#522d52" stroke-width="2.8" stroke-linejoin="round" />
-        <polygon points="88,48 91,55 98,55.5 92.5,60 94.5,67 88,63 81.5,67 83.5,60 78,55.5 85,55"
-          fill="#fff3b0" stroke="#522d52" stroke-width="2.2" stroke-linejoin="round" />
-        <circle cx="114" cy="22" r="5" fill="#fde07a" stroke="#522d52" stroke-width="2.2" />
-        <circle cx="72" cy="40" r="3" fill="#fde68a" />
-        <circle cx="104" cy="44" r="2.4" fill="#fde68a" />
-        <!-- 左小手 -->
-        <circle cx="52" cy="134" r="9.5" fill="#fff7e4" stroke="#522d52" stroke-width="3.2" />
-        <!-- 右小手與星星魔法棒 -->
-        <g class="mw-wand-group">
-          <line x1="128" y1="130" x2="152" y2="92" stroke="#a66224" stroke-width="5.5" stroke-linecap="round" />
-          <line x1="128" y1="130" x2="152" y2="92" stroke="#f5b841" stroke-width="2.2" stroke-linecap="round" />
-          <path d="M 154 76 L 157.5 85.5 L 167 89 L 157.5 92.5 L 154 102 L 150.5 92.5 L 141 89 L 150.5 85.5 Z"
-            fill="#fff099" stroke="#522d52" stroke-width="2.4" stroke-linejoin="round" />
-          <circle cx="130" cy="131" r="9.5" fill="#fff7e4" stroke="#522d52" stroke-width="3.2" />
-        </g>
-      </svg>`;
-  }
-
-  function getMagicHatSVG(idx) {
-    const seq = ++stampSeq;
-    const gemColors = ["#f9a86c", "#f5c542", "#c58ae8"];
-    const gem = gemColors[idx % gemColors.length];
-    return `
-      <svg viewBox="0 0 120 130" width="100%" height="100%" aria-hidden="true">
-        <defs>
-          <linearGradient id="mw_mh_${seq}" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="#a87bce" />
-            <stop offset="52%" stop-color="#7c4fa3" />
-            <stop offset="100%" stop-color="#533073" />
-          </linearGradient>
-          <linearGradient id="mw_mb_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#fde397" />
-            <stop offset="50%" stop-color="#f3b03a" />
-            <stop offset="100%" stop-color="#d6841c" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="60" cy="103" rx="50" ry="15" fill="#4a2866" stroke="#3c1f54" stroke-width="3.2" />
-        <ellipse cx="60" cy="100" rx="50" ry="14" fill="url(#mw_mh_${seq})" stroke="#43235c" stroke-width="3.4" />
-        <path d="M 24 98 C 30 62, 43 24, 66 13 C 77 8, 84 18, 77 28 C 72 36, 84 64, 96 98 C 76 105, 44 105, 24 98 Z"
-          fill="url(#mw_mh_${seq})" stroke="#43235c" stroke-width="3.6" stroke-linejoin="round" />
-        <path d="M 27 86 Q 60 95 93 86 L 96 96 Q 60 105 24 96 Z"
-          fill="url(#mw_mb_${seq})" stroke="#43235c" stroke-width="2.6" stroke-linejoin="round" />
-        <polygon points="60,77 64,85 73,86 66,91.5 68,100 60,95.5 52,100 54,91.5 47,86 56,85"
-          fill="${gem}" stroke="#43235c" stroke-width="2.2" stroke-linejoin="round" />
-        <circle cx="77" cy="21" r="4.5" fill="#fde07a" stroke="#43235c" stroke-width="2" />
-        <circle cx="48" cy="54" r="3" fill="#fef0a8" opacity="0.9" />
-        <path d="M 68 48 L 70 53 L 75 55 L 70 57 L 68 62 L 66 57 L 61 55 L 66 53 Z" fill="#fde68a" />
-        <path d="M 41 72 Q 44 50 56 32" fill="none" stroke="#d9bcf0" stroke-width="2.4" stroke-linecap="round" opacity="0.55" />
+        <circle class="mw-glow-ring" cx="60" cy="60" r="56" fill="url(#mw_gl_bg_${seq})" />
+        <g class="mw-glow-rays">${rays.join("")}</g>
+        <circle class="mw-glow-ring" cx="60" cy="60" r="34" fill="none" stroke="#fff4b8" stroke-width="2.2" stroke-dasharray="6 5" />
+        <path d="M 22 26 L 24 31 L 29 33 L 24 35 L 22 40 L 20 35 L 15 33 L 20 31 Z" fill="#fff7cc" />
+        <path d="M 98 28 L 99.8 32.2 L 104 34 L 99.8 35.8 L 98 40 L 96.2 35.8 L 92 34 L 96.2 32.2 Z" fill="#fde07a" />
+        <path d="M 94 86 L 96 90.5 L 100.5 92.5 L 96 94.5 L 94 99 L 92 94.5 L 87.5 92.5 L 92 90.5 Z" fill="#fff7cc" />
+        <path d="M 24 84 L 25.5 87.8 L 29.5 89.5 L 25.5 91.2 L 24 95 L 22.5 91.2 L 18.5 89.5 L 22.5 87.8 Z" fill="#d8b4fe" />
       </svg>`;
   }
 
@@ -1057,22 +930,106 @@
     return document.querySelector(`#task-wall-list .task-item[data-task-id="${cssEscape(taskId)}"]`);
   }
 
-  async function vanishHatsAndWizard(hatSlots, wizardEl, speechEl, backdrop) {
-    speechEl.classList.remove("is-show");
-    for (let i = 0; i < hatSlots.length; i++) {
-      const h = hatSlots[i];
-      const r = h.getBoundingClientRect();
-      spawnMagicBurst(r.left + r.width / 2, r.top + r.height / 2, 0.68);
-      h.classList.add("is-vanish");
-      await sleep(150);
+  function playVideoSafe(video) {
+    if (!video) return Promise.resolve();
+    const p = video.play();
+    if (p && typeof p.catch === "function") {
+      return p.catch(() => {
+        video.muted = true;
+        return video.play().catch(() => {});
+      });
     }
-    await sleep(110);
-    const wr = wizardEl.getBoundingClientRect();
-    spawnMagicBurst(wr.left + wr.width / 2, wr.top + wr.height / 2, 1.05);
-    wizardEl.classList.add("is-vanish");
-    await sleep(240);
-    backdrop.classList.remove("is-visible");
-    await sleep(320);
+    return Promise.resolve();
+  }
+
+  function seekVideoTo(video, targetSec, timeoutMs = 1000) {
+    return new Promise((resolve) => {
+      if (!video) return resolve();
+      if (Math.abs((video.currentTime || 0) - targetSec) <= 0.03) return resolve();
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        video.removeEventListener("seeked", finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      video.addEventListener("seeked", finish, { once: true });
+      try {
+        video.currentTime = targetSec;
+      } catch (e) {
+        finish();
+      }
+    });
+  }
+
+  function waitVideoTime(video, targetSec, maxWaitMs = 9000) {
+    return new Promise((resolve) => {
+      const startNow = performance.now();
+      const tick = (now) => {
+        if (!video || !video.isConnected || video.ended || video.currentTime >= targetSec || now - startNow >= maxWaitMs) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function startPingPongLoop(video, startSec, endSec) {
+    let stopped = false;
+    let rafId = null;
+    let dir = 1; // 1 = 正播, -1 = 倒轉
+    let revCursor = endSec;
+    let lastNow = performance.now();
+
+    const tick = (now) => {
+      if (stopped || !video || !video.isConnected) return;
+      if (dir === 1) {
+        if (video.currentTime >= endSec - 0.02 || video.ended) {
+          dir = -1;
+          revCursor = endSec;
+          lastNow = now;
+          try { video.pause(); } catch (e) {}
+        }
+      } else {
+        const dt = Math.min(0.08, Math.max(0, (now - lastNow) / 1000));
+        lastNow = now;
+        revCursor = Math.max(startSec, revCursor - dt);
+        if (!video.seeking) {
+          try { video.currentTime = revCursor; } catch (e) {}
+        }
+        if (revCursor <= startSec + 0.015) {
+          dir = 1;
+          try { video.currentTime = startSec; } catch (e) {}
+          playVideoSafe(video);
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    playVideoSafe(video);
+    rafId = requestAnimationFrame(tick);
+
+    return {
+      stop() {
+        stopped = true;
+        if (rafId) cancelAnimationFrame(rafId);
+      }
+    };
+  }
+
+  function createGlowingFlyingStamp(stampHTML, x, y, { popIn = false } = {}) {
+    const el = document.createElement("div");
+    el.className = `mw-flying-stamp${popIn ? " is-pop-in" : ""}`;
+    el.innerHTML = `
+      <div class="mw-stamp-glow-aura">${getStampGlowSVG()}</div>
+      <div class="mw-stamp-core">${stampHTML}</div>`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    return el;
   }
 
   async function runWizardMagicShow({ task, stamp, slotIndex, boxEl, bridge }) {
@@ -1082,7 +1039,7 @@
 
     // 動畫期間攔截滑動、滾輪、鍵盤與非選帽區域點擊
     const blockEvent = (e) => {
-      if (e.target && e.target.closest && e.target.closest(".mw-hat-slot.is-selectable")) return;
+      if (e.target && e.target.closest && e.target.closest(".mw-hat-hotspot.is-selectable")) return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -1090,57 +1047,82 @@
     const stage = document.createElement("div");
     stage.className = "mw-magic-stage";
     stage.innerHTML = `
-      <div class="mw-stage-backdrop" id="mw-stage-backdrop"></div>
-      <div class="mw-stage-center" id="mw-stage-center">
-        <div class="mw-speech-pill" id="mw-speech-pill">嘿嘿～神秘魔法師登場！</div>
-        <div class="mw-wizard-wrap" id="mw-wizard-wrap">
-          ${getWizardCharacterSVG()}
+      <div class="mw-video-backdrop" id="mw-video-backdrop">
+        <div class="mw-video-frame" id="mw-video-frame">
+          <video class="mw-show-video" id="mw-show-video" playsinline webkit-playsinline preload="auto"></video>
+          <div class="mw-video-overlay">
+            <button type="button" class="mw-hat-hotspot mw-hat-left" data-side="left" aria-label="選擇左邊魔法帽"></button>
+            <button type="button" class="mw-hat-hotspot mw-hat-right" data-side="right" aria-label="選擇右邊魔法帽"></button>
+          </div>
         </div>
-        <div class="mw-hats-arena" id="mw-hats-arena">
-          ${[0, 1, 2].map((i) => `
-            <div class="mw-hat-slot" data-hat-id="${i}">
-              <div class="mw-hat-shadow"></div>
-              <div class="mw-hat-under-stamp"></div>
-              <div class="mw-hat-body">${getMagicHatSVG(i)}</div>
-            </div>`).join("")}
-        </div>
-      </div>`;
+      </div>
+      <div class="mw-speech-pill" id="mw-speech-pill"></div>`;
 
     document.body.appendChild(stage);
     window.addEventListener("touchmove", blockEvent, { passive: false, capture: true });
     window.addEventListener("wheel", blockEvent, { passive: false, capture: true });
     window.addEventListener("keydown", blockEvent, { capture: true });
 
-    const backdrop = stage.querySelector("#mw-stage-backdrop");
+    const videoBackdrop = stage.querySelector("#mw-video-backdrop");
+    const videoFrame = stage.querySelector("#mw-video-frame");
+    const video = stage.querySelector("#mw-show-video");
     const speechEl = stage.querySelector("#mw-speech-pill");
-    const wizardEl = stage.querySelector("#mw-wizard-wrap");
-    const hatSlots = [...stage.querySelectorAll(".mw-hat-slot")];
+    const hotspots = [...stage.querySelectorAll(".mw-hat-hotspot")];
+
+    const fitVideoFrame = () => {
+      const vw = video.videoWidth || 9;
+      const vh = video.videoHeight || 16;
+      const scale = Math.min(window.innerWidth / vw, window.innerHeight / vh);
+      videoFrame.style.width = `${Math.round(vw * scale)}px`;
+      videoFrame.style.height = `${Math.round(vh * scale)}px`;
+    };
+    const getVideoPoint = (nx, ny) => {
+      const r = videoFrame.getBoundingClientRect();
+      return { x: r.left + r.width * nx, y: r.top + r.height * ny };
+    };
+
+    fitVideoFrame();
+    window.addEventListener("resize", fitVideoFrame);
+
+    // 同步觸發影片載入與播放（保留使用者點擊手勢權限）
+    let videoFailed = false;
+    const videoReadyPromise = new Promise((resolve) => {
+      const finish = (ok) => {
+        clearTimeout(readyTimer);
+        video.removeEventListener("loadeddata", onOk);
+        video.removeEventListener("canplay", onOk);
+        video.removeEventListener("error", onErr);
+        if (ok) fitVideoFrame();
+        resolve(ok);
+      };
+      const onOk = () => finish(true);
+      const onErr = () => { videoFailed = true; finish(false); };
+      const readyTimer = setTimeout(() => finish(video.readyState >= 2), 6000);
+      video.addEventListener("loadeddata", onOk, { once: true });
+      video.addEventListener("canplay", onOk, { once: true });
+      video.addEventListener("error", onErr, { once: true });
+    });
+
+    video.src = MAGIC_VIDEO.src;
+    video.load();
+    playVideoSafe(video);
 
     const stampHTML = bridge.renderStampHTML(stamp);
     let extraStamps = 0;
     let flyingStamp = null;
+    let pingPong = null;
 
     const setSpeech = (text) => {
+      if (!text) {
+        speechEl.classList.remove("is-show");
+        return;
+      }
       speechEl.textContent = text;
       speechEl.classList.add("is-show");
     };
 
     try {
-      // 1. 先讓剛蓋下的圖章顯示一瞬間
-      await sleep(320);
-
-      // 2. 神秘魔法師登場
-      backdrop.classList.add("is-visible");
-      await sleep(140);
-      wizardEl.classList.add("is-in");
-      const wizRect0 = wizardEl.getBoundingClientRect();
-      spawnMagicBurst(wizRect0.left + wizRect0.width / 2, wizRect0.top + wizRect0.height / 2, 1.15);
-      setSpeech("嘿嘿～神秘魔法師登場！");
-      await sleep(700);
-
-      // 3. 魔法師拿走剛剛蓋下的這個圖章，圖章飛入魔法師手中並隱藏不見
-      wizardEl.classList.add("pose-steal");
-      setSpeech("我把這個圖章收起來囉✨");
+      // 1. 蓋下的圖章先出現魔法特效
       const liveBox = findLiveStampBox(task.id, slotIndex, boxEl);
       const startRect = liveBox
         ? liveBox.getBoundingClientRect()
@@ -1148,96 +1130,108 @@
       const startX = startRect.left + startRect.width / 2;
       const startY = startRect.top + startRect.height / 2;
 
-      setStolenStampHidden(task.id, slotIndex, true);
-      spawnMagicBurst(startX, startY, 0.85);
-
-      flyingStamp = document.createElement("div");
-      flyingStamp.className = "mw-flying-stamp";
-      flyingStamp.innerHTML = stampHTML;
-      flyingStamp.style.left = `${startX}px`;
-      flyingStamp.style.top = `${startY}px`;
-      stage.appendChild(flyingStamp);
-
-      const wizRect = wizardEl.getBoundingClientRect();
-      const wizHandX = wizRect.left + wizRect.width / 2;
-      const wizHandY = wizRect.top + wizRect.height * 0.66;
-      await animateArcMove(flyingStamp, startX, startY, wizHandX, wizHandY, 44, 660, { shrinkTo: 0.2, fadeOut: true });
-      spawnMagicBurst(wizHandX, wizHandY, 0.78);
-      flyingStamp.remove();
-      flyingStamp = null;
-      wizardEl.classList.remove("pose-steal");
-      await sleep(260);
-
-      // 4. 魔法師直接變出三頂尖魔法帽（不移動、不洗牌，直接盲猜）
-      const winningHatId = Math.floor(Math.random() * 3);
-      const winHatEl = hatSlots[winningHatId];
-      const winUnderStamp = winHatEl.querySelector(".mw-hat-under-stamp");
-      winUnderStamp.innerHTML = stampHTML;
-
-      for (let i = 0; i < hatSlots.length; i++) {
-        hatSlots[i].classList.add("is-shown");
-        const hr = hatSlots[i].getBoundingClientRect();
-        spawnMagicBurst(hr.left + hr.width / 2, hr.top + hr.height / 2, 0.62);
-        await sleep(140);
-      }
+      await sleep(160);
+      spawnMagicBurst(startX, startY, 1.0);
       await sleep(220);
 
-      // 5. 僅在此階段開放點擊三頂帽子
-      setSpeech("圖章藏在哪一頂魔法帽裡？直接猜猜看！");
-      hatSlots.forEach((el) => el.classList.add("is-selectable"));
+      // 2. 淡入播放影片，圖章帶特效往中間飛去並消失在魔法師身上
+      const isReady = await videoReadyPromise;
+      if (!isReady || videoFailed) {
+        bridge.showToast("魔法影片載入失敗");
+        return { extraStamps: 0 };
+      }
 
-      const pickedHatId = await new Promise((resolve) => {
+      if (video.currentTime < MAGIC_VIDEO.introStart) {
+        await seekVideoTo(video, MAGIC_VIDEO.introStart);
+      }
+      await playVideoSafe(video);
+      videoBackdrop.classList.add("is-visible");
+
+      setStolenStampHidden(task.id, slotIndex, true);
+      flyingStamp = createGlowingFlyingStamp(stampHTML, startX, startY);
+      stage.appendChild(flyingStamp);
+
+      await waitVideoTime(video, MAGIC_VIDEO.flyStartAt, 3000);
+      const wizPt = getVideoPoint(MAGIC_VIDEO.wizardPoint.x, MAGIC_VIDEO.wizardPoint.y);
+      spawnMagicBurst(startX, startY, 0.82);
+      await animateArcMove(flyingStamp, startX, startY, wizPt.x, wizPt.y, 46, 920, { shrinkTo: 0.16, fadeOut: true });
+      spawnMagicBurst(wizPt.x, wizPt.y, 1.05);
+      flyingStamp.remove();
+      flyingStamp = null;
+
+      // 3. 等到魔法師變出兩頂魔法帽後，進入 1 秒倒轉循環等待選擇
+      await waitVideoTime(video, MAGIC_VIDEO.loopStart, 8000);
+      pingPong = startPingPongLoop(video, MAGIC_VIDEO.loopStart, MAGIC_VIDEO.loopEnd);
+
+      const winningSide = Math.random() < 0.5 ? "left" : "right";
+      setSpeech("✨ 點選一頂魔法帽吧！");
+      hotspots.forEach((btn) => btn.classList.add("is-selectable"));
+
+      const pickedSide = await new Promise((resolve) => {
         const onPick = (e) => {
-          const slot = e.currentTarget;
-          const id = Number(slot.dataset.hatId);
-          hatSlots.forEach((el) => {
-            el.classList.remove("is-selectable");
-            el.removeEventListener("click", onPick);
+          const side = e.currentTarget.dataset.side;
+          hotspots.forEach((btn) => {
+            btn.classList.remove("is-selectable");
+            btn.removeEventListener("click", onPick);
           });
-          resolve(id);
+          resolve(side);
         };
-        hatSlots.forEach((el) => el.addEventListener("click", onPick));
+        hotspots.forEach((btn) => btn.addEventListener("click", onPick));
       });
 
-      // 6. 揭曉結果（再次鎖定全部操作）
-      const pickedHatEl = hatSlots[pickedHatId];
-      const isCorrect = pickedHatId === winningHatId;
+      // 4. 停止循環，直接跳到選擇到的帽子開啟片段
+      if (pingPong) {
+        pingPong.stop();
+        pingPong = null;
+      }
+      setSpeech("");
+
+      const seg = MAGIC_VIDEO.hats[pickedSide] || MAGIC_VIDEO.hats.left;
+      const hatPt = getVideoPoint(seg.point.x, seg.point.y);
+      spawnMagicBurst(hatPt.x, hatPt.y, 0.72);
+
+      await seekVideoTo(video, seg.start);
+      await playVideoSafe(video);
+
+      const isCorrect = pickedSide === winningSide;
 
       if (isCorrect) {
-        // === 猜對流程 ===
-        winUnderStamp.classList.add("is-visible");
-        pickedHatEl.classList.add("is-lifted");
-        wizardEl.classList.add("pose-happy");
-        setSpeech("太厲害了！猜對囉✨ 魔法加碼！");
+        // === 選對流程：帽子打開 -> SVG 發光圖章現身 -> 飛回原蓋章格 -> 接續獎勵泡泡框動畫 ===
+        await waitVideoTime(video, seg.revealAt, 3000);
+        const revealPt = getVideoPoint(seg.point.x, seg.point.y);
+        spawnMagicBurst(revealPt.x, revealPt.y, 1.12);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
-        await sleep(580);
 
-        // 6A-1. 帽子裡的圖章出現魔法特效並消失
-        const stampRectInHat = winUnderStamp.getBoundingClientRect();
-        spawnMagicBurst(stampRectInHat.left + stampRectInHat.width / 2, stampRectInHat.top + stampRectInHat.height / 2, 1.05);
-        winUnderStamp.classList.add("is-vanish");
-        await sleep(600);
+        flyingStamp = createGlowingFlyingStamp(stampHTML, revealPt.x, revealPt.y, { popIn: true });
+        stage.appendChild(flyingStamp);
 
-        // 6A-2. 帽子與魔法師陸續消失
-        await vanishHatsAndWizard(hatSlots, wizardEl, speechEl, backdrop);
+        await waitVideoTime(video, seg.holdAt, 2000);
+        try { video.pause(); } catch (e) {}
+        await sleep(420);
 
-        // 6A-3. 原本的蓋章格出現同樣的魔法特效，圖章回到原本的格子裡
+        // 淡出影片並讓發光圖章飛回原本的蓋章格
+        flyingStamp.classList.remove("is-pop-in");
+        videoBackdrop.classList.remove("is-visible");
+
         const currentOrigBox = findLiveStampBox(task.id, slotIndex, boxEl);
-        if (currentOrigBox) {
-          currentOrigBox.scrollIntoView({ behavior: "smooth", block: "center" });
-          await sleep(160);
-          const origRect = currentOrigBox.getBoundingClientRect();
-          spawnMagicBurst(origRect.left + origRect.width / 2, origRect.top + origRect.height / 2, 1.05);
-          await sleep(220);
-          setStolenStampHidden(task.id, slotIndex, false);
-          currentOrigBox.classList.add("mw-stamp-return-pop");
-          setTimeout(() => currentOrigBox.classList.remove("mw-stamp-return-pop"), 520);
-        } else {
-          setStolenStampHidden(task.id, slotIndex, false);
-        }
-        await sleep(540);
+        const destRect = currentOrigBox ? currentOrigBox.getBoundingClientRect() : startRect;
+        const destX = destRect.left + destRect.width / 2;
+        const destY = destRect.top + destRect.height / 2;
 
-        // 6A-4. 在原本的任務泡泡下方出現一樣的魔法特效，變出「魔法加碼」單次任務並蓋上魔法師專屬 Logo 章
+        await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, 720);
+        flyingStamp.remove();
+        flyingStamp = null;
+
+        setStolenStampHidden(task.id, slotIndex, false);
+        const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
+        if (landedBox) {
+          spawnMagicBurst(destX, destY, 1.05);
+          landedBox.classList.add("mw-stamp-return-pop");
+          setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 520);
+        }
+        await sleep(500);
+
+        // 接續原本獎勵泡泡框動畫：原任務下方變出「魔法加碼」單次任務並蓋上魔法師專屬 Logo 章
         const origRow = findLiveTaskRow(task.id);
         if (origRow) {
           const r = origRow.getBoundingClientRect();
@@ -1273,64 +1267,49 @@
           bridge.showToast("✨ 猜對了！獲得「魔法加碼」1 章！");
         }
       } else {
-        // === 猜錯流程 ===
-        pickedHatEl.classList.add("is-lifted");
-        wizardEl.classList.add("pose-oops");
-        const puff = document.createElement("div");
-        puff.className = "mw-empty-puff";
-        puff.innerHTML = `<svg viewBox="0 0 60 60" width="100%" height="100%"><circle cx="24" cy="34" r="11" fill="#fff7e6" opacity="0.85"/><circle cx="37" cy="30" r="13" fill="#f3e5fb" opacity="0.85"/><circle cx="30" cy="22" r="9" fill="#fffdf6" opacity="0.9"/></svg>`;
-        pickedHatEl.appendChild(puff);
-        setSpeech("哎呀～這頂是空的！圖章在這裡喔！");
-        await sleep(760);
+        // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章＋特效飛回原格，無獎勵 ===
+        await waitVideoTime(video, seg.wrongEnd, 3500);
+        try { video.pause(); } catch (e) {}
+        videoBackdrop.classList.remove("is-visible");
+        await sleep(420);
 
-        // 正確的帽子傾斜倒出原本的圖章
-        winHatEl.classList.add("is-pouring");
-        await sleep(190);
-        winUnderStamp.classList.add("is-visible", "is-poured");
-        await sleep(360);
-
-        const winRect = winUnderStamp.getBoundingClientRect();
-        const fromX = winRect.left + winRect.width / 2;
-        const fromY = winRect.top + winRect.height / 2;
-        winUnderStamp.classList.remove("is-visible", "is-poured");
-
-        flyingStamp = document.createElement("div");
-        flyingStamp.className = "mw-flying-stamp";
-        flyingStamp.innerHTML = stampHTML;
-        flyingStamp.style.left = `${fromX}px`;
-        flyingStamp.style.top = `${fromY}px`;
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        spawnMagicBurst(cx, cy, 1.1);
+        flyingStamp = createGlowingFlyingStamp(stampHTML, cx, cy, { popIn: true });
         stage.appendChild(flyingStamp);
+        await sleep(480);
 
-        // 同步讓帽子與魔法師陸續消失，圖章一抵達原格即刻落地還原不卡頓
+        flyingStamp.classList.remove("is-pop-in");
         const currentOrigBox = findLiveStampBox(task.id, slotIndex, boxEl);
-        const destRect = currentOrigBox
-          ? currentOrigBox.getBoundingClientRect()
-          : startRect;
+        const destRect = currentOrigBox ? currentOrigBox.getBoundingClientRect() : startRect;
         const destX = destRect.left + destRect.width / 2;
         const destY = destRect.top + destRect.height / 2;
 
-        const vanishPromise = vanishHatsAndWizard(hatSlots, wizardEl, speechEl, backdrop);
-        const flyAndLandPromise = animateArcMove(flyingStamp, fromX, fromY, destX, destY, 46, 660).then(() => {
-          if (flyingStamp) {
-            flyingStamp.remove();
-            flyingStamp = null;
-          }
-          setStolenStampHidden(task.id, slotIndex, false);
-          const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
-          if (landedBox) {
-            spawnMagicBurst(destX, destY, 0.85);
-            landedBox.classList.add("mw-stamp-return-pop");
-            setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 500);
-          }
-        });
+        await animateArcMove(flyingStamp, cx, cy, destX, destY, 48, 680);
+        flyingStamp.remove();
+        flyingStamp = null;
 
-        await Promise.all([vanishPromise, flyAndLandPromise]);
-        await sleep(220);
+        setStolenStampHidden(task.id, slotIndex, false);
+        const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
+        if (landedBox) {
+          spawnMagicBurst(destX, destY, 0.9);
+          landedBox.classList.add("mw-stamp-return-pop");
+          setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 500);
+        }
+        await sleep(280);
         bridge.showToast("原圖章已回到集章框囉！");
       }
     } finally {
+      if (pingPong) pingPong.stop();
+      try {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      } catch (e) {}
       setStolenStampHidden(task.id, slotIndex, false);
       if (flyingStamp) flyingStamp.remove();
+      window.removeEventListener("resize", fitVideoFrame);
       stage.remove();
       window.removeEventListener("touchmove", blockEvent, { capture: true });
       window.removeEventListener("wheel", blockEvent, { capture: true });
@@ -1338,7 +1317,6 @@
       document.body.classList.remove("mw-stage-lock", "theme-stage-lock");
       magicShowRunning = false;
     }
-
 
     return { extraStamps };
   }
@@ -1360,7 +1338,7 @@
     }
     markRolledToday(stamp.date, stamp.kidId, task.id, bridge);
 
-    // 五分之二（40%）機率觸發
+    // 依 TRIGGER_PROBABILITY 判定是否觸發（目前設為 1 = 100%）
     if (Math.random() >= TRIGGER_PROBABILITY) {
       return null;
     }
@@ -1502,7 +1480,9 @@
     const shouldPause = !isThemeActive()
       || document.hidden
       || document.body.classList.contains("midnight-lock")
+      || document.body.classList.contains("theme-stage-lock")
       || prefersReducedMotion();
+
     if (shouldPause) {
       try { bgVideoEl.pause(); } catch (e) {}
     } else {
