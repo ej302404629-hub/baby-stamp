@@ -1368,6 +1368,29 @@
       margin-right: 3px;
       flex-shrink: 0;
     }
+    .sub-locked-btn {
+      position: relative;
+      opacity: 0.88;
+    }
+    .sub-lock-badge {
+      position: absolute;
+      top: -9px;
+      right: -6px;
+      width: 24px;
+      height: 29px;
+      pointer-events: none;
+      z-index: 6;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+    }
+    .sub-lock-center-icon {
+      width: 26px;
+      height: 31px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.9;
+    }
     .ach-unlock-icon-wrap {
       width: 96px;
       height: 116px;
@@ -3829,6 +3852,8 @@
 
   <!-- 頭像更換隱藏上傳控制項 -->
   <input type="file" id="kid-avatar-reupload-input" accept="image/*" class="hidden" />
+  <!-- 自訂圖章隱藏上傳控制項 -->
+  <input type="file" id="cs-upload-input" accept="image/*" class="hidden" />
   <!-- GIF 製作外掛程式視窗容器 -->
   <div id="gif-maker-overlay" class="gif-maker-overlay hidden">
     <div class="gif-maker-modal">
@@ -3994,8 +4019,10 @@
       authUser: null,
       userFamilies: {},
       dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
-      mediaCache: { avatars: {}, frames: {}, stamps: {} },
+      mediaCache: { avatars: {}, avatarAnims: {}, frames: {}, stamps: {} },
       mediaInFlight: new Map(),
+      mediaMissing: new Set(),
+      lastSubActive: null,
       historyStampsCache: {},
       stampIndex: { byKid: {}, byKidDate: {}, availableCountByKid: {}, punishedCountByKid: {} },
       currentGuardianId: "",
@@ -4114,28 +4141,95 @@
         return "";
       }
     }
+    // === 訂閱與試用狀態判斷接口（未訂閱或試用到期時鎖定付費上傳與動圖／自訂圖檔）===
+    function isSubscriptionActive() {
+      const sub = state.dbData.meta?.subscription;
+      if (!sub || typeof sub !== "object") return true;
+      const now = Date.now();
+      const parseTs = (v) => {
+        if (typeof v === "number" && !isNaN(v)) {
+          return v > 0 && v < 1e11 ? v * 1000 : v;
+        }
+        if (typeof v === "string") {
+          const s = v.trim();
+          if (!s) return 0;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+            const [y, m, d] = s.split("-").map(Number);
+            return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+          }
+          const num = Number(s);
+          if (!isNaN(num)) {
+            return num > 0 && num < 1e11 ? num * 1000 : num;
+          }
+          const parsed = Date.parse(s);
+          if (!isNaN(parsed)) return parsed;
+        }
+        return 0;
+      };
+      const trialEndTs = parseTs(sub.trialEndAt);
+      if (sub.active === true) {
+        const expTs = parseTs(sub.expiresAt);
+        if (!expTs || expTs > now) return true;
+        return trialEndTs > now;
+      }
+      if (trialEndTs > now) return true;
+      if (sub.active === false) return false;
+      if (trialEndTs > 0 && trialEndTs <= now) return false;
+      return true;
+    }
+
+    function getSubLockBadgeHTML() {
+      return `<span class="sub-lock-badge" aria-hidden="true">${getHandDrawnLockSVG({ unlocked: false })}</span>`;
+    }
+
+    function openSubscriptionUpgradeModal(featureName = "", { onBack = null } = {}) {
+      openModal(`
+        <div style="text-align:center; padding:6px 4px;">
+          <div class="ach-unlock-icon-wrap" style="width:76px; height:92px;">
+            ${getHandDrawnLockSVG({ unlocked: false })}
+          </div>
+          <h3 class="modal-title" style="color:#d97706; margin-bottom:8px;">訂閱專屬功能</h3>
+          <p style="font-size:15px; font-weight:700; color:#374151; line-height:1.6; margin:0 0 6px;">
+            請先升級訂閱解鎖${featureName ? `「${escapeHTML(featureName)}」` : "此功能"}！
+          </p>
+          <p style="font-size:13px; color:#6b7280; line-height:1.5; margin:0;">
+            升級訂閱後即可開啟 GIF 動態頭像、自訂等級頭框與自訂圖章等功能。
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="m-sub-upgrade-ok">我知道了</button>
+        </div>`);
+
+      document.getElementById("m-sub-upgrade-ok").onclick = () => {
+        if (typeof onBack === "function") onBack();
+        else closeModal();
+      };
+    }
+
     // === 圖片與動圖按需分流快取管理器（Meta 版本比對 + IndexedDB 單張快取）===
     function getMediaBucket(type) {
       if (type === "avatar") return "avatars";
+      if (type === "avatarAnim") return "avatarAnims";
       if (type === "frame") return "frames";
       return "stamps";
     }
 
-    function cacheMediaLocal(type, id, ver, image) {
+    function cacheMediaLocal(type, id, ver, image, { persist = true } = {}) {
       const key = String(id || "");
       if (!key || !isSafeImageDataUrl(image)) return;
       const bucket = getMediaBucket(type);
       const entry = { ver: Number(ver) || Date.now(), image: image.trim() };
       state.mediaCache[bucket][key] = entry;
-      idbSet(`${type}:${key}`, entry);
+      if (FAMILY_KEY) state.mediaMissing.delete(`${FAMILY_KEY}|${type}|${key}|${entry.ver}`);
+      if (persist) idbSet(`${type}:${key}`, entry);
     }
 
-    function removeMediaLocal(type, id) {
+    function removeMediaLocal(type, id, { persist = true } = {}) {
       const key = String(id || "");
       if (!key) return;
       const bucket = getMediaBucket(type);
       delete state.mediaCache[bucket][key];
-      idbDelete(`${type}:${key}`);
+      if (persist) idbDelete(`${type}:${key}`);
     }
 
     function ensureMediaAsset(type, id, cloudVer) {
@@ -4147,12 +4241,16 @@
       if (mem && mem.ver === ver && isSafeImageDataUrl(mem.image)) return;
 
       const inflightKey = `${FAMILY_KEY}|${type}|${key}|${ver}`;
-      if (state.mediaInFlight.has(inflightKey)) return;
+      if (state.mediaInFlight.has(inflightKey) || state.mediaMissing.has(inflightKey)) return;
 
       const targetFam = FAMILY_KEY;
-      const dbPath = type === "avatar"
-        ? `${ROOT_PATH}/kidAvatars/${key}`
-        : (type === "frame" ? `${ROOT_PATH}/customFramesData/${key}` : `${ROOT_PATH}/customStampsData/${key}`);
+      const dbPathMap = {
+        avatar: `${ROOT_PATH}/kidAvatars/${key}`,
+        avatarAnim: `${ROOT_PATH}/kidAvatarAnims/${key}`,
+        frame: `${ROOT_PATH}/customFramesData/${key}`,
+        stamp: `${ROOT_PATH}/customStampsData/${key}`
+      };
+      const dbPath = dbPathMap[type] || dbPathMap.stamp;
 
       const task = (async () => {
         try {
@@ -4169,6 +4267,8 @@
           if (isSafeImageDataUrl(img)) {
             cacheMediaLocal(type, key, ver, img.trim());
             scheduleRender();
+          } else {
+            state.mediaMissing.add(inflightKey);
           }
         } catch (e) {
         } finally {
@@ -4178,12 +4278,22 @@
       state.mediaInFlight.set(inflightKey, task);
     }
 
-    function getKidAvatarUrl(kid) {
+    function getKidAvatarUrl(kid, { preferStatic = false } = {}) {
       if (!kid || !kid.id) return "";
       const ver = Number(kid.avatarVer) || 0;
       if (ver) {
-        const mem = state.mediaCache.avatars[kid.id];
-        if (mem && mem.ver === ver && isSafeImageDataUrl(mem.image)) return mem.image;
+        const useAnim = Boolean(kid.isGifAvatar) && !preferStatic && isSubscriptionActive();
+        if (useAnim) {
+          const animMem = state.mediaCache.avatarAnims[kid.id];
+          if (animMem && animMem.ver === ver && isSafeImageDataUrl(animMem.image)) {
+            return animMem.image;
+          }
+          ensureMediaAsset("avatarAnim", kid.id, ver);
+        }
+        const staticMem = state.mediaCache.avatars[kid.id];
+        if (staticMem && staticMem.ver === ver && isSafeImageDataUrl(staticMem.image)) {
+          return staticMem.image;
+        }
         ensureMediaAsset("avatar", kid.id, ver);
         return "";
       }
@@ -4192,6 +4302,7 @@
     }
 
     function getCustomFrameImage(lvl) {
+      if (!isSubscriptionActive()) return "";
       const meta = state.dbData.customFramesMeta?.[lvl];
       if (!meta || !meta.ver) return "";
       const key = String(lvl);
@@ -4202,7 +4313,7 @@
     }
 
     function getCustomStampImage(id) {
-      if (!id) return "";
+      if (!id || !isSubscriptionActive()) return "";
       const meta = state.dbData.customStampsMeta?.[id];
       if (!meta || !meta.ver) return "";
       const mem = state.mediaCache.stamps[id];
@@ -4217,12 +4328,20 @@
       const allModes = (state.dbData.settings && state.dbData.settings.guardianModes) || {};
       const gSet = allModes[guardianId];
       if (gSet) {
+        const rawMode = gSet.stampMode || "avatar";
+        if (rawMode === "custom" && !isSubscriptionActive()) {
+          return {
+            stampMode: "avatar",
+            selectedCustomStampId: "",
+            customStampImage: ""
+          };
+        }
         const selId = gSet.selectedCustomStampId || "";
         const csImg = selId ? getCustomStampImage(selId) : "";
         return {
-          stampMode: gSet.stampMode || "avatar",
+          stampMode: rawMode,
           selectedCustomStampId: selId,
-          customStampImage: csImg || gSet.customStampImage || ""
+          customStampImage: csImg || (isSubscriptionActive() ? (gSet.customStampImage || "") : "")
         };
       }
       return {
@@ -4276,6 +4395,7 @@
         const simpleGoalsMap = state.dbData.simpleGoals || {};
         const updates = {};
         const convertedStampIds = new Set();
+        const purgedCustomStampIds = [];
 
         // 1. 找出所有已刪除隱藏（軟刪除）的自訂圖章 ID
         const hiddenCustomIds = new Set();
@@ -4285,7 +4405,7 @@
 
         // 2. 篩選出可按月歸檔的「終態舊圖章」（> 30 天，且已兌換超過 7 天不可退回，或已處罰跨日）
         const archiveBuckets = {}; // `${kidId}|${YYYY-MM}` -> [stampObj]
-        const archivingIds = new Set();
+        const archivedIds = new Set();
 
         Object.values(stampsMap).forEach((s) => {
           if (!s || !s.id || !s.kidId || !s.date) return;
@@ -4305,17 +4425,7 @@
               const bKey = `${s.kidId}|${monthKey}`;
               if (!archiveBuckets[bKey]) archiveBuckets[bKey] = [];
               archiveBuckets[bKey].push(cleanStamp);
-              archivingIds.add(s.id);
-              return;
             }
-          }
-
-          // 未歸檔的跨日處罰圖章：若為自訂圖章則轉成關主圖示
-          if (isPunishedExpired && (s.mode === "custom" || s.customStampId || s.customImage)) {
-            updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
-            updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
-            updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
-            convertedStampIds.add(s.id);
           }
         });
 
@@ -4325,9 +4435,15 @@
           const [kidId, monthKey] = bKey.split("|");
           const snap = await get(ref(db, `${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}`));
           if (FAMILY_KEY !== targetFam) return;
+          if (!state.dbData.kids || !state.dbData.kids[kidId]) continue;
+          const liveStamps = state.dbData.stamps || {};
+          const validNewStamps = newStamps.filter((st) => Boolean(liveStamps[st.id]));
+          if (validNewStamps.length === 0) continue;
+
           const mergedMonth = { ...(snap.val() || {}) };
-          newStamps.forEach((st) => {
+          validNewStamps.forEach((st) => {
             mergedMonth[st.id] = st;
+            archivedIds.add(st.id);
             updates[`${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}/${st.id}`] = st;
             updates[`${ROOT_PATH}/stamps/${st.id}`] = null;
           });
@@ -4349,14 +4465,35 @@
           }
         }
 
+        // 3.5 以最新本地狀態處理未歸檔的跨日處罰圖章（避免對 await 期間已刪除的圖章寫回幽靈節點）
+        const latestKidsMap = state.dbData.kids || {};
+        const latestStampsMap = state.dbData.stamps || {};
+        const latestSimpleGoalsMap = state.dbData.simpleGoals || {};
+        const latestCustomStampsMap = state.dbData.customStampsMeta || {};
+        const latestHiddenCustomIds = new Set();
+        Object.values(latestCustomStampsMap).forEach((cs) => {
+          if (cs && cs.id && cs.hidden) latestHiddenCustomIds.add(cs.id);
+        });
+
+        Object.values(latestStampsMap).forEach((s) => {
+          if (!s || !s.id || archivedIds.has(s.id) || !latestKidsMap[s.kidId]) return;
+          const isPunishedExpired = Boolean(s.punishedDate && s.punishedDate < todayStr);
+          if (isPunishedExpired && (s.mode === "custom" || s.customStampId || s.customImage)) {
+            updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
+            updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
+            updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
+            convertedStampIds.add(s.id);
+          }
+        });
+
         // 4. 處理軟刪除自訂圖章的 30 天轉換與徹底清除
-        if (hiddenCustomIds.size > 0) {
+        if (latestHiddenCustomIds.size > 0) {
           const oneMonthAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
           const convertedSimpleKeys = new Set();
 
-          Object.values(stampsMap).forEach((s) => {
-            if (!s || !s.id || archivingIds.has(s.id) || convertedStampIds.has(s.id)) return;
-            if (s.customStampId && hiddenCustomIds.has(s.customStampId) && s.date && s.date < archiveCutoffStr) {
+          Object.values(latestStampsMap).forEach((s) => {
+            if (!s || !s.id || archivedIds.has(s.id) || convertedStampIds.has(s.id) || !latestKidsMap[s.kidId]) return;
+            if (s.customStampId && latestHiddenCustomIds.has(s.customStampId) && s.date && s.date < archiveCutoffStr) {
               updates[`${ROOT_PATH}/stamps/${s.id}/mode`] = "avatar";
               updates[`${ROOT_PATH}/stamps/${s.id}/customStampId`] = null;
               updates[`${ROOT_PATH}/stamps/${s.id}/customImage`] = null;
@@ -4364,9 +4501,10 @@
             }
           });
 
-          Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+          Object.entries(latestSimpleGoalsMap).forEach(([kidId, goal]) => {
+            if (!latestKidsMap[kidId]) return;
             Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
-              if (!st || !st.customStampId || !hiddenCustomIds.has(st.customStampId)) return;
+              if (!st || !st.customStampId || !latestHiddenCustomIds.has(st.customStampId)) return;
               if (st.timestamp && st.timestamp < oneMonthAgoMs) {
                 updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/mode`] = "avatar";
                 updates[`${ROOT_PATH}/simpleGoals/${kidId}/stamps/${slotKey}/customStampId`] = null;
@@ -4376,28 +4514,30 @@
           });
 
           const usedCustomIds = new Set();
-          Object.values(stampsMap).forEach((s) => {
-            if (!s || !s.id || archivingIds.has(s.id) || convertedStampIds.has(s.id) || !s.customStampId) return;
+          Object.values(latestStampsMap).forEach((s) => {
+            if (!s || !s.id || archivedIds.has(s.id) || convertedStampIds.has(s.id) || !s.customStampId) return;
             if (s.punishedDate && s.punishedDate < todayStr) return;
             usedCustomIds.add(s.customStampId);
           });
-          Object.entries(simpleGoalsMap).forEach(([kidId, goal]) => {
+          Object.entries(latestSimpleGoalsMap).forEach(([kidId, goal]) => {
+            if (!latestKidsMap[kidId]) return;
             Object.entries(goal?.stamps || {}).forEach(([slotKey, st]) => {
               if (!st || !st.customStampId || convertedSimpleKeys.has(`${kidId}_${slotKey}`)) return;
               usedCustomIds.add(st.customStampId);
             });
           });
-          Object.values(customStampsMap).forEach((cs) => {
+          Object.values(latestCustomStampsMap).forEach((cs) => {
             if (cs && cs.id && cs.hidden && !usedCustomIds.has(cs.id)) {
               updates[`${ROOT_PATH}/customStampsMeta/${cs.id}`] = null;
               updates[`${ROOT_PATH}/customStampsData/${cs.id}`] = null;
-              removeMediaLocal("stamp", cs.id);
+              purgedCustomStampIds.push(cs.id);
             }
           });
         }
 
         if (FAMILY_KEY === targetFam && Object.keys(updates).length > 0) {
           await update(ref(db), updates);
+          purgedCustomStampIds.forEach((id) => removeMediaLocal("stamp", id));
         }
       } catch (e) {
       } finally {
@@ -4676,21 +4816,7 @@
               .forEach((s, i) => {
                 const targetSlot = freeSlots[i];
                 if (targetSlot === undefined) return;
-                if (s.redeemedId) {
-                  updates[`${ROOT_PATH}/stamps/${s.id}/slotIndex`] = targetSlot;
-                } else {
-                  const newStampId = `${kidId}_${task.id}_${state.viewDate}_${targetSlot}`;
-                  updates[`${ROOT_PATH}/stamps/${s.id}`] = null;
-                  updates[`${ROOT_PATH}/stamps/${newStampId}`] = {
-                    ...s,
-                    id: newStampId,
-                    slotIndex: targetSlot
-                  };
-                  if (state.selectedStampIds.has(s.id)) {
-                    state.selectedStampIds.delete(s.id);
-                    state.selectedStampIds.add(newStampId);
-                  }
-                }
+                updates[`${ROOT_PATH}/stamps/${s.id}/slotIndex`] = targetSlot;
               });
           });
         }
@@ -4884,6 +5010,8 @@
       document.getElementById("m-cancel").onclick = closeModal;
       document.getElementById("m-confirm-delete").onclick = async () => {
         const updates = {};
+        const deletedKidIds = [];
+        const deletedCustomStampIds = [];
         if (state.editMode === "guardian") {
           const allG = getAllGuardians();
           const myUid = getCurrentUid();
@@ -4974,11 +5102,12 @@
           ids.forEach((id) => {
             updates[`${ROOT_PATH}/kids/${id}`] = null;
             updates[`${ROOT_PATH}/kidAvatars/${id}`] = null;
+            updates[`${ROOT_PATH}/kidAvatarAnims/${id}`] = null;
             updates[`${ROOT_PATH}/stampsHistory/${id}`] = null;
             updates[`${ROOT_PATH}/archivedStats/${id}`] = null;
             updates[`${ROOT_PATH}/rewards/${id}`] = null;
             updates[`${ROOT_PATH}/simpleGoals/${id}`] = null;
-            removeMediaLocal("avatar", id);
+            deletedKidIds.push(id);
           });
           // 清除該寶貝的所有圖章（包含一般圖章、處罰圖章、已兌換圖章）
           Object.values(state.dbData.stamps || {}).forEach((s) => {
@@ -5031,7 +5160,7 @@
             if (cs && cs.hidden && !usedCustomIds.has(cs.id)) {
               updates[`${ROOT_PATH}/customStampsMeta/${cs.id}`] = null;
               updates[`${ROOT_PATH}/customStampsData/${cs.id}`] = null;
-              removeMediaLocal("stamp", cs.id);
+              deletedCustomStampIds.push(cs.id);
             }
           });
         } else if (state.editMode === "task") {
@@ -5070,6 +5199,14 @@
         if (confirmBtn) confirmBtn.disabled = true;
         try {
           await update(ref(db), updates);
+          deletedKidIds.forEach((id) => {
+            removeMediaLocal("avatar", id);
+            removeMediaLocal("avatarAnim", id);
+            Object.keys(state.historyStampsCache).forEach((k) => {
+              if (k.startsWith(`${id}|`)) delete state.historyStampsCache[k];
+            });
+          });
+          deletedCustomStampIds.forEach((id) => removeMediaLocal("stamp", id));
           closeModal();
           exitEditMode();
           showToast(`已刪除 ${ids.length} 個${targetLabel}`);
@@ -5578,9 +5715,18 @@
       </svg>`;
     }
 
-    function renderKidAvatarHTML(kid) {
-      const avatarSrc = getKidAvatarUrl(kid);
+    function renderKidAvatarHTML(kid, { preferStatic = false } = {}) {
+      const avatarSrc = getKidAvatarUrl(kid, { preferStatic });
       if (avatarSrc) {
+        if ((!isSubscriptionActive() || preferStatic) && isGifDataUrl(avatarSrc)) {
+          const staticThumb = requestStaticGifThumb(avatarSrc, 160, (thumbUrl) => {
+            if (thumbUrl) scheduleRender();
+          });
+          if (staticThumb) {
+            return `<img src="${staticThumb}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
+          }
+          return getDefaultKidSVG();
+        }
         return `<img src="${avatarSrc}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
       }
       return getDefaultKidSVG();
@@ -5600,6 +5746,8 @@
       return `${size}|${src.length}|${src.slice(0, 64)}|${src.slice(-32)}`;
     }
 
+    const STATIC_GIF_THUMB_ERR = "__ERR__";
+
     function processStaticGifThumbQueue() {
       if (isDecodingGifThumb || staticGifThumbQueue.length === 0) return;
       isDecodingGifThumb = true;
@@ -5607,12 +5755,9 @@
       const finish = (thumbUrl) => {
         const callbacks = staticGifThumbPending.get(task.cacheKey) || [];
         staticGifThumbPending.delete(task.cacheKey);
-        if (thumbUrl) {
-          staticGifThumbCache.set(task.cacheKey, thumbUrl);
-        }
-        const finalUrl = thumbUrl || task.src;
+        staticGifThumbCache.set(task.cacheKey, thumbUrl || STATIC_GIF_THUMB_ERR);
         callbacks.forEach((cb) => {
-          try { cb(finalUrl); } catch (e) {}
+          try { cb(thumbUrl || ""); } catch (e) {}
         });
         isDecodingGifThumb = false;
         if (staticGifThumbQueue.length > 0) {
@@ -5623,6 +5768,10 @@
       const img = new Image();
       img.onload = () => {
         try {
+          if (!img.width || !img.height) {
+            finish("");
+            return;
+          }
           const canvas = document.createElement("canvas");
           canvas.width = task.size;
           canvas.height = task.size;
@@ -5651,7 +5800,7 @@
       if (!isGifDataUrl(cleanSrc)) return cleanSrc;
       const cacheKey = getStaticThumbKey(cleanSrc, size);
       const cached = staticGifThumbCache.get(cacheKey);
-      if (cached) return cached;
+      if (cached) return cached === STATIC_GIF_THUMB_ERR ? "" : cached;
 
       if (staticGifThumbPending.has(cacheKey)) {
         if (typeof onReady === "function") staticGifThumbPending.get(cacheKey).push(onReady);
@@ -5673,10 +5822,12 @@
       "神話龍魂", "聖域羽翼", "秩序史詩", "永恆主宰", "終極至尊"
     ];
     function getFrameDisplayName(lvl) {
-      const customFrame = state.dbData.customFramesMeta && state.dbData.customFramesMeta[lvl];
-      if (customFrame && customFrame.ver) {
-        const customName = typeof customFrame.name === "string" ? customFrame.name.trim() : "";
-        return customName || "已自訂";
+      if (isSubscriptionActive()) {
+        const customFrame = state.dbData.customFramesMeta && state.dbData.customFramesMeta[lvl];
+        if (customFrame && customFrame.ver) {
+          const customName = typeof customFrame.name === "string" ? customFrame.name.trim() : "";
+          return customName || "已自訂";
+        }
       }
       return FRAME_LEVEL_NAMES[lvl - 1] || `等級 ${lvl}`;
     }
@@ -5795,10 +5946,14 @@
       if (stamp.mode === "rabbit") {
         return getCuteRabbitSVG(g.color);
       }
-      if (stamp.mode === "custom") {
-        const csImg = stamp.customStampId ? getCustomStampImage(stamp.customStampId) : "";
-        const gSet = getGuardianStampSettings(stamp.guardianId);
-        const imgSrc = csImg || stamp.customImage || gSet.customStampImage || (state.dbData.settings && state.dbData.settings.customStampImage);
+      if (stamp.mode === "custom" && isSubscriptionActive()) {
+        let imgSrc = "";
+        if (stamp.customStampId) {
+          imgSrc = getCustomStampImage(stamp.customStampId) || stamp.customImage || "";
+        } else {
+          const gSet = getGuardianStampSettings(stamp.guardianId);
+          imgSrc = stamp.customImage || gSet.customStampImage || (state.dbData.settings && state.dbData.settings.customStampImage) || "";
+        }
         if (isSafeImageDataUrl(imgSrc)) {
           return `<img src="${imgSrc.trim()}" alt="自訂圖章" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
         }
@@ -5835,8 +5990,11 @@
       let dataUrl = stampSvgImgCache.get(cacheKey);
       if (!dataUrl) {
         let svgStr = renderStampGraphic(stamp).trim();
+        if (!/^<svg\b/i.test(svgStr)) {
+          return svgStr;
+        }
         if (!svgStr.includes("xmlns=")) {
-          svgStr = svgStr.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ');
+          svgStr = svgStr.replace(/<svg(?=\s|>)/i, '<svg xmlns="http://www.w3.org/2000/svg"');
         }
         dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
         if (stampSvgImgCache.size > 200) stampSvgImgCache.clear();
@@ -6305,6 +6463,7 @@
         state.selectedStampIds.clear();
         updateRedeemBar();
         applyKidThemePack("");
+        stopQuickCooldownTimer();
       }
       renderAll();
     }
@@ -6319,7 +6478,9 @@
       
       const totalAfterPunish = availableCount + redeemedCount;
       const threshold = Number(state.dbData.settings?.lvlThreshold) || 50;
-      const customLevels = Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n));
+      const customLevels = isSubscriptionActive()
+        ? Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n))
+        : [];
       const maxLevel = Math.max(20, ...customLevels);
       const lvl = Math.max(1, Math.min(maxLevel, Math.floor(totalAfterPunish / threshold) + 1));
       return { lvl, total: totalAfterPunish, threshold };
@@ -6327,6 +6488,7 @@
 
     // === 渲染函式 ===
     function renderAll() {
+      state.lastSubActive = isSubscriptionActive();
       const guardians = getAllGuardians();
       const myGuardians = getMyGuardiansList();
       const curG = guardians[state.currentGuardianId];
@@ -6595,10 +6757,14 @@
       const { lvl } = getKidLevelAndTotal(state.currentKidId);
 
       // 左上角頭像：僅在寶貝、頭像、等級或自訂外框變更時才更新 DOM，避免 GIF 動圖重繪閃爍
+      const subActive = isSubscriptionActive();
       const kidAvatarSrc = getKidAvatarUrl(kid);
-      const customFrameVer = state.dbData.customFramesMeta?.[lvl]?.ver || "";
+      const isLegacyGifFallback = Boolean(kidAvatarSrc && !subActive && isGifDataUrl(kidAvatarSrc));
+      const cachedLegacyThumb = isLegacyGifFallback ? staticGifThumbCache.get(getStaticThumbKey(kidAvatarSrc.trim(), 160)) : "";
+      const staticThumbReady = cachedLegacyThumb && cachedLegacyThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
+      const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
       const customFrameImg = getCustomFrameImage(lvl);
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${lvl}|${customFrameVer}|${customFrameImg.length}`;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -6619,7 +6785,7 @@
       const stampPreviewEl = document.getElementById("header-stamp-preview");
       if (stampPreviewEl) {
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
-        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.customStampImage}`;
+        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
         if (stampPreviewEl.dataset.renderKey !== stampKey) {
           stampPreviewEl.dataset.renderKey = stampKey;
           stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
@@ -6720,10 +6886,12 @@
           是否要為「<strong>${escapeHTML(kid.name)}</strong>」上傳新的頭像照片？
         </p>
         <p style="text-align:center; font-size:13px; color:#6b7280; margin:0 0 14px;">
-          支援靜態照片或 GIF 動圖（GIF 限 1MB 內），上傳後舊照片將自動覆蓋。
+          ${isSubscriptionActive()
+            ? "支援靜態照片或 GIF 動圖（GIF 限 1MB 內），上傳後舊照片將自動覆蓋。"
+            : "目前僅開放上傳單張靜態照片（上傳後將覆蓋舊頭像並清除已鎖定動圖）；GIF 動圖需升級訂閱解鎖。"}
         </p>
-        <button class="btn btn-block" id="m-make-gif" style="background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b; margin-bottom:10px;">
-          ${getUIIcon("movie")}製作 GIF 動圖
+        <button class="btn btn-block ${isSubscriptionActive() ? "" : "sub-locked-btn"}" id="m-make-gif" style="background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b; margin-bottom:10px;">
+          ${getUIIcon("movie")}製作 GIF 動圖${isSubscriptionActive() ? "" : getSubLockBadgeHTML()}
         </button>
         <div class="modal-actions" style="margin-top:0;">
           <button class="btn btn-secondary" id="m-cancel">返回</button>
@@ -6739,6 +6907,10 @@
         input.click();
       };
       document.getElementById("m-make-gif").onclick = () => {
+        if (!isSubscriptionActive()) {
+          openSubscriptionUpgradeModal("製作 GIF 動圖", { onBack: () => openConfirmChangeAvatarModal(editKidProfileDraft) });
+          return;
+        }
         openGifMakerModal(async (gifBase64) => {
           try {
             await saveKidAvatar(state.currentKidId, gifBase64);
@@ -6746,24 +6918,89 @@
             showToast("GIF 動圖頭貼更新成功！");
             openConfirmChangeAvatarModal(editKidProfileDraft);
           } catch (err) {
-            showToast("GIF 頭貼上傳失敗，請重試");
+            showToast(err?.message || "GIF 頭貼上傳失敗，請重試");
           }
         });
       };
     }
 
+    function extractGifFirstFrameWebP(gifDataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            if (!img.width || !img.height) {
+              reject(new Error("GIF 圖片尺寸異常"));
+              return;
+            }
+            const size = 160;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            let out = canvas.toDataURL("image/webp", 0.78);
+            if (!out.startsWith("data:image/webp")) {
+              out = canvas.toDataURL("image/png");
+            }
+            resolve(out);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error("GIF 首幀擷取失敗"));
+        img.src = gifDataUrl;
+      });
+    }
+
     async function saveKidAvatar(kidId, base64Img) {
       const ver = Date.now();
+      const isGif = isGifDataUrl(base64Img);
+      if (isGif && !isSubscriptionActive()) {
+        throw new Error("請先升級訂閱解鎖 GIF 動圖頭像");
+      }
+      const staticImg = isGif ? await extractGifFirstFrameWebP(base64Img) : base64Img;
+
+      const prevAvatarMem = state.mediaCache.avatars[kidId];
+      const prevAnimMem = state.mediaCache.avatarAnims[kidId];
+      cacheMediaLocal("avatar", kidId, ver, staticImg, { persist: false });
+      if (isGif) {
+        cacheMediaLocal("avatarAnim", kidId, ver, base64Img, { persist: false });
+      } else {
+        removeMediaLocal("avatarAnim", kidId, { persist: false });
+      }
+
       const updates = {};
       updates[`${ROOT_PATH}/kids/${kidId}/avatarVer`] = ver;
+      updates[`${ROOT_PATH}/kids/${kidId}/isGifAvatar`] = isGif;
       updates[`${ROOT_PATH}/kids/${kidId}/avatar`] = null;
-      updates[`${ROOT_PATH}/kidAvatars/${kidId}`] = base64Img;
-      await update(ref(db), updates);
+      updates[`${ROOT_PATH}/kidAvatars/${kidId}`] = staticImg;
+      updates[`${ROOT_PATH}/kidAvatarAnims/${kidId}`] = isGif ? base64Img : null;
+      try {
+        await update(ref(db), updates);
+      } catch (err) {
+        if (prevAvatarMem) state.mediaCache.avatars[kidId] = prevAvatarMem;
+        else delete state.mediaCache.avatars[kidId];
+        if (prevAnimMem) state.mediaCache.avatarAnims[kidId] = prevAnimMem;
+        else delete state.mediaCache.avatarAnims[kidId];
+        throw err;
+      }
+
+      cacheMediaLocal("avatar", kidId, ver, staticImg, { persist: true });
+      if (isGif) {
+        cacheMediaLocal("avatarAnim", kidId, ver, base64Img, { persist: true });
+      } else {
+        removeMediaLocal("avatarAnim", kidId, { persist: true });
+      }
+
       if (state.dbData.kids && state.dbData.kids[kidId]) {
         state.dbData.kids[kidId].avatarVer = ver;
+        state.dbData.kids[kidId].isGifAvatar = isGif;
         delete state.dbData.kids[kidId].avatar;
       }
-      cacheMediaLocal("avatar", kidId, ver, base64Img);
     }
 
     // 選擇頭像照片後：自動偵測 GIF 走動圖直傳，靜態圖走原剪裁流程
@@ -6772,6 +7009,11 @@
       const file = e.target.files[0];
       if (!file) return;
       if (isGifFile(file)) {
+        if (!isSubscriptionActive()) {
+          e.target.value = "";
+          openSubscriptionUpgradeModal("上傳 GIF 動態頭像", { onBack: () => openConfirmChangeAvatarModal(editKidProfileDraft) });
+          return;
+        }
         try {
           const gifBase64 = await readAvatarGifFile(file);
           await saveKidAvatar(state.currentKidId, gifBase64);
@@ -6804,9 +7046,14 @@
     // === 頭像圓形縮放移動剪裁視窗 ===
     function openAvatarCropModal(file, options = {}) {
       const reader = new FileReader();
+      reader.onerror = () => showToast("圖片讀取失敗，請重試");
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
+          if (!img.width || !img.height) {
+            showToast("圖片尺寸異常，請換一張圖片");
+            return;
+          }
           const VIEW_SIZE = 240;
           const CROP_RADIUS = 112;
           const OUT_SIZE = 160;
@@ -6946,7 +7193,9 @@
             if (typeof options.onCancel === "function") options.onCancel();
             else closeModal();
           };
-          document.getElementById("avatar-crop-save").onclick = async () => {
+          const avatarCropSaveBtn = document.getElementById("avatar-crop-save");
+          avatarCropSaveBtn.onclick = async () => {
+            if (avatarCropSaveBtn.disabled) return;
             try {
               const outCanvas = document.createElement("canvas");
               outCanvas.width = OUT_SIZE;
@@ -6960,15 +7209,20 @@
               const dy = OUT_SIZE / 2 + offsetY * ratio - drawH / 2;
               outCtx.drawImage(img, dx, dy, drawW, drawH);
 
-              const base64Img = outCanvas.toDataURL("image/webp", 0.75);
+              let base64Img = outCanvas.toDataURL("image/webp", 0.75);
+              if (!base64Img.startsWith("data:image/webp")) {
+                base64Img = outCanvas.toDataURL("image/jpeg", 0.82);
+              }
               if (typeof options.onConfirm === "function") {
-                options.onConfirm(base64Img);
+                await options.onConfirm(base64Img);
               } else {
+                avatarCropSaveBtn.disabled = true;
                 await saveKidAvatar(state.currentKidId, base64Img);
                 closeModal();
                 showToast("頭貼更換成功！");
               }
             } catch (err) {
+              avatarCropSaveBtn.disabled = false;
               showToast("頭貼更換失敗，請重試");
             }
           };
@@ -7208,7 +7462,11 @@
 
       const cacheKey = `${kidId}|${monthKey}`;
       const entry = state.historyStampsCache[cacheKey];
-      if (entry) return Boolean(entry.loading);
+      if (entry) {
+        if (entry.loading) return true;
+        if (entry.loaded) return false;
+        if (entry.failedAt && Date.now() - entry.failedAt < 5000) return false;
+      }
 
       const targetFam = FAMILY_KEY;
       state.historyStampsCache[cacheKey] = { loading: true, loaded: false, stamps: {} };
@@ -7224,7 +7482,7 @@
         })
         .catch(() => {
           if (FAMILY_KEY !== targetFam) return;
-          state.historyStampsCache[cacheKey] = { loading: false, loaded: true, stamps: {} };
+          state.historyStampsCache[cacheKey] = { loading: false, loaded: false, failedAt: Date.now(), stamps: {} };
           scheduleRender();
         });
       return true;
@@ -7398,7 +7656,7 @@
         const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
         const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
         const themeStampReady = existingStamp.mode === "theme_stamp" && typeof getActiveThemePlugin(existingStamp.themeId)?.renderThemeStamp === "function" ? 1 : 0;
-        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${existingStamp.themeId || ""}|${existingStamp.themeStampId || ""}|${themeStampReady}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}`;
+        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${existingStamp.themeId || ""}|${existingStamp.themeStampId || ""}|${themeStampReady}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}|${isSubscriptionActive() ? 1 : 0}`;
         let innerHTML = "";
         if (isPunishedExpired) {
           innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
@@ -7941,7 +8199,9 @@
 
         const kidIdSnapshot = state.currentKidId;
         const viewDateSnapshot = state.viewDate;
-        const customLevels = Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n));
+        const customLevels = isSubscriptionActive()
+          ? Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n))
+          : [];
         const maxLevel = Math.max(20, ...customLevels);
 
         // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
@@ -8032,8 +8292,9 @@
         .reduce((sum, r) => sum + (Number(r.count) || 0), 0);
       const totalAfterPunish = available.length + redeemedCount;
 
-      const archivedPunishedCount = Object.values(state.dbData.archivedStats?.[state.currentKidId]?.months || {})
-        .reduce((sum, m) => sum + (Number(m?.punished) || 0), 0);
+      const archivedPunishedCount = (Number(state.dbData.archivedStats?.[state.currentKidId]?.punished) || 0)
+        + Object.values(state.dbData.archivedStats?.[state.currentKidId]?.months || {})
+          .reduce((sum, m) => sum + (Number(m?.punished) || 0), 0);
 
       document.getElementById("stat-available").textContent = available.length;
       document.getElementById("stat-redeemed").textContent = redeemedCount;
@@ -8171,7 +8432,7 @@
           cancelBtn.className = "cancel-redeem-btn";
           cancelBtn.textContent = "X";
           cancelBtn.title = "取消此筆兌換";
-          cancelBtn.onclick = () => cancelRedemption(rec);
+          cancelBtn.onclick = () => cancelRedemption(rec, cancelBtn);
           row.querySelector(".redemption-right").appendChild(cancelBtn);
         }
         listEl.appendChild(row);
@@ -9715,7 +9976,7 @@
         if (st) {
           const g = getGuardianForDisplay(st.guardianId);
           const csImg = (st.mode === "custom" && st.customStampId && getCustomStampImage(st.customStampId)) || "";
-          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg.length}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}`;
+          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg.length}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}|${isSubscriptionActive() ? 1 : 0}`;
         }
         return i === stampedCount ? "N" : "E";
       };
@@ -9966,12 +10227,20 @@
               <button class="btn btn-danger" id="sg-reset-confirm">確認重設</button>
             </div>`);
           document.getElementById("sg-reset-cancel").onclick = () => openSimpleGoalModal(true);
-          document.getElementById("sg-reset-confirm").onclick = async () => {
-            await remove(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}`));
-            if (state.dbData.simpleGoals) delete state.dbData.simpleGoals[state.currentKidId];
-            renderSimpleMode();
-            showToast("已重設目標");
-            openSimpleGoalModal(false);
+          const resetConfirmBtn = document.getElementById("sg-reset-confirm");
+          resetConfirmBtn.onclick = async () => {
+            if (resetConfirmBtn.disabled) return;
+            resetConfirmBtn.disabled = true;
+            try {
+              await remove(ref(db, `${ROOT_PATH}/simpleGoals/${state.currentKidId}`));
+              if (state.dbData.simpleGoals) delete state.dbData.simpleGoals[state.currentKidId];
+              renderSimpleMode();
+              showToast("已重設目標");
+              openSimpleGoalModal(false);
+            } catch (err) {
+              resetConfirmBtn.disabled = false;
+              showToast("重設目標失敗，請重試");
+            }
           };
         };
       }
@@ -10089,6 +10358,10 @@
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
+            if (!img.width || !img.height) {
+              reject(new Error("圖片尺寸異常"));
+              return;
+            }
             const size = 320;
             const canvas = document.createElement("canvas");
             canvas.width = size;
@@ -10098,7 +10371,11 @@
             const sx = (img.width - minSide) / 2;
             const sy = (img.height - minSide) / 2;
             ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            resolve(canvas.toDataURL("image/webp", 0.78));
+            let out = canvas.toDataURL("image/webp", 0.78);
+            if (!out.startsWith("data:image/webp")) {
+              out = canvas.toDataURL("image/jpeg", 0.82);
+            }
+            resolve(out);
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -10200,10 +10477,11 @@
         const pct = Math.min(100, Math.round((available / target) * 100));
         const remain = Math.max(0, target - available);
         const isDone = remain === 0;
+        const hasBigImg = isSafeImageDataUrl(big.image);
         bigBodyHTML = `
           <div class="big-reward-body">
-            <div class="big-reward-img-box ${isSafeImageDataUrl(big.image) ? "has-img" : ""}">
-              ${isSafeImageDataUrl(big.image) ? `<img src="${big.image.trim()}" alt="${escapeHTML(big.name)}" />` : "尚未上傳<br/>圖片"}
+            <div class="big-reward-img-box ${hasBigImg ? "has-img" : ""}">
+              ${hasBigImg ? `<img src="${big.image.trim()}" alt="${escapeHTML(big.name)}" />` : "尚未上傳<br/>圖片"}
             </div>
             <div class="big-reward-info">
               <div class="big-reward-name">${escapeHTML(big.name)}</div>
@@ -10453,8 +10731,11 @@
           <input type="number" id="big-reward-target-input" class="form-input" min="1" placeholder="例如：50" />
         </div>
         <div class="form-group">
-          <label class="form-label">獎勵照片（選填）</label>
-          <input type="file" id="big-reward-img-input" accept="image/*" class="form-input" />
+          <label class="form-label">獎勵照片（選填，單張靜態圖片）</label>
+          <input type="file" id="big-reward-img-input" accept="image/*" class="hidden" />
+          <button type="button" class="btn btn-secondary btn-block" id="btn-big-reward-upload" style="padding:10px 14px; font-size:14px;">
+            ${uploadedImg ? "更換獎勵照片" : "上傳獎勵照片"}
+          </button>
           <div id="big-reward-img-preview" style="margin-top:10px; text-align:center;">
             ${uploadedImg ? `<img src="${uploadedImg}" style="width:110px;height:110px;border-radius:14px;object-fit:cover;box-shadow:var(--shadow);" />` : ""}
           </div>
@@ -10470,11 +10751,19 @@
       nameInput.value = big.name || "";
       targetInput.value = big.target || "";
 
-      document.getElementById("big-reward-img-input").onchange = async (e) => {
+      const imgInput = document.getElementById("big-reward-img-input");
+      const uploadBtn = document.getElementById("btn-big-reward-upload");
+      uploadBtn.onclick = () => {
+        imgInput.value = "";
+        imgInput.click();
+      };
+
+      imgInput.onchange = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         try {
           uploadedImg = await compressRewardImageFile(file);
+          uploadBtn.textContent = "更換獎勵照片";
           document.getElementById("big-reward-img-preview").innerHTML =
             `<img src="${uploadedImg}" style="width:110px;height:110px;border-radius:14px;object-fit:cover;box-shadow:var(--shadow);" />`;
         } catch (err) {
@@ -10976,8 +11265,16 @@
       }, 4000);
     }
 
-    function cancelRedemption(rec) {
+    async function cancelRedemption(rec, btnEl = null) {
+      if (btnEl?.disabled) return;
+      const expireDate = rec?.date ? addDays(rec.date, 7) : "";
+      if (expireDate && expireDate < getTodayStr()) {
+        showToast("已超過 7 天退回期限");
+        renderRedemptionHistory();
+        return;
+      }
       if (!confirm(`確定要取消「${rec.itemName}」並退回 ${rec.count} 個圖章嗎？`)) return;
+      if (btnEl) btnEl.disabled = true;
       const updates = {};
       updates[`${ROOT_PATH}/redemptions/${rec.id}`] = null;
       (rec.stampIds || []).forEach((sid) => {
@@ -10993,8 +11290,13 @@
           updates[`${ROOT_PATH}/rewards/${rec.kidId}/quick/${rec.quickSlot}/lastRedeemId`] = null;
         }
       }
-      update(ref(db), updates);
-      showToast("已取消兌換並退回圖章");
+      try {
+        await update(ref(db), updates);
+        showToast("已取消兌換並退回圖章");
+      } catch (err) {
+        if (btnEl) btnEl.disabled = false;
+        showToast("取消兌換失敗，請重試");
+      }
     }
 
     // === Modal 控制 ===
@@ -11009,7 +11311,11 @@
       state.customStampModalOpen = false;
       state.levelFramesModalOpen = false;
       state.framePreviewModalLvl = null;
-      document.getElementById("modal-content").innerHTML = html;
+      const modalContent = document.getElementById("modal-content");
+      delete modalContent.dataset.previewSig;
+      delete modalContent.dataset.overviewSig;
+      delete modalContent.dataset.customStampSig;
+      modalContent.innerHTML = html;
       document.getElementById("modal-overlay").classList.remove("hidden");
     }
     function closeModal() {
@@ -11019,6 +11325,10 @@
       state.framePreviewModalLvl = null;
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
+      const modalContent = document.getElementById("modal-content");
+      delete modalContent.dataset.previewSig;
+      delete modalContent.dataset.overviewSig;
+      delete modalContent.dataset.customStampSig;
       document.getElementById("modal-overlay").classList.add("hidden");
     }
     document.getElementById("modal-overlay").onclick = (e) => {
@@ -11036,12 +11346,24 @@
     }
 
     function openFrameUploadWithLimitCheck(targetLvl, onUploaded) {
+      if (!isSubscriptionActive()) {
+        openSubscriptionUpgradeModal("上傳自訂頭框", {
+          onBack: typeof onUploaded === "function" ? onUploaded : openLevelFramesModal
+        });
+        return;
+      }
       const uploadedLevels = getUploadedCustomFrameLevels();
       const isOverwrite = uploadedLevels.includes(targetLvl);
       const willExceed = !isOverwrite && uploadedLevels.length >= MAX_CUSTOM_FRAMES;
 
       const launchEditor = () => {
         openFrameEditorModal(async (dataUrl, customName) => {
+          if (!isSubscriptionActive()) {
+            openSubscriptionUpgradeModal("上傳自訂頭框", {
+              onBack: typeof onUploaded === "function" ? onUploaded : openLevelFramesModal
+            });
+            return;
+          }
           try {
             const finalName = (customName && customName.trim()) || "已自訂";
             const ver = Date.now();
@@ -11062,10 +11384,19 @@
               updates[`${ROOT_PATH}/customFramesData/${removedLowestLvl}`] = null;
             }
 
-            await update(ref(db), updates);
+            const frameKey = String(targetLvl);
+            const prevFrameMem = state.mediaCache.frames[frameKey];
+            cacheMediaLocal("frame", frameKey, ver, dataUrl, { persist: false });
+            try {
+              await update(ref(db), updates);
+            } catch (writeErr) {
+              if (prevFrameMem) state.mediaCache.frames[frameKey] = prevFrameMem;
+              else delete state.mediaCache.frames[frameKey];
+              throw writeErr;
+            }
+            cacheMediaLocal("frame", frameKey, ver, dataUrl, { persist: true });
             if (!state.dbData.customFramesMeta) state.dbData.customFramesMeta = {};
             state.dbData.customFramesMeta[targetLvl] = frameMeta;
-            cacheMediaLocal("frame", String(targetLvl), ver, dataUrl);
             if (removedLowestLvl !== null) {
               delete state.dbData.customFramesMeta[removedLowestLvl];
               removeMediaLocal("frame", String(removedLowestLvl));
@@ -11090,7 +11421,10 @@
             <button class="btn btn-secondary" id="m-frame-limit-cancel">取消</button>
             <button class="btn btn-primary" id="m-frame-limit-go">繼續上傳</button>
           </div>`);
-        document.getElementById("m-frame-limit-cancel").onclick = () => openLevelFramesModal();
+        document.getElementById("m-frame-limit-cancel").onclick = () => {
+          if (typeof onUploaded === "function") onUploaded();
+          else openLevelFramesModal();
+        };
         document.getElementById("m-frame-limit-go").onclick = () => {
           closeModal();
           launchEditor();
@@ -11104,31 +11438,54 @@
       if (!kid) return;
 
       const { lvl, total, threshold } = getKidLevelAndTotal(state.currentKidId);
+      const modalBoxEl = document.getElementById("modal-content");
+      const wasLevelModalOpen = state.levelFramesModalOpen;
+      const prevScrollTop = wasLevelModalOpen && modalBoxEl ? modalBoxEl.scrollTop : 0;
+      const prevThresholdEl = wasLevelModalOpen ? document.getElementById("m-lvl-threshold-input") : null;
+      const prevThresholdDraft = prevThresholdEl && prevThresholdEl.value !== String(threshold) ? prevThresholdEl.value : null;
+      const subActive = isSubscriptionActive();
       const customFramesMeta = state.dbData.customFramesMeta || {};
-      const customLevels = Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n));
+      const customLevels = subActive ? Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n)) : [];
       const maxLevel = Math.max(20, ...customLevels);
       const nextLevel = maxLevel + 1;
 
-      const kidAvatarSrc = getKidAvatarUrl(kid);
+      const kidAvatarSrc = getKidAvatarUrl(kid, { preferStatic: true });
       const kidIsGif = Boolean(kidAvatarSrc) && isGifDataUrl(kidAvatarSrc);
+      const frameSigs = [];
+      for (let i = 1; i <= maxLevel; i++) {
+        const hasCustom = subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
+        const customImg = hasCustom ? getCustomFrameImage(i) : "";
+        frameSigs.push(hasCustom ? `${i}:${customFramesMeta[i].ver}:${customFramesMeta[i].name || ""}:${customImg.length}` : `${i}:0`);
+      }
+      const overviewSig = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${lvl}|${total}|${threshold}|${maxLevel}|${subActive ? 1 : 0}|${frameSigs.join(",")}`;
+      if (wasLevelModalOpen && modalBoxEl?.dataset.overviewSig === overviewSig) {
+        return;
+      }
       const kidStaticThumb = kidIsGif
         ? requestStaticGifThumb(kidAvatarSrc, 96, (thumbUrl) => {
             document.querySelectorAll(".overview-kid-thumb").forEach((imgEl) => {
-              imgEl.src = thumbUrl;
-              imgEl.style.opacity = "1";
+              if (thumbUrl) {
+                imgEl.src = thumbUrl;
+                imgEl.style.opacity = "1";
+              } else if (imgEl.parentElement) {
+                imgEl.parentElement.innerHTML = getDefaultKidSVG();
+              }
             });
           })
         : "";
+      const kidThumbFailed = kidIsGif && staticGifThumbCache.get(getStaticThumbKey(kidAvatarSrc.trim(), 96)) === STATIC_GIF_THUMB_ERR;
       const overviewKidHTML = kidIsGif
         ? (kidStaticThumb
             ? `<img class="overview-kid-thumb" src="${kidStaticThumb}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`
-            : `<img class="overview-kid-thumb" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;opacity:0;" />`)
-        : renderKidAvatarHTML(kid);
+            : (kidThumbFailed
+                ? getDefaultKidSVG()
+                : `<img class="overview-kid-thumb" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;opacity:0;" />`))
+        : renderKidAvatarHTML(kid, { preferStatic: true });
 
       let gridHTML = "";
       for (let i = 1; i <= maxLevel; i++) {
         const isCurrent = i === lvl;
-        const hasCustom = Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
+        const hasCustom = subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
         const customImg = hasCustom ? getCustomFrameImage(i) : "";
         const name = escapeHTML(getFrameDisplayName(i));
 
@@ -11137,20 +11494,26 @@
           const targetLvl = i;
           const cachedFrameThumb = requestStaticGifThumb(customImg, 120, (thumbUrl) => {
             const imgEl = document.querySelector(`.overview-frame-thumb[data-frame-lvl="${targetLvl}"]`);
-            if (imgEl) {
+            if (!imgEl) return;
+            if (thumbUrl) {
               imgEl.src = thumbUrl;
               imgEl.style.opacity = "1";
+            } else if (imgEl.parentElement) {
+              imgEl.parentElement.innerHTML = getFrameSVG(targetLvl);
             }
           });
+          const frameThumbFailed = staticGifThumbCache.get(getStaticThumbKey(customImg.trim(), 120)) === STATIC_GIF_THUMB_ERR;
           frameThumbHTML = cachedFrameThumb
             ? `<img class="overview-frame-thumb" data-frame-lvl="${i}" src="${cachedFrameThumb}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`
-            : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;" />`;
+            : (frameThumbFailed
+                ? getFrameSVG(i)
+                : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;" />`);
         } else {
           frameThumbHTML = getFrameSVG(i);
         }
 
         gridHTML += `
-          <div class="frame-overview-card ${isCurrent ? 'active-current' : ''}" data-lvl="${i}" title="點擊上傳圖片替換 LVL ${i} 外框">
+          <div class="frame-overview-card ${isCurrent ? 'active-current' : ''}" data-lvl="${i}" title="${subActive ? `點擊上傳圖片替換 LVL ${i} 外框` : `預覽 LVL ${i} 外框`}">
             ${hasCustom ? `<button type="button" class="del-custom-frame-btn" data-lvl="${i}" title="${i <= 20 ? '恢復預設外框' : '刪除此自訂外框'}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;font-weight:900;cursor:pointer;z-index:5;line-height:1;">×</button>` : ""}
             <div class="frame-overview-display">
               <div class="frame-overview-display-inner">
@@ -11166,7 +11529,8 @@
 
       // 結尾加入「＋ 新增外框」卡片（支援超過 20 級無限新增）
       gridHTML += `
-        <div class="frame-overview-card" id="btn-add-custom-frame" style="border:2px dashed #9ca3af; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:84px;">
+        <div class="frame-overview-card ${subActive ? "" : "sub-locked-btn"}" id="btn-add-custom-frame" style="border:2px dashed #9ca3af; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:84px;">
+          ${subActive ? "" : getSubLockBadgeHTML()}
           <div style="font-size:24px; font-weight:800; color:#4b5563; line-height:1;">＋</div>
           <div class="frame-overview-title" style="margin-top:4px;">LVL ${nextLevel}</div>
           <div class="frame-overview-desc">上傳外框</div>
@@ -11178,7 +11542,9 @@
           累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>)
         </p>
         <p style="text-align:center; font-size:11px; color:#9ca3af; margin:0 0 14px;">
-          點擊任一外框可上傳圖片替換（支援去背 PNG / WebP / GIF 動圖，GIF 限 1MB 內）
+          ${subActive
+            ? "點擊任一外框可上傳圖片替換（支援去背 PNG / WebP / GIF 動圖，GIF 限 1MB 內）"
+            : "非訂閱狀態已鎖定自訂頭框，目前全部顯示預設外框；升級訂閱後即可解鎖使用"}
         </p>
         <div class="frames-overview-grid">
           ${gridHTML}
@@ -11198,6 +11564,14 @@
         </div>`);
 
       state.levelFramesModalOpen = true;
+      if (modalBoxEl) modalBoxEl.dataset.overviewSig = overviewSig;
+      if (prevThresholdDraft !== null) {
+        const thresholdInput = document.getElementById("m-lvl-threshold-input");
+        if (thresholdInput) thresholdInput.value = prevThresholdDraft;
+      }
+      if (wasLevelModalOpen && modalBoxEl) {
+        modalBoxEl.scrollTop = prevScrollTop;
+      }
 
       // 點擊各級數外框卡片開啟大圖預覽
       document.querySelectorAll(".frame-overview-card[data-lvl]").forEach((card) => {
@@ -11217,19 +11591,26 @@
       document.querySelectorAll(".del-custom-frame-btn").forEach((btn) => {
         btn.onclick = async (e) => {
           e.stopPropagation();
+          if (btn.disabled) return;
           const targetLvl = Number(btn.dataset.lvl);
           const msg = targetLvl <= 20
             ? `確定要將 LVL ${targetLvl} 恢復為預設外框嗎？`
             : `確定要刪除 LVL ${targetLvl} 的自訂外框嗎？`;
           if (!confirm(msg)) return;
-          const delUpdates = {};
-          delUpdates[`${ROOT_PATH}/customFramesMeta/${targetLvl}`] = null;
-          delUpdates[`${ROOT_PATH}/customFramesData/${targetLvl}`] = null;
-          await update(ref(db), delUpdates);
-          if (state.dbData.customFramesMeta) delete state.dbData.customFramesMeta[targetLvl];
-          removeMediaLocal("frame", String(targetLvl));
-          showToast(targetLvl <= 20 ? `已恢復 LVL ${targetLvl} 預設外框` : `已刪除 LVL ${targetLvl} 外框`);
-          openLevelFramesModal();
+          btn.disabled = true;
+          try {
+            const delUpdates = {};
+            delUpdates[`${ROOT_PATH}/customFramesMeta/${targetLvl}`] = null;
+            delUpdates[`${ROOT_PATH}/customFramesData/${targetLvl}`] = null;
+            await update(ref(db), delUpdates);
+            if (state.dbData.customFramesMeta) delete state.dbData.customFramesMeta[targetLvl];
+            removeMediaLocal("frame", String(targetLvl));
+            showToast(targetLvl <= 20 ? `已恢復 LVL ${targetLvl} 預設外框` : `已刪除 LVL ${targetLvl} 外框`);
+            openLevelFramesModal();
+          } catch (err) {
+            btn.disabled = false;
+            showToast("外框刪除失敗，請重試");
+          }
         };
       });
 
@@ -11248,11 +11629,23 @@
       const kid = getActiveKids()[state.currentKidId];
       if (!kid) return;
 
+      const subActive = isSubscriptionActive();
       const customFramesMeta = state.dbData.customFramesMeta || {};
-      const customLevels = Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n));
+      const customLevels = subActive ? Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n)) : [];
       const maxLevel = Math.max(20, ...customLevels);
       const currentLvl = Math.max(1, Math.min(maxLevel, Number(targetLvl) || 1));
       const frameName = getFrameDisplayName(currentLvl);
+      const previewKidSrc = getKidAvatarUrl(kid);
+      const previewLegacyGif = Boolean(previewKidSrc && !subActive && isGifDataUrl(previewKidSrc));
+      const previewCachedThumb = previewLegacyGif ? staticGifThumbCache.get(getStaticThumbKey(previewKidSrc.trim(), 160)) : "";
+      const previewThumbReady = previewCachedThumb && previewCachedThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
+      const previewFrameVer = subActive ? (customFramesMeta[currentLvl]?.ver || "") : "";
+      const previewFrameImg = getCustomFrameImage(currentLvl);
+      const previewSig = `${kid.id}|${kid.avatarVer || ""}|${previewKidSrc.length}|${isGifDataUrl(previewKidSrc) ? 1 : 0}|${previewThumbReady}|${currentLvl}|${maxLevel}|${frameName}|${previewFrameVer}|${previewFrameImg.length}|${subActive ? 1 : 0}`;
+      const modalContentEl = document.getElementById("modal-content");
+      if (state.framePreviewModalLvl === currentLvl && modalContentEl?.dataset.previewSig === previewSig) {
+        return;
+      }
 
       openModal(`
         <h3 class="modal-title">LVL ${currentLvl} 外框預覽</h3>
@@ -11271,14 +11664,17 @@
           <div style="font-size:13px; color:#6b7280; margin-top:6px;">${escapeHTML(frameName)}</div>
         </div>
         <p style="text-align:center; font-size:12px; color:#9ca3af; margin:0 0 4px;">
-          左右滑動或點擊箭頭可切換等級；點擊「上傳新頭框」開啟去背與定位工具（支援靜態圖與 GIF 動圖，限 1MB 內）
+          ${subActive
+            ? "左右滑動或點擊箭頭可切換等級；點擊「上傳新頭框」開啟去背與定位工具（支援靜態圖與 GIF 動圖，限 1MB 內）"
+            : "左右滑動或點擊箭頭可切換等級；升級訂閱即可解鎖上傳自訂頭框"}
         </p>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-preview-back">返回</button>
-          <button class="btn btn-primary" id="m-preview-upload">上傳新頭框</button>
+          <button class="btn btn-primary ${subActive ? "" : "sub-locked-btn"}" id="m-preview-upload">上傳新頭框${subActive ? "" : getSubLockBadgeHTML()}</button>
         </div>`);
 
       state.framePreviewModalLvl = currentLvl;
+      if (modalContentEl) modalContentEl.dataset.previewSig = previewSig;
 
       const switchPreviewLevel = (delta) => {
         const nextLvl = currentLvl + delta;
@@ -11565,6 +11961,7 @@
     // 新增寶貝 Modal
     function openAddKidModal(draft = {}) {
       let uploadedBase64 = draft.avatar || "";
+      const subActive = isSubscriptionActive();
       openModal(`
         <h3 class="modal-title">新增寶貝資料</h3>
         <div class="form-group">
@@ -11576,10 +11973,10 @@
           <input type="date" id="kid-birth-input" class="form-input" max="${getTodayStr()}" />
         </div>
         <div class="form-group">
-          <label class="form-label">頭像照片上傳（支援 GIF 動圖，限 1MB 內）</label>
+          <label class="form-label">${subActive ? "頭像照片上傳（支援 GIF 動圖，限 1MB 內）" : "頭像照片上傳（單張靜態照片；GIF 需訂閱）"}</label>
           <input type="file" id="kid-photo-input" accept="image/*" class="form-input" />
-          <button type="button" class="btn btn-block" id="btn-add-kid-make-gif" style="margin-top:8px; padding:9px 14px; font-size:14px; background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b;">
-            ${getUIIcon("movie")}製作 GIF 動圖
+          <button type="button" class="btn btn-block ${subActive ? "" : "sub-locked-btn"}" id="btn-add-kid-make-gif" style="margin-top:8px; padding:9px 14px; font-size:14px; background:#fef3c7; color:#b45309; border:1.5px solid #f59e0b;">
+            ${getUIIcon("movie")}製作 GIF 動圖${subActive ? "" : getSubLockBadgeHTML()}
           </button>
           <div id="kid-photo-preview" style="margin-top:8px; text-align:center;">
             ${uploadedBase64 ? `<img src="${uploadedBase64}" style="width:84px;height:84px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow);" />` : ""}
@@ -11604,6 +12001,11 @@
           avatar: uploadedBase64
         };
         if (isGifFile(file)) {
+          if (!isSubscriptionActive()) {
+            e.target.value = "";
+            openSubscriptionUpgradeModal("上傳 GIF 動態頭像", { onBack: () => openAddKidModal(currentDraft) });
+            return;
+          }
           try {
             const gifBase64 = await readAvatarGifFile(file);
             openAddKidModal({ ...currentDraft, avatar: gifBase64 });
@@ -11629,6 +12031,10 @@
           birthday: birthInput.value,
           avatar: uploadedBase64
         };
+        if (!isSubscriptionActive()) {
+          openSubscriptionUpgradeModal("製作 GIF 動圖", { onBack: () => openAddKidModal(currentDraft) });
+          return;
+        }
         openGifMakerModal((gifBase64) => {
           openAddKidModal({ ...currentDraft, avatar: gifBase64 });
           showToast("已套用 GIF 動圖頭像");
@@ -11636,26 +12042,56 @@
       };
 
       document.getElementById("m-cancel").onclick = closeModal;
-      document.getElementById("m-save").onclick = () => {
+      document.getElementById("m-save").onclick = async () => {
         const name = nameInput.value.trim();
         const birthday = birthInput.value;
         if (!name) return showToast("請輸入寶貝姓名");
         if (Object.keys(getActiveKids()).length >= MAX_KIDS) {
           return showToast(`一個家庭最多只能新增 ${MAX_KIDS} 位寶貝`);
         }
-        const id = uid("kid");
-        const ver = uploadedBase64 ? Date.now() : null;
-        const updates = {};
-        updates[`${ROOT_PATH}/kids/${id}`] = {
-          id, name, birthday, avatarVer: ver, createdDate: getTodayStr()
-        };
-        if (uploadedBase64) {
-          updates[`${ROOT_PATH}/kidAvatars/${id}`] = uploadedBase64;
-          cacheMediaLocal("avatar", id, ver, uploadedBase64);
+        const isGif = Boolean(uploadedBase64 && isGifDataUrl(uploadedBase64));
+        if (isGif && !isSubscriptionActive()) {
+          openSubscriptionUpgradeModal("上傳 GIF 動態頭像", { onBack: () => openAddKidModal({ name, birthday, avatar: "" }) });
+          return;
         }
-        update(ref(db), updates);
-        closeModal();
-        showToast(`已新增寶貝：${name}`);
+        const saveBtn = document.getElementById("m-save");
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          const id = uid("kid");
+          const ver = uploadedBase64 ? Date.now() : null;
+          const staticImg = uploadedBase64
+            ? (isGif ? await extractGifFirstFrameWebP(uploadedBase64) : uploadedBase64)
+            : "";
+
+          const updates = {};
+          updates[`${ROOT_PATH}/kids/${id}`] = {
+            id, name, birthday, avatarVer: ver, isGifAvatar: isGif, createdDate: getTodayStr()
+          };
+          if (uploadedBase64) {
+            updates[`${ROOT_PATH}/kidAvatars/${id}`] = staticImg;
+            cacheMediaLocal("avatar", id, ver, staticImg, { persist: false });
+            if (isGif) {
+              updates[`${ROOT_PATH}/kidAvatarAnims/${id}`] = uploadedBase64;
+              cacheMediaLocal("avatarAnim", id, ver, uploadedBase64, { persist: false });
+            }
+          }
+          try {
+            await update(ref(db), updates);
+          } catch (writeErr) {
+            delete state.mediaCache.avatars[id];
+            delete state.mediaCache.avatarAnims[id];
+            throw writeErr;
+          }
+          if (uploadedBase64) {
+            cacheMediaLocal("avatar", id, ver, staticImg, { persist: true });
+            if (isGif) cacheMediaLocal("avatarAnim", id, ver, uploadedBase64, { persist: true });
+          }
+          closeModal();
+          showToast(`已新增寶貝：${name}`);
+        } catch (err) {
+          if (saveBtn) saveBtn.disabled = false;
+          showToast(err?.message || "新增寶貝失敗，請重試");
+        }
       };
     }
 
@@ -11819,15 +12255,30 @@
 
       document.querySelectorAll("#theme-picker-list .theme-option-card").forEach((btn) => {
         btn.onclick = async () => {
+          if (btn.disabled) return;
           const nextId = btn.dataset.themeId || "";
+          const prevThemeId = state.dbData.kids?.[kid.id]?.themeId || "";
           const targetOpt = allOptions.find((o) => o.id === nextId);
+          btn.disabled = true;
           applyKidThemePack(nextId);
           if (state.dbData.kids && state.dbData.kids[kid.id]) {
             state.dbData.kids[kid.id].themeId = nextId || null;
           }
-          await set(ref(db, `${ROOT_PATH}/kids/${kid.id}/themeId`), nextId || null);
-          showToast(`已套用：${targetOpt ? targetOpt.name : "主題風格"}`);
-          openThemePickerModal();
+          try {
+            await set(ref(db, `${ROOT_PATH}/kids/${kid.id}/themeId`), nextId || null);
+            showToast(`已套用：${targetOpt ? targetOpt.name : "主題風格"}`);
+            const overlayEl = document.getElementById("modal-overlay");
+            if (overlayEl && !overlayEl.classList.contains("hidden") && document.getElementById("theme-picker-list")) {
+              openThemePickerModal();
+            }
+          } catch (err) {
+            applyKidThemePack(prevThemeId);
+            if (state.dbData.kids && state.dbData.kids[kid.id]) {
+              state.dbData.kids[kid.id].themeId = prevThemeId || null;
+            }
+            btn.disabled = false;
+            showToast("主題切換失敗，請重試");
+          }
         };
       });
 
@@ -12441,14 +12892,36 @@
     // === 選擇圖章視窗（整合預設圖章與自訂圖章）===
     function openCustomStampsModal() {
       runModalCleanup();
+      state.levelFramesModalOpen = false;
+      state.framePreviewModalLvl = null;
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
       state.customStampModalOpen = true;
+      const modalContent = document.getElementById("modal-content");
+      delete modalContent.dataset.previewSig;
+      delete modalContent.dataset.overviewSig;
+      delete modalContent.dataset.customStampSig;
       document.getElementById("modal-overlay").classList.remove("hidden");
       renderCustomStampsModalContent();
     }
 
+    document.getElementById("cs-upload-input").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!isSubscriptionActive()) {
+        e.target.value = "";
+        openSubscriptionUpgradeModal("上傳自訂圖章", { onBack: openCustomStampsModal });
+        return;
+      }
+      openStampCropModal(file);
+    };
+
     function renderCustomStampsModalContent() {
+      const subActive = isSubscriptionActive();
+      if (!subActive && state.customStampEditMode) {
+        state.customStampEditMode = false;
+        state.customStampEditSelectedIds.clear();
+      }
       const stampsList = Object.values(state.dbData.customStampsMeta || {})
         .filter((item) => item && !item.hidden)
         .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
@@ -12457,7 +12930,17 @@
       const currentMode = gSettings.stampMode || "avatar";
       const selectedId = gSettings.selectedCustomStampId;
       const selectedImg = gSettings.customStampImage;
-      const isEditing = state.customStampEditMode;
+      const isEditing = subActive && state.customStampEditMode;
+
+      const box = document.getElementById("modal-content");
+      const stampItemsSig = stampsList
+        .map((item) => `${item.id}:${item.ver || 0}:${(subActive ? getCustomStampImage(item.id) : "").length}`)
+        .join(",");
+      const editSelSig = isEditing ? [...state.customStampEditSelectedIds].sort().join(",") : "";
+      const customStampSig = `${subActive ? 1 : 0}|${g.id}|${g.color}|${g.avatarType}|${currentMode}|${selectedId}|${selectedImg.length}|${isEditing ? 1 : 0}|${editSelSig}|${stampItemsSig}`;
+      if (box?.dataset.customStampSig === customStampSig) {
+        return;
+      }
 
       const presetItems = [
         { mode: "avatar", label: "關主", svg: getGuardianSVG(g) },
@@ -12467,7 +12950,7 @@
         { mode: "rabbit", label: "兔子", svg: getCuteRabbitSVG(g.color) }
       ];
 
-      const box = document.getElementById("modal-content");
+      const prevStampScrollTop = box ? box.scrollTop : 0;
       box.innerHTML = `
         <h3 class="modal-title">選擇圖章</h3>
         <div class="stamp-picker-section-title">
@@ -12478,10 +12961,9 @@
         <div class="stamp-picker-section-title">
           <span>自訂圖章</span>
           <span style="font-size:11px; font-weight:600; color:#6b7280;">
-            ${isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : "點選使用 · 長按可刪除"}
+            ${!subActive ? "訂閱解鎖自訂圖章" : (isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : "點選使用 · 長按可刪除")}
           </span>
         </div>
-        <input type="file" id="cs-upload-input" accept="image/*" class="hidden" />
         <div class="custom-stamp-grid" id="cs-grid"></div>
         <div class="modal-actions">
           ${isEditing
@@ -12511,30 +12993,31 @@
       const grid = document.getElementById("cs-grid");
       const fileInput = document.getElementById("cs-upload-input");
 
-      fileInput.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        openStampCropModal(file);
-      };
-
       stampsList.forEach((item) => {
-        const itemImg = getCustomStampImage(item.id);
-        const isActive = !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
+        const itemImg = subActive ? getCustomStampImage(item.id) : "";
+        const isActive = subActive && !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
         const isEditSel = isEditing && state.customStampEditSelectedIds.has(item.id);
         const cell = document.createElement("div");
-        cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
-        cell.innerHTML = `
-          ${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
-          ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`;
+        cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${subActive ? "" : "sub-locked-btn"}`;
+        cell.innerHTML = subActive
+          ? `${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
+             ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`
+          : `<div class="sub-lock-center-icon">${getHandDrawnLockSVG({ unlocked: false })}</div>`;
 
-        attachLongPress(cell, () => {
-          state.customStampEditMode = true;
-          state.customStampEditSelectedIds = new Set([item.id]);
-          renderCustomStampsModalContent();
-        });
+        if (subActive) {
+          attachLongPress(cell, () => {
+            state.customStampEditMode = true;
+            state.customStampEditSelectedIds = new Set([item.id]);
+            renderCustomStampsModalContent();
+          });
+        }
 
         cell.onclick = () => {
           if (state.ignoreNextClick) return;
+          if (!isSubscriptionActive()) {
+            openSubscriptionUpgradeModal("使用自訂圖章", { onBack: openCustomStampsModal });
+            return;
+          }
           if (isEditing) {
             if (state.customStampEditSelectedIds.has(item.id)) {
               state.customStampEditSelectedIds.delete(item.id);
@@ -12555,12 +13038,16 @@
         grid.appendChild(cell);
       });
 
-      if (!isEditing && stampsList.length < MAX_CUSTOM_STAMPS) {
+      if (!isEditing && (stampsList.length < MAX_CUSTOM_STAMPS || !subActive)) {
         const addBtn = document.createElement("div");
-        addBtn.className = "custom-stamp-item custom-stamp-add";
+        addBtn.className = `custom-stamp-item custom-stamp-add ${subActive ? "" : "sub-locked-btn"}`;
         addBtn.title = "新增自訂圖章";
-        addBtn.innerHTML = `<span>＋</span><span style="font-size:11px; margin-top:-4px;">新增</span>`;
+        addBtn.innerHTML = `${subActive ? "" : getSubLockBadgeHTML()}<span>＋</span><span style="font-size:11px; margin-top:-4px;">新增</span>`;
         addBtn.onclick = () => {
+          if (!isSubscriptionActive()) {
+            openSubscriptionUpgradeModal("上傳自訂圖章", { onBack: openCustomStampsModal });
+            return;
+          }
           fileInput.value = "";
           fileInput.click();
         };
@@ -12577,6 +13064,8 @@
       } else {
         document.getElementById("cs-done").onclick = closeModal;
       }
+      if (box) box.dataset.customStampSig = customStampSig;
+      if (box) box.scrollTop = prevStampScrollTop;
     }
 
     function openConfirmDeleteCustomStampsModal() {
@@ -12597,9 +13086,14 @@
         </div>`);
 
       document.getElementById("m-cancel").onclick = openCustomStampsModal;
-      document.getElementById("m-confirm-delete").onclick = () => {
+      const confirmDelBtn = document.getElementById("m-confirm-delete");
+      confirmDelBtn.onclick = async () => {
+        if (confirmDelBtn.disabled) return;
+        confirmDelBtn.disabled = true;
+
         const updates = {};
         const deleteSet = new Set(ids);
+        const hardDeleteIds = [];
 
         // 檢查所有印章是否有使用到該自訂圖章 ID（已跨日處罰的紅哭臉不再占用，並順手轉成關主圖示）
         const todayStr = getTodayStr();
@@ -12629,7 +13123,7 @@
           } else {
             updates[`${ROOT_PATH}/customStampsMeta/${id}`] = null;
             updates[`${ROOT_PATH}/customStampsData/${id}`] = null;
-            removeMediaLocal("stamp", id);
+            hardDeleteIds.push(id);
           }
         });
 
@@ -12649,18 +13143,29 @@
           }
         });
 
-        update(ref(db), updates);
-        showToast(`已刪除 ${ids.length} 個自訂圖章`);
-        openCustomStampsModal();
+        try {
+          await update(ref(db), updates);
+          hardDeleteIds.forEach((id) => removeMediaLocal("stamp", id));
+          showToast(`已刪除 ${ids.length} 個自訂圖章`);
+          openCustomStampsModal();
+        } catch (err) {
+          confirmDelBtn.disabled = false;
+          showToast("自訂圖章刪除失敗，請重試");
+        }
       };
     }
 
     // === 圓形縮放剪裁視窗 ===
     function openStampCropModal(file) {
       const reader = new FileReader();
+      reader.onerror = () => showToast("圖片讀取失敗，請重試");
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
+          if (!img.width || !img.height) {
+            showToast("圖片尺寸異常，請換一張圖片");
+            return;
+          }
           const VIEW_SIZE = 240;
           const CROP_RADIUS = 112;
           const OUT_SIZE = 160;
@@ -12801,13 +13306,21 @@
           });
 
           document.getElementById("crop-cancel").onclick = openCustomStampsModal;
-          document.getElementById("crop-save").onclick = () => {
+          const saveBtn = document.getElementById("crop-save");
+          saveBtn.onclick = async () => {
+            if (saveBtn.disabled) return;
+            if (!isSubscriptionActive()) {
+              openSubscriptionUpgradeModal("上傳自訂圖章", { onBack: openCustomStampsModal });
+              return;
+            }
             const activeCustomCount = Object.values(state.dbData.customStampsMeta || {}).filter((item) => item && !item.hidden).length;
             if (activeCustomCount >= MAX_CUSTOM_STAMPS) {
               showToast(`自訂圖章已達上限（最多 ${MAX_CUSTOM_STAMPS} 個）`);
               openCustomStampsModal();
               return;
             }
+            saveBtn.disabled = true;
+
             const outCanvas = document.createElement("canvas");
             outCanvas.width = OUT_SIZE;
             outCanvas.height = OUT_SIZE;
@@ -12839,11 +13352,18 @@
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = id;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
-            cacheMediaLocal("stamp", id, now, circleBase64);
-            update(ref(db), updates);
 
-            showToast("自訂圓形圖章新增成功！");
-            openCustomStampsModal();
+            cacheMediaLocal("stamp", id, now, circleBase64, { persist: false });
+            try {
+              await update(ref(db), updates);
+              cacheMediaLocal("stamp", id, now, circleBase64, { persist: true });
+              showToast("自訂圓形圖章新增成功！");
+              openCustomStampsModal();
+            } catch (err) {
+              delete state.mediaCache.stamps[id];
+              if (saveBtn) saveBtn.disabled = false;
+              showToast("自訂圖章上傳失敗，請重試");
+            }
           };
         };
         img.onerror = () => showToast("圖片格式不支援或檔案損毀，請換一張圖片");
@@ -13479,6 +13999,7 @@
       document.getElementById("tab-bank")?.classList.toggle("hidden", state.currentTab !== "bank");
       document.getElementById("tab-history")?.classList.toggle("hidden", state.currentTab !== "history");
       document.getElementById("tab-achievements")?.classList.toggle("hidden", state.currentTab !== "achievements");
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.currentTab));
 
       const track = document.getElementById("mode-track");
       if (track && !modeSlideState.isDragging && !modeSlideState.isAnimating) {
@@ -13897,6 +14418,10 @@
             && state.mainMode === "periodic"
             && state.currentTab === "tasks"
             && !state.editMode
+            && !taskSlideState.isAnimating
+            && !taskSlideState.isDragging
+            && !modeSlideState.isAnimating
+            && !modeSlideState.isDragging
             && document.getElementById("modal-overlay").classList.contains("hidden")
             && state.viewDate === state.lastKnownToday;
 
@@ -13944,6 +14469,7 @@
       if (midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
 
       const nowToday = getTodayStr();
+      const subChanged = state.lastSubActive !== null && isSubscriptionActive() !== state.lastSubActive;
       if (nowToday !== state.lastKnownToday) {
         if (state.viewDate === state.lastKnownToday) {
           state.viewDate = nowToday;
@@ -13951,8 +14477,9 @@
         state.lastKnownToday = nowToday;
         cleanupExpiredRedeemedStamps();
         renderAll();
-      }
-      else if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
+      } else if (subChanged) {
+        renderAll();
+      } else if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
         renderRewardGoals();
       }
     });
@@ -14327,13 +14854,23 @@
         redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {},
         archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
       };
-      state.mediaCache = { avatars: {}, frames: {}, stamps: {} };
+      state.mediaCache = { avatars: {}, avatarAnims: {}, frames: {}, stamps: {} };
       state.mediaInFlight.clear();
+      closeMediaDB();
+      state.mediaMissing.clear();
+      state.lastSubActive = null;
+
       state.historyStampsCache = {};
       state.stampIndex = { byKid: {}, byKidDate: {}, availableCountByKid: {}, punishedCountByKid: {} };
 
+      stopQuickCooldownTimer();
       state.currentGuardianId = "";
       state.currentKidId = null;
+      state.mainMode = "periodic";
+      state.currentTab = "tasks";
+      state.bankSubTab = "my";
+      state.viewDate = getTodayStr();
+      state.lastKnownToday = state.viewDate;
       state.selectedStampIds.clear();
       state.coreLoaded = false;
       state.loadedNodes = new Set();
@@ -14399,50 +14936,113 @@
     }
 
 
+    let cachedMediaDB = null;
+    let cachedMediaDBFamily = "";
+    let cachedMediaDBPromise = null;
+
+    function closeMediaDB() {
+      cachedMediaDBPromise = null;
+      cachedMediaDBFamily = "";
+      if (cachedMediaDB) {
+        try { cachedMediaDB.close(); } catch (e) {}
+        cachedMediaDB = null;
+      }
+    }
+
     function openMediaDB() {
       if (!FAMILY_KEY) return Promise.resolve(null);
-      return new Promise((resolve) => {
+      const targetFam = FAMILY_KEY;
+      if (cachedMediaDB && cachedMediaDBFamily === targetFam) {
+        return Promise.resolve(cachedMediaDB);
+      }
+      if (cachedMediaDBPromise && cachedMediaDBFamily === targetFam) {
+        return cachedMediaDBPromise;
+      }
+      closeMediaDB();
+      cachedMediaDBFamily = targetFam;
+      cachedMediaDBPromise = new Promise((resolve) => {
         try {
-          const req = indexedDB.open(`baby_stamp_media_${FAMILY_KEY}`, 1);
+          const req = indexedDB.open(`baby_stamp_media_${targetFam}`, 1);
           req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains("kv")) {
               req.result.createObjectStore("kv");
             }
           };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
+          req.onsuccess = () => {
+            const dbConn = req.result;
+            if (FAMILY_KEY !== targetFam || cachedMediaDBFamily !== targetFam) {
+              try { dbConn.close(); } catch (e) {}
+              resolve(null);
+              return;
+            }
+            dbConn.onclose = () => {
+              if (cachedMediaDB === dbConn) {
+                cachedMediaDB = null;
+                cachedMediaDBPromise = null;
+              }
+            };
+            dbConn.onversionchange = () => {
+              try { dbConn.close(); } catch (e) {}
+              if (cachedMediaDB === dbConn) {
+                cachedMediaDB = null;
+                cachedMediaDBPromise = null;
+              }
+            };
+            cachedMediaDB = dbConn;
+            resolve(dbConn);
+          };
+          req.onerror = () => {
+            if (cachedMediaDBFamily === targetFam) cachedMediaDBPromise = null;
+            resolve(null);
+          };
+          req.onblocked = () => {
+            if (cachedMediaDBFamily === targetFam) cachedMediaDBPromise = null;
+            resolve(null);
+          };
         } catch (e) {
+          if (cachedMediaDBFamily === targetFam) cachedMediaDBPromise = null;
           resolve(null);
         }
       });
+      return cachedMediaDBPromise;
     }
-    async function idbGet(key) {
+
+    async function idbGet(key, allowRetry = true) {
       const idb = await openMediaDB();
       if (!idb) return null;
-      return new Promise((resolve) => {
-        try {
+      try {
+        return await new Promise((resolve, reject) => {
           const req = idb.transaction("kv", "readonly").objectStore("kv").get(key);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
-        } catch (e) {
-          resolve(null);
-        }
-      });
+        });
+      } catch (e) {
+        if (cachedMediaDB === idb) closeMediaDB();
+        if (allowRetry) return idbGet(key, false);
+        return null;
+      }
     }
-    async function idbSet(key, val) {
+    async function idbSet(key, val, allowRetry = true) {
       const idb = await openMediaDB();
       if (!idb) return;
       try {
         idb.transaction("kv", "readwrite").objectStore("kv").put(val, key);
-      } catch (e) {}
+      } catch (e) {
+        if (cachedMediaDB === idb) closeMediaDB();
+        if (allowRetry) return idbSet(key, val, false);
+      }
     }
-    async function idbDelete(key) {
+    async function idbDelete(key, allowRetry = true) {
       const idb = await openMediaDB();
       if (!idb) return;
       try {
         idb.transaction("kv", "readwrite").objectStore("kv").delete(key);
-      } catch (e) {}
+      } catch (e) {
+        if (cachedMediaDB === idb) closeMediaDB();
+        if (allowRetry) return idbDelete(key, false);
+      }
     }
+
 
     let renderScheduled = false;
     function scheduleRender() {
@@ -14527,14 +15127,17 @@
 
           loadedPaths.add(key);
           state.loadedNodes.add(key);
-          // 若雲端同步後發現此帳號有 2 個以上關主，且剛才因本機舊快取自動進入歡迎動畫，立即退回選擇關主頁
+          // 若雲端同步後發現此帳號關主數量不再為 1 或快取關主已失效，立即退回選擇關主頁
           if (key === "guardians" && autoEnteredFromCache) {
             autoEnteredFromCache = false;
-            if (getMyGuardiansList().length >= 2 && isPlayingWelcome) {
+            const myGs = getMyGuardiansList();
+            const stillMine = Boolean(state.currentGuardianId && myGs.some((g) => g.id === state.currentGuardianId));
+            if ((myGs.length !== 1 || !stillMine) && isPlayingWelcome) {
               cancelGuardianWelcomeAnimation();
               showPage("guardian");
             }
           }
+
 
           // 同步最新 owner 角色至本地 userFamilies，避免被轉讓成為 Owner 後未重整就誤繞過 1 Owner 上限
           if (key === "meta" && myUid && state.userFamilies[FAMILY_KEY]) {
@@ -14564,6 +15167,7 @@
             handledRevocation = true;
             showToast("此家庭已被刪除");
             detachFamilyListeners();
+            try { localStorage.removeItem(getCoreCacheKey()); } catch (e) {}
             if (myUid) {
               const cleanUpdates = {};
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
@@ -14589,6 +15193,7 @@
               handledRevocation = true;
               showToast("您已不在此家庭成員名單中");
               detachFamilyListeners();
+              try { localStorage.removeItem(getCoreCacheKey()); } catch (e) {}
               const cleanUpdates = {};
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
                 cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
@@ -14623,6 +15228,8 @@
             handledRevocation = true;
             detachFamilyListeners();
             showToast("您已不在此家庭成員名單中，正在重新整理...");
+            try { localStorage.removeItem(getCoreCacheKey()); } catch (e) {}
+
             if (myUid) {
               const cleanUpdates = {};
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
