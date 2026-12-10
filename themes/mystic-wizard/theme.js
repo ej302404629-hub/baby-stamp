@@ -11,7 +11,7 @@
     hideSvgSceneOnVideo: true
   };
   const MAGIC_VIDEO = {
-    src: "themes/mystic-wizard/video_1.webM", // 影片請放在 themes/mystic-wizard/ 資料夾內
+    src: "themes/mystic-wizard/video_1.webm", // 影片請放在 themes/mystic-wizard/ 資料夾內
     introStart: 0.4,       // 影片淡入起始秒數
     flyStartAt: 1.35,      // 圖章起飛往魔法師身上飛去的影片時間點
     loopStart: 6.5,        // 兩頂帽子出現後，1 秒倒轉循環起點
@@ -337,8 +337,8 @@
       }
       @keyframes mwStampGlowPop {
         0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
-        72% { transform: scale(1.22) rotate(6deg); opacity: 1; }
-        100% { transform: scale(1.12) rotate(0deg); opacity: 1; }
+        72% { transform: scale(1.18) rotate(6deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
       }
 
       /* 飛行中的圖章 */
@@ -947,15 +947,19 @@
       if (!video) return resolve();
       if (Math.abs((video.currentTime || 0) - targetSec) <= 0.03) return resolve();
       let done = false;
+      const onSeeked = () => {
+        if (Math.abs((video.currentTime || 0) - targetSec) > 0.35) return;
+        finish();
+      };
       const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        video.removeEventListener("seeked", finish);
+        video.removeEventListener("seeked", onSeeked);
         resolve();
       };
       const timer = setTimeout(finish, timeoutMs);
-      video.addEventListener("seeked", finish, { once: true });
+      video.addEventListener("seeked", onSeeked);
       try {
         video.currentTime = targetSec;
       } catch (e) {
@@ -988,7 +992,7 @@
     const tick = (now) => {
       if (stopped || !video || !video.isConnected) return;
       if (dir === 1) {
-        if (video.currentTime >= endSec - 0.02 || video.ended) {
+        if (!video.seeking && (video.currentTime >= endSec - 0.02 || video.ended)) {
           dir = -1;
           revCursor = endSec;
           lastNow = now;
@@ -1049,7 +1053,8 @@
     stage.innerHTML = `
       <div class="mw-video-backdrop" id="mw-video-backdrop">
         <div class="mw-video-frame" id="mw-video-frame">
-          <video class="mw-show-video" id="mw-show-video" playsinline webkit-playsinline preload="auto"></video>
+          <video class="mw-show-video" id="mw-show-video" muted playsinline webkit-playsinline preload="auto"></video>
+
           <div class="mw-video-overlay">
             <button type="button" class="mw-hat-hotspot mw-hat-left" data-side="left" aria-label="選擇左邊魔法帽"></button>
             <button type="button" class="mw-hat-hotspot mw-hat-right" data-side="right" aria-label="選擇右邊魔法帽"></button>
