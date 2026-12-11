@@ -3,7 +3,6 @@
 
   const THEME_ID = "starry-mirror";
 
-  // 選用混合背景設定：若日後放入 bg.mp4 / bg-poster.jpg 可無縫支援；未放則自動執行即時水鏡星空引擎
   const BG_MEDIA = {
     enabled: false,
     video: `themes/${THEME_ID}/bg.mp4`,
@@ -17,28 +16,37 @@
   let runtimeInitialized = false;
   let active = false;
 
-  // 運行時資源與水波物理狀態
+  // DOM & 渲染狀態
   let rootLayer = null;
   let bgCanvas = null;
-  let bgCtx = null;
   let fgCanvas = null;
-  let fgCtx = null;
-  let lensContainer = null;
+  let bgGL = null;
+  let fgGL = null;
+  let fallbackBgCtx = null;
+  let fallbackFgCtx = null;
+  let useWebGL = false;
 
+  // 淺水物理模擬緩衝（9 點等向性波動方程）
   let simW = 0;
   let simH = 0;
   let bufCurr = null;
   let bufPrev = null;
-  let srcPixels = null;
-  let outImageData = null;
-  let fgRipples = [];
-  let ambientTimer = 0;
-  let lastPointerMoveTime = 0;
+  let waveTexData = null; // RGBA8: R=dHdx, G=dHdy, B=H, A=activity
+  let waveEnergy = 0;
+
+  // 互動與浮力傾斜狀態
   let lastPointerX = -999;
   let lastPointerY = -999;
-
+  let pointerActive = false;
+  let ambientTimer = 0;
+  let startTime = 0;
   let rafId = 0;
   let resizeTimer = 0;
+  let floatCards = [];
+  let cardsNeedRefresh = true;
+  let lastCardRefresh = 0;
+  let cardsSettled = true;
+
   let themeObserver = null;
   let bodyObserver = null;
   let taskObserver = null;
@@ -75,18 +83,12 @@
     }
 
     style.textContent = `
-      /* ===== 固定背景折射層與前景光環層 ===== */
       html[data-theme="${THEME_ID}"] .sm-stage-bg {
         position: fixed;
         inset: 0;
         z-index: -1;
         pointer-events: none;
         overflow: hidden;
-      }
-      html[data-theme="${THEME_ID}"] .sm-water-canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
       }
       html[data-theme="${THEME_ID}"] .sm-stage-fg {
         position: fixed;
@@ -95,58 +97,11 @@
         pointer-events: none;
         overflow: hidden;
       }
-      html[data-theme="${THEME_ID}"] .sm-lens-container {
-        position: fixed;
-        inset: 0;
-        z-index: 9997;
-        pointer-events: none;
-        overflow: hidden;
-      }
-
-      /* 跨介面光學折射環：利用 backdrop-filter + 環狀遮罩扭轉亮暗對比 */
-      html[data-theme="${THEME_ID}"] .sm-ui-lens-ring {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 320px;
-        height: 320px;
-        border-radius: 50%;
-        pointer-events: none;
-        transform: translate3d(calc(var(--sm-x) - 50%), calc(var(--sm-y) - 50%), 0) scale(0.08);
-        opacity: 0.92;
-        will-change: transform, opacity;
-        backdrop-filter: brightness(1.24) contrast(1.16) saturate(1.45) blur(0.6px);
-        -webkit-backdrop-filter: brightness(1.24) contrast(1.16) saturate(1.45) blur(0.6px);
-        -webkit-mask-image: radial-gradient(circle, transparent 54%, rgba(0, 0, 0, 0.92) 66%, rgba(0, 0, 0, 0.25) 74%, transparent 82%);
-        mask-image: radial-gradient(circle, transparent 54%, rgba(0, 0, 0, 0.92) 66%, rgba(0, 0, 0, 0.25) 74%, transparent 82%);
-        box-shadow:
-          inset 0 0 18px rgba(125, 211, 252, 0.42),
-          inset 0 0 32px rgba(232, 121, 249, 0.26);
-        animation: sm-lens-expand 920ms cubic-bezier(0.16, 0.84, 0.28, 1) forwards;
-      }
-      @keyframes sm-lens-expand {
-        0% {
-          transform: translate3d(calc(var(--sm-x) - 50%), calc(var(--sm-y) - 50%), 0) scale(0.08);
-          opacity: 0.92;
-        }
-        60% {
-          opacity: 0.56;
-        }
-        100% {
-          transform: translate3d(calc(var(--sm-x) - 50%), calc(var(--sm-y) - 50%), 0) scale(1.85);
-          opacity: 0;
-        }
-      }
-
-      /* 任務卡水面浮力微晃 */
-      html[data-theme="${THEME_ID}"] .task-item.sm-wave-bob {
-        animation: sm-card-buoyancy 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--sm-bob-delay, 0ms);
-      }
-      @keyframes sm-card-buoyancy {
-        0% { transform: translate3d(0, 0, 0) scale(1); }
-        34% { transform: translate3d(0, -3px, 0) scale(1.012); }
-        68% { transform: translate3d(0, 1.4px, 0) scale(0.996); }
-        100% { transform: translate3d(0, 0, 0) scale(1); }
+      html[data-theme="${THEME_ID}"] .sm-water-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: transparent;
       }
 
       /* 任務卡邊緣水光星芒微粒 */
@@ -173,7 +128,7 @@
         width: 28px;
         height: 28px;
         display: block;
-        filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.65));
+        filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.7));
         animation: sm-compass-float 4.8s ease-in-out infinite;
       }
       @keyframes sm-compass-float {
@@ -198,69 +153,70 @@
         animation: none !important;
       }
 
-      /* ===== 深色模式對比補正（簡易目標模式、篩選器與彈窗元件） ===== */
+      /* 深色模式對比補正 */
       html[data-theme="${THEME_ID}"] .simple-mode-bar {
-        background: rgba(15, 25, 58, 0.56);
-        border-color: rgba(165, 226, 255, 0.32);
-        color: #f1f7ff;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: rgba(12, 22, 54, 0.44);
+        border-color: rgba(165, 226, 255, 0.34);
+        color: #f4f9ff;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
       }
       html[data-theme="${THEME_ID}"] .simple-mode-title {
         color: #ffffff;
-        text-shadow: 0 0 10px rgba(125, 211, 252, 0.45);
+        text-shadow: 0 0 10px rgba(125, 211, 252, 0.5), 0 1px 4px rgba(3, 6, 22, 0.85);
       }
       html[data-theme="${THEME_ID}"] .simple-goal-card {
-        background: linear-gradient(135deg, rgba(20, 32, 74, 0.56), rgba(44, 27, 86, 0.5));
-        border: 1px solid rgba(186, 230, 253, 0.36);
-        color: #f1f7ff;
-        box-shadow: 0 10px 28px rgba(4, 9, 30, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: linear-gradient(135deg, rgba(16, 28, 68, 0.44), rgba(40, 24, 80, 0.38));
+        border: 1px solid rgba(186, 230, 253, 0.38);
+        color: #ffffff;
+        text-shadow: 0 1px 4px rgba(3, 6, 22, 0.85);
+        box-shadow: 0 10px 26px rgba(4, 9, 30, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(3.5px);
+        -webkit-backdrop-filter: blur(3.5px);
       }
       html[data-theme="${THEME_ID}"] .simple-stamp-grid {
-        background: rgba(10, 18, 44, 0.42);
-        border: 1px solid rgba(165, 226, 255, 0.22);
+        background: rgba(9, 16, 40, 0.36);
+        border: 1px solid rgba(165, 226, 255, 0.24);
       }
       html[data-theme="${THEME_ID}"] .simple-stamp-box {
-        background: rgba(16, 28, 66, 0.46);
-        border-color: rgba(165, 226, 255, 0.34);
-        color: #cbdcf8;
+        background: rgba(14, 24, 58, 0.42);
+        border-color: rgba(165, 226, 255, 0.36);
+        color: #d6e6ff;
       }
       html[data-theme="${THEME_ID}"] .simple-stamp-box.is-next {
         border-color: #7dd3fc;
-        background: rgba(56, 189, 248, 0.22);
-        box-shadow: 0 0 16px rgba(125, 211, 252, 0.42);
+        background: rgba(56, 189, 248, 0.24);
+        box-shadow: 0 0 16px rgba(125, 211, 252, 0.44);
         color: #ffffff;
       }
       html[data-theme="${THEME_ID}"] .mode-switch-arrow {
-        background: rgba(20, 34, 78, 0.62);
+        background: rgba(18, 32, 74, 0.58);
         color: #e0f2fe;
-        border: 1px solid rgba(186, 230, 253, 0.4);
+        border: 1px solid rgba(186, 230, 253, 0.42);
       }
       html[data-theme="${THEME_ID}"] .ach-filter-bar,
       html[data-theme="${THEME_ID}"] .ach-filter-wrap {
-        background: rgba(14, 23, 56, 0.48);
-        border-color: rgba(165, 226, 255, 0.26);
+        background: rgba(12, 20, 50, 0.42);
+        border-color: rgba(165, 226, 255, 0.28);
       }
       html[data-theme="${THEME_ID}"] .ach-filter-btn,
       html[data-theme="${THEME_ID}"] .ach-filter-chip {
-        background: rgba(20, 34, 76, 0.56);
-        color: #cfe3ff;
-        border: 1px solid rgba(165, 226, 255, 0.3);
+        background: rgba(18, 30, 70, 0.5);
+        color: #d4e6ff;
+        border: 1px solid rgba(165, 226, 255, 0.32);
       }
       html[data-theme="${THEME_ID}"] .ach-filter-btn.active,
       html[data-theme="${THEME_ID}"] .ach-filter-chip.active {
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(168, 85, 247, 0.5));
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.46), rgba(168, 85, 247, 0.52));
         color: #ffffff;
-        border-color: rgba(224, 242, 254, 0.58);
+        border-color: rgba(224, 242, 254, 0.6);
       }
       html[data-theme="${THEME_ID}"] .modal-box input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
       html[data-theme="${THEME_ID}"] .modal-box textarea,
       html[data-theme="${THEME_ID}"] .modal-box select {
-        background: rgba(9, 15, 38, 0.72);
+        background: rgba(8, 14, 36, 0.74);
         color: #f8fbff;
-        border: 1px solid rgba(165, 226, 255, 0.34);
+        border: 1px solid rgba(165, 226, 255, 0.36);
       }
       html[data-theme="${THEME_ID}"] .modal-box table {
         color: #e5f0ff;
@@ -281,15 +237,11 @@
         color: #1e293b !important;
       }
 
-      /* 減少動態偏好停用動畫 */
       @media (prefers-reduced-motion: reduce) {
-        html[data-theme="${THEME_ID}"] .sm-ui-lens-ring,
-        html[data-theme="${THEME_ID}"] .task-item.sm-wave-bob,
         html[data-theme="${THEME_ID}"] .sm-custom-gear,
         html[data-theme="${THEME_ID}"] .sm-frame-twinkle {
           animation: none !important;
         }
-        html[data-theme="${THEME_ID}"] .sm-ui-lens-ring,
         html[data-theme="${THEME_ID}"] .sm-orbit-mote {
           display: none !important;
         }
@@ -429,7 +381,7 @@
   }
 
   /* ========================================================================
-     2. 當日獎章：星光淚滴水晶章
+     2. 當日獎章 / 零章獎章 / 角落閃光
      ======================================================================== */
   function getMedalHTML(count) {
     const seq = ++medalSeq;
@@ -462,34 +414,25 @@
           <stop offset="100%" stop-color="#f5d0fe"/>
         </linearGradient>
       </defs>
-      <!-- 水波光環底座 -->
       <ellipse cx="48" cy="101" rx="34" ry="7" fill="none" stroke="#7dd3fc" stroke-opacity="0.55" stroke-width="1.4"/>
       <ellipse cx="48" cy="101" rx="22" ry="4" fill="none" stroke="#f0abfc" stroke-opacity="0.5" stroke-width="1.1"/>
-      <!-- 頂部星光繫環 -->
       <circle cx="48" cy="14" r="6" fill="none" stroke="url(#sm_m_rim_${seq})" stroke-width="2.6"/>
       <path d="M48 3 L50 9 L56 11 L50 13 L48 19 L46 13 L40 11 L46 9 Z" fill="#ffffff"/>
-      <!-- 淚滴形水晶主體 -->
       <path d="M48 18 C 63 36 80 54 80 71 C 80 89 66 100 48 100 C 30 100 16 89 16 71 C 16 54 33 36 48 18 Z"
             fill="url(#sm_m_drop_${seq})" stroke="url(#sm_m_rim_${seq})" stroke-width="3.2"/>
-      <!-- 內層切面與銀河星雲 -->
       <path d="M48 25 C 60 40 73 56 73 70 C 73 84 62 93 48 93 C 34 93 23 84 23 70 C 23 56 36 40 48 25 Z"
             fill="none" stroke="#e0f2fe" stroke-opacity="0.45" stroke-width="1.2"/>
       <path d="M26 68 Q 48 56 70 72" fill="none" stroke="url(#sm_m_rib_${seq})" stroke-opacity="0.48" stroke-width="8" stroke-linecap="round"/>
-      <!-- 水晶高光弧線 -->
       <path d="M31 58 C 33 48 39 39 45 31" fill="none" stroke="#ffffff" stroke-opacity="0.82" stroke-width="2.6" stroke-linecap="round"/>
       <circle cx="29" cy="66" r="2.2" fill="#ffffff" fill-opacity="0.85"/>
       <circle cx="66" cy="59" r="1.8" fill="#f0abfc"/>
       <circle cx="61" cy="84" r="1.4" fill="#7dd3fc"/>
-      <!-- 中央數字 -->
       <text x="48" y="76" text-anchor="middle" font-size="${fontSize}" font-weight="900"
             fill="url(#sm_m_num_${seq})" stroke="#1e1b4b" stroke-width="2.4" paint-order="stroke"
             font-family="system-ui, -apple-system, sans-serif">${escapeHTML(textStr)}</text>
     </svg></div>`;
   }
 
-  /* ========================================================================
-     3. 零章獎章：湖心沉睡細彎月牙倒影
-     ======================================================================== */
   function getZeroMedalHTML() {
     const seq = ++medalSeq;
     return `<div class="history-medal-badge history-medal-zero" aria-label="當日獲得 0 章"><svg viewBox="0 0 96 112" aria-hidden="true">
@@ -515,9 +458,6 @@
     </svg></div>`;
   }
 
-  /* ========================================================================
-     4. 角落閃光 SVG：銀紫稜鏡水花星芒
-     ======================================================================== */
   function getCornerFlashSVG(idx = 0) {
     const gid = `sm_fl_${idx}_${++flashSeq}`;
     return `<svg viewBox="0 0 60 60" aria-hidden="true">
@@ -536,25 +476,21 @@
   }
 
   /* ========================================================================
-     5. 匯出背景繪製：靜態暮光銀河天鏡 + 凝固水波
+     3. 匯出背景、成就卡與畫框（靜態 Canvas）
      ======================================================================== */
-  function paintStarryMirrorSky(ctx, width, height, withFrozenRipples) {
-    // 暮光深靛藍到粉紫天鏡漸層
+  function paintStaticStarryMirror(ctx, width, height, withFrozenRipples) {
     const bgGrad = ctx.createLinearGradient(0, 0, width * 0.25, height);
-    bgGrad.addColorStop(0, "#05091b");
-    bgGrad.addColorStop(0.32, "#0e1942");
-    bgGrad.addColorStop(0.58, "#211952");
-    bgGrad.addColorStop(0.78, "#2b1d5c");
-    bgGrad.addColorStop(1, "#09102b");
+    bgGrad.addColorStop(0, "#050819");
+    bgGrad.addColorStop(0.34, "#0d173d");
+    bgGrad.addColorStop(0.62, "#22184e");
+    bgGrad.addColorStop(1, "#070c22");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // 柔和極光與星雲倒影光帶（高對比斜向色帶，水波經過時折射超明顯）
     const nebulae = [
-      { x: width * 0.2, y: height * 0.24, r: Math.max(width, height) * 0.45, c0: "rgba(56, 189, 248, 0.30)", c1: "rgba(56, 189, 248, 0)" },
-      { x: width * 0.78, y: height * 0.34, r: Math.max(width, height) * 0.48, c0: "rgba(192, 132, 252, 0.30)", c1: "rgba(192, 132, 252, 0)" },
-      { x: width * 0.52, y: height * 0.68, r: Math.max(width, height) * 0.52, c0: "rgba(244, 114, 182, 0.24)", c1: "rgba(244, 114, 182, 0)" },
-      { x: width * 0.22, y: height * 0.82, r: Math.max(width, height) * 0.4, c0: "rgba(99, 102, 241, 0.26)", c1: "rgba(99, 102, 241, 0)" }
+      { x: width * 0.22, y: height * 0.24, r: Math.max(width, height) * 0.45, c0: "rgba(56, 189, 248, 0.28)", c1: "rgba(56, 189, 248, 0)" },
+      { x: width * 0.78, y: height * 0.34, r: Math.max(width, height) * 0.48, c0: "rgba(192, 132, 252, 0.28)", c1: "rgba(192, 132, 252, 0)" },
+      { x: width * 0.52, y: height * 0.72, r: Math.max(width, height) * 0.5, c0: "rgba(244, 114, 182, 0.22)", c1: "rgba(244, 114, 182, 0)" }
     ];
     nebulae.forEach((n) => {
       const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
@@ -564,121 +500,66 @@
       ctx.fillRect(0, 0, width, height);
     });
 
-    // 對角銀河光絲（提供豐富幾何光紋供水波扭曲）
-    ctx.save();
-    ctx.translate(width * 0.5, height * 0.48);
-    ctx.rotate(-0.48);
-    const mwGrad = ctx.createLinearGradient(-width, 0, width, 0);
-    mwGrad.addColorStop(0, "rgba(125, 211, 252, 0)");
-    mwGrad.addColorStop(0.28, "rgba(125, 211, 252, 0.16)");
-    mwGrad.addColorStop(0.5, "rgba(240, 171, 252, 0.22)");
-    mwGrad.addColorStop(0.72, "rgba(165, 243, 252, 0.16)");
-    mwGrad.addColorStop(1, "rgba(192, 132, 252, 0)");
-    ctx.fillStyle = mwGrad;
-    ctx.fillRect(-width, -height * 0.12, width * 2, height * 0.24);
+    // 右上彎月與垂直月光倒影柱
+    const mx = width * 0.8;
+    const my = height * 0.16;
+    const mr = Math.min(width, height) * 0.05;
+    const colGrad = ctx.createLinearGradient(mx, my + mr, mx, height);
+    colGrad.addColorStop(0, "rgba(224, 242, 254, 0.34)");
+    colGrad.addColorStop(0.5, "rgba(125, 211, 252, 0.14)");
+    colGrad.addColorStop(1, "rgba(192, 132, 252, 0)");
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(mx - mr * 1.1, my + mr, mr * 2.2, height - my);
 
-    // 細緻極光絲線
-    for (let i = -3; i <= 3; i++) {
-      ctx.beginPath();
-      const yOff = i * height * 0.042;
-      ctx.moveTo(-width, yOff);
-      ctx.bezierCurveTo(-width * 0.35, yOff - height * 0.05, width * 0.35, yOff + height * 0.05, width, yOff);
-      ctx.strokeStyle = i % 2 === 0 ? "rgba(186, 230, 253, 0.20)" : "rgba(240, 171, 252, 0.17)";
-      ctx.lineWidth = Math.max(1, width * 0.0045);
-      ctx.stroke();
-    }
-    ctx.restore();
+    const moonGlow = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.2);
+    moonGlow.addColorStop(0, "rgba(240, 249, 255, 0.55)");
+    moonGlow.addColorStop(0.45, "rgba(125, 211, 252, 0.18)");
+    moonGlow.addColorStop(1, "rgba(125, 211, 252, 0)");
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 天空之鏡水平微光線
-    const horizonY = height * 0.64;
-    const hGrad = ctx.createLinearGradient(0, horizonY - height * 0.07, 0, horizonY + height * 0.07);
-    hGrad.addColorStop(0, "rgba(186, 230, 253, 0)");
-    hGrad.addColorStop(0.5, "rgba(224, 242, 254, 0.16)");
-    hGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(0, horizonY - height * 0.07, width, height * 0.14);
+    ctx.fillStyle = "#f4faff";
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0e1942";
+    ctx.beginPath();
+    ctx.arc(mx + mr * 0.38, my - mr * 0.22, mr * 0.88, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 確定性偽隨機星點與十字星芒（畫面穩定不閃爍）
+    // 確定性星點
     let seed = 20261211;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-
     const starCount = Math.min(180, Math.max(70, Math.round((width * height) / 4800)));
     for (let i = 0; i < starCount; i++) {
       const sx = rand() * width;
       const sy = rand() * height;
-      const sr = (0.45 + rand() * 1.45) * Math.max(0.75, Math.min(1.6, width / 260));
-      const alpha = 0.38 + rand() * 0.62;
-      const palette = ["#ffffff", "#e0f2fe", "#bae6fd", "#f5d0fe", "#ddd6fe"];
-      const col = palette[Math.floor(rand() * palette.length)];
-
+      const sr = (0.5 + rand() * 1.4) * Math.max(0.8, Math.min(1.5, width / 320));
+      ctx.globalAlpha = 0.4 + rand() * 0.6;
+      ctx.fillStyle = i % 3 === 0 ? "#bae6fd" : (i % 5 === 0 ? "#f5d0fe" : "#ffffff");
       ctx.beginPath();
       ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fillStyle = col;
-      ctx.globalAlpha = alpha;
       ctx.fill();
-
-      // 較亮的星加上十字星芒，波紋經過時會產生強烈拉絲折射
-      if (i % 11 === 0) {
-        const arm = sr * 4.2;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = Math.max(0.7, sr * 0.45);
-        ctx.beginPath();
-        ctx.moveTo(sx - arm, sy);
-        ctx.lineTo(sx + arm, sy);
-        ctx.moveTo(sx, sy - arm);
-        ctx.lineTo(sx, sy + arm);
-        ctx.stroke();
-      }
     }
     ctx.globalAlpha = 1;
 
-    // 右上方彎月倒影
-    const mx = width * 0.82;
-    const my = height * 0.16;
-    const mr = Math.min(width, height) * 0.055;
-    const moonGlow = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 2.8);
-    moonGlow.addColorStop(0, "rgba(224, 242, 254, 0.42)");
-    moonGlow.addColorStop(0.5, "rgba(192, 132, 252, 0.15)");
-    moonGlow.addColorStop(1, "rgba(192, 132, 252, 0)");
-    ctx.fillStyle = moonGlow;
-    ctx.beginPath();
-    ctx.arc(mx, my, mr * 2.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fillStyle = "#f0f9ff";
-    ctx.fill();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();
-    ctx.arc(mx + mr * 0.36, my - mr * 0.22, mr * 0.88, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // 補回剛才 destination-out 挖空的背景底色（僅在需要保留不透明背景時改用覆蓋色）
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-over";
-    ctx.fillStyle = "#0b1230";
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-
-    // 靜態匯出專用：凝固的同心水波光環
     if (withFrozenRipples) {
       const centers = [
-        { x: width * 0.24, y: height * 0.28, base: width * 0.08 },
-        { x: width * 0.76, y: height * 0.72, base: width * 0.1 }
+        { x: width * 0.24, y: height * 0.28, base: width * 0.065 },
+        { x: width * 0.78, y: height * 0.72, base: width * 0.08 }
       ];
       centers.forEach((c) => {
-        for (let k = 1; k <= 4; k++) {
+        for (let k = 1; k <= 5; k++) {
           ctx.beginPath();
-          ctx.ellipse(c.x, c.y, c.base * k, c.base * k * 0.88, 0, 0, Math.PI * 2);
+          ctx.ellipse(c.x, c.y, c.base * k, c.base * k * 0.9, 0, 0, Math.PI * 2);
           ctx.strokeStyle = k % 2 === 0
-            ? `rgba(240, 171, 252, ${0.24 - k * 0.045})`
-            : `rgba(125, 211, 252, ${0.28 - k * 0.05})`;
+            ? `rgba(240, 171, 252, ${0.24 - k * 0.036})`
+            : `rgba(186, 230, 253, ${0.3 - k * 0.044})`;
           ctx.lineWidth = Math.max(1.2, width * 0.0022);
           ctx.stroke();
         }
@@ -699,43 +580,36 @@
         }
       } catch (_) {}
     }
-    paintStarryMirrorSky(ctx, width, height, true);
+    paintStaticStarryMirror(ctx, width, height, true);
   }
 
-  /* ========================================================================
-     6. 匯出成就卡：珍珠母貝液態水晶泡泡卡
-     ======================================================================== */
   async function drawExportAchievementCard(ctx, rect, info, helpers) {
     const { x, y, width, height, radius } = rect;
     const idx = info && typeof info.index === "number" ? info.index : 0;
     const isRose = Boolean(info && (info.isSimpleGoal || (info.ach && info.ach.isSimpleGoal)));
 
     ctx.save();
-    // 卡片陰影
     ctx.shadowColor = isRose ? "rgba(192, 132, 252, 0.34)" : "rgba(3, 8, 30, 0.5)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 6;
-
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     const baseGrad = ctx.createLinearGradient(x, y, x + width, y + height);
     if (isRose) {
-      baseGrad.addColorStop(0, "rgba(62, 30, 96, 0.82)");
-      baseGrad.addColorStop(0.55, "rgba(38, 30, 90, 0.78)");
-      baseGrad.addColorStop(1, "rgba(28, 36, 84, 0.82)");
+      baseGrad.addColorStop(0, "rgba(62, 30, 96, 0.80)");
+      baseGrad.addColorStop(0.55, "rgba(38, 30, 90, 0.76)");
+      baseGrad.addColorStop(1, "rgba(28, 36, 84, 0.80)");
     } else {
-      baseGrad.addColorStop(0, "rgba(20, 34, 78, 0.80)");
-      baseGrad.addColorStop(0.5, "rgba(32, 28, 80, 0.76)");
-      baseGrad.addColorStop(1, "rgba(44, 28, 88, 0.80)");
+      baseGrad.addColorStop(0, "rgba(18, 32, 74, 0.78)");
+      baseGrad.addColorStop(0.5, "rgba(30, 26, 78, 0.74)");
+      baseGrad.addColorStop(1, "rgba(42, 26, 86, 0.78)");
     }
     ctx.fillStyle = baseGrad;
     ctx.fill();
     ctx.restore();
 
-    // 裁切內部繪製錯位珍珠極光與水波光暈
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-
     const shift = (idx % 3) * 0.28;
     const g1 = ctx.createRadialGradient(
       x + width * (0.16 + shift), y + height * 0.18, 4,
@@ -755,26 +629,13 @@
     ctx.fillStyle = g2;
     ctx.fillRect(x, y, width, height);
 
-    // 頂部液態玻璃反光弧線
     const sheen = ctx.createLinearGradient(x, y, x, y + height * 0.45);
     sheen.addColorStop(0, "rgba(255, 255, 255, 0.22)");
     sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = sheen;
     ctx.fillRect(x, y, width, height * 0.45);
-
-    // 細微裝飾水波弧
-    ctx.strokeStyle = "rgba(224, 242, 254, 0.18)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(x + width - 18, y + height - 10, 28, Math.PI, Math.PI * 1.65);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x + width - 18, y + height - 10, 42, Math.PI * 1.05, Math.PI * 1.6);
-    ctx.stroke();
-
     ctx.restore();
 
-    // 稜鏡外框
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     const borderGrad = ctx.createLinearGradient(x, y, x + width, y + height);
@@ -799,11 +660,7 @@
     };
   }
 
-  /* ========================================================================
-     7. 匯出畫框繪製
-     ======================================================================== */
   async function drawExportFrame(ctx, rect, helpers) {
-    // 內層液態水鏡玻璃光澤
     ctx.save();
     helpers.drawRoundRect(ctx, rect.x + 11, rect.y + 11, rect.width - 22, rect.height - 22, 12);
     const glassGrad = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
@@ -852,287 +709,648 @@
   }
 
   /* ========================================================================
-     8. 即時互動水波物理引擎 + 跨介面光學折射 + 任務卡浮力微晃
+     4. WebGL 光學水鏡著色器（背景即時折射 + 前景 3D 液態高光陰影）
      ======================================================================== */
-  function setupCanvases() {
+  const VERT_SRC = `
+    attribute vec2 a_pos;
+    varying vec2 v_uv;
+    void main() {
+      v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+      gl_Position = vec4(a_pos, 0.0, 1.0);
+    }
+  `;
+
+  const FRAG_BG_SRC = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+
+    varying vec2 v_uv;
+    uniform sampler2D u_wave;
+    uniform vec2 u_res;
+    uniform vec2 u_texel;
+    uniform float u_time;
+
+    const float ZERO_B = 128.0 / 255.0;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    // 銳利解析度無損星場（支援波紋經過時的光學彎曲與閃爍）
+    vec3 starLayer(vec2 uv, float scale, float t, float seedOffset) {
+      vec2 gv = uv * scale;
+      vec2 id = floor(gv);
+      vec2 f = fract(gv) - 0.5;
+      float r = hash21(id + seedOffset);
+      if (r < 0.72) return vec3(0.0);
+
+      vec2 offset = vec2(hash21(id * 1.7 + seedOffset) - 0.5, hash21(id * 2.9 + seedOffset) - 0.5) * 0.68;
+      vec2 d = f - offset;
+      float dist = length(d);
+      float size = mix(0.018, 0.055, fract(r * 19.3));
+      float core = smoothstep(size, 0.0, dist);
+      float halo = exp(-dist * 14.0) * 0.42;
+
+      // 亮星十字星芒
+      float crossFlare = 0.0;
+      if (r > 0.93) {
+        float ax = exp(-abs(d.x) * 48.0) * exp(-abs(d.y) * 9.0);
+        float ay = exp(-abs(d.y) * 48.0) * exp(-abs(d.x) * 9.0);
+        crossFlare = (ax + ay) * 0.68;
+      }
+
+      float twinkle = 0.72 + 0.28 * sin(t * (1.8 + fract(r * 7.1) * 2.6) + r * 40.0);
+      vec3 col = mix(vec3(0.75, 0.92, 1.0), vec3(0.98, 0.78, 1.0), fract(r * 31.7));
+      col = mix(col, vec3(1.0), 0.45);
+      return col * (core * 1.45 + halo + crossFlare) * twinkle;
+    }
+
+    // 暮光銀河天鏡底圖（含極光絲帶、彎月與水面月光柱、星圖微格）
+    vec3 sampleStarryMirror(vec2 uv, float t) {
+      float aspect = u_res.x / max(u_res.y, 1.0);
+      vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+
+      // 1. 深暮光天鏡漸層
+      vec3 topCol = vec3(0.025, 0.042, 0.125);
+      vec3 midCol = vec3(0.068, 0.115, 0.275);
+      vec3 vioCol = vec3(0.165, 0.105, 0.345);
+      vec3 botCol = vec3(0.035, 0.058, 0.165);
+      vec3 col = mix(topCol, midCol, smoothstep(0.0, 0.44, uv.y));
+      col = mix(col, vioCol, smoothstep(0.36, 0.72, uv.y) * 0.85);
+      col = mix(col, botCol, smoothstep(0.68, 1.0, uv.y));
+
+      // 2. 高對比流動極光與銀河光絲（水波掃過時彎曲感極強）
+      float diag = p.x * 0.72 + p.y * 0.68;
+      float w1 = sin(p.y * 5.2 - t * 0.24 + sin(p.x * 3.1 + t * 0.14) * 1.15);
+      float w2 = sin(p.x * 4.6 + p.y * 3.4 + t * 0.19);
+      float ribbon1 = exp(-abs(diag - 0.05 + w1 * 0.14) * 7.5);
+      float ribbon2 = exp(-abs(diag + 0.18 + w2 * 0.12) * 8.5);
+      float silk1 = pow(max(0.0, 1.0 - abs(diag - 0.05 + w1 * 0.14) * 3.2), 4.0);
+      float silk2 = pow(max(0.0, 1.0 - abs(diag + 0.18 + w2 * 0.12) * 3.6), 4.5);
+
+      col += vec3(0.18, 0.68, 0.98) * (ribbon1 * 0.28 + silk1 * 0.34);
+      col += vec3(0.76, 0.36, 0.96) * (ribbon2 * 0.26 + silk2 * 0.30);
+      col += vec3(0.95, 0.48, 0.82) * exp(-length(p - vec2(0.06, 0.18)) * 2.4) * 0.18;
+
+      // 3. 天空之鏡水平微光帶 + 細緻水鏡格紋焦散底光
+      float horizon = exp(-abs(uv.y - 0.64) * 16.0);
+      col += vec3(0.42, 0.76, 1.0) * horizon * 0.16;
+
+      // 極淡星象水波反光線（增加暗部折射可視度）
+      float shimmerGrid = pow(0.5 + 0.5 * sin(p.x * 26.0 + w1 * 1.4) * cos(p.y * 26.0 - w2 * 1.2), 6.0);
+      col += vec3(0.32, 0.62, 0.95) * shimmerGrid * 0.065;
+
+      // 4. 彎月與垂直月光水柱倒影（水波經過時會碎裂成液態銀弧！）
+      vec2 moonPos = vec2(0.28 * aspect, -0.33);
+      vec2 mp = p - moonPos;
+      float mDist = length(mp);
+      float moonDisc = smoothstep(0.062, 0.056, mDist);
+      float moonCut = smoothstep(0.054, 0.048, length(mp - vec2(0.024, -0.014)));
+      float crescent = clamp(moonDisc - moonCut, 0.0, 1.0);
+      float moonHalo = exp(-mDist * 5.2) * 0.42 + exp(-mDist * 16.0) * 0.45;
+      col += vec3(0.68, 0.88, 1.0) * moonHalo;
+      col += vec3(0.98, 0.99, 1.0) * crescent * 1.15;
+
+      // 月光在水面的垂直倒影光柱
+      float belowMoon = smoothstep(-0.27, -0.18, p.y);
+      float colWidth = 0.045 + max(0.0, p.y + 0.26) * 0.14;
+      float moonBeam = exp(-abs(mp.x) / colWidth) * belowMoon * exp(-max(0.0, p.y + 0.26) * 1.65);
+      float beamBands = 0.68 + 0.32 * sin(p.y * 65.0 - t * 1.2 + mp.x * 18.0);
+      col += vec3(0.62, 0.86, 1.0) * moonBeam * beamBands * 0.38;
+
+      // 5. 多層銳利星場
+      vec2 sp = vec2(uv.x * aspect, uv.y);
+      col += starLayer(sp, 11.0, t, 1.3);
+      col += starLayer(sp + vec2(0.37, 0.19), 21.0, t, 7.9) * 0.78;
+      col += starLayer(sp + vec2(0.11, 0.63), 36.0, t, 19.4) * 0.46;
+
+      return col;
+    }
+
+    void main() {
+      vec4 w = texture2D(u_wave, v_uv);
+      float dx = (w.r - ZERO_B) * 2.0;
+      float dy = (w.g - ZERO_B) * 2.0;
+      float h  = (w.b - ZERO_B) * 2.0;
+
+      // 由鄰近高度計算法線與曲率（凸波峰聚光焦散）
+      float hL = texture2D(u_wave, v_uv - vec2(u_texel.x, 0.0)).b - ZERO_B;
+      float hR = texture2D(u_wave, v_uv + vec2(u_texel.x, 0.0)).b - ZERO_B;
+      float hU = texture2D(u_wave, v_uv - vec2(0.0, u_texel.y)).b - ZERO_B;
+      float hD = texture2D(u_wave, v_uv + vec2(0.0, u_texel.y)).b - ZERO_B;
+      float lap = (hL + hR + hU + hD) - 4.0 * (w.b - ZERO_B);
+      float caustic = clamp(-lap * 7.5, 0.0, 1.0);
+
+      // 3D 水面法線（增強垂直立體感）
+      vec3 N = normalize(vec3(-dx * 2.6, -dy * 2.6, 1.0));
+
+      // 真實 Snell 折射 + RGB 稜鏡色散
+      vec2 refr = vec2(dx, dy) * 0.082;
+      vec3 colR = sampleStarryMirror(clamp(v_uv + refr * 1.15, 0.002, 0.998), u_time);
+      vec3 colG = sampleStarryMirror(clamp(v_uv + refr * 1.00, 0.002, 0.998), u_time);
+      vec3 colB = sampleStarryMirror(clamp(v_uv + refr * 0.85, 0.002, 0.998), u_time);
+      vec3 col = vec3(colR.r, colG.g, colB.b);
+
+      // 焦散聚光（波峰會把底下星光微幅聚焦提亮）
+      col *= (1.0 + caustic * 0.34);
+
+      // 3D 液態水面光照（主月光 + 輔助極光）
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 L1 = normalize(vec3(0.46, -0.58, 0.67));
+      vec3 H1 = normalize(L1 + V);
+      vec3 L2 = normalize(vec3(-0.52, 0.42, 0.74));
+      vec3 H2 = normalize(L2 + V);
+
+      float slopeMag = length(vec2(dx, dy));
+      float waveMask = smoothstep(0.004, 0.055, slopeMag + abs(h) * 0.5);
+
+      // 銳利鏡面高光 + 寬幅水膜反光
+      float specSharp = pow(max(dot(N, H1), 0.0), 84.0) * 1.35 * waveMask;
+      float specSoft  = pow(max(dot(N, H1), 0.0), 18.0) * 0.28 * waveMask;
+      float specPink  = pow(max(dot(N, H2), 0.0), 34.0) * 0.48 * waveMask;
+
+      // 波峰受光與波谷暗影（大腦辨識「真實液體波紋」的關鍵！）
+      float diffuse = dot(N, L1) - 0.67;
+      col *= (1.0 + clamp(diffuse * 0.72, -0.28, 0.30) * waveMask);
+
+      col += vec3(0.92, 0.98, 1.0) * specSharp;
+      col += vec3(0.48, 0.84, 1.0) * specSoft;
+      col += vec3(0.92, 0.62, 1.0) * specPink;
+      col += vec3(0.55, 0.88, 1.0) * caustic * 0.16;
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  const FRAG_FG_SRC = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+
+    varying vec2 v_uv;
+    uniform sampler2D u_wave;
+    uniform vec2 u_texel;
+
+    const float ZERO_B = 128.0 / 255.0;
+
+    void main() {
+      vec4 w = texture2D(u_wave, v_uv);
+      float dx = (w.r - ZERO_B) * 2.0;
+      float dy = (w.g - ZERO_B) * 2.0;
+      float slopeMag = length(vec2(dx, dy));
+      float mask = smoothstep(0.012, 0.09, slopeMag);
+      if (mask <= 0.001) {
+        gl_FragColor = vec4(0.0);
+        return;
+      }
+
+      float hL = texture2D(u_wave, v_uv - vec2(u_texel.x, 0.0)).b - ZERO_B;
+      float hR = texture2D(u_wave, v_uv + vec2(u_texel.x, 0.0)).b - ZERO_B;
+      float hU = texture2D(u_wave, v_uv - vec2(0.0, u_texel.y)).b - ZERO_B;
+      float hD = texture2D(u_wave, v_uv + vec2(0.0, u_texel.y)).b - ZERO_B;
+      float lap = (hL + hR + hU + hD) - 4.0 * (w.b - ZERO_B);
+      float caustic = clamp(-lap * 6.5, 0.0, 1.0);
+
+      vec3 N = normalize(vec3(-dx * 2.8, -dy * 2.8, 1.0));
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 L1 = normalize(vec3(0.46, -0.58, 0.67));
+      vec3 H1 = normalize(L1 + V);
+      vec3 L2 = normalize(vec3(-0.52, 0.42, 0.74));
+      vec3 H2 = normalize(L2 + V);
+
+      // 掃過 UI 上方的真實液態波峰反光、稜鏡彩光與波谷折射暗影
+      float spec1 = pow(max(dot(N, H1), 0.0), 68.0) * 1.15;
+      float spec2 = pow(max(dot(N, H2), 0.0), 26.0) * 0.44;
+      float rim   = smoothstep(0.04, 0.42, slopeMag) * 0.20;
+      float shadow = clamp((0.66 - dot(N, L1)) * 1.45, 0.0, 1.0);
+
+      vec3 rawHi =
+        vec3(0.95, 0.99, 1.0) * spec1 +
+        vec3(0.92, 0.64, 1.0) * spec2 +
+        vec3(0.55, 0.88, 1.0) * (caustic * 0.42 + rim);
+
+      float hiMax = max(rawHi.r, max(rawHi.g, rawHi.b));
+      vec3 hiCol = hiMax > 0.001 ? (rawHi / max(hiMax, 1.0)) : vec3(0.0);
+      float hiA = clamp(spec1 * 0.72 + spec2 * 0.34 + caustic * 0.24 + rim * 0.45, 0.0, 0.78) * mask;
+      float shA = clamp(shadow * 0.28, 0.0, 0.28) * mask;
+
+      // 合法預乘 Alpha 合成（RGB 永不大於 A，全瀏覽器零色偏）
+      vec3 shCol = vec3(0.02, 0.04, 0.14);
+      vec3 pmRGB = hiCol * hiA + shCol * shA * (1.0 - hiA);
+      float pmA = hiA + shA * (1.0 - hiA);
+      gl_FragColor = vec4(pmRGB, pmA);
+    }
+  `;
+
+  function createWebGLPass(canvas, fragSrc, transparent) {
+    const opts = {
+      alpha: transparent,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+      premultipliedAlpha: true,
+      powerPreference: "high-performance"
+    };
+    const gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
+    if (!gl) return null;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
+    if (!vs || !fs) return null;
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return null;
+    }
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    gl.useProgram(prog);
+    const aPos = gl.getAttribLocation(prog, "a_pos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    return {
+      gl,
+      prog,
+      buf,
+      tex,
+      uWave: gl.getUniformLocation(prog, "u_wave"),
+      uRes: gl.getUniformLocation(prog, "u_res"),
+      uTexel: gl.getUniformLocation(prog, "u_texel"),
+      uTime: gl.getUniformLocation(prog, "u_time")
+    };
+  }
+
+  function destroyWebGLPass(pass) {
+    if (!pass || !pass.gl) return;
+    const gl = pass.gl;
+    try {
+      if (pass.tex) gl.deleteTexture(pass.tex);
+      if (pass.buf) gl.deleteBuffer(pass.buf);
+      if (pass.prog) gl.deleteProgram(pass.prog);
+      const ext = gl.getExtension("WEBGL_lose_context");
+      if (ext) ext.loseContext();
+    } catch (_) {}
+  }
+
+  /* ========================================================================
+     5. 淺水物理核心（9 點等向性波動 + 墨西哥帽水滴 + 連續手指水痕）
+     ======================================================================== */
+  function initSimulationGrid() {
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
 
-    // 模擬解析度控制在 ~240px 長邊（約 2.5~4 萬像素），手機 60fps 極速且自然柔和
-    const maxDim = 240;
-    const ratio = Math.min(maxDim / Math.max(vw, vh), 0.36);
-    simW = Math.max(88, Math.round(vw * ratio));
-    simH = Math.max(110, Math.round(vh * ratio));
-
-    bgCanvas.width = simW;
-    bgCanvas.height = simH;
-
-    // 預先繪製高對比星空天鏡底圖並抽取像素緩衝
-    const off = document.createElement("canvas");
-    off.width = simW;
-    off.height = simH;
-    const octx = off.getContext("2d", { willReadFrequently: true });
-    paintStarryMirrorSky(octx, simW, simH, false);
-    srcPixels = octx.getImageData(0, 0, simW, simH).data;
-    outImageData = bgCtx.createImageData(simW, simH);
-    outImageData.data.set(srcPixels);
-    bgCtx.putImageData(outImageData, 0, 0);
+    // 長邊鎖定 220 格、保持與螢幕完全等比例（波紋絕對正圓）
+    const maxCells = 220;
+    const scale = maxCells / Math.max(vw, vh);
+    simW = Math.max(84, Math.round(vw * scale));
+    simH = Math.max(84, Math.round(vh * scale));
 
     bufCurr = new Float32Array(simW * simH);
     bufPrev = new Float32Array(simW * simH);
+    waveTexData = new Uint8Array(simW * simH * 4);
+    resetWaveTextureNeutral();
 
-    // 前景光環 Canvas（最高 1.5 DPR 兼顧銳利與效能）
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    fgCanvas.width = Math.round(vw * dpr);
-    fgCanvas.height = Math.round(vh * dpr);
-    fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cw = Math.max(1, Math.round(vw * dpr));
+    const ch = Math.max(1, Math.round(vh * dpr));
+
+    bgCanvas.width = cw;
+    bgCanvas.height = ch;
+    fgCanvas.width = cw;
+    fgCanvas.height = ch;
+
+    if (useWebGL && bgGL && fgGL) {
+      [bgGL, fgGL].forEach((pass) => {
+        const gl = pass.gl;
+        gl.viewport(0, 0, cw, ch);
+        gl.bindTexture(gl.TEXTURE_2D, pass.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simW, simH, 0, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+      });
+    } else if (fallbackBgCtx && fallbackFgCtx) {
+      fallbackBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fallbackFgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintStaticStarryMirror(fallbackBgCtx, vw, vh, false);
+    }
+
+    cardsNeedRefresh = true;
   }
 
-  function disturbWater(clientX, clientY, radius, strength) {
+  function resetWaveTextureNeutral() {
+    if (!waveTexData) return;
+    for (let i = 0; i < waveTexData.length; i += 4) {
+      waveTexData[i] = 128;
+      waveTexData[i + 1] = 128;
+      waveTexData[i + 2] = 128;
+      waveTexData[i + 3] = 0;
+    }
+  }
+
+  // 墨西哥帽水滴函數：中心下陷 + 外圍凸起水環，擴散時自然生成多道真實細密波紋
+  function injectDroplet(clientX, clientY, radiusCells, strength, isWake) {
     if (!bufCurr || !simW || !simH) return;
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
-    const cx = Math.round((clientX / vw) * simW);
-    const cy = Math.round((clientY / vh) * simH);
-    const r = Math.max(2, radius);
-    const r2 = r * r;
+    const cx = (clientX / vw) * simW;
+    const cy = (clientY / vh) * simH;
+    const r = Math.max(2.2, radiusCells);
+    const rInt = Math.ceil(r);
 
-    for (let dy = -r; dy <= r; dy++) {
-      const y = cy + dy;
+    for (let dy = -rInt; dy <= rInt; dy++) {
+      const y = Math.round(cy) + dy;
       if (y <= 1 || y >= simH - 2) continue;
       const row = y * simW;
-      for (let dx = -r; dx <= r; dx++) {
-        const x = cx + dx;
+      for (let dx = -rInt; dx <= rInt; dx++) {
+        const x = Math.round(cx) + dx;
         if (x <= 1 || x >= simW - 2) continue;
-        const d2 = dx * dx + dy * dy;
-        if (d2 <= r2) {
-          const falloff = 1 - d2 / r2;
-          const idx = row + x;
-          let v = bufCurr[idx] + strength * falloff * falloff;
-          if (v > 220) v = 220;
-          else if (v < -220) v = -220;
-          bufCurr[idx] = v;
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist > r) continue;
+        const u = dist / r;
+        let shape;
+        if (isWake) {
+          // 滑動水痕：平滑高斯下壓
+          shape = -Math.exp(-u * u * 3.8);
+        } else {
+          // 水滴衝擊：Ricker / Mexican-hat 波形（中心凹、外圈隆起）
+          const u2 = u * u * 5.2;
+          shape = -(1.0 - 2.0 * u2) * Math.exp(-u2);
+        }
+        const idx = row + x;
+        let v = bufCurr[idx] + strength * shape;
+        if (v > 2.2) v = 2.2;
+        else if (v < -2.2) v = -2.2;
+        bufCurr[idx] = v;
+      }
+    }
+    waveEnergy = Math.max(waveEnergy, 1.0);
+  }
+
+  function stepShallowWater(substeps) {
+    const w = simW;
+    const h = simH;
+    const c2 = 0.285;   // 9 點等向性穩定波速係數
+    const damp = 0.986; // 柔和衰減，讓漣漪能自然流過整個螢幕並輕微回彈
+
+    for (let s = 0; s < substeps; s++) {
+      const curr = bufCurr;
+      const prev = bufPrev;
+
+      for (let y = 1; y < h - 1; y++) {
+        const row = y * w;
+        const rowU = row - w;
+        const rowD = row + w;
+        for (let x = 1; x < w - 1; x++) {
+          const i = row + x;
+          const lap = (
+            4.0 * (curr[i - 1] + curr[i + 1] + curr[rowU + x] + curr[rowD + x]) +
+            (curr[rowU + x - 1] + curr[rowU + x + 1] + curr[rowD + x - 1] + curr[rowD + x + 1]) -
+            20.0 * curr[i]
+          ) * 0.1666667;
+
+          let next = (2.0 * curr[i] - prev[i] + c2 * lap) * damp;
+          if (next > 2.2) next = 2.2;
+          else if (next < -2.2) next = -2.2;
+          else if (next > -0.00015 && next < 0.00015) next = 0;
+          prev[i] = next;
         }
       }
-    }
-  }
 
-  function spawnForegroundRipple(clientX, clientY, isTrail) {
-    const maxR = isTrail ? 95 : Math.min(460, Math.max(window.innerWidth, window.innerHeight) * 0.58);
-    if (fgRipples.length > 26) fgRipples.shift();
-    fgRipples.push({
-      x: clientX,
-      y: clientY,
-      r: isTrail ? 4 : 8,
-      maxR,
-      speed: isTrail ? 3.2 : 6.4,
-      alpha: isTrail ? 0.55 : 0.88,
-      isTrail
-    });
-
-    // 非拖曳點擊時建立跨介面 backdrop-filter 光學折射環（上限 4 個）
-    if (!isTrail && lensContainer && !(mediaQueryMotion && mediaQueryMotion.matches)) {
-      while (lensContainer.childElementCount >= 4) {
-        lensContainer.removeChild(lensContainer.firstElementChild);
+      // 邊界柔和自由反射（Neumann 邊界條件）
+      for (let x = 1; x < w - 1; x++) {
+        prev[x] = prev[w + x] * 0.88;
+        prev[(h - 1) * w + x] = prev[(h - 2) * w + x] * 0.88;
       }
-      const ring = document.createElement("div");
-      ring.className = "sm-ui-lens-ring";
-      ring.style.setProperty("--sm-x", `${clientX}px`);
-      ring.style.setProperty("--sm-y", `${clientY}px`);
-      ring.addEventListener("animationend", () => ring.remove(), { once: true });
-      lensContainer.appendChild(ring);
+      for (let y = 1; y < h - 1; y++) {
+        prev[y * w] = prev[y * w + 1] * 0.88;
+        prev[y * w + w - 1] = prev[y * w + w - 2] * 0.88;
+      }
+
+      bufCurr = prev;
+      bufPrev = curr;
+    }
+
+    // 打包法線 (dH/dx, dH/dy) 與高度 H 至 RGBA8 貼圖
+    const wave = bufCurr;
+    const tex = waveTexData;
+    let energySum = 0;
+
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const i = row + x;
+        const hVal = wave[i];
+        const dx = (wave[i + 1] - wave[i - 1]) * 0.5;
+        const dy = (wave[i + w] - wave[i - w]) * 0.5;
+        const p = i * 4;
+
+        let r = (128.5 + dx * 255.0) | 0;
+        let g = (128.5 + dy * 255.0) | 0;
+        let b = (128.5 + hVal * 125.0) | 0;
+        const act = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+        let a = (act * 340.0) | 0;
+
+        if (r < 0) r = 0; else if (r > 255) r = 255;
+        if (g < 0) g = 0; else if (g > 255) g = 255;
+        if (b < 0) b = 0; else if (b > 255) b = 255;
+        if (a > 255) a = 255;
+
+        tex[p] = r;
+        tex[p + 1] = g;
+        tex[p + 2] = b;
+        tex[p + 3] = a;
+
+        energySum += (hVal < 0 ? -hVal : hVal);
+      }
+    }
+    waveEnergy = energySum / (w * h);
+  }
+
+  function renderWebGL(elapsedSec) {
+    const vw = bgCanvas.width;
+    const vh = bgCanvas.height;
+
+    // 1. 背景水鏡折射層
+    {
+      const gl = bgGL.gl;
+      gl.useProgram(bgGL.prog);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, bgGL.tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+      gl.uniform1i(bgGL.uWave, 0);
+      gl.uniform2f(bgGL.uRes, vw, vh);
+      gl.uniform2f(bgGL.uTexel, 1.0 / simW, 1.0 / simH);
+      gl.uniform1f(bgGL.uTime, elapsedSec);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    // 2. 前景透明 3D 液態波紋光影層
+    {
+      const gl = fgGL.gl;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (waveEnergy > 0.00018) {
+        gl.useProgram(fgGL.prog);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fgGL.tex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+        gl.uniform1i(fgGL.uWave, 0);
+        gl.uniform2f(fgGL.uTexel, 1.0 / simW, 1.0 / simH);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
     }
   }
 
-  function triggerCardBuoyancy(clientX, clientY) {
-    if (mediaQueryMotion && mediaQueryMotion.matches) return;
-    const cards = document.querySelectorAll(
-      "#task-wall-list > .task-item:not(.dragging):not(.edit-mode-item):not(.task-pop-out):not(.task-pop-in-prep)"
-    );
-    cards.forEach((card) => {
-      const rect = card.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const dist = Math.hypot(cx - clientX, cy - clientY);
-      if (dist > 480) return;
-      const delay = Math.round(dist * 0.65);
-      card.classList.remove("sm-wave-bob");
-      void card.offsetWidth; // 重置動畫
-      card.style.setProperty("--sm-bob-delay", `${delay}ms`);
-      card.classList.add("sm-wave-bob");
+  /* ========================================================================
+     6. 卡片同步物理浮力傾斜（直接讀取卡片下方真實水波斜率）
+     ======================================================================== */
+  function refreshFloatCards() {
+    cardsNeedRefresh = false;
+    lastCardRefresh = performance.now();
+    const selector =
+      "#task-wall-list > .task-item:not(.dragging):not(.edit-mode-item):not(.task-pop-out):not(.task-pop-in-prep), .date-bar, .bank-stats, .big-reward-card, .quick-reward-card, .achievement-card";
+    const vh = window.innerHeight;
+    const list = [];
+    document.querySelectorAll(selector).forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0 || rect.bottom < -20 || rect.top > vh + 20) return;
+      list.push({
+        el,
+        cx: rect.left + rect.width * 0.5,
+        cy: rect.top + rect.height * 0.5
+      });
     });
+    floatCards = list;
   }
 
+  function updateCardBuoyancy(now) {
+    if (mediaQueryMotion && mediaQueryMotion.matches) return;
+    if (waveEnergy < 0.0006) {
+      if (!cardsSettled) {
+        floatCards.forEach((item) => {
+          item.el.style.transform = "";
+        });
+        cardsSettled = true;
+      }
+      return;
+    }
+
+    if (cardsNeedRefresh || now - lastCardRefresh > 420) {
+      refreshFloatCards();
+    }
+
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const wave = bufCurr;
+    cardsSettled = false;
+
+    for (let i = 0; i < floatCards.length; i++) {
+      const item = floatCards[i];
+      if (
+        item.el.classList.contains("dragging") ||
+        item.el.classList.contains("edit-mode-item") ||
+        item.el.classList.contains("task-pop-out")
+      ) {
+        continue;
+      }
+      const gx = Math.max(1, Math.min(simW - 2, Math.round((item.cx / vw) * simW)));
+      const gy = Math.max(1, Math.min(simH - 2, Math.round((item.cy / vh) * simH)));
+      const idx = gy * simW + gx;
+      const hVal = wave[idx];
+      const dx = (wave[idx + 1] - wave[idx - 1]) * 0.5;
+      const dy = (wave[idx + simW] - wave[idx - simW]) * 0.5;
+
+      const mag = Math.abs(hVal) + Math.abs(dx) + Math.abs(dy);
+      if (mag < 0.008) {
+        if (item.el.style.transform) item.el.style.transform = "";
+        continue;
+      }
+
+      const tx = Math.max(-4.5, Math.min(4.5, dx * 9.5));
+      const ty = Math.max(-4.5, Math.min(4.5, dy * 9.5 - hVal * 4.5));
+      const rx = Math.max(-3.6, Math.min(3.6, dy * -11.0));
+      const ry = Math.max(-3.6, Math.min(3.6, dx * 11.0));
+      const sc = 1.0 + Math.max(-0.012, Math.min(0.015, hVal * 0.022));
+
+      item.el.style.transform =
+        `perspective(760px) translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+    }
+  }
+
+  /* ========================================================================
+     7. 指標互動（點擊水滴 + 拖曳連續 V 型水痕）
+     ======================================================================== */
   function onPointerDown(e) {
     if (isPaused()) return;
-    const x = e.clientX;
-    const y = e.clientY;
-    lastPointerX = x;
-    lastPointerY = y;
-    lastPointerMoveTime = performance.now();
-    disturbWater(x, y, 4, 150);
-    spawnForegroundRipple(x, y, false);
-    triggerCardBuoyancy(x, y);
+    pointerActive = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    cardsNeedRefresh = true;
+    // 主水滴衝擊（清晰多層波紋）
+    injectDroplet(e.clientX, e.clientY, 5.4, 1.38, false);
   }
 
   function onPointerMove(e) {
     if (isPaused()) return;
-    // 僅在按下拖曳或桌機滑動時產生細緻銀色水痕
-    if (e.pointerType === "mouse" && e.buttons === 0) return;
-    const now = performance.now();
+    if (e.pointerType === "mouse" && !pointerActive && e.buttons === 0) return;
+
     const x = e.clientX;
     const y = e.clientY;
-    if (now - lastPointerMoveTime < 30 && Math.hypot(x - lastPointerX, y - lastPointerY) < 14) return;
-    lastPointerMoveTime = now;
+    const dx = x - lastPointerX;
+    const dy = y - lastPointerY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 6) return;
+
+    // 沿滑動軌跡插值補點，形成滑順連續水痕
+    const steps = Math.min(8, Math.max(1, Math.ceil(dist / 14)));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      injectDroplet(lastPointerX + dx * t, lastPointerY + dy * t, 3.6, 0.42, true);
+    }
     lastPointerX = x;
     lastPointerY = y;
-    disturbWater(x, y, 3, 72);
-    spawnForegroundRipple(x, y, true);
   }
 
-  function stepWaterAndRender(now) {
-    const w = simW;
-    const h = simH;
-    const curr = bufCurr;
-    const prev = bufPrev;
-    const src = srcPixels;
-    const out = outImageData.data;
+  function onPointerUp() {
+    pointerActive = false;
+  }
 
-    // 1. 步進 2D 淺水波動方程
-    let totalEnergy = 0;
-    for (let y = 1; y < h - 1; y++) {
-      const row = y * w;
-      for (let x = 1; x < w - 1; x++) {
-        const i = row + x;
-        let val = ((curr[i - 1] + curr[i + 1] + curr[i - w] + curr[i + w]) * 0.5 - prev[i]) * 0.976;
-        if (val > 220) val = 220;
-        else if (val < -220) val = -220;
-        else if (val > -0.02 && val < 0.02) val = 0;
-        prev[i] = val;
-        totalEnergy += val < 0 ? -val : val;
-      }
-    }
-
-    // 交換前後緩衝
-    bufCurr = prev;
-    bufPrev = curr;
-    const wave = bufCurr;
-
-    // 2. 光學折射 + RGB 稜鏡色散 + 月光高光
-    const refr = 0.25;
-    for (let y = 1; y < h - 1; y++) {
-      const row = y * w;
-      for (let x = 1; x < w - 1; x++) {
-        const i = row + x;
-        const p = i * 4;
-        const dx = wave[i - 1] - wave[i + 1];
-        const dy = wave[i - w] - wave[i + w];
-
-        if (dx > -0.08 && dx < 0.08 && dy > -0.08 && dy < 0.08) {
-          out[p] = src[p];
-          out[p + 1] = src[p + 1];
-          out[p + 2] = src[p + 2];
-          out[p + 3] = 255;
-          continue;
-        }
-
-        // RGB 分離取樣：呈現水晶稜鏡色散
-        let rx = (x + dx * refr * 1.2) | 0;
-        let ry = (y + dy * refr * 1.2) | 0;
-        let gx = (x + dx * refr) | 0;
-        let gy = (y + dy * refr) | 0;
-        let bx = (x + dx * refr * 0.8) | 0;
-        let by = (y + dy * refr * 0.8) | 0;
-
-        if (rx < 0) rx = 0; else if (rx >= w) rx = w - 1;
-        if (ry < 0) ry = 0; else if (ry >= h) ry = h - 1;
-        if (gx < 0) gx = 0; else if (gx >= w) gx = w - 1;
-        if (gy < 0) gy = 0; else if (gy >= h) gy = h - 1;
-        if (bx < 0) bx = 0; else if (bx >= w) bx = w - 1;
-        if (by < 0) by = 0; else if (by >= h) by = h - 1;
-
-        let r = src[(ry * w + rx) * 4];
-        let g = src[(gy * w + gx) * 4 + 1];
-        let b = src[(by * w + bx) * 4 + 2];
-
-        const spec = dx * 0.56 + dy * 0.56;
-        if (spec > 0.5) {
-          const boost = spec * 1.55;
-          r = r + boost * 0.72;
-          g = g + boost * 0.92;
-          b = b + boost * 1.18;
-          if (r > 255) r = 255;
-          if (g > 255) g = 255;
-          if (b > 255) b = 255;
-        } else if (spec < -0.5) {
-          const shade = -spec * 0.52;
-          r = r - shade * 0.65;
-          g = g - shade * 0.5;
-          b = b - shade * 0.3;
-          if (r < 0) r = 0;
-          if (g < 0) g = 0;
-          if (b < 0) b = 0;
-        }
-
-        out[p] = r;
-        out[p + 1] = g;
-        out[p + 2] = b;
-        out[p + 3] = 255;
-      }
-    }
-    bgCtx.putImageData(outImageData, 0, 0);
-
-    // 3. 閒置自動輕點星露，維持水面靈動感
-    if (now - ambientTimer > 3600 && totalEnergy < 900) {
-      ambientTimer = now;
-      const ax = window.innerWidth * (0.16 + Math.random() * 0.68);
-      const ay = window.innerHeight * (0.16 + Math.random() * 0.68);
-      disturbWater(ax, ay, 3, 95);
-    }
-
-    // 4. 繪製前景跨介面光環與星屑
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    fgCtx.clearRect(0, 0, vw, vh);
-    for (let i = fgRipples.length - 1; i >= 0; i--) {
-      const rp = fgRipples[i];
-      rp.r += rp.speed;
-      const progress = rp.r / rp.maxR;
-      const a = rp.alpha * Math.pow(Math.max(0, 1 - progress), 1.45);
-      if (progress >= 1 || a <= 0.015) {
-        fgRipples.splice(i, 1);
-        continue;
-      }
-
-      // 外圈冷銀青光
-      fgCtx.beginPath();
-      fgCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-      fgCtx.strokeStyle = `rgba(186, 230, 253, ${a * 0.72})`;
-      fgCtx.lineWidth = rp.isTrail ? 1.4 : 2.1;
-      fgCtx.stroke();
-
-      // 內圈粉紫色散環
-      if (rp.r > 8) {
-        fgCtx.beginPath();
-        fgCtx.arc(rp.x, rp.y, rp.r - 3.5, 0, Math.PI * 2);
-        fgCtx.strokeStyle = `rgba(240, 171, 252, ${a * 0.45})`;
-        fgCtx.lineWidth = 1.2;
-        fgCtx.stroke();
-      }
-
-      // 點擊主波紋附加第二道尾波與四向星芒高光
-      if (!rp.isTrail && rp.r > 24) {
-        fgCtx.beginPath();
-        fgCtx.arc(rp.x, rp.y, rp.r * 0.68, 0, Math.PI * 2);
-        fgCtx.strokeStyle = `rgba(125, 211, 252, ${a * 0.36})`;
-        fgCtx.lineWidth = 1;
-        fgCtx.stroke();
-      }
-    }
-
-    // 5. 任務卡邊緣水光星芒微粒緩慢巡航
-    updateTaskMotes(now);
+  function onScroll() {
+    cardsNeedRefresh = true;
   }
 
   function mainLoop(now) {
@@ -1141,13 +1359,32 @@
       return;
     }
     if (!isPaused()) {
-      stepWaterAndRender(now);
+      const elapsedSec = (now - startTime) * 0.001;
+
+      // 閒置自動降落微幅星露水滴，維持湖面生氣
+      if (now - ambientTimer > 3800 && waveEnergy < 0.012) {
+        ambientTimer = now;
+        const ax = window.innerWidth * (0.14 + Math.random() * 0.72);
+        const ay = window.innerHeight * (0.14 + Math.random() * 0.72);
+        injectDroplet(ax, ay, 4.6, 0.85, false);
+      }
+
+      if (waveEnergy > 0.00012) {
+        stepShallowWater(2);
+      }
+
+      if (useWebGL && bgGL && fgGL) {
+        renderWebGL(elapsedSec);
+      }
+
+      updateCardBuoyancy(now);
+      updateTaskMotes(now);
     }
     rafId = requestAnimationFrame(mainLoop);
   }
 
   /* ========================================================================
-     9. 自訂設定按鈕圖示（銀色水滴稜鏡星月羅盤）
+     8. 自訂設定按鈕與任務卡星芒微粒
      ======================================================================== */
   function injectSettingsIcons() {
     const svgMarkup = `
@@ -1159,7 +1396,7 @@
             <stop offset="100%" stop-color="#e879f9"/>
           </linearGradient>
         </defs>
-        <circle cx="18" cy="18" r="14" fill="rgba(15,24,58,0.52)" stroke="url(#sm_gear_g)" stroke-width="1.8"/>
+        <circle cx="18" cy="18" r="14" fill="rgba(12,20,52,0.56)" stroke="url(#sm_gear_g)" stroke-width="1.8"/>
         <circle cx="18" cy="18" r="9.5" fill="none" stroke="#bae6fd" stroke-opacity="0.52" stroke-width="1" stroke-dasharray="2.5 2.5"/>
         <path d="M18 4 L20.6 15.4 L32 18 L20.6 20.6 L18 32 L15.4 20.6 L4 18 L15.4 15.4 Z" fill="url(#sm_gear_g)"/>
         <circle cx="18" cy="18" r="3.2" fill="#0b1230" stroke="#ffffff" stroke-width="1.2"/>
@@ -1181,10 +1418,8 @@
     document.querySelectorAll(".sm-custom-gear").forEach((el) => el.remove());
   }
 
-  /* ========================================================================
-     10. 今日任務卡邊緣水光星芒微粒
-     ======================================================================== */
   function syncTaskMotes() {
+    cardsNeedRefresh = true;
     if (!active || (mediaQueryMotion && mediaQueryMotion.matches)) {
       clearTaskMotes();
       return;
@@ -1193,7 +1428,6 @@
       "#task-wall-list > .task-item:not(.past-task):not(.achievement-task):not(.edit-mode-item):not(.dragging):not(.task-pop-out):not(.task-pop-in-prep)";
     const validCards = new Set(document.querySelectorAll(selector));
 
-    // 移除已不存在或進入編輯/拖曳狀態卡片上的微粒
     taskMotes.forEach((data, card) => {
       if (!validCards.has(card)) {
         data.el.remove();
@@ -1256,18 +1490,20 @@
   }
 
   /* ========================================================================
-     11. 主題掛載與卸載（嚴格隔離，切換零殘留）
+     9. 主題掛載與卸載（嚴格資源回收，切換主題零殘留）
      ======================================================================== */
   function handleResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (active) setupCanvases();
+      if (active) initSimulationGrid();
     }, 160);
   }
 
   function mountThemeRuntime() {
     if (active) return;
     active = true;
+    startTime = performance.now();
+    ambientTimer = startTime;
     ensureThemeStyle();
 
     rootLayer = document.createElement("div");
@@ -1278,35 +1514,45 @@
     bgWrap.setAttribute("aria-hidden", "true");
     bgCanvas = document.createElement("canvas");
     bgCanvas.className = "sm-water-canvas";
-    bgCtx = bgCanvas.getContext("2d", { willReadFrequently: true });
     bgWrap.appendChild(bgCanvas);
-
-    lensContainer = document.createElement("div");
-    lensContainer.className = "sm-lens-container";
-    lensContainer.setAttribute("aria-hidden", "true");
 
     const fgWrap = document.createElement("div");
     fgWrap.className = "sm-stage-fg";
     fgWrap.setAttribute("aria-hidden", "true");
     fgCanvas = document.createElement("canvas");
     fgCanvas.className = "sm-water-canvas";
-    fgCtx = fgCanvas.getContext("2d");
     fgWrap.appendChild(fgCanvas);
 
     rootLayer.appendChild(bgWrap);
-    rootLayer.appendChild(lensContainer);
     rootLayer.appendChild(fgWrap);
     document.body.appendChild(rootLayer);
 
-    setupCanvases();
+    bgGL = createWebGLPass(bgCanvas, FRAG_BG_SRC, false);
+    fgGL = createWebGLPass(fgCanvas, FRAG_FG_SRC, true);
+    useWebGL = Boolean(bgGL && fgGL);
+
+    if (!useWebGL) {
+      destroyWebGLPass(bgGL);
+      destroyWebGLPass(fgGL);
+      bgGL = null;
+      fgGL = null;
+      fallbackBgCtx = bgCanvas.getContext("2d");
+      fallbackFgCtx = fgCanvas.getContext("2d");
+    }
+
+    initSimulationGrid();
     injectSettingsIcons();
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerUp, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
 
     if (typeof ResizeObserver === "function") {
       taskResizeObserver = new ResizeObserver((entries) => {
+        cardsNeedRefresh = true;
         entries.forEach((entry) => {
           const item = taskMotes.get(entry.target);
           if (item) {
@@ -1324,12 +1570,11 @@
     }
     syncTaskMotes();
 
-    // 開場送出一道輕柔水紋歡迎波
+    // 開場送出一道清澈雙波歡迎漣漪
     if (!isPaused()) {
-      disturbWater(window.innerWidth * 0.5, window.innerHeight * 0.35, 5, 130);
+      injectDroplet(window.innerWidth * 0.5, window.innerHeight * 0.34, 6.2, 1.35, false);
     }
 
-    ambientTimer = performance.now();
     if (!rafId) rafId = requestAnimationFrame(mainLoop);
   }
 
@@ -1344,6 +1589,9 @@
     clearTimeout(resizeTimer);
     window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
+    window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", handleResize);
 
     if (taskObserver) {
@@ -1356,26 +1604,31 @@
       taskResizeObserver = null;
     }
 
-    removeSettingsIcons();
-    document.querySelectorAll(".task-item.sm-wave-bob").forEach((el) => {
-      el.classList.remove("sm-wave-bob");
-      el.style.removeProperty("--sm-bob-delay");
+    floatCards.forEach((item) => {
+      item.el.style.transform = "";
     });
+    floatCards = [];
+    cardsSettled = true;
+
+    removeSettingsIcons();
+    destroyWebGLPass(bgGL);
+    destroyWebGLPass(fgGL);
+    bgGL = null;
+    fgGL = null;
+    fallbackBgCtx = null;
+    fallbackFgCtx = null;
+    useWebGL = false;
 
     if (rootLayer) {
       rootLayer.remove();
       rootLayer = null;
     }
     bgCanvas = null;
-    bgCtx = null;
     fgCanvas = null;
-    fgCtx = null;
-    lensContainer = null;
     bufCurr = null;
     bufPrev = null;
-    srcPixels = null;
-    outImageData = null;
-    fgRipples = [];
+    waveTexData = null;
+    waveEnergy = 0;
   }
 
   function syncThemeState() {
@@ -1406,9 +1659,9 @@
 
     if (document.body) {
       bodyObserver = new MutationObserver(() => {
-        if (active && document.body.classList.contains("midnight-lock")) {
-          fgRipples = [];
-          if (fgCtx) fgCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (active && document.body.classList.contains("midnight-lock") && fgGL && fgGL.gl) {
+          fgGL.gl.clearColor(0, 0, 0, 0);
+          fgGL.gl.clear(fgGL.gl.COLOR_BUFFER_BIT);
         }
       });
       bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
