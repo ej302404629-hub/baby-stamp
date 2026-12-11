@@ -4,9 +4,9 @@
   const THEME_ID = "starry-mirror";
 
   const BG_MEDIA = {
-    enabled: false,
+    enabled: true,
     video: `themes/${THEME_ID}/bg.mp4`,
-    poster: `themes/${THEME_ID}/bg-poster.jpg`,
+    poster: `themes/${THEME_ID}/bg.png`,
     hideSvgSceneOnVideo: false
   };
 
@@ -34,6 +34,8 @@
   let waveTexData = null; // RGBA8: R=dHdx, G=dHdy, B=H, A=activity
   let waveEnergy = 0;
   let waveTexDirty = true;
+  let bgImageEl = null;
+  let bgImageReady = false;
 
   // 互動與浮力傾斜狀態
   let lastPointerX = -999;
@@ -737,6 +739,9 @@
     uniform vec2 u_res;
     uniform vec2 u_texel;
     uniform float u_time;
+    uniform sampler2D u_bgTex;
+    uniform float u_hasBgTex;
+    uniform vec2 u_bgSize;
 
     const float ZERO_B = 128.0 / 255.0;
 
@@ -841,6 +846,25 @@
       return abs(fract(u * 0.5 + 0.5) * 2.0 - 1.0);
     }
 
+    vec2 coverUV(vec2 uv) {
+      float screenAspect = u_res.x / max(u_res.y, 1.0);
+      float imgAspect = u_bgSize.x / max(u_bgSize.y, 1.0);
+      vec2 c = uv - 0.5;
+      if (screenAspect > imgAspect) {
+        c.y *= imgAspect / screenAspect;
+      } else {
+        c.x *= screenAspect / imgAspect;
+      }
+      return clamp(c + 0.5, 0.001, 0.999);
+    }
+
+    vec3 sampleBg(vec2 uv, float t) {
+      if (u_hasBgTex > 0.5) {
+        return texture2D(u_bgTex, coverUV(uv)).rgb;
+      }
+      return sampleStarryMirror(uv, t);
+    }
+
     void main() {
       vec4 w = texture2D(u_wave, v_uv);
       float dx = (w.r - ZERO_B) * 2.0;
@@ -848,19 +872,19 @@
       float h  = (w.b - ZERO_B) * 2.0;
       float slopeMag = length(vec2(dx, dy));
 
-      // 真實天空鏡面反射：無限遠星空受水面法線偏折 2θ，星星與銀河會隨波面劇烈拉扯碎裂
+      // 真實天空鏡面反射：底圖受水面法線偏折 2θ，光影隨波面劇烈拉扯碎裂
       vec3 N = normalize(vec3(-dx * 4.4, -dy * 4.4, 1.0));
       vec3 R = reflect(vec3(0.0, 0.0, -1.0), N);
       vec2 reflShift = R.xy * 0.25;
       vec2 baseUV = mirrorUV(v_uv + reflShift);
 
-      vec3 col = sampleStarryMirror(baseUV, u_time);
+      vec3 col = sampleBg(baseUV, u_time);
 
       // 效能最佳化：僅在有明顯水波斜率時才啟用 RGB 稜鏡分離反射，靜止區省 60% GPU 運算
       if (slopeMag > 0.015) {
         float dispAmt = smoothstep(0.015, 0.075, slopeMag);
-        float colR = sampleStarryMirror(mirrorUV(v_uv + reflShift * 1.11), u_time).r;
-        float colB = sampleStarryMirror(mirrorUV(v_uv + reflShift * 0.89), u_time).b;
+        float colR = sampleBg(mirrorUV(v_uv + reflShift * 1.11), u_time).r;
+        float colB = sampleBg(mirrorUV(v_uv + reflShift * 0.89), u_time).b;
         col.r = mix(col.r, colR, dispAmt);
         col.b = mix(col.b, colB, dispAmt);
       }
@@ -1008,15 +1032,33 @@
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
+    const uBgTex = gl.getUniformLocation(prog, "u_bgTex");
+    let bgTex = null;
+    if (uBgTex) {
+      bgTex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, bgTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 14, 38, 255]));
+      gl.activeTexture(gl.TEXTURE0);
+    }
+
     return {
       gl,
       prog,
       buf,
       tex,
+      bgTex,
       uWave: gl.getUniformLocation(prog, "u_wave"),
       uRes: gl.getUniformLocation(prog, "u_res"),
       uTexel: gl.getUniformLocation(prog, "u_texel"),
-      uTime: gl.getUniformLocation(prog, "u_time")
+      uTime: gl.getUniformLocation(prog, "u_time"),
+      uBgTex,
+      uHasBgTex: gl.getUniformLocation(prog, "u_hasBgTex"),
+      uBgSize: gl.getUniformLocation(prog, "u_bgSize")
     };
   }
 
@@ -1024,12 +1066,50 @@
     if (!pass || !pass.gl) return;
     const gl = pass.gl;
     try {
+      if (pass.bgTex) gl.deleteTexture(pass.bgTex);
       if (pass.tex) gl.deleteTexture(pass.tex);
       if (pass.buf) gl.deleteBuffer(pass.buf);
       if (pass.prog) gl.deleteProgram(pass.prog);
       const ext = gl.getExtension("WEBGL_lose_context");
       if (ext) ext.loseContext();
     } catch (_) {}
+  }
+
+  function uploadBgTexture() {
+    if (!bgGL || !bgGL.gl || !bgGL.bgTex || !bgImageEl || !bgImageEl.naturalWidth) return;
+    const gl = bgGL.gl;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, bgGL.bgTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bgImageEl);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  function loadCustomBgImage() {
+    if (!BG_MEDIA.enabled || !BG_MEDIA.poster) return;
+    if (bgImageEl && bgImageEl.complete && bgImageEl.naturalWidth > 0) {
+      bgImageReady = true;
+      uploadBgTexture();
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (!active) return;
+      bgImageEl = img;
+      bgImageReady = true;
+      uploadBgTexture();
+      if (!useWebGL && fallbackBgCtx) {
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const sc = Math.max(vw / img.width, vh / img.height);
+        const dw = img.width * sc;
+        const dh = img.height * sc;
+        fallbackBgCtx.drawImage(img, (vw - dw) / 2, (vh - dh) / 2, dw, dh);
+      }
+    };
+    img.onerror = () => {
+      bgImageReady = false;
+    };
+    img.src = BG_MEDIA.poster;
   }
 
   /* ========================================================================
@@ -1222,6 +1302,17 @@
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
       }
       gl.uniform1i(bgGL.uWave, 0);
+      if (bgGL.bgTex && bgGL.uBgTex) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, bgGL.bgTex);
+        gl.uniform1i(bgGL.uBgTex, 1);
+        gl.uniform1f(bgGL.uHasBgTex, bgImageReady ? 1.0 : 0.0);
+        gl.uniform2f(
+          bgGL.uBgSize,
+          bgImageEl && bgImageEl.naturalWidth ? bgImageEl.naturalWidth : vw,
+          bgImageEl && bgImageEl.naturalHeight ? bgImageEl.naturalHeight : vh
+        );
+      }
       gl.uniform2f(bgGL.uRes, vw, vh);
       gl.uniform2f(bgGL.uTexel, 1.0 / simW, 1.0 / simH);
       gl.uniform1f(bgGL.uTime, elapsedSec);
@@ -1555,6 +1646,7 @@
 
     initSimulationGrid();
     injectSettingsIcons();
+    loadCustomBgImage();
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -1642,6 +1734,8 @@
     bufPrev = null;
     waveTexData = null;
     waveEnergy = 0;
+    bgImageReady = false;
+
   }
 
   function syncThemeState() {
