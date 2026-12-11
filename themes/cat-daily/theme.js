@@ -1864,10 +1864,357 @@
 
   function finishTaskArrival(cat, exhaustedClimb) {
     if (cat.descendingToGround) {
-      
+      setCatVisualState(cat, "idle");
+      cat.timer = cat.runAfterLand ? 0.18 : 0.36;
+      return;
+    }
 
+    if (exhaustedClimb) {
+      cat.climbHopsLeft = 0;
+      cat.perchCycles = Math.floor(rand(2, 4));
+      setCatVisualState(cat, Math.random() < 0.65 ? "sleep" : "idle");
+      cat.timer = rand(5.0, 10.5);
+      return;
+    }
+
+    if (cat.climbHopsLeft > 0) {
+      setCatVisualState(cat, "idle");
+      cat.timer = rand(0.28, 0.48);
+      return;
+    }
+
+    cat.perchCycles = Math.floor(rand(2, 4));
+    pickCatDailyRoutine(cat, true);
+  }
+
+  function updateCat(cat, dt) {
+    if (isMidnightLocked()) {
+      cat.turning = null;
+      cat.pendingJump = null;
+      cat.climbing = null;
+      cat.landTimer = 0;
+      if (cat.mode === "jumping") {
+        mountCatOnGround(cat, cat.jumpEndX);
+      }
+      if (cat.state !== "sleep") {
+        setCatVisualState(cat, "sleep");
+      }
+      return;
+    }
+
+    if (reduceMotion) {
+      cat.turning = null;
+      cat.pendingJump = null;
+      cat.climbing = null;
+      if (cat.mode === "jumping") mountCatOnGround(cat, cat.jumpEndX);
+      if (cat.state !== "idle" && cat.state !== "sleep") {
+        setCatVisualState(cat, cat.id === 1 ? "sleep" : "idle");
+      }
+      return;
+    }
+
+    // 0. 多幀自然轉身過渡（3/4 側面 -> 正面 -> 另一側 3/4 側面）
+    if (cat.turning) {
+      const turn = cat.turning;
+      turn.elapsed += dt;
+      if (turn.elapsed < turn.stepDur) {
+        if (cat.state !== "turn-a") setCatVisualState(cat, "turn-a");
+      } else if (turn.elapsed < turn.stepDur * 2) {
+        if (!turn.flipped) {
+          turn.flipped = true;
+          setCatDir(cat, turn.targetDir);
+        }
+        if (cat.state !== "turn-b") setCatVisualState(cat, "turn-b");
+      } else if (turn.elapsed < turn.stepDur * 3) {
+        if (cat.state !== "turn-c") setCatVisualState(cat, "turn-c");
+      } else {
+        const done = turn.onDone;
+        cat.turning = null;
+        setCatDir(cat, turn.targetDir);
+        if (typeof done === "function") done();
+      }
+      return;
+    }
+
+    // 0.5 起跳前蹲低蓄力動畫
+    if (cat.pendingJump) {
+      cat.crouchTimer -= dt;
+      if (cat.crouchTimer <= 0) {
+        const plan = cat.pendingJump;
+        cat.pendingJump = null;
+        if (!launchJump(cat, plan)) {
+          cat.climbHopsLeft = 0;
+          cat.descendingToGround = false;
+          setCatVisualState(cat, "walk");
+          cat.timer = rand(2.0, 4.0);
+        }
+      }
+      return;
+    }
+
+    // 0.8 落地緩衝微彈動畫
+    if (cat.landTimer > 0) {
+      cat.landTimer -= dt;
+      if (cat.landTimer <= 0) {
+        const cb = cat.onLandDone;
+        cat.onLandDone = null;
+        if (typeof cb === "function") cb();
+      }
+      return;
+    }
+
+    // 0.9 胖橘抓著泡泡框上緣、後腳踢踢爬上來
+    if (cat.climbing) {
+      if (!isHostStillValid(cat.hostEl)) {
+        cat.climbing = null;
+        cat.descendingToGround = false;
+        cat.climbHopsLeft = 0;
+        mountCatOnGround(cat, rand(16, Math.max(24, window.innerWidth - CAT_W - 16)));
+        setCatVisualState(cat, "walk");
+        cat.timer = rand(2.5, 5.0);
+        return;
+      }
+
+      const climb = cat.climbing;
+      climb.elapsed += dt;
+      const p = clamp(climb.elapsed / climb.duration, 0, 1);
+      const lift = p < 0.6
+        ? (p / 0.6) * 0.25
+        : 0.25 + Math.pow((p - 0.6) / 0.4, 1.5) * 0.75;
+      const wiggleY = p < 0.75 ? Math.sin(climb.elapsed * 26) * 2.2 : 0;
+      const curOffsetY = climb.startOffsetY * (1 - lift) + wiggleY;
+      cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, ${curOffsetY.toFixed(1)}px, 0)`;
+
+      if (p >= 1) {
+        cat.climbing = null;
+        cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+        enterLandingPose(cat, () => finishTaskArrival(cat, true));
+      }
+      return;
+    }
+
+    // 1. 騰空拋物線跳躍動畫（二次貝茲曲線 + 上升/下墜姿態切換）
+    if (cat.mode === "jumping") {
+      cat.jumpElapsed += dt;
+      const t = clamp(cat.jumpElapsed / cat.jumpDuration, 0, 1);
+
+      if (cat.jumpType === "toTask" && cat.targetHost && isHostStillValid(cat.targetHost)) {
+        const hr = cat.targetHost.getBoundingClientRect();
+        if (hr.width >= CAT_W + 20 && hr.height > 0) {
+          cat.jumpEndX = hr.left + clamp(cat.targetLocalX, 12, hr.width - CAT_W - 12);
+          cat.jumpEndY = hr.top + PERCH_TOP_OFFSET;
+          cat.jumpCtrlX = (cat.jumpStartX + cat.jumpEndX) * 0.5;
+          const dyNow = cat.jumpEndY - cat.jumpStartY;
+          const arcLift = dyNow < 0
+            ? clamp(Math.abs(dyNow) * 0.24 + 42, 46, 86)
+            : clamp(Math.abs(dyNow) * 0.14 + 34, 38, 66);
+          cat.jumpCtrlY = Math.min(cat.jumpStartY, cat.jumpEndY) - arcLift;
+        }
+      }
+
+      const mt = 1 - t;
+      const curX = mt * mt * cat.jumpStartX + 2 * mt * t * cat.jumpCtrlX + t * t * cat.jumpEndX;
+      const curY = mt * mt * cat.jumpStartY + 2 * mt * t * cat.jumpCtrlY + t * t * cat.jumpEndY;
+      const vy = 2 * mt * (cat.jumpCtrlY - cat.jumpStartY) + 2 * t * (cat.jumpEndY - cat.jumpCtrlY);
+
+      if (vy < 0 && cat.state !== "jump-up") {
+        setCatVisualState(cat, "jump-up");
+      } else if (vy >= 0 && cat.state !== "jump-down") {
+        setCatVisualState(cat, "jump-down");
+      }
+
+      cat.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+
+      if (t >= 1) {
+        if (cat.jumpType === "toTask" && cat.targetHost && isHostStillValid(cat.targetHost)) {
+          const hr = cat.targetHost.getBoundingClientRect();
+          if (hr.width >= CAT_W + 20 && hr.height > 0) {
+            mountCatOnTask(cat, cat.targetHost, cat.jumpEndX - hr.left);
+            if (cat.breed === "orange" && cat.jumpUpHeight > 30 && !cat.descendingToGround && Math.random() < 0.75) {
+              cat.climbing = {
+                elapsed: 0,
+                duration: rand(1.15, 1.65),
+                startOffsetY: 42
+              };
+              setCatVisualState(cat, "climb");
+              cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, ${cat.climbing.startOffsetY}px, 0)`;
+              return;
+            }
+            enterLandingPose(cat, () => finishTaskArrival(cat, false));
+            return;
+          }
+        }
+
+        mountCatOnGround(cat, cat.jumpEndX);
+        cat.descendingToGround = false;
+        cat.climbHopsLeft = 0;
+        const shouldRun = cat.runAfterLand;
+        cat.runAfterLand = false;
+        enterLandingPose(cat, () => {
+          if (shouldRun) {
+            setCatVisualState(cat, "scurry");
+            cat.timer = rand(1.5, 2.4);
+          } else {
+            setCatVisualState(cat, "walk");
+            cat.timer = rand(3.0, 5.8);
+          }
+        });
+      }
+      return;
+    }
+
+    // 2. 停留在任務泡泡框上緣（與任務卡片完全同步移動）
+    if (cat.mode === "perched") {
+      if (!isHostStillValid(cat.hostEl)) {
+        cat.descendingToGround = false;
+        cat.climbHopsLeft = 0;
+        mountCatOnGround(cat, rand(16, Math.max(24, window.innerWidth - CAT_W - 16)));
+        setCatVisualState(cat, "walk");
+        cat.timer = rand(2.5, 5.0);
+        return;
+      }
+
+      const hostW = cat.hostEl.offsetWidth;
+      if (hostW === 0) return;
+
+      const minX = 10;
+      const maxX = Math.max(minX + 4, hostW - CAT_W - 10);
+
+      if (cat.state === "walk" || cat.state === "scurry") {
+        const spd = cat.state === "scurry" ? cat.speed * 2.3 : cat.speed * 0.78;
+        cat.localX += cat.dir * spd * dt;
+        if (cat.localX <= minX) {
+          cat.localX = minX;
+          cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+          const prevState = cat.state;
+          startCatTurn(cat, 1, () => setCatVisualState(cat, prevState), prevState === "scurry");
+          return;
+        } else if (cat.localX >= maxX) {
+          cat.localX = maxX;
+          cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+          const prevState = cat.state;
+          startCatTurn(cat, -1, () => setCatVisualState(cat, prevState), prevState === "scurry");
+          return;
+        }
+        cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+      }
+
+      cat.timer -= dt;
+      if (cat.timer <= 0) {
+        if (cat.state === "startled" && cat.scurryPending) {
+          cat.scurryPending = false;
+          stepDownFromPerch(cat, true);
+          return;
+        }
+
+        if (cat.descendingToGround) {
+          stepDownFromPerch(cat, cat.runAfterLand);
+          return;
+        }
+
+        if (cat.climbHopsLeft > 0) {
+          const hr = cat.hostEl.getBoundingClientRect();
+          const upCandidates = getReachableTaskBoxes(hr.top + PERCH_TOP_OFFSET, "up", cat.hostEl);
+          cat.climbHopsLeft -= 1;
+          if (upCandidates.length > 0) {
+            const pickUp = upCandidates[Math.floor(Math.random() * upCandidates.length)];
+            if (beginJumpSequence(cat, { type: "toTask", hostEl: pickUp.el, runAfterLand: false })) {
+              return;
+            }
+          }
+          cat.climbHopsLeft = 0;
+          cat.perchCycles = Math.floor(rand(2, 4));
+          pickCatDailyRoutine(cat, true);
+          return;
+        }
+
+        if (cat.state === "happy") {
+          setCatVisualState(cat, "walk");
+          cat.timer = rand(2.5, 4.5);
+          return;
+        }
+
+        cat.perchCycles -= 1;
+        if (cat.perchCycles <= 0) {
+          stepDownFromPerch(cat, false);
+          return;
+        }
+
+        // 在泡泡框上偶爾也能繼續往上跳一階
+        if (Math.random() < 0.24) {
+          const hr = cat.hostEl.getBoundingClientRect();
+          const upCandidates = getReachableTaskBoxes(hr.top + PERCH_TOP_OFFSET, "up", cat.hostEl);
+          if (upCandidates.length > 0) {
+            const pickUp = upCandidates[Math.floor(Math.random() * upCandidates.length)];
+            if (beginJumpSequence(cat, { type: "toTask", hostEl: pickUp.el, runAfterLand: false })) {
+              return;
+            }
+          }
+        }
+
+        pickCatDailyRoutine(cat, true);
+      }
+      return;
+    }
+
+    // 3. 在螢幕底部巡邏
+    const maxGroundX = Math.max(16, window.innerWidth - CAT_W - 8);
+    if (cat.state === "walk" || cat.state === "scurry") {
+      const spd = cat.state === "scurry" ? cat.speed * 2.6 : cat.speed;
+      cat.x += cat.dir * spd * dt;
+      if (cat.x <= 8) {
+        cat.x = 8;
+        cat.el.style.transform = `translate3d(${cat.x.toFixed(1)}px, 0px, 0)`;
+        const prevState = cat.state;
+        startCatTurn(cat, 1, () => setCatVisualState(cat, prevState), prevState === "scurry");
+        return;
+      } else if (cat.x >= maxGroundX) {
+        cat.x = maxGroundX;
+        cat.el.style.transform = `translate3d(${cat.x.toFixed(1)}px, 0px, 0)`;
+        const prevState = cat.state;
+        startCatTurn(cat, -1, () => setCatVisualState(cat, prevState), prevState === "scurry");
+        return;
+      }
+      cat.el.style.transform = `translate3d(${cat.x.toFixed(1)}px, 0px, 0)`;
+    }
+
+    cat.timer -= dt;
+    if (cat.timer <= 0) {
+      if (cat.state === "startled" && cat.scurryPending) {
+        cat.scurryPending = false;
+        startCatTurn(cat, cat.fleeDir, () => {
+          setCatVisualState(cat, "scurry");
+          cat.timer = rand(1.6, 2.5);
+        }, true);
+        return;
+      }
+
+      if (cat.state === "scurry" || cat.state === "happy") {
+        setCatVisualState(cat, "walk");
+        cat.timer = rand(3.0, 5.5);
+        return;
+      }
+
+      // 有機會跳上 350px 內的任務泡泡框，並隨機連續登高 1~2 次
+      const perchedCount = cats.filter((c) => c.mode === "perched" || c.mode === "jumping" || c.pendingJump).length;
+      if (perchedCount < 2 && Math.random() < 0.45) {
+        const reachableUp = getReachableTaskBoxes(getGroundTopY(), "up", null);
+        if (reachableUp.length > 0) {
+          const picked = reachableUp[Math.floor(Math.random() * reachableUp.length)];
+          cat.climbHopsLeft = Math.random() < 0.55 ? (Math.random() < 0.55 ? 1 : 2) : 0;
+          cat.descendingToGround = false;
+          if (beginJumpSequence(cat, { type: "toTask", hostEl: picked.el, runAfterLand: false })) {
+            return;
+          }
+        }
+      }
+
+      pickCatDailyRoutine(cat, false);
+    }
+  }
 
   function animationLoop(ts) {
+
     if (!themeActive) return;
     if (!lastFrameTs) lastFrameTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));

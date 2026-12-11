@@ -576,17 +576,17 @@
       font-weight: 700;
     }
     .gear-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 2px solid #dcd5cc;
-      background: #f5f1eb;
-      padding: 5px;
+      width: 46px;
+      height: 46px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      overflow: visible;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease, background-color 0.2s ease;
+      transition: transform 0.2s ease;
     }
     .gear-btn:active {
       transform: scale(0.92) rotate(18deg);
@@ -628,15 +628,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
-      padding: 2px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
       margin: 0 2px;
-      border-radius: 50%;
-      border: 1.5px solid #dcd5cc;
-      background: #f5f1eb;
-      vertical-align: -5px;
+      border: none;
+      background: transparent;
+      overflow: visible;
+      vertical-align: -6px;
     }
+
     .ui-icon {
       display: inline-flex;
       align-items: center;
