@@ -47,7 +47,15 @@
     "desc": "午夜星空紫與皇家魔法紫底紋，搭配古金星月畫框與互動選帽加碼驚喜",
     "css": "themes/mystic-wizard/theme.css",
     "preview": ["#191735", "#49316F", "#68458D", "#F6D77A"]
+  },
+  {
+    "id": "starry-mirror",
+    "name": "星映天鏡",
+    "desc": "互動水波即時折射銀河星空、液態水晶氣泡卡、水銀星芒畫框與星光淚滴水晶獎章",
+    "css": "themes/starry-mirror/theme.css",
+    "preview": ["#0b1026", "#1b244a", "#7dd3fc", "#e879f9"]
   }
+  
 
  
 
