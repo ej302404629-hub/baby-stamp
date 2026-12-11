@@ -40,6 +40,13 @@
     calico: 0.90,
     cream: 0.84
   };
+  const BREED_GROUND_LAYERS = {
+    cream: { bottom: 22, z: 41 },
+    calico: { bottom: 18, z: 42 },
+    shorthair: { bottom: 13, z: 43 },
+    tuxedo: { bottom: 9, z: 44 },
+    orange: { bottom: 4, z: 45 }
+  };
   let catSvgSeq = 0;
 
   function escapeHTML(str) {
@@ -1463,7 +1470,8 @@
   }
 
   function getGroundTopY(cat) {
-    return window.innerHeight - (cat ? cat.h : CAT_H) - GROUND_STAND_OFFSET - getFloorSafeBottom();
+    const standBottom = cat && typeof cat.groundBottom === "number" ? cat.groundBottom : GROUND_STAND_OFFSET;
+    return window.innerHeight - (cat ? cat.h : CAT_H) - standBottom - getFloorSafeBottom();
   }
 
   function getEligibleTaskBoxes(excludeHost, cat) {
@@ -1585,6 +1593,8 @@
     cat.x = clamp(x, 8, Math.max(16, window.innerWidth - cat.w - 8));
     cat.el.classList.remove("is-perched", "is-jumping");
     cat.el.style.top = "";
+    cat.el.style.bottom = `calc(${cat.groundBottom}px + env(safe-area-inset-bottom, 0px))`;
+    cat.el.style.zIndex = String(cat.groundZ);
     if (cat.el.parentElement !== groundLayerEl) {
       groundLayerEl.appendChild(cat.el);
     }
@@ -1600,6 +1610,8 @@
     cat.localX = clamp(localX, 10, maxLocal);
     cat.el.classList.remove("is-jumping");
     cat.el.classList.add("is-perched");
+    cat.el.style.bottom = "";
+    cat.el.style.zIndex = "";
     cat.el.style.top = `${cat.perchTopOffset}px`;
     if (cat.el.parentElement !== hostEl) {
       hostEl.appendChild(cat.el);
@@ -1668,6 +1680,8 @@
 
     cat.el.classList.remove("is-perched");
     cat.el.classList.add("is-jumping");
+    cat.el.style.bottom = "";
+    cat.el.style.zIndex = "";
     cat.el.style.top = "0px";
     if (cat.el.parentElement !== groundLayerEl) {
       groundLayerEl.appendChild(cat.el);
@@ -1816,6 +1830,7 @@
     `;
 
     const scale = BREED_SCALES[breed] || 1;
+    const layer = BREED_GROUND_LAYERS[breed] || { bottom: GROUND_STAND_OFFSET, z: 41 + idx };
     const w = Math.round(CAT_W * scale);
     const h = Math.round(CAT_H * scale);
     const perchTopOffset = Math.round(PERCH_TOP_OFFSET * scale);
@@ -1833,6 +1848,8 @@
       w,
       h,
       perchTopOffset,
+      groundBottom: layer.bottom,
+      groundZ: layer.z,
       mode: "ground",
       state: "walk",
       dir: idx % 2 === 0 ? 1 : -1,
