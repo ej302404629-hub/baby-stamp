@@ -171,16 +171,17 @@ html[data-theme="cat-daily"] .daily-stamp-count {
   font-weight: 800;
 }
 
-/* ---------- 任務牆（預留放大後貓咪上緣散步空間） ---------- */
+/* ---------- 任務牆（預留貓咪上緣散步空間） ---------- */
 html[data-theme="cat-daily"] #task-wall-list {
-  padding-top: 68px;
+  padding-top: 48px;
   overflow: visible;
 }
 
 html[data-theme="cat-daily"] .task-item {
   position: relative;
   overflow: visible !important;
-  margin-top: 24px;
+  margin-top: 20px;
+
 
   background: var(--cat-cream-soft);
   border: 2px solid var(--cat-border);

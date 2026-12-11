@@ -25,9 +25,9 @@
   let cats = [];
   let reduceMotion = false;
 
-  const CAT_W = 96;
-  const CAT_H = 80;
-  const PERCH_TOP_OFFSET = -72;
+  const CAT_W = 72;
+  const CAT_H = 60;
+  const PERCH_TOP_OFFSET = -53;
   const MAX_JUMP_HEIGHT = 350;
   const BREEDS = ["orange", "tuxedo", "shorthair"];
 
@@ -293,9 +293,13 @@
         animation: catDailyGroomPaw 0.72s ease-in-out infinite;
       }
 
-      html[data-theme="cat-daily"] .cat-daily-pet.state-groom-paw .cat-groom-tongue,
+      html[data-theme="cat-daily"] .cat-daily-pet.state-groom-paw .cat-groom-tongue {
+        transform-origin: 26.2px 19.2px;
+        animation: catDailyTongueLick 0.72s ease-in-out infinite;
+      }
+
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-groom-tongue {
-        transform-origin: center top;
+        transform-origin: 24.2px 26.6px;
         animation: catDailyTongueLick 0.72s ease-in-out infinite;
       }
 
@@ -2034,8 +2038,9 @@
               cat.climbing = {
                 elapsed: 0,
                 duration: rand(1.15, 1.65),
-                startOffsetY: 42
+                startOffsetY: 32
               };
+
               setCatVisualState(cat, "climb");
               cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, ${cat.climbing.startOffsetY}px, 0)`;
               return;
