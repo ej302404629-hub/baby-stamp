@@ -335,7 +335,7 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-cello-leg {
-        transform-origin: 41px 55px;
+        transform-origin: 43px 60px;
         animation: catDailyCelloLeg 1.36s ease-in-out infinite;
       }
 
@@ -426,7 +426,7 @@
 
       @keyframes catDailyCelloLeg {
         0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(3.5deg); }
+        50% { transform: rotate(2.5deg); }
       }
 
       @keyframes catDailyScratchBody {
@@ -1029,6 +1029,13 @@
     const walkLegY = isFat ? 56.2 : 55.2;
     const walkLegH = isFat ? 10.8 : 11.8;
     const walkLegStrokeOff = isFat ? 6.0 : 5.0;
+    const celloLegStrokeD = isFat
+      ? "M 39.4 59.4 C 40.2 51.2, 41.0 42.8, 42.2 35.2 C 42.8 30.4, 50.4 30.8, 50.4 35.8 C 51.4 44.6, 51.8 54.6, 47.8 60.4"
+      : "M 36.6 58.8 C 37.6 51.0, 39.0 42.5, 40.6 35.2 C 41.2 30.4, 48.6 30.8, 48.6 35.8 C 48.6 44.2, 47.4 53.8, 44.2 60.4";
+    const celloLegFillD = isFat
+      ? `${celloLegStrokeD} C 45.2 63.6, 41.6 63.6, 39.4 59.4 Z`
+      : `${celloLegStrokeD} C 42.4 63.0, 38.8 63.2, 36.6 58.8 Z`;
+    const celloPawCx = isFat ? 46.3 : 44.6;
 
     return `
       <svg class="cat-daily-svg" viewBox="0 0 64 72" aria-hidden="true">
@@ -1037,6 +1044,7 @@
           <clipPath id="${cid}_h34"><path d="${HEAD_34_D}"/></clipPath>
           <clipPath id="${cid}_bf"><path d="${BODY_FRONT_D}"/></clipPath>
           <clipPath id="${cid}_bw"><path d="${BODY_WALK_D}"/></clipPath>
+          <clipPath id="${cid}_cl"><path d="${celloLegFillD}"/></clipPath>
         </defs>
 
         <!-- 1. 四腳走路與日常活動姿態（頭移到身體前方，腳與身體無縫相連無黑接線） -->
@@ -1206,7 +1214,7 @@
           </g>
         </g>
 
-        <!-- 8. 正面坐姿：短後腳翹起、彎腰伸長舌頭舔鼠蹊部（1:1＋無縫短腿） -->
+        <!-- 8. 正面坐姿：從屁股長出翹起後腳蓋住頭右側、彎腰舔鼠蹊部（1:1＋無縫） -->
         <g class="cat-pose-groom-leg">
           <ellipse cx="31" cy="67.2" rx="${isFat ? 22.5 : 19}" ry="4" fill="#6E594E" opacity="0.22"/>
           ${renderTailPath(
@@ -1220,13 +1228,6 @@
           <ellipse cx="31.2" cy="${isFat ? 57.6 : 58.2}" rx="${isFat ? 13.6 : 9.8}" ry="${isFat ? 8.2 : 6.4}" fill="${bellyFill}"/>
           ${isCalico ? `<ellipse cx="18.8" cy="52.0" rx="5.6" ry="4.4" fill="#F2B478"/>` : ""}
 
-          <!-- 減短一半的可愛翹起小後腳（與臀部無縫相連無黑線） -->
-          <g class="cat-cello-leg">
-            <g transform="rotate(-140 43.2 53.0)">
-              ${renderSeamlessLimb(39.4, 48.2, 7.6, 16.5, bodyFill, pawFill, 5.2, "#F8B4BC")}
-            </g>
-          </g>
-
           <!-- 無縫支撐前腿 -->
           ${renderSeamlessLeg(isFat ? 16.4 : 18.6, 56.2, 6.8, 10.6, bodyFill, pawFill, 4.6)}
 
@@ -1237,6 +1238,21 @@
               <path d="M 29.5 44.2 L 29.5 53.6 A 2.7 2.7 0 0 0 34.9 53.6 L 34.9 44.2 Z" fill="#F9879A" stroke="${ink}" stroke-width="1.35"/>
               <line x1="32.2" y1="45.8" x2="32.2" y2="52.8" stroke="#D95B74" stroke-width="1.15" stroke-linecap="round"/>
             </g>
+          </g>
+
+          <!-- 位於頭上層、從屁股右下緣無縫長出並蓋住頭右側的翹起後腳 -->
+          <g class="cat-cello-leg">
+            <path d="${celloLegFillD}" fill="${bodyFill}"/>
+            <g clip-path="url(#${cid}_cl)">
+              ${pawFill !== bodyFill ? `<rect x="${celloPawCx - 5.5}" y="29.5" width="11.0" height="10.2" fill="${pawFill}"/>` : ""}
+              ${isTabby ? `<path d="M ${celloPawCx - 5.2} 45.2 L ${celloPawCx + 4.8} 44.4 M ${celloPawCx - 5.6} 50.4 L ${celloPawCx + 4.8} 49.6" stroke="${stripeColor}" stroke-width="2.1" stroke-linecap="round"/>` : ""}
+              ${isCalico ? `<ellipse cx="${celloPawCx + 0.5}" cy="51.2" rx="4.6" ry="5.4" fill="#F2B478"/>` : ""}
+            </g>
+            <ellipse cx="${celloPawCx}" cy="36.2" rx="2.0" ry="1.5" fill="#F8B4BC"/>
+            <circle cx="${celloPawCx - 1.9}" cy="33.8" r="0.85" fill="#F8B4BC"/>
+            <circle cx="${celloPawCx}" cy="33.2" r="0.85" fill="#F8B4BC"/>
+            <circle cx="${celloPawCx + 1.9}" cy="33.8" r="0.85" fill="#F8B4BC"/>
+            <path d="${celloLegStrokeD}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
           </g>
         </g>
 
