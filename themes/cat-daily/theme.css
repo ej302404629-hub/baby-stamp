@@ -75,6 +75,12 @@ html[data-theme="cat-daily"] .gear-btn {
   box-shadow: none;
   color: var(--cat-ink);
   overflow: visible;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 html[data-theme="cat-daily"] .tabs {
@@ -102,31 +108,32 @@ html[data-theme="cat-daily"] .tab-btn.active {
   box-shadow: 0 2px 0 rgba(51, 44, 42, 0.2);
 }
 
-/* 選中頁籤頂部可愛貓耳朵剪影 */
+/* 選中頁籤頂部尖尖貓耳朵剪影 */
 html[data-theme="cat-daily"] .tab-btn.active::before,
 html[data-theme="cat-daily"] .tab-btn.active::after {
   content: "";
   position: absolute;
-  top: -6px;
-  width: 10px;
-  height: 9px;
-  background: #F49D52;
-  border-top: 1.5px solid var(--cat-border);
-  border-left: 1.5px solid var(--cat-border);
-  border-right: 1.5px solid var(--cat-border);
-  border-radius: 4px 4px 0 0;
+  top: -10px;
+  width: 16px;
+  height: 13px;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: bottom center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 15'%3E%3Cpath d='M1.5 14.5 L6.8 1.8 Q7.8 0.2 9.1 1.7 L16.5 14.5 Z' fill='%23F6A55A'/%3E%3Cpath d='M4.8 13.6 L7.8 5.2 L12.8 13.6 Z' fill='%23F9B8B0'/%3E%3Cpath d='M1.5 14.5 L6.8 1.8 Q7.8 0.2 9.1 1.7 L16.5 14.5' fill='none' stroke='%233F3430' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border: none;
   pointer-events: none;
   z-index: 1;
 }
 
 html[data-theme="cat-daily"] .tab-btn.active::before {
-  left: 16%;
-  transform: rotate(-14deg);
+  left: 13%;
+  transform: rotate(-6deg);
 }
 
 html[data-theme="cat-daily"] .tab-btn.active::after {
-  right: 16%;
-  transform: rotate(14deg);
+  right: 13%;
+  transform: scaleX(-1) rotate(-6deg);
 }
 
 /* ---------- 日期列與當日統計 ---------- */
@@ -164,16 +171,17 @@ html[data-theme="cat-daily"] .daily-stamp-count {
   font-weight: 800;
 }
 
-/* ---------- 任務牆（預留貓咪上緣散步空間） ---------- */
+/* ---------- 任務牆（預留放大後貓咪上緣散步空間） ---------- */
 html[data-theme="cat-daily"] #task-wall-list {
-  padding-top: 24px;
+  padding-top: 68px;
   overflow: visible;
 }
 
 html[data-theme="cat-daily"] .task-item {
   position: relative;
   overflow: visible !important;
-  margin-top: 16px;
+  margin-top: 24px;
+
   background: var(--cat-cream-soft);
   border: 2px solid var(--cat-border);
   border-radius: 20px;
