@@ -25,11 +25,12 @@
   let cats = [];
   let reduceMotion = false;
 
-  const CAT_W = 72;
-  const CAT_H = 60;
-  const PERCH_TOP_OFFSET = -53;
+  const CAT_W = 64;
+  const CAT_H = 72;
+  const PERCH_TOP_OFFSET = -64;
   const MAX_JUMP_HEIGHT = 350;
-  const BREEDS = ["orange", "tuxedo", "shorthair"];
+  const BREEDS = ["orange", "tuxedo", "shorthair", "calico", "cream"];
+  let catSvgSeq = 0;
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -183,9 +184,8 @@
         filter: drop-shadow(0 3px 3px rgba(51, 44, 42, 0.18));
       }
 
-      /* 姿態切換：側面 / 轉身 / 蓄力 / 跳躍 / 抓爬 / 舔毛 / 翹腳 / 磨爪 / 拱背 / 伸展 / 睡覺 */
+      /* 姿態切換：3/4 側面 / 正面轉身 / 蓄力 / 跳躍 / 抓爬 / 舔毛 / 翹腳 / 磨爪 / 拱背 / 伸展 / 睡覺 */
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-sleep,
-      html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-turn-34,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-turn-front,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-crouch,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-jump,
@@ -201,7 +201,6 @@
       html[data-theme="cat-daily"] .cat-daily-pet.state-sleep .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-turn-a .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-turn-b .cat-pose-active,
-      html[data-theme="cat-daily"] .cat-daily-pet.state-turn-c .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-crouch .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-jump-up .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-jump-down .cat-pose-active,
@@ -214,18 +213,22 @@
         display: none;
       }
 
-      html[data-theme="cat-daily"] .cat-daily-pet.state-turn-a .cat-pose-turn-34,
-      html[data-theme="cat-daily"] .cat-daily-pet.state-turn-c .cat-pose-turn-34 {
+      /* 轉身過渡：先轉成正面再換邊 */
+      html[data-theme="cat-daily"] .cat-daily-pet.state-turn-a .cat-pose-turn-front {
         display: block;
+        transform-origin: 32px 66px;
+        transform: scale(0.97, 1.02) translateY(-1px);
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-turn-b .cat-pose-turn-front {
         display: block;
+        transform-origin: 32px 66px;
+        transform: scale(1.01, 0.99);
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-crouch .cat-pose-crouch {
         display: block;
-        transform-origin: 24px 37px;
+        transform-origin: 32px 66px;
         animation: catDailyCrouchPrep 0.2s ease-out forwards;
       }
 
@@ -235,25 +238,25 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-jump-up .cat-jump-body {
-        transform-origin: 24px 24px;
-        transform: rotate(-16deg) scale(1.05, 0.95);
+        transform-origin: 32px 42px;
+        transform: rotate(-13deg) scale(0.97, 1.05);
         transition: transform 0.14s ease-out;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-jump-down .cat-jump-body {
-        transform-origin: 24px 24px;
-        transform: rotate(14deg) scale(1.02, 0.98);
+        transform-origin: 32px 42px;
+        transform: rotate(11deg) scale(1.02, 0.98);
         transition: transform 0.16s ease-in;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-land .cat-body-group {
-        transform-origin: 24px 37px;
+        transform-origin: 32px 66px;
         animation: catDailyLandSquash 0.18s ease-out;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-sleep .cat-pose-sleep {
         display: block;
-        transform-origin: 24px 36px;
+        transform-origin: 32px 65px;
         animation: catDailySleepBreath 2.8s ease-in-out infinite;
       }
 
@@ -263,17 +266,17 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-climb .cat-climb-leg-l {
-        transform-origin: 18px 34px;
+        transform-origin: 22px 58px;
         animation: catDailyClimbKickA 0.16s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-climb .cat-climb-leg-r {
-        transform-origin: 30px 34px;
+        transform-origin: 42px 58px;
         animation: catDailyClimbKickB 0.16s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-climb .cat-climb-tail {
-        transform-origin: 35px 28px;
+        transform-origin: 46px 52px;
         animation: catDailyClimbTail 0.22s ease-in-out infinite;
       }
 
@@ -287,22 +290,22 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-paw .cat-groom-head {
-        transform-origin: 24px 20px;
+        transform-origin: 32px 32px;
         animation: catDailyGroomHead 0.72s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-paw .cat-groom-paw {
-        transform-origin: 28px 27px;
+        transform-origin: 39px 48px;
         animation: catDailyGroomPaw 0.72s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-paw .cat-groom-tongue {
-        transform-origin: 26.2px 19.2px;
+        transform-origin: 34.5px 31.2px;
         animation: catDailyTongueLick 0.72s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-groom-tongue {
-        transform-origin: 24.2px 26.6px;
+        transform-origin: 32.5px 41.2px;
         animation: catDailyTongueLick 0.72s ease-in-out infinite;
       }
 
@@ -312,12 +315,12 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-cello-head {
-        transform-origin: 24px 26px;
+        transform-origin: 32px 40px;
         animation: catDailyCelloHead 0.78s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-cello-leg {
-        transform-origin: 31px 30px;
+        transform-origin: 42px 54px;
         animation: catDailyCelloLeg 1.56s ease-in-out infinite;
       }
 
@@ -327,17 +330,17 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-scratch .cat-scratch-body {
-        transform-origin: 21px 35px;
+        transform-origin: 28px 64px;
         animation: catDailyScratchBody 0.24s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-scratch .cat-scratch-paw-a {
-        transform-origin: 28px 20px;
+        transform-origin: 39px 41px;
         animation: catDailyScratchPawA 0.22s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-scratch .cat-scratch-paw-b {
-        transform-origin: 28px 23px;
+        transform-origin: 39px 46px;
         animation: catDailyScratchPawB 0.22s ease-in-out infinite;
       }
 
@@ -351,7 +354,7 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-arch .cat-arch-wrap {
-        transform-origin: 24px 36px;
+        transform-origin: 32px 66px;
         animation: catDailyArchShiver 2.4s ease-in-out infinite;
       }
 
@@ -361,23 +364,23 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-stretch .cat-stretch-wrap {
-        transform-origin: 15px 36px;
+        transform-origin: 20px 66px;
         animation: catDailyStretchPose 3.6s ease-in-out infinite;
       }
 
       @keyframes catDailyClimbKickA {
-        0%, 100% { transform: translateY(-3.5px) rotate(-14deg); }
-        50% { transform: translateY(3.5px) rotate(14deg); }
+        0%, 100% { transform: translateY(-3.5px) rotate(-12deg); }
+        50% { transform: translateY(3.5px) rotate(12deg); }
       }
 
       @keyframes catDailyClimbKickB {
-        0%, 100% { transform: translateY(3.5px) rotate(14deg); }
-        50% { transform: translateY(-3.5px) rotate(-14deg); }
+        0%, 100% { transform: translateY(3.5px) rotate(12deg); }
+        50% { transform: translateY(-3.5px) rotate(-12deg); }
       }
 
       @keyframes catDailyClimbTail {
-        0%, 100% { transform: rotate(-18deg); }
-        50% { transform: rotate(22deg); }
+        0%, 100% { transform: rotate(-16deg); }
+        50% { transform: rotate(18deg); }
       }
 
       @keyframes catDailySweatPop {
@@ -387,43 +390,43 @@
       }
 
       @keyframes catDailyGroomHead {
-        0%, 100% { transform: rotate(4deg) translateY(0px); }
-        50% { transform: rotate(12deg) translateY(1.8px); }
+        0%, 100% { transform: rotate(2deg) translateY(0px); }
+        50% { transform: rotate(8deg) translateY(1.8px); }
       }
 
       @keyframes catDailyGroomPaw {
         0%, 100% { transform: rotate(0deg) translateY(0px); }
-        50% { transform: rotate(-16deg) translateY(-2.4px); }
+        50% { transform: rotate(-14deg) translateY(-2.4px); }
       }
 
       @keyframes catDailyTongueLick {
         0%, 20%, 100% { transform: scaleY(0.25); opacity: 0; }
-        50%, 75% { transform: scaleY(1.08); opacity: 1; }
+        50%, 75% { transform: scaleY(1.06); opacity: 1; }
       }
 
       @keyframes catDailyCelloHead {
-        0%, 100% { transform: translateY(0px) rotate(-4deg); }
-        50% { transform: translateY(2.6px) rotate(6deg); }
+        0%, 100% { transform: translateY(0px) rotate(-3deg); }
+        50% { transform: translateY(2.2px) rotate(4deg); }
       }
 
       @keyframes catDailyCelloLeg {
         0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(4deg); }
+        50% { transform: rotate(3.5deg); }
       }
 
       @keyframes catDailyScratchBody {
         0%, 100% { transform: translateY(0px) rotate(0deg); }
-        50% { transform: translateY(-1.2px) rotate(1.8deg); }
+        50% { transform: translateY(-1.2px) rotate(1.5deg); }
       }
 
       @keyframes catDailyScratchPawA {
-        0%, 100% { transform: translateY(-4.5px) rotate(-18deg); }
-        50% { transform: translateY(4.5px) rotate(18deg); }
+        0%, 100% { transform: translateY(-4px) rotate(-14deg); }
+        50% { transform: translateY(4px) rotate(14deg); }
       }
 
       @keyframes catDailyScratchPawB {
-        0%, 100% { transform: translateY(4.5px) rotate(18deg); }
-        50% { transform: translateY(-4.5px) rotate(-18deg); }
+        0%, 100% { transform: translateY(4px) rotate(14deg); }
+        50% { transform: translateY(-4px) rotate(-14deg); }
       }
 
       @keyframes catDailyScratchMarks {
@@ -447,13 +450,13 @@
 
       @keyframes catDailyStretchPose {
         0%, 100% { transform: scale(1, 1) translateX(0px); }
-        25%, 72% { transform: scale(1.07, 0.94) translateX(1.5px); }
+        25%, 72% { transform: scale(1.06, 0.95) translateX(1.5px); }
       }
 
-      /* 走路腿部擺動與身體律動 */
+      /* 走路腿部小踏步與身體律動 */
       html[data-theme="cat-daily"] .cat-daily-pet.state-walk .cat-body-group,
       html[data-theme="cat-daily"] .cat-daily-pet.state-scurry .cat-body-group {
-        transform-origin: 24px 34px;
+        transform-origin: 32px 64px;
         animation: catDailyWalkBob 0.42s ease-in-out infinite;
       }
 
@@ -463,13 +466,11 @@
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-walk .cat-leg-a,
       html[data-theme="cat-daily"] .cat-daily-pet.state-scurry .cat-leg-a {
-        transform-origin: 18px 31px;
         animation: catDailyLegA 0.42s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-walk .cat-leg-b,
       html[data-theme="cat-daily"] .cat-daily-pet.state-scurry .cat-leg-b {
-        transform-origin: 31px 31px;
         animation: catDailyLegB 0.42s ease-in-out infinite;
       }
 
@@ -480,18 +481,18 @@
 
       /* 尾巴擺動 */
       html[data-theme="cat-daily"] .cat-tail-group {
-        transform-origin: 10px 26px;
-        animation: catDailyTailWag 2.1s ease-in-out infinite;
+        transform-origin: 17px 54px;
+        animation: catDailyTailWag 2.2s ease-in-out infinite;
       }
 
       /* 被戳嚇一跳 / 開心蓋章跳 */
       html[data-theme="cat-daily"] .cat-daily-pet.state-startled .cat-body-group {
-        transform-origin: 24px 36px;
+        transform-origin: 32px 66px;
         animation: catDailyStartlePop 0.34s ease-out;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-happy .cat-body-group {
-        transform-origin: 24px 36px;
+        transform-origin: 32px 66px;
         animation: catDailyHappyBounce 0.55s ease-in-out 2;
       }
 
@@ -517,15 +518,15 @@
       html[data-theme="cat-daily"] .cat-daily-bubble {
         position: absolute;
         left: 50%;
-        top: -10px;
+        top: -4px;
         transform: translateX(-50%);
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 800;
         line-height: 1;
         padding: 3px 7px;
         border-radius: 999px;
         background: rgba(255, 253, 248, 0.94);
-        border: 1.8px solid #332C2A;
+        border: 1.8px solid #3B302A;
         color: #E0782D;
         pointer-events: none;
         opacity: 0;
@@ -556,24 +557,24 @@
       }
 
       @keyframes catDailyLandSquash {
-        0% { transform: scale(1.14, 0.82); }
-        55% { transform: scale(0.96, 1.05); }
+        0% { transform: scale(1.12, 0.84); }
+        55% { transform: scale(0.96, 1.04); }
         100% { transform: scale(1, 1); }
       }
 
       @keyframes catDailyWalkBob {
         0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-2.2px); }
+        50% { transform: translateY(-2.4px); }
       }
 
       @keyframes catDailyLegA {
-        0%, 100% { transform: rotate(-16deg); }
-        50% { transform: rotate(16deg); }
+        0%, 100% { transform: translate(-1.8px, 0px); }
+        50% { transform: translate(1.8px, -2.6px); }
       }
 
       @keyframes catDailyLegB {
-        0%, 100% { transform: rotate(16deg); }
-        50% { transform: rotate(-16deg); }
+        0%, 100% { transform: translate(1.8px, -2.6px); }
+        50% { transform: translate(-1.8px, 0px); }
       }
 
       @keyframes catDailyTailWag {
@@ -687,664 +688,414 @@
      三種 Q 版貓咪 SVG：橘貓 / 賓士貓 / 美短
      ========================================================= */
   function getCatBreedSVG(breed) {
-    const ink = "#332C2A";
+    const cid = `cat_${breed}_${++catSvgSeq}`;
+    const ink = "#3B302A";
     const isFat = breed === "orange";
-    let bodyFill = "#F49D52";
-    let headFill = "#F49D52";
-    let bellyFill = "#FFF7EC";
-    let pawFill = "#FFF7EC";
-    let tailFill = "#F49D52";
-    let earInner = "#F8B6B0";
-    let stripeColor = "#D16E24";
-    let markingsActive = "";
-    let headMarkings = "";
-    let markings34Body = "";
-    let markings34Head = "";
-    let markingsFrontHead = "";
-    let markingsFrontBody = "";
-    let markingsCrouch = "";
-    let markingsJump = "";
-    let markingsSleep = "";
-    let markingsArch = "";
-    let markingsStretch = "";
-    let sleepMainFill = "#F49D52";
-    let sleepBellyFill = "#FFF7EC";
+    const isTux = breed === "tuxedo";
+    const isTabby = breed === "orange" || breed === "shorthair";
+    const isCalico = breed === "calico";
 
-    if (breed === "orange") {
-      bodyFill = "#F49D52";
-      headFill = "#F6A65B";
-      bellyFill = "#FFF8EE";
-      pawFill = "#FFF8EE";
-      tailFill = "#F49D52";
-      sleepMainFill = "#F49D52";
-      sleepBellyFill = "#FFF8EE";
-      stripeColor = "#D16E24";
-      markingsActive = `
-        <path d="M14.5 18 Q17 21.8 14.8 25.4 M19.5 16.8 Q22 21.2 19.8 25.4 M24.5 18 Q26.8 21.8 24.8 25.4" stroke="#D16E24" stroke-width="2.1" stroke-linecap="round" fill="none"/>
-        <path d="M6.5 23 L9 24.5 M5.2 19 L8.2 20" stroke="#D16E24" stroke-width="1.8" stroke-linecap="round"/>
-      `;
-      headMarkings = `
-        <path d="M31.5 11.2 L32.2 14.3 M34.5 10.8 L34.5 14.4 M37.5 11.2 L36.8 14.3" stroke="#D16E24" stroke-width="1.6" stroke-linecap="round"/>
-        <ellipse cx="34.5" cy="21.2" rx="6.2" ry="3.8" fill="#FFF8EE"/>
-      `;
-      markings34Body = `
-        <path d="M15.5 20 Q17.6 23.6 15.8 27 M20.5 19.2 Q22.4 23.2 20.6 26.8" stroke="#D16E24" stroke-width="2" stroke-linecap="round" fill="none"/>
-      `;
-      markings34Head = `
-        <path d="M26.8 11.2 L27.5 14.2 M29.8 10.8 L29.8 14.3 M32.8 11.2 L32.1 14.2" stroke="#D16E24" stroke-width="1.6" stroke-linecap="round"/>
-        <ellipse cx="29.8" cy="21.1" rx="6" ry="3.7" fill="#FFF8EE"/>
-      `;
-      markingsFrontHead = `
-        <path d="M21 10.8 L21.7 13.8 M24 10.4 L24 14 M27 10.8 L26.3 13.8" stroke="#D16E24" stroke-width="1.6" stroke-linecap="round"/>
-        <ellipse cx="24" cy="20.9" rx="6.2" ry="3.7" fill="#FFF8EE"/>
-      `;
-      markingsFrontBody = `
-        <path d="M14.2 24.4 L17.6 25.8 M33.8 24.4 L30.4 25.8 M13.8 28.2 L17.2 28.8 M34.2 28.2 L30.8 28.8" stroke="#D16E24" stroke-width="1.8" stroke-linecap="round"/>
-      `;
-      markingsCrouch = `
-        <path d="M14.2 22.8 Q16.6 26 14.8 29 M19.2 22 Q21.6 25.6 19.8 29 M24 22.8 Q26 26 24.4 28.8" stroke="#D16E24" stroke-width="2" stroke-linecap="round" fill="none"/>
-        <path d="M32.4 14.2 L33 17 M35.2 13.8 L35.2 17.1 M38 14.2 L37.4 17" stroke="#D16E24" stroke-width="1.5" stroke-linecap="round"/>
-        <ellipse cx="35.2" cy="23.8" rx="5.8" ry="3.3" fill="#FFF8EE"/>
-      `;
-      markingsJump = `
-        <path d="M14.5 17.8 Q17 21 15.2 24.2 M19.5 17 Q22 20.6 20 24.2 M24.2 17.6 Q26.4 21 24.8 24" stroke="#D16E24" stroke-width="2" stroke-linecap="round" fill="none"/>
-        <path d="M32.2 9.4 L32.8 12.2 M35 9.1 L35 12.4 M37.8 9.4 L37.2 12.2" stroke="#D16E24" stroke-width="1.5" stroke-linecap="round"/>
-        <ellipse cx="35" cy="18.6" rx="5.8" ry="3.3" fill="#FFF8EE"/>
-      `;
-      markingsSleep = `
-        <path d="M14.8 21.8 Q18.2 25 16 28.4 M20.5 20.8 Q24 24.2 21.8 28 M26 21.8 Q29 25 27.2 28.2" stroke="#D16E24" stroke-width="2" stroke-linecap="round" fill="none"/>
-        <path d="M31 20.5 L31.6 23 M33.5 20.2 L33.5 23.2 M36 20.6 L35.4 23" stroke="#D16E24" stroke-width="1.4" stroke-linecap="round"/>
-      `;
-      markingsArch = `
-        <path d="M17.5 15 Q19.5 18.5 17.8 21.8 M22 13.8 Q24 17.5 22.4 21.2 M26.5 15 Q28.2 18.5 26.8 21.6" stroke="#D16E24" stroke-width="1.9" stroke-linecap="round" fill="none"/>
-      `;
-      markingsStretch = `
-        <path d="M15.5 19.2 Q18 22 16.5 25 M20.5 22 Q23 25 21.5 28 M25.2 25.2 Q27.2 27.8 25.8 30.2" stroke="#D16E24" stroke-width="1.9" stroke-linecap="round" fill="none"/>
-      `;
-    } else if (breed === "tuxedo") {
-      bodyFill = "#2F2A29";
-      headFill = "#2F2A29";
+    let bodyFill = "#F4C284";
+    let headFill = "#F6C88E";
+    let bellyFill = "#FFFDF8";
+    let pawFill = "#FFFDF8";
+    let farPawFill = "#EFE6DB";
+    let tailFill = "#F4C284";
+    let shadeFill = "#E4A862";
+    let stripeColor = "#B87137";
+    let earInner = "#F8B6BE";
+
+    if (breed === "tuxedo") {
+      bodyFill = "#484344";
+      headFill = "#484344";
+      bellyFill = "#FFFDF9";
+      pawFill = "#FFFDF9";
+      farPawFill = "#E8E2DC";
+      tailFill = "#484344";
+      shadeFill = "#353031";
+      stripeColor = "#FFFDF9";
+      earInner = "#F5B0BA";
+    } else if (breed === "shorthair") {
+      bodyFill = "#C9CDD2";
+      headFill = "#D0D4D9";
       bellyFill = "#FFFFFF";
       pawFill = "#FFFFFF";
-      tailFill = "#2F2A29";
-      earInner = "#F4B4B0";
-      sleepMainFill = "#2F2A29";
-      sleepBellyFill = "#FFFFFF";
-      stripeColor = "#FFFFFF";
-      markingsActive = `
-        <path d="M26 25 C28 29 31 30 33 27 L31 23 Z" fill="#FFFFFF"/>
-        <circle cx="5.2" cy="17.5" r="2.2" fill="#FFFFFF"/>
-      `;
-      headMarkings = `
-        <path d="M34.5 14.8 L28.2 22.8 C31.5 25.2 38.2 25.2 41 22.4 L34.5 14.8 Z" fill="#FFFFFF"/>
-        <ellipse cx="34.5" cy="21.5" rx="5.5" ry="3.4" fill="#FFFFFF"/>
-      `;
-      markings34Body = `
-        <path d="M23.5 24.5 C25 29 28.5 30 30.5 27 L29 23.5 Z" fill="#FFFFFF"/>
-      `;
-      markings34Head = `
-        <path d="M30 14.6 L23.8 22.8 C27.2 25.1 33.4 25.1 36.2 22.5 L30 14.6 Z" fill="#FFFFFF"/>
-        <ellipse cx="30" cy="21.4" rx="5.2" ry="3.3" fill="#FFFFFF"/>
-      `;
-      markingsFrontHead = `
-        <path d="M24 14.2 L17.4 22.6 C20.8 25.2 27.2 25.2 30.6 22.6 L24 14.2 Z" fill="#FFFFFF"/>
-        <ellipse cx="24" cy="21.3" rx="5.6" ry="3.3" fill="#FFFFFF"/>
-      `;
-      markingsFrontBody = `
-        <ellipse cx="24" cy="27.8" rx="4.6" ry="4.6" fill="#FFFFFF"/>
-      `;
-      markingsCrouch = `
-        <path d="M26.5 27.2 C28.5 30.6 31.5 31.5 33.5 29 L31.5 25.8 Z" fill="#FFFFFF"/>
-        <path d="M35.2 17.6 L29.2 25.2 C32.2 27.4 38.5 27.2 41.2 24.8 L35.2 17.6 Z" fill="#FFFFFF"/>
-      `;
-      markingsJump = `
-        <path d="M26 23 C28 26.5 31 27.5 33 25 L31 21.5 Z" fill="#FFFFFF"/>
-        <path d="M35 12.6 L29 20.2 C32 22.4 38.2 22.2 41 19.8 L35 12.6 Z" fill="#FFFFFF"/>
-      `;
-      markingsSleep = `
-        <path d="M33.5 24 L29 29.8 C32 31.4 36.2 31.2 38.4 29.2 Z" fill="#FFFFFF"/>
-        <ellipse cx="13.5" cy="32.5" rx="3.5" ry="2.2" fill="#FFFFFF"/>
-      `;
-      markingsArch = `
-        <path d="M27.5 22 C29.5 25 32 25.5 33 23.5 L31 20 Z" fill="#FFFFFF"/>
-      `;
-      markingsStretch = `
-        <ellipse cx="26.5" cy="32.5" rx="4.5" ry="2.2" fill="#FFFFFF"/>
-      `;
-    } else {
-      bodyFill = "#C6CBD2";
-      headFill = "#CFD4DB";
-      bellyFill = "#F7F8FA";
-      pawFill = "#F7F8FA";
-      tailFill = "#C6CBD2";
-      earInner = "#F2B8B5";
-      sleepMainFill = "#C6CBD2";
-      sleepBellyFill = "#F7F8FA";
-      stripeColor = "#474C54";
-      markingsActive = `
-        <path d="M15 24 C17 21 22 21 23 24.5 C24 27.5 19.5 28.5 18.5 26" stroke="#474C54" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-        <path d="M25.5 21.5 Q27 24.5 25.5 27" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-        <path d="M6.4 23 L9.2 24.4 M5.3 19.2 L8.3 20.2" stroke="#474C54" stroke-width="1.8" stroke-linecap="round"/>
-      `;
-      headMarkings = `
-        <path d="M31 11.5 L32.2 14.4 L34.5 12.2 L36.8 14.4 L38 11.5" stroke="#474C54" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <path d="M26.5 18.6 L29.2 19 M40.2 19 L42.5 18.6" stroke="#474C54" stroke-width="1.3" stroke-linecap="round"/>
-        <ellipse cx="34.5" cy="21.4" rx="5.8" ry="3.5" fill="#F7F8FA"/>
-      `;
-      markings34Body = `
-        <path d="M16.5 24.2 C18.2 21.8 22 22 22.8 25 C23.2 27.2 19.8 28 19 26.2" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-      `;
-      markings34Head = `
-        <path d="M26.5 11.4 L27.6 14.2 L29.8 12.1 L32 14.2 L33.1 11.4" stroke="#474C54" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <ellipse cx="29.8" cy="21.3" rx="5.6" ry="3.4" fill="#F7F8FA"/>
-      `;
-      markingsFrontHead = `
-        <path d="M20.6 11 L21.8 14 L24 11.8 L26.2 14 L27.4 11" stroke="#474C54" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <path d="M15.8 18.2 L18.4 18.6 M29.6 18.6 L32.2 18.2" stroke="#474C54" stroke-width="1.3" stroke-linecap="round"/>
-        <ellipse cx="24" cy="21.2" rx="5.8" ry="3.4" fill="#F7F8FA"/>
-      `;
-      markingsFrontBody = `
-        <path d="M18.6 25.6 Q24 28.4 29.4 25.6" stroke="#474C54" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-      `;
-      markingsCrouch = `
-        <path d="M15.5 27.5 C17.5 25 22 25 23 28 C23.6 30.2 20 31 19 29" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-        <path d="M31.8 14.4 L33 17 L35.2 15 L37.4 17 L38.6 14.4" stroke="#474C54" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <ellipse cx="35.2" cy="24" rx="5.6" ry="3.2" fill="#F7F8FA"/>
-      `;
-      markingsJump = `
-        <path d="M15.5 22.5 C17.5 20 22 20 23 23 C23.6 25.2 20 26 19 24" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-        <path d="M31.8 9.6 L33 12.2 L35 10.2 L37.2 12.2 L38.4 9.6" stroke="#474C54" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <ellipse cx="35" cy="18.8" rx="5.6" ry="3.2" fill="#F7F8FA"/>
-      `;
-      markingsSleep = `
-        <path d="M16 26.5 C18 23.2 23.5 23.2 24.5 26.5 C25 28.8 21.5 29.8 20 28" stroke="#474C54" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-        <path d="M30.8 21 L32 23.2 L33.6 21.6 L35.2 23.2 L36.4 21" stroke="#474C54" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      `;
-      markingsArch = `
-        <path d="M18 18 C20 15.5 24.5 16 25 19 C25.2 21.2 21.8 21.8 20.8 20" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-      `;
-      markingsStretch = `
-        <path d="M16.5 22.2 C18.5 20 22.5 21 23 24 C23.4 26 20 26.8 19.2 25" stroke="#474C54" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+      farPawFill = "#E4E7EC";
+      tailFill = "#C9CDD2";
+      shadeFill = "#B2B7BF";
+      stripeColor = "#5B606A";
+      earInner = "#F7B5BE";
+    } else if (breed === "calico") {
+      bodyFill = "#FFFDF9";
+      headFill = "#FFFDF9";
+      bellyFill = "#FFFDF9";
+      pawFill = "#FFFDF9";
+      farPawFill = "#ECE4DA";
+      tailFill = "#4A4342";
+      shadeFill = "#EFE5D8";
+      stripeColor = "#9C663F";
+      earInner = "#F8B6BE";
+    } else if (breed === "cream") {
+      bodyFill = "#FFFDF9";
+      headFill = "#FFFDF9";
+      bellyFill = "#FFFFFF";
+      pawFill = "#FFFDF9";
+      farPawFill = "#EEE5DA";
+      tailFill = "#FFFDF9";
+      shadeFill = "#EFE4D5";
+      stripeColor = "#E6D5C0";
+      earInner = "#FBB9C2";
+    }
+
+    // 參考圖風格：頭耳一體圓潤 2 頭身輪廓
+    const HEAD_FRONT_D = "M 16.4 23.6 C 14.4 16.2, 14.8 11.4, 17.6 10.6 C 20.4 9.8, 25.0 12.2, 27.8 14.4 C 30.6 13.7, 33.4 13.7, 36.2 14.4 C 39.0 12.2, 43.6 9.8, 46.4 10.6 C 49.2 11.4, 49.6 16.2, 47.6 23.6 C 50.8 27.8, 51.2 34.0, 47.2 38.8 C 43.6 42.6, 38.2 44.0, 32.0 44.0 C 25.8 44.0, 20.4 42.6, 16.8 38.8 C 12.8 34.0, 13.2 27.8, 16.4 23.6 Z";
+    const HEAD_34_D = "M 16.8 23.8 C 15.2 16.6, 15.8 11.6, 18.6 10.8 C 21.4 10.0, 25.8 12.2, 28.4 14.3 C 31.4 13.5, 35.0 13.6, 37.8 14.4 C 40.4 12.2, 44.6 10.2, 47.2 11.1 C 49.6 11.9, 49.8 16.6, 48.2 23.4 C 51.2 27.6, 51.6 33.8, 47.8 38.6 C 44.2 42.6, 38.8 44.0, 32.8 44.0 C 26.2 44.0, 20.6 42.4, 17.0 38.4 C 13.2 33.6, 13.8 27.6, 16.8 23.8 Z";
+    const BODY_FRONT_D = isFat
+      ? "M 18.4 41.2 C 13.0 47.2, 12.8 58.6, 19.6 62.6 L 23.0 62.6 L 23.0 65.4 C 23.0 67.2, 29.4 67.2, 29.4 65.4 L 29.4 61.8 C 31.1 62.2, 32.9 62.2, 34.6 61.8 L 34.6 65.4 C 34.6 67.2, 41.0 67.2, 41.0 65.4 L 41.0 62.6 L 44.4 62.6 C 51.2 58.6, 51.0 47.2, 45.6 41.2 Z"
+      : "M 19.8 41.4 C 15.2 47.4, 15.0 58.4, 21.0 62.4 L 23.6 62.4 L 23.6 65.4 C 23.6 67.2, 29.6 67.2, 29.6 65.4 L 29.6 61.8 C 31.2 62.2, 32.8 62.2, 34.4 61.8 L 34.4 65.4 C 34.4 67.2, 40.4 67.2, 40.4 65.4 L 40.4 62.4 L 43.0 62.4 C 49.0 58.4, 48.8 47.4, 44.2 41.4 Z";
+    const BODY_34_D = isFat
+      ? "M 17.8 41.0 C 12.4 47.0, 12.6 58.6, 19.6 62.4 C 25.4 64.6, 37.4 64.6, 43.6 62.0 C 49.6 58.2, 49.4 46.8, 44.2 41.0 Z"
+      : "M 19.0 41.2 C 14.4 47.2, 14.6 58.2, 20.6 62.0 C 26.0 64.2, 36.8 64.2, 42.4 61.8 C 47.6 58.2, 47.4 47.0, 43.2 41.2 Z";
+
+    // 毛色與細緻插畫層產生器（透過 clipPath 完整貼合邊框不外溢）
+    function renderHeadCoat(cxShift) {
+      const s = cxShift;
+      if (isTabby) {
+        return `
+          <ellipse cx="${32 + s}" cy="37.2" rx="14.5" ry="7.8" fill="${bellyFill}"/>
+          <path d="M ${27.2 + s} 13.0 L ${27.8 + s} 21.6 M ${32 + s} 12.6 L ${32 + s} 22.2 M ${36.8 + s} 13.0 L ${36.2 + s} 21.6"
+                stroke="${stripeColor}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M ${14.2 + s} 26.8 L ${19.6 + s} 27.6 M ${49.8 + s} 26.8 L ${44.4 + s} 27.6"
+                stroke="${stripeColor}" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+          <path d="M 14 36 C 21 43, 43 43, 50 36 L 52 46 L 12 46 Z" fill="${shadeFill}" opacity="0.24"/>
+        `;
+      }
+      if (isTux) {
+        return `
+          <path d="M ${32 + s} 26.2 L ${20.5 + s} 42.5 C ${26 + s} 45, ${38 + s} 45, ${43.5 + s} 42.5 Z" fill="${bellyFill}"/>
+          <ellipse cx="${32 + s}" cy="37.8" rx="13.5" ry="6.8" fill="${bellyFill}"/>
+          <path d="M 14 35 C 20 42.5, 44 42.5, 50 35 L 52 46 L 12 46 Z" fill="${shadeFill}" opacity="0.22"/>
+        `;
+      }
+      if (isCalico) {
+        return `
+          <path d="M 12 8 L ${28.5 + s} 8 C ${27 + s} 18, ${22 + s} 24, 12 24 Z" fill="#4A4342"/>
+          <path d="M ${36 + s} 8 L 54 8 L 54 32 C ${46 + s} 32.5, ${38 + s} 27, ${35.5 + s} 18 Z" fill="#9C663F"/>
+          <path d="M 14 36 C 21 43, 43 43, 50 36 L 52 46 L 12 46 Z" fill="${shadeFill}" opacity="0.5"/>
+        `;
+      }
+      // cream 奶油白貓：柔和奶油下緣立體陰影 + 額頭柔亮光
+      return `
+        <ellipse cx="${32 + s}" cy="20.5" rx="9" ry="3.4" fill="#FFFFFF" opacity="0.85"/>
+        <path d="M 14 36 C 21 43, 43 43, 50 36 L 52 46 L 12 46 Z" fill="${shadeFill}" opacity="0.65"/>
       `;
     }
 
-    const eyeColor = breed === "tuxedo" ? "#F5B841" : "#2B2422";
-    const pupilColor = "#2B2422";
-    const activeBodyRx = isFat ? 14.2 : 11.5;
-    const activeBodyRy = isFat ? 10.6 : 7.6;
-    const activeBodyCx = isFat ? 21.6 : 22.5;
-    const activeBodyCy = isFat ? 25.8 : 26.5;
-    const activeBellyRx = isFat ? 10.6 : 6.8;
-    const activeBellyRy = isFat ? 5.2 : 3.4;
-    const activeBellyCy = isFat ? 31.4 : 29.8;
-    const activeLegY = isFat ? 31.2 : 29;
-    const activeLegH = isFat ? 6.5 : 8.2;
+    function renderBodyCoat(isFront) {
+      if (isTabby) {
+        return `
+          <ellipse cx="${isFront ? 32 : 33.5}" cy="54.5" rx="${isFat ? 11.2 : 9.2}" ry="9.8" fill="${bellyFill}"/>
+          <path d="M 14 48 L 21 49.5 M 13.5 54 L 20.5 55 M 43 49.5 L 50 48 M 43.5 55 L 50.5 54"
+                stroke="${stripeColor}" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M 13 58 C 22 64.5, 42 64.5, 51 58 L 51 68 L 13 68 Z" fill="${shadeFill}" opacity="0.22"/>
+        `;
+      }
+      if (isTux) {
+        return `
+          <ellipse cx="${isFront ? 32 : 34.5}" cy="53.5" rx="${isFront ? 9.5 : 8.5}" ry="10.2" fill="${bellyFill}"/>
+          <rect x="20" y="61" width="24" height="7" fill="${pawFill}"/>
+        `;
+      }
+      if (isCalico) {
+        return `
+          <ellipse cx="44.5" cy="51.5" rx="8.2" ry="7.2" fill="#F2B478"/>
+          <ellipse cx="18.2" cy="48.5" rx="5.2" ry="4.5" fill="#4A4342"/>
+          <path d="M 13 58 C 22 64.5, 42 64.5, 51 58 L 51 68 L 13 68 Z" fill="${shadeFill}" opacity="0.48"/>
+        `;
+      }
+      return `
+        <path d="M 13 58 C 22 64.5, 42 64.5, 51 58 L 51 68 L 13 68 Z" fill="${shadeFill}" opacity="0.58"/>
+      `;
+    }
+
+    function renderTailPath(d) {
+      return `
+        <path d="${d}" fill="${tailFill}" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        ${isTabby ? `<path d="M 9.6 48.2 L 13.8 49.4 M 10.6 52.2 L 14.8 53.0" stroke="${stripeColor}" stroke-width="1.8" stroke-linecap="round"/>` : ""}
+        ${isTux ? `<circle cx="11.4" cy="44.8" r="2.6" fill="#FFFDF9" stroke="${ink}" stroke-width="1.4"/>` : ""}
+        ${isCalico ? `<circle cx="11.4" cy="44.8" r="2.4" fill="#F2B478" stroke="${ink}" stroke-width="1.3"/>` : ""}
+      `;
+    }
+
+    function renderCuteEye(cx, cy, r = 2.35) {
+      if (isTux) {
+        return `
+          <circle cx="${cx}" cy="${cy}" r="${r + 0.3}" fill="#F3C45B" stroke="${ink}" stroke-width="0.9"/>
+          <circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="#241D1B"/>
+          <circle cx="${cx - 0.75}" cy="${cy - 0.8}" r="0.8" fill="#FFFFFF"/>
+        `;
+      }
+      return `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#2E2420"/>
+        <circle cx="${cx - 0.75}" cy="${cy - 0.8}" r="0.82" fill="#FFFFFF"/>
+      `;
+    }
 
     return `
-      <svg class="cat-daily-svg" viewBox="0 0 48 40" aria-hidden="true">
-        <!-- 1. 側面活動姿態（站/走/快跑/嚇一跳/開心/落地；橘貓特別圓胖） -->
+      <svg class="cat-daily-svg" viewBox="0 0 64 72" aria-hidden="true">
+        <defs>
+          <clipPath id="${cid}_hf"><path d="${HEAD_FRONT_D}"/></clipPath>
+          <clipPath id="${cid}_h34"><path d="${HEAD_34_D}"/></clipPath>
+          <clipPath id="${cid}_bf"><path d="${BODY_FRONT_D}"/></clipPath>
+          <clipPath id="${cid}_b34"><path d="${BODY_34_D}"/></clipPath>
+        </defs>
+
+        <!-- 1. 3/4 側面活動姿態（2頭身插畫風：站/走/快跑/嚇一跳/開心/落地） -->
         <g class="cat-pose-active">
+          <ellipse cx="32" cy="67.2" rx="${isFat ? 19.5 : 17.5}" ry="4" fill="#6E594E" opacity="0.22"/>
           <g class="cat-body-group">
             <g class="cat-tail-group">
-              <path d="M11 27 C6 26 4 21 5.5 17.5 C6.5 15.4 9 16 8.6 18.4 C8 21 9.5 23.2 12 24.2"
-                    fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              ${breed === "tuxedo" ? `<circle cx="6.2" cy="17.2" r="2.1" fill="#FFFFFF" stroke="${ink}" stroke-width="1.2"/>` : ""}
+              ${renderTailPath("M 18.2 55.6 C 11.4 55.0, 8.2 49.4, 10.6 44.8 C 12.0 42.2, 15.6 43.2, 14.8 46.2 C 13.8 49.4, 15.6 51.8, 19.2 52.8")}
             </g>
 
+            <!-- 遠側小短腿（交替踏步） -->
             <g class="cat-leg-b">
-              <rect x="13.5" y="${activeLegY}" width="5.2" height="${activeLegH}" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-              <rect x="28.5" y="${activeLegY}" width="5.2" height="${activeLegH}" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
+              <rect x="17.2" y="57.6" width="6.2" height="9.0" rx="3.1" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+              <rect x="38.2" y="57.6" width="6.2" height="9.0" rx="3.1" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
             </g>
+
+            <!-- 2頭身圓潤身體 -->
+            <path d="${BODY_34_D}" fill="${bodyFill}"/>
+            <g clip-path="url(#${cid}_b34)">${renderBodyCoat(false)}</g>
+            <path d="${BODY_34_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/>
+
+            <!-- 近側小短腿 -->
             <g class="cat-leg-a">
-              <rect x="17" y="${activeLegY + 0.4}" width="5.2" height="${activeLegH}" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-              <rect x="25" y="${activeLegY + 0.4}" width="5.2" height="${activeLegH}" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
+              <rect x="22.8" y="58.0" width="6.6" height="9.0" rx="3.3" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+              <rect x="33.2" y="58.0" width="6.6" height="9.0" rx="3.3" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
             </g>
 
-            <ellipse cx="${activeBodyCx}" cy="${activeBodyCy}" rx="${activeBodyRx}" ry="${activeBodyRy}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-            <ellipse cx="${activeBodyCx + 1}" cy="${activeBellyCy}" rx="${activeBellyRx}" ry="${activeBellyRy}" fill="${bellyFill}"/>
-            ${markingsActive}
+            <!-- 3/4 側面頭耳一體大頭 -->
+            <path d="${HEAD_34_D}" fill="${headFill}"/>
+            <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+            <!-- 粉紅內耳 -->
+            <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+            <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+            <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 
-            <path d="M27.4 13.5 L26.2 6.8 L32.2 10.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M28 12.2 L27.4 8.6 L30.7 10.8 Z" fill="${earInner}"/>
-            <path d="M41.2 13.5 L42.4 6.8 L36.4 10.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M40.6 12.2 L41.2 8.6 L37.9 10.8 Z" fill="${earInner}"/>
+            <!-- 雙側可愛小鬍鬚 -->
+            <path d="M 11.4 28.4 L 16.4 29.2 M 11.8 32.8 L 16.8 32.2 M 48.6 29.2 L 53.6 28.2 M 48.2 32.2 L 53.0 32.8"
+                  stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
 
-            <ellipse cx="34.5" cy="17.8" rx="9.6" ry="8.2" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${headMarkings}
-
-            <ellipse cx="28.4" cy="20.4" rx="1.6" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-            <ellipse cx="40.6" cy="20.4" rx="1.6" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-            <path d="M23.5 19.2 L27 19.8 M23.8 21.4 L27.2 21.1 M42 19.8 L45.5 19.2 M41.8 21.1 L45.2 21.4"
-                  stroke="${ink}" stroke-width="1.15" stroke-linecap="round"/>
-
+            <!-- 一般可愛表情（3/4 朝右） -->
             <g class="cat-face-normal">
-              <circle cx="31.2" cy="17.6" r="1.85" fill="${eyeColor}"/>
-              ${breed === "tuxedo" ? `<circle cx="31.2" cy="17.6" r="1.05" fill="${pupilColor}"/>` : ""}
-              <circle cx="30.6" cy="16.9" r="0.6" fill="#FFFFFF"/>
-              <circle cx="38" cy="17.6" r="1.85" fill="${eyeColor}"/>
-              ${breed === "tuxedo" ? `<circle cx="38" cy="17.6" r="1.05" fill="${pupilColor}"/>` : ""}
-              <circle cx="37.4" cy="16.9" r="0.6" fill="#FFFFFF"/>
-              <polygon points="33.7,19.4 35.5,19.4 34.6,20.5" fill="#F28C88"/>
-              <path d="M32.8 21.3 Q33.7 22.3 34.6 21.2 Q35.5 22.3 36.4 21.3" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
+              <ellipse cx="26.0" cy="32.8" rx="3.0" ry="1.65" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="46.2" cy="32.6" rx="2.4" ry="1.55" fill="#F8A8B6" opacity="0.78"/>
+              ${renderCuteEye(30.4, 29.0, 2.35)}
+              ${renderCuteEye(43.2, 29.0, 2.2)}
+              <path d="M 34.4 31.2 Q 35.8 33.0 37.2 31.0 Q 38.6 33.0 40.0 31.2" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
             </g>
 
+            <!-- 被戳嚇一跳表情 -->
             <g class="cat-face-startled">
-              <circle cx="31.2" cy="17.4" r="2.3" fill="#FFFFFF" stroke="${ink}" stroke-width="1.2"/>
-              <circle cx="31.4" cy="17.4" r="1.05" fill="${ink}"/>
-              <circle cx="38" cy="17.4" r="2.3" fill="#FFFFFF" stroke="${ink}" stroke-width="1.2"/>
-              <circle cx="37.8" cy="17.4" r="1.05" fill="${ink}"/>
-              <ellipse cx="34.6" cy="21.4" rx="1.4" ry="1.6" fill="#F28C88" stroke="${ink}" stroke-width="1.1"/>
+              <circle cx="30.4" cy="28.8" r="3.1" fill="#FFFFFF" stroke="${ink}" stroke-width="1.5"/>
+              <circle cx="30.8" cy="28.8" r="1.35" fill="${ink}"/>
+              <circle cx="43.2" cy="28.8" r="2.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.5"/>
+              <circle cx="42.8" cy="28.8" r="1.3" fill="${ink}"/>
+              <ellipse cx="37.2" cy="33.0" rx="1.9" ry="2.2" fill="#F79CA6" stroke="${ink}" stroke-width="1.3"/>
             </g>
 
+            <!-- 蓋章開心瞇眼表情 -->
             <g class="cat-face-happy">
-              <path d="M29.4 18 Q31.2 15.8 33 18" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-              <path d="M36.2 18 Q38 15.8 39.8 18" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-              <polygon points="33.7,19.4 35.5,19.4 34.6,20.5" fill="#F28C88"/>
-              <path d="M32.4 21.1 Q34.6 23.2 36.8 21.1" fill="none" stroke="${ink}" stroke-width="1.35" stroke-linecap="round"/>
+              <ellipse cx="26.0" cy="32.8" rx="3.2" ry="1.8" fill="#F8A8B6" opacity="0.86"/>
+              <ellipse cx="46.2" cy="32.6" rx="2.6" ry="1.7" fill="#F8A8B6" opacity="0.86"/>
+              <path d="M 27.6 29.4 Q 30.4 26.2 33.2 29.4" fill="none" stroke="${ink}" stroke-width="2.0" stroke-linecap="round"/>
+              <path d="M 40.6 29.4 Q 43.2 26.4 45.6 29.4" fill="none" stroke="${ink}" stroke-width="2.0" stroke-linecap="round"/>
+              <path d="M 34.2 31.2 Q 37.2 34.2 40.2 31.2" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/>
             </g>
           </g>
         </g>
 
-        <!-- 2. 轉身過渡幀 A/C：3/4 側面 -->
-        <g class="cat-pose-turn-34">
-          <path d="M14.5 27 C10.2 25.5 9.2 21 11 18.2 C12 16.5 14 17.2 13.5 19.2 C13 21.2 14 23.2 16 24.4"
-                fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          ${breed === "tuxedo" ? `<circle cx="11.4" cy="17.8" r="1.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
-          <rect x="16" y="${isFat ? 31 : 29.4}" width="4.8" height="${isFat ? 6.6 : 8}" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <rect x="27" y="${isFat ? 31 : 29.4}" width="4.8" height="${isFat ? 6.6 : 8}" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <rect x="20.6" y="${isFat ? 31.4 : 29.8}" width="4.8" height="${isFat ? 6.4 : 8}" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <ellipse cx="${isFat ? 22.8 : 23.2}" cy="${isFat ? 26.2 : 26.8}" rx="${isFat ? 12.4 : 9.4}" ry="${isFat ? 9.8 : 7.4}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="24" cy="${isFat ? 31 : 30}" rx="${isFat ? 8.8 : 5.8}" ry="${isFat ? 4.6 : 3.3}" fill="${bellyFill}"/>
-          ${markings34Body}
-
-          <path d="M22.8 13.4 L21.7 6.8 L27.6 10.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M23.4 12.1 L22.9 8.6 L26.1 10.8 Z" fill="${earInner}"/>
-          <path d="M36.4 13.4 L37.5 6.8 L31.6 10.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M35.8 12.1 L36.3 8.6 L33.1 10.8 Z" fill="${earInner}"/>
-
-          <ellipse cx="29.6" cy="17.6" rx="9.5" ry="8.1" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-          ${markings34Head}
-
-          <ellipse cx="23.6" cy="20.2" rx="1.5" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-          <ellipse cx="35.6" cy="20.2" rx="1.5" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-          <path d="M18.6 19.1 L22 19.6 M18.9 21.2 L22.2 21 M37 19.6 L40.3 19.1 M36.8 21 L40.1 21.2"
-                stroke="${ink}" stroke-width="1.15" stroke-linecap="round"/>
-
-          <circle cx="26.4" cy="17.5" r="1.85" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="26.4" cy="17.5" r="1.05" fill="${pupilColor}"/>` : ""}
-          <circle cx="25.9" cy="16.8" r="0.6" fill="#FFFFFF"/>
-          <circle cx="33.1" cy="17.5" r="1.85" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="33.1" cy="17.5" r="1.05" fill="${pupilColor}"/>` : ""}
-          <circle cx="32.6" cy="16.8" r="0.6" fill="#FFFFFF"/>
-          <polygon points="29.0,19.3 30.8,19.3 29.9,20.4" fill="#F28C88"/>
-          <path d="M28.1 21.2 Q29.0 22.2 29.9 21.1 Q30.8 22.2 31.7 21.2" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
-        </g>
-
-        <!-- 3. 轉身過渡幀 B：正面朝前 -->
+        <!-- 2. 正面朝前姿態（參考圖 2頭身正面，用於轉身時先正面再換邊） -->
         <g class="cat-pose-turn-front">
-          <path d="M29.8 27.2 C34.5 25.4 36.2 21 34.6 18 C33.8 16.4 31.6 17.2 32.1 19.2 C32.6 21.2 31.4 23.4 29 24.8"
-                fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          ${breed === "tuxedo" ? `<circle cx="34.2" cy="17.8" r="1.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
-          <ellipse cx="24" cy="${isFat ? 27 : 27.2}" rx="${isFat ? 12.2 : 8.2}" ry="${isFat ? 9.4 : 7.2}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="24" cy="${isFat ? 29.6 : 28.8}" rx="${isFat ? 8.2 : 5.2}" ry="${isFat ? 6 : 4.6}" fill="${bellyFill}"/>
-          ${markingsFrontBody}
-          <rect x="${isFat ? 16.4 : 18.2}" y="${isFat ? 31.2 : 29.8}" width="4.8" height="${isFat ? 6.4 : 7.8}" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <rect x="${isFat ? 26.8 : 25.0}" y="${isFat ? 31.2 : 29.8}" width="4.8" height="${isFat ? 6.4 : 7.8}" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
+          <ellipse cx="32" cy="67.2" rx="${isFat ? 19 : 17}" ry="4" fill="#6E594E" opacity="0.22"/>
+          ${renderTailPath("M 18.8 56.2 C 11.8 55.6, 8.6 49.8, 11.2 45.2 C 12.6 42.6, 16.0 43.6, 15.2 46.6 C 14.2 49.8, 16.0 52.2, 19.6 53.2")}
 
-          <path d="M16.8 13.2 L15.4 6.6 L21.6 10.4 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M17.5 11.9 L16.8 8.4 L20.2 10.6 Z" fill="${earInner}"/>
-          <path d="M31.2 13.2 L32.6 6.6 L26.4 10.4 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M30.5 11.9 L31.2 8.4 L27.8 10.6 Z" fill="${earInner}"/>
+          <!-- 參考圖圓胖梨形身體＋底部可愛短腳 -->
+          <path d="${BODY_FRONT_D}" fill="${bodyFill}"/>
+          <g clip-path="url(#${cid}_bf)">${renderBodyCoat(true)}</g>
+          <path d="${BODY_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/>
 
-          <ellipse cx="24" cy="17.4" rx="9.8" ry="8.2" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-          ${markingsFrontHead}
+          <!-- 參考圖正面大圓頭＋連體貓耳 -->
+          <path d="${HEAD_FRONT_D}" fill="${headFill}"/>
+          <g clip-path="url(#${cid}_hf)">${renderHeadCoat(0)}</g>
+          <path d="M 18.0 18.8 C 17.4 15.6, 17.8 13.4, 19.4 13.1 C 21.0 12.8, 23.2 14.6, 24.0 16.6 Z" fill="${earInner}"/>
+          <path d="M 46.0 18.8 C 46.6 15.6, 46.2 13.4, 44.6 13.1 C 43.0 12.8, 40.8 14.6, 40.0 16.6 Z" fill="${earInner}"/>
+          <path d="${HEAD_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 
-          <ellipse cx="17.8" cy="20.1" rx="1.6" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-          <ellipse cx="30.2" cy="20.1" rx="1.6" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-          <path d="M12.6 18.8 L16.2 19.4 M12.8 21.1 L16.4 20.8 M31.8 19.4 L35.4 18.8 M31.6 20.8 L35.2 21.1"
-                stroke="${ink}" stroke-width="1.15" stroke-linecap="round"/>
-
-          <circle cx="20.8" cy="17.4" r="1.85" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="21.2" cy="17.4" r="1.05" fill="${pupilColor}"/>` : ""}
-          <circle cx="20.4" cy="16.7" r="0.6" fill="#FFFFFF"/>
-          <circle cx="27.8" cy="17.4" r="1.85" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="28.2" cy="17.4" r="1.05" fill="${pupilColor}"/>` : ""}
-          <circle cx="27.4" cy="16.7" r="0.6" fill="#FFFFFF"/>
-          <polygon points="23.2,19.2 25.0,19.2 24.1,20.3" fill="#F28C88"/>
-          <path d="M22.2 21.1 Q23.2 22.1 24.1 21 Q25.0 22.1 26.0 21.1" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
+          <!-- 鬍鬚、腮紅、寬距圓眼與迷你 ω 嘴 -->
+          <path d="M 10.6 28.4 L 15.8 29.2 M 11.0 32.8 L 16.2 32.2 M 48.2 29.2 L 53.4 28.4 M 47.8 32.2 L 53.0 32.8"
+                stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
+          <ellipse cx="20.4" cy="32.6" rx="3.0" ry="1.65" fill="#F8A8B6" opacity="0.78"/>
+          <ellipse cx="43.6" cy="32.6" rx="3.0" ry="1.65" fill="#F8A8B6" opacity="0.78"/>
+          ${renderCuteEye(25.2, 29.0, 2.35)}
+          ${renderCuteEye(39.4, 29.0, 2.35)}
+          <path d="M 29.4 31.2 Q 30.8 33.0 32.2 31.0 Q 33.6 33.0 35.0 31.2" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
 
-        <!-- 4. 起跳蓄力蹲姿 -->
+        <!-- 3. 起跳蓄力蹲姿（3/4 壓低身體準備彈跳） -->
         <g class="cat-pose-crouch">
-          <path d="M11 30.2 C6 30.8 4.2 27.6 5.6 24.6 C6.5 22.8 8.8 23.4 8.4 25.4 C8 27.4 9.6 28.4 12.2 28.6"
-                fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          ${breed === "tuxedo" ? `<circle cx="6.2" cy="24.4" r="2" fill="#FFFFFF" stroke="${ink}" stroke-width="1.2"/>` : ""}
-          <ellipse cx="14.6" cy="33.8" rx="4.6" ry="3.5" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <rect x="27.2" y="32.6" width="5.4" height="5" rx="2.5" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <ellipse cx="${isFat ? 21.8 : 22.5}" cy="${isFat ? 28.4 : 29.4}" rx="${isFat ? 14.6 : 12.2}" ry="${isFat ? 9.1 : 6.4}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="${isFat ? 23 : 23.8}" cy="${isFat ? 33.4 : 32.2}" rx="${isFat ? 10.4 : 7.2}" ry="${isFat ? 3.8 : 2.8}" fill="${bellyFill}"/>
-
-          <path d="M28.2 16.6 L27 10.2 L33 13.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M28.8 15.3 L28.2 11.8 L31.5 14 Z" fill="${earInner}"/>
-          <path d="M41.8 16.6 L43 10.2 L37 13.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M41.2 15.3 L41.8 11.8 L38.5 14 Z" fill="${earInner}"/>
-
-          <ellipse cx="35.2" cy="20.6" rx="9.5" ry="7.8" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-          ${markingsCrouch}
-          <circle cx="32" cy="20.2" r="2.05" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="32" cy="20.2" r="1.15" fill="${pupilColor}"/>` : ""}
-          <circle cx="31.4" cy="19.4" r="0.65" fill="#FFFFFF"/>
-          <circle cx="38.6" cy="20.2" r="2.05" fill="${eyeColor}"/>
-          ${breed === "tuxedo" ? `<circle cx="38.6" cy="20.2" r="1.15" fill="${pupilColor}"/>` : ""}
-          <circle cx="38" cy="19.4" r="0.65" fill="#FFFFFF"/>
-          <polygon points="34.4,22.2 36.2,22.2 35.3,23.3" fill="#F28C88"/>
-          <path d="M33.6 24.1 Q34.5 24.9 35.3 24 Q36.1 24.9 37 24.1" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
+          <ellipse cx="32" cy="67.2" rx="20" ry="4" fill="#6E594E" opacity="0.22"/>
+          <g transform="translate(0, 6)">
+            ${renderTailPath("M 17.6 55.0 C 10.8 55.6, 7.6 51.0, 9.8 46.6 C 11.0 44.2, 14.4 45.0, 13.8 47.8 C 13.0 50.6, 15.2 52.4, 18.8 52.8")}
+            <ellipse cx="31.5" cy="52.6" rx="${isFat ? 18.2 : 16.2}" ry="9.8" fill="${bodyFill}" stroke="${ink}" stroke-width="2.1"/>
+            <ellipse cx="33.0" cy="56.5" rx="${isFat ? 12.2 : 10.2}" ry="4.8" fill="${bellyFill}"/>
+            <rect x="19.0" y="56.2" width="7.4" height="5.6" rx="2.8" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="35.6" y="56.2" width="7.4" height="5.6" rx="2.8" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <g transform="translate(1, 2)">
+              <path d="${HEAD_34_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+              <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+              <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+              <ellipse cx="26.0" cy="32.6" rx="2.9" ry="1.6" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="46.2" cy="32.4" rx="2.4" ry="1.5" fill="#F8A8B6" opacity="0.78"/>
+              ${renderCuteEye(30.4, 28.0, 2.5)}
+              ${renderCuteEye(43.2, 28.0, 2.35)}
+              <path d="M 34.4 30.8 Q 35.8 32.4 37.2 30.6 Q 38.6 32.4 40.0 30.8" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
 
-        <!-- 5. 騰空跳躍姿態 -->
+        <!-- 4. 騰空跳躍姿態（前後腳伸展 + 粉紅肉球） -->
         <g class="cat-pose-jump">
           <g class="cat-jump-body">
-            <path d="M12.5 24.2 C7 25.4 3.5 23.6 4.2 20.6 C4.8 18.4 7.4 18.8 7.2 20.8 C7 22.4 9 23.2 12.8 22.6"
-                  fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            ${breed === "tuxedo" ? `<circle cx="4.8" cy="20.4" r="2" fill="#FFFFFF" stroke="${ink}" stroke-width="1.2"/>` : ""}
+            ${renderTailPath("M 17.0 51.0 C 10.2 53.0, 6.2 50.0, 7.6 45.8 C 8.6 43.0, 12.2 43.8, 11.6 46.6 C 11.0 49.0, 13.6 50.2, 17.8 49.2")}
+            <rect x="12.2" y="54.2" width="11.5" height="6.2" rx="3.1" transform="rotate(-32 18 57.3)" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="15.8" y="56.6" width="11.5" height="6.2" rx="3.1" transform="rotate(-22 21.5 59.7)" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="38.2" y="48.4" width="11.5" height="6.2" rx="3.1" transform="rotate(24 44 51.5)" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="35.6" y="52.4" width="11.5" height="6.2" rx="3.1" transform="rotate(32 41.3 55.5)" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
 
-            <rect x="8.8" y="27.2" width="9.2" height="4.8" rx="2.4" transform="rotate(-24 13.4 29.6)" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="11.4" y="28.8" width="8.8" height="4.6" rx="2.3" transform="rotate(-16 15.8 31.1)" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="28.8" y="25.2" width="9.2" height="4.8" rx="2.4" transform="rotate(20 33.4 27.6)" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="26.2" y="27.2" width="8.8" height="4.6" rx="2.3" transform="rotate(28 30.6 29.5)" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-
-            <ellipse cx="${isFat ? 22 : 22.8}" cy="${isFat ? 24 : 24.4}" rx="${isFat ? 14.2 : 11.8}" ry="${isFat ? 9.4 : 6.6}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-            <ellipse cx="${isFat ? 23 : 23.8}" cy="${isFat ? 28.6 : 27.2}" rx="${isFat ? 9.8 : 7}" ry="${isFat ? 4.2 : 2.9}" fill="${bellyFill}"/>
-
-            <path d="M28 11.6 L26.8 5.2 L32.8 8.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M28.6 10.3 L28 6.8 L31.3 9 Z" fill="${earInner}"/>
-            <path d="M41.6 11.6 L42.8 5.2 L36.8 8.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M41 10.3 L41.6 6.8 L38.3 9 Z" fill="${earInner}"/>
-
-            <ellipse cx="35" cy="15.6" rx="9.4" ry="7.8" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${markingsJump}
-
-            <circle cx="31.8" cy="15.3" r="1.95" fill="${eyeColor}"/>
-            ${breed === "tuxedo" ? `<circle cx="31.8" cy="15.3" r="1.1" fill="${pupilColor}"/>` : ""}
-            <circle cx="31.2" cy="14.6" r="0.6" fill="#FFFFFF"/>
-            <circle cx="38.4" cy="15.3" r="1.95" fill="${eyeColor}"/>
-            ${breed === "tuxedo" ? `<circle cx="38.4" cy="15.3" r="1.1" fill="${pupilColor}"/>` : ""}
-            <circle cx="37.8" cy="14.6" r="0.6" fill="#FFFFFF"/>
-            <polygon points="34.2,17.2 36,17.2 35.1,18.3" fill="#F28C88"/>
-            <path d="M33.4 19.1 Q34.3 20.1 35.1 19 Q36 20.1 36.8 19.1" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
+            <g transform="translate(0, -3)">
+              <path d="${BODY_34_D}" fill="${bodyFill}"/>
+              <g clip-path="url(#${cid}_b34)">${renderBodyCoat(false)}</g>
+              <path d="${BODY_34_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round"/>
+            </g>
+            <g transform="translate(1, -4)">
+              <path d="${HEAD_34_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+              <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+              <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+              <ellipse cx="26.0" cy="32.6" rx="2.9" ry="1.6" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="46.2" cy="32.4" rx="2.4" ry="1.5" fill="#F8A8B6" opacity="0.78"/>
+              ${renderCuteEye(30.4, 28.6, 2.4)}
+              ${renderCuteEye(43.2, 28.6, 2.25)}
+              <path d="M 34.4 31.0 Q 35.8 32.8 37.2 30.8 Q 38.6 32.8 40.0 31.0" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
           </g>
         </g>
 
-        <!-- 6. 蜷縮睡覺姿態 -->
+        <!-- 5. 圓滾滾趴睡姿態（香甜小麻糬毛球） -->
         <g class="cat-pose-sleep">
-          <ellipse cx="23.5" cy="${isFat ? 29.2 : 30.5}" rx="${isFat ? 17.2 : 15}" ry="${isFat ? 10.6 : 8.2}" fill="${sleepMainFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="22.5" cy="${isFat ? 34.4 : 34.2}" rx="${isFat ? 12.6 : 10}" ry="${isFat ? 4.8 : 3.6}" fill="${sleepBellyFill}"/>
-          ${markingsSleep}
-          <path d="M11 33 C14 37.2 23 37.5 27.5 34.8" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M11 33 C14 37.2 23 37.5 27.5 34.8" fill="none" stroke="${tailFill}" stroke-width="1.9" stroke-linecap="round"/>
-          <path d="M27.8 22.8 L27.2 17.6 L32 20.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M38.8 22.8 L39.6 17.6 L34.8 20.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>
-          <ellipse cx="33.4" cy="26.8" rx="8.2" ry="6.8" fill="${headFill}" stroke="${ink}" stroke-width="1.7"/>
-          ${breed === "tuxedo" ? `<path d="M33.4 24.4 L28.5 30.8 C31.5 32.5 36.2 32.3 38.4 30.6 Z" fill="#FFFFFF"/>` : ""}
-          ${breed === "orange" ? `<ellipse cx="33.4" cy="29.6" rx="4.8" ry="2.6" fill="#FFF8EE"/>` : ""}
-          ${breed === "shorthair" ? `<ellipse cx="33.4" cy="29.6" rx="4.8" ry="2.6" fill="#F7F8FA"/>` : ""}
-          <path d="M29 27.2 Q30.7 28.7 32.3 27.2" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M34.6 27.2 Q36.3 28.7 37.9 27.2" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-          <ellipse cx="28.3" cy="29.2" rx="1.4" ry="0.8" fill="#F7A7A2" opacity="0.65"/>
-          <ellipse cx="38.5" cy="29.2" rx="1.4" ry="0.8" fill="#F7A7A2" opacity="0.65"/>
-          <polygon points="32.7,28.8 34.3,28.8 33.5,29.8" fill="#F28C88"/>
+          <ellipse cx="32" cy="66.8" rx="23.5" ry="4.4" fill="#6E594E" opacity="0.22"/>
+          <!-- 蜷縮大身體 -->
+          <ellipse cx="29.5" cy="54.2" rx="${isFat ? 22.8 : 20.6}" ry="${isFat ? 13.6 : 12.2}" fill="${bodyFill}" stroke="${ink}" stroke-width="2.2"/>
+          <ellipse cx="29.0" cy="60.4" rx="${isFat ? 16.2 : 14.2}" ry="5.4" fill="${bellyFill}"/>
+          ${isTabby ? `<path d="M 15.8 46.6 Q 19.2 50.8 17.2 54.8 M 22.4 44.4 Q 25.8 49.0 23.8 53.6 M 29.2 44.6 Q 32.4 48.8 30.6 53.2" stroke="${stripeColor}" stroke-width="2.2" stroke-linecap="round" fill="none"/>` : ""}
+          ${isCalico ? `<ellipse cx="18.2" cy="49.2" rx="6.4" ry="4.6" fill="#F2B478"/><ellipse cx="26.5" cy="46.0" rx="5.2" ry="3.8" fill="#4A4342"/>` : ""}
+          <!-- 尾巴圈在身旁 -->
+          <path d="M 11.4 58.6 C 15.8 65.4, 29.2 66.0, 35.8 61.8" fill="none" stroke="${ink}" stroke-width="5.6" stroke-linecap="round"/>
+          <path d="M 11.4 58.6 C 15.8 65.4, 29.2 66.0, 35.8 61.8" fill="none" stroke="${tailFill}" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- 窩在身體上的睡臉（縮小成比例一致的連體圓頭） -->
+          <g transform="translate(13.5, 29.5) scale(0.76)">
+            <path d="${HEAD_FRONT_D}" fill="${headFill}"/>
+            <g clip-path="url(#${cid}_hf)">${renderHeadCoat(0)}</g>
+            <path d="M 18.0 18.8 C 17.4 15.6, 17.8 13.4, 19.4 13.1 C 21.0 12.8, 23.2 14.6, 24.0 16.6 Z" fill="${earInner}"/>
+            <path d="M 46.0 18.8 C 46.6 15.6, 46.2 13.4, 44.6 13.1 C 43.0 12.8, 40.8 14.6, 40.0 16.6 Z" fill="${earInner}"/>
+            <path d="${HEAD_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linejoin="round"/>
+            <ellipse cx="20.4" cy="33.0" rx="3.4" ry="1.9" fill="#F8A8B6" opacity="0.78"/>
+            <ellipse cx="43.6" cy="33.0" rx="3.4" ry="1.9" fill="#F8A8B6" opacity="0.78"/>
+            <path d="M 21.8 29.6 Q 25.0 32.4 28.2 29.6" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 35.8 29.6 Q 39.0 32.4 42.2 29.6" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 29.6 32.8 Q 30.8 34.4 32.0 32.6 Q 33.2 34.4 34.4 32.8" fill="none" stroke="${ink}" stroke-width="2.0" stroke-linecap="round"/>
+          </g>
         </g>
 
-        <!-- 7. 胖橘努力抓著泡泡框上緣、後腳狂踢往上爬 -->
+        <!-- 6. 胖橘努力抓著泡泡框上緣、後腳踢踢往上爬 -->
         <g class="cat-pose-climb">
           <g class="cat-climb-tail">
-            <path d="M34 31 C39.5 31 42.5 27.5 41.2 24.2 C40.4 22.2 38 22.8 38.4 25 C38.8 27 36.8 28.6 33.8 28.8"
-                  fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 44.5 55.2 C 52.0 55.6, 56.2 50.6, 54.4 46.2 C 53.2 43.6, 49.8 44.4, 50.4 47.4 C 51.0 50.2, 48.4 52.4, 44.2 52.6"
+                  fill="${tailFill}" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
           </g>
-          <!-- 死命上下抓爬的兩隻後腳 -->
           <g class="cat-climb-leg-l">
-            <rect x="14.2" y="32.5" width="5.6" height="8.5" rx="2.8" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <ellipse cx="17" cy="39.2" rx="2.2" ry="1.3" fill="#F6B0AA"/>
+            <rect x="18.2" y="55.0" width="7.6" height="12.2" rx="3.8" fill="${pawFill}" stroke="${ink}" stroke-width="2.1"/>
+            <ellipse cx="22.0" cy="64.0" rx="2.6" ry="1.8" fill="#F8B4BC"/>
           </g>
           <g class="cat-climb-leg-r">
-            <rect x="28.2" y="32.5" width="5.6" height="8.5" rx="2.8" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <ellipse cx="31" cy="39.2" rx="2.2" ry="1.3" fill="#F6B0AA"/>
+            <rect x="38.2" y="55.0" width="7.6" height="12.2" rx="3.8" fill="${pawFill}" stroke="${ink}" stroke-width="2.1"/>
+            <ellipse cx="42.0" cy="64.0" rx="2.6" ry="1.8" fill="#F8B4BC"/>
           </g>
-          <!-- 掛在框邊圓滾滾的大肚子 -->
-          <ellipse cx="24" cy="27.2" rx="${isFat ? 14.2 : 10.6}" ry="${isFat ? 10.8 : 8.8}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="24" cy="29.6" rx="${isFat ? 9.8 : 6.8}" ry="${isFat ? 6.8 : 5.2}" fill="${bellyFill}"/>
-          ${isFat ? `<path d="M12.2 24.5 L16 25.8 M11.6 28.2 L15.5 29 M35.8 24.5 L32 25.8 M36.4 28.2 L32.5 29" stroke="#D16E24" stroke-width="1.9" stroke-linecap="round"/>` : ""}
+          <ellipse cx="32" cy="48.8" rx="${isFat ? 18.8 : 15.6}" ry="14.2" fill="${bodyFill}" stroke="${ink}" stroke-width="2.2"/>
+          <ellipse cx="32" cy="52.4" rx="${isFat ? 12.8 : 10.2}" ry="9.0" fill="${bellyFill}"/>
+          ${isTabby ? `<path d="M 15.2 45.2 L 20.8 46.8 M 14.6 50.2 L 20.2 51.2 M 48.8 45.2 L 43.2 46.8 M 49.4 50.2 L 43.8 51.2" stroke="${stripeColor}" stroke-width="2.2" stroke-linecap="round"/>` : ""}
 
-          <!-- 頭探出框緣（用力憋氣臉） -->
-          <path d="M16.8 10.8 L15.4 4.2 L21.6 8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M17.5 9.5 L16.8 6 L20.2 8.2 Z" fill="${earInner}"/>
-          <path d="M31.2 10.8 L32.6 4.2 L26.4 8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M30.5 9.5 L31.2 6 L27.8 8.2 Z" fill="${earInner}"/>
-          <ellipse cx="24" cy="14.6" rx="9.6" ry="7.8" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-          ${isFat ? `<path d="M21 8.4 L21.7 11.2 M24 8 L24 11.4 M27 8.4 L26.3 11.2" stroke="#D16E24" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="24" cy="17.8" rx="5.8" ry="3.2" fill="#FFF8EE"/>` : ""}
-          <!-- 緊抓泡泡框上緣的兩隻前掌 -->
-          <rect x="11.2" y="10.4" width="6.2" height="5.4" rx="2.7" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <path d="M12.8 14.4 L12.8 16 M14.4 14.5 L14.4 16.2 M16 14.4 L16 16" stroke="${ink}" stroke-width="1.1" stroke-linecap="round"/>
-          <rect x="30.6" y="10.4" width="6.2" height="5.4" rx="2.7" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-          <path d="M32 14.4 L32 16 M33.6 14.5 L33.6 16.2 M35.2 14.4 L35.2 16" stroke="${ink}" stroke-width="1.1" stroke-linecap="round"/>
-          <!-- 用力緊閉 > < 眼與小冷汗 -->
-          <path d="M19.2 13.4 L21.8 14.8 L19.2 16.2 M28.8 13.4 L26.2 14.8 L28.8 16.2" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <ellipse cx="24" cy="17.6" rx="1.7" ry="1.2" fill="#F28C88" stroke="${ink}" stroke-width="1.1"/>
+          <g transform="translate(0, -1.5)">
+            <path d="${HEAD_FRONT_D}" fill="${headFill}"/>
+            <g clip-path="url(#${cid}_hf)">${renderHeadCoat(0)}</g>
+            <path d="M 18.0 18.8 C 17.4 15.6, 17.8 13.4, 19.4 13.1 C 21.0 12.8, 23.2 14.6, 24.0 16.6 Z" fill="${earInner}"/>
+            <path d="M 46.0 18.8 C 46.6 15.6, 46.2 13.4, 44.6 13.1 C 43.0 12.8, 40.8 14.6, 40.0 16.6 Z" fill="${earInner}"/>
+            <path d="${HEAD_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="20.2" cy="33.0" rx="3.0" ry="1.7" fill="#F8A8B6" opacity="0.82"/>
+            <ellipse cx="43.8" cy="33.0" rx="3.0" ry="1.7" fill="#F8A8B6" opacity="0.82"/>
+            <!-- 憋氣用力 > < 眼 -->
+            <path d="M 22.8 27.0 L 27.0 29.2 L 22.8 31.4 M 41.2 27.0 L 37.0 29.2 L 41.2 31.4" fill="none" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="32.0" cy="33.4" rx="2.1" ry="1.6" fill="#F79CA6" stroke="${ink}" stroke-width="1.3"/>
+          </g>
+          <!-- 緊抓泡泡框上緣的兩隻肉肉前掌 -->
+          <rect x="13.2" y="34.0" width="8.6" height="7.4" rx="3.7" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+          <path d="M 15.6 39.2 L 15.6 41.2 M 17.6 39.4 L 17.6 41.4 M 19.6 39.2 L 19.6 41.2" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
+          <rect x="42.2" y="34.0" width="8.6" height="7.4" rx="3.7" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+          <path d="M 44.4 39.2 L 44.4 41.2 M 46.4 39.4 L 46.4 41.4 M 48.4 39.2 L 48.4 41.2" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
           <g class="cat-climb-sweat">
-            <path d="M8.5 7.5 Q10.6 10.5 8.5 11.8 Q6.4 10.5 8.5 7.5 Z" fill="#6EC6FF" stroke="#2D7BB6" stroke-width="1"/>
-            <path d="M39.5 6.8 Q41.4 9.6 39.5 10.8 Q37.6 9.6 39.5 6.8 Z" fill="#6EC6FF" stroke="#2D7BB6" stroke-width="1"/>
+            <path d="M 9.6 15.0 Q 12.6 19.2 9.6 21.0 Q 6.6 19.2 9.6 15.0 Z" fill="#7CD0FF" stroke="#2D7BB6" stroke-width="1.3"/>
+            <path d="M 54.4 13.8 Q 57.2 17.8 54.4 19.4 Q 51.6 17.8 54.4 13.8 Z" fill="#7CD0FF" stroke="#2D7BB6" stroke-width="1.3"/>
           </g>
         </g>
 
-        <!-- 8. 正面坐姿：舉起前掌舔毛梳洗 -->
+        <!-- 7. 正面坐姿：舉起前掌舔毛梳洗 -->
         <g class="cat-pose-groom-paw">
-          <path d="M30.5 34.4 C37.2 35.4 42.2 32.5 41.2 28.4 C40.5 26 37.8 26.8 38.2 29 C38.5 31 35.8 32.4 31 32.4"
-                fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          ${breed === "tuxedo" ? `<circle cx="40.6" cy="27.8" r="1.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
+          <ellipse cx="32" cy="67.2" rx="18" ry="4" fill="#6E594E" opacity="0.22"/>
+          ${renderTailPath("M 18.8 56.2 C 11.8 55.6, 8.6 49.8, 11.2 45.2 C 12.6 42.6, 16.0 43.6, 15.2 46.6 C 14.2 49.8, 16.0 52.2, 19.6 53.2")}
 
-          <ellipse cx="24" cy="${isFat ? 28.6 : 29}" rx="${isFat ? 13 : 9.4}" ry="${isFat ? 9.4 : 8}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="24" cy="${isFat ? 30.8 : 30.4}" rx="${isFat ? 8.6 : 5.8}" ry="${isFat ? 6 : 5}" fill="${bellyFill}"/>
-          ${markingsFrontBody}
-          <ellipse cx="${isFat ? 14 : 15.8}" cy="35.6" rx="3.4" ry="2.2" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-          <ellipse cx="${isFat ? 34 : 32.2}" cy="35.6" rx="3.4" ry="2.2" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-          <rect x="16.8" y="30.6" width="4.8" height="7" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
+          <path d="${BODY_FRONT_D}" fill="${bodyFill}"/>
+          <g clip-path="url(#${cid}_bf)">${renderBodyCoat(true)}</g>
+          <path d="${BODY_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round"/>
 
           <g class="cat-groom-head">
-            <path d="M16.8 12.8 L15.4 6.2 L21.6 10 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M17.5 11.5 L16.8 8 L20.2 10.2 Z" fill="${earInner}"/>
-            <path d="M31.2 12.8 L32.6 6.2 L26.4 10 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M30.5 11.5 L31.2 8 L27.8 10.2 Z" fill="${earInner}"/>
-            <ellipse cx="24" cy="17" rx="9.6" ry="8" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${markingsFrontHead}
-            <path d="M18.8 16.8 Q20.6 18.2 22.2 16.8" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M25.8 16.8 Q27.4 18.2 29.2 16.8" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-            <ellipse cx="17.8" cy="19.6" rx="1.5" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-            <ellipse cx="30.2" cy="19.6" rx="1.5" ry="0.9" fill="#F7A7A2" opacity="0.65"/>
-            <polygon points="23.2,18.7 25.0,18.7 24.1,19.7" fill="#F28C88"/>
-            <!-- 伸出粉紅小舌頭舔毛 -->
-            <ellipse class="cat-groom-tongue" cx="26.2" cy="21.4" rx="1.8" ry="2.2" fill="#F78E9B" stroke="${ink}" stroke-width="1"/>
+            <path d="${HEAD_FRONT_D}" fill="${headFill}"/>
+            <g clip-path="url(#${cid}_hf)">${renderHeadCoat(0)}</g>
+            <path d="M 18.0 18.8 C 17.4 15.6, 17.8 13.4, 19.4 13.1 C 21.0 12.8, 23.2 14.6, 24.0 16.6 Z" fill="${earInner}"/>
+            <path d="M 46.0 18.8 C 46.6 15.6, 46.2 13.4, 44.6 13.1 C 43.0 12.8, 40.8 14.6, 40.0 16.6 Z" fill="${earInner}"/>
+            <path d="${HEAD_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="20.4" cy="32.6" rx="3.0" ry="1.65" fill="#F8A8B6" opacity="0.78"/>
+            <ellipse cx="43.6" cy="32.6" rx="3.0" ry="1.65" fill="#F8A8B6" opacity="0.78"/>
+            <path d="M 22.4 29.0 Q 25.2 31.4 28.0 29.0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>
+            <path d="M 36.0 29.0 Q 38.8 31.4 41.6 29.0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>
+            <path d="M 29.8 31.0 Q 31.0 32.4 32.2 30.8 Q 33.4 32.4 34.6 31.0" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
+            <ellipse class="cat-groom-tongue" cx="34.5" cy="33.8" rx="2.2" ry="2.8" fill="#F78E9B" stroke="${ink}" stroke-width="1.2"/>
           </g>
 
-          <!-- 抬起舔洗中的前掌 -->
           <g class="cat-groom-paw">
-            <rect x="26.2" y="20.4" width="5.4" height="8.6" rx="2.7" transform="rotate(-24 28.9 24.7)" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <circle cx="27.2" cy="21.4" r="1.2" fill="#F6B0AA"/>
+            <rect x="35.6" y="36.2" width="7.6" height="12.2" rx="3.8" transform="rotate(-24 39.4 42.3)" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <circle cx="37.4" cy="37.6" r="1.7" fill="#F8B4BC"/>
           </g>
         </g>
 
-        <!-- 9. 正面坐姿：一隻後腳高高翹起、彎腰低頭舔鼠蹊部 -->
+        <!-- 8. 正面坐姿：一隻後腳高高翹起、彎腰舔毛 -->
         <g class="cat-pose-groom-leg">
-          <path d="M12.5 34 C6.2 34.2 3.2 31 4.8 27.6 C5.8 25.6 8.2 26.4 7.6 28.5 C7.1 30.4 9.5 31.8 13.5 32"
-                fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          ${breed === "tuxedo" ? `<circle cx="5.4" cy="27.4" r="1.8" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
+          <ellipse cx="31" cy="67.2" rx="19" ry="4" fill="#6E594
 
-          <!-- 高高翹起的後腿（經典拉大提琴姿） -->
-          <g class="cat-cello-leg">
-            <path d="M29.5 31.5 C34.5 26 37.8 18.2 39.2 10.6 C39.7 7.8 43.2 8.4 42.6 11.4 C41.2 19.6 38.4 28.6 33.4 34.4 Z"
-                  fill="${bodyFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <ellipse cx="41.1" cy="9.6" rx="2.9" ry="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-            <circle cx="41.2" cy="9.7" r="1.1" fill="#F6B0AA"/>
-          </g>
-
-          <!-- 圓滾滾坐姿下身與肚皮 -->
-          <ellipse cx="22.5" cy="${isFat ? 29.6 : 30.4}" rx="${isFat ? 13.2 : 10}" ry="${isFat ? 8.6 : 7.2}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-          <ellipse cx="23.2" cy="${isFat ? 31.4 : 31.6}" rx="${isFat ? 8.8 : 6.2}" ry="${isFat ? 5.6 : 4.5}" fill="${bellyFill}"/>
-          <ellipse cx="13.2" cy="35.6" rx="3.4" ry="2.2" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-          <rect x="14.5" y="30.8" width="4.6" height="6.8" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-
-          <!-- 彎腰低頭往鼠蹊部舔毛 -->
-          <g class="cat-cello-head">
-            <path d="M17.2 19.2 L16.2 13.4 L21.8 16.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M17.8 18 L17.3 15 L20.4 17 Z" fill="${earInner}"/>
-            <path d="M30.8 19.2 L31.8 13.4 L26.2 16.8 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M30.2 18 L30.7 15 L27.6 17 Z" fill="${earInner}"/>
-            <ellipse cx="24" cy="23.2" rx="9" ry="7.2" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${breed === "orange" ? `<path d="M21.2 17 L21.8 19.8 M24 16.6 L24 20 M26.8 17 L26.2 19.8" stroke="#D16E24" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="24" cy="26.4" rx="5.2" ry="2.8" fill="#FFF8EE"/>` : ""}
-            ${breed === "tuxedo" ? `<path d="M24 21.4 L18.4 28 C21.5 29.8 26.5 29.8 29.6 28 Z" fill="#FFFFFF"/>` : ""}
-            ${breed === "shorthair" ? `<path d="M21 17.2 L22 19.6 L24 17.8 L26 19.6 L27 17.2" stroke="#474C54" stroke-width="1.4" stroke-linecap="round" fill="none"/><ellipse cx="24" cy="26.4" rx="5" ry="2.7" fill="#F7F8FA"/>` : ""}
-            <path d="M19.4 23.6 Q21 25 22.6 23.6" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M25.4 23.6 Q27 25 28.6 23.6" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-            <polygon points="23.2,25.4 24.8,25.4 24,26.4" fill="#F28C88"/>
-            <ellipse class="cat-groom-tongue" cx="24.2" cy="29" rx="1.8" ry="2.4" fill="#F78E9B" stroke="${ink}" stroke-width="1"/>
-          </g>
-        </g>
-
-        <!-- 10. 站立起來：前掌上下來回抓泡泡框磨指甲 -->
-        <g class="cat-pose-scratch">
-          <g class="cat-scratch-body">
-            <path d="M14.5 31.6 C8.5 32.6 5.2 29.8 6.4 26.6 C7.2 24.6 9.6 25.2 9 27.4 C8.5 29.2 10.8 30.2 15 29.8"
-                  fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            ${breed === "tuxedo" ? `<circle cx="7" cy="26.4" r="1.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
-
-            <rect x="14.6" y="30" width="5.2" height="7.6" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="20.4" y="30.2" width="5.2" height="7.6" rx="2.6" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-
-            <ellipse cx="21" cy="23.4" rx="${isFat ? 11.4 : 8.2}" ry="${isFat ? 10.8 : 10}" fill="${bodyFill}" stroke="${ink}" stroke-width="1.8"/>
-            <ellipse cx="${isFat ? 25.8 : 24.6}" cy="24.6" rx="${isFat ? 5.6 : 4.2}" ry="6.8" fill="${bellyFill}"/>
-            ${isFat ? `<path d="M13 20 Q16 21.5 14 24 M12.2 24.5 Q15.4 26 13.6 28.5" stroke="#D16E24" stroke-width="1.8" stroke-linecap="round" fill="none"/>` : ""}
-            ${breed === "shorthair" ? `<path d="M15 21.5 C17 19.5 20.5 20.5 20.5 23.5 C20.5 26 17.5 26.5 16.5 24.5" stroke="#474C54" stroke-width="1.6" stroke-linecap="round" fill="none"/>` : ""}
-
-            <!-- 快速上下交替磨爪的兩隻前手 -->
-            <g class="cat-scratch-paw-b">
-              <rect x="27" y="18.2" width="10.5" height="4.6" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-              <path d="M37.4 19.2 L39.6 18.6 M37.6 20.6 L39.8 20.6 M37.4 22 L39.6 22.4" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/>
-            </g>
-            <g class="cat-scratch-paw-a">
-              <rect x="27.5" y="22.4" width="10.5" height="4.6" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.6"/>
-              <path d="M37.8 23.4 L40 22.8 M38 24.8 L40.2 24.8 M37.8 26.2 L40 26.6" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/>
-            </g>
-
-            <!-- 頭部 -->
-            <path d="M19.4 7.6 L18.2 1.8 L24 5.2 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M20 6.6 L19.4 3.4 L22.6 5.4 Z" fill="${earInner}"/>
-            <path d="M32 7.6 L33.2 1.8 L27.4 5.2 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M31.4 6.6 L32 3.4 L28.8 5.4 Z" fill="${earInner}"/>
-            <ellipse cx="25.8" cy="11.4" rx="8.8" ry="7.4" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${breed === "orange" ? `<path d="M23.2 5.4 L23.8 8.2 M25.8 5.1 L25.8 8.3 M28.4 5.4 L27.8 8.2" stroke="#D16E24" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="26.5" cy="14.4" rx="5.2" ry="3" fill="#FFF8EE"/>` : ""}
-            ${breed === "tuxedo" ? `<path d="M26.5 9.2 L21 15.8 C24 17.8 29.4 17.8 31.8 15.6 Z" fill="#FFFFFF"/>` : ""}
-            ${breed === "shorthair" ? `<path d="M23 5.6 L24 8.2 L25.8 6.4 L27.6 8.2 L28.6 5.6" stroke="#474C54" stroke-width="1.3" stroke-linecap="round" fill="none"/><ellipse cx="26.5" cy="14.4" rx="5" ry="2.9" fill="#F7F8FA"/>` : ""}
-            <circle cx="24.2" cy="11.2" r="1.7" fill="${eyeColor}"/>
-            <circle cx="30.2" cy="11.2" r="1.7" fill="${eyeColor}"/>
-            <circle cx="23.8" cy="10.6" r="0.55" fill="#FFFFFF"/>
-            <circle cx="29.8" cy="10.6" r="0.55" fill="#FFFFFF"/>
-            <polygon points="26.6,12.8 28.2,12.8 27.4,13.8" fill="#F28C88"/>
-            <path d="M25.8 14.6 Q26.6 15.4 27.4 14.5 Q28.2 15.4 29 14.6" fill="none" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/>
-          </g>
-          <!-- 磨爪動態線條 -->
-          <g class="cat-scratch-marks" stroke="#E0782D" stroke-width="1.5" stroke-linecap="round">
-            <line x1="41.8" y1="15.5" x2="43.8" y2="20"/>
-            <line x1="43.2" y1="20.5" x2="41.4" y2="25.5"/>
-            <line x1="42" y1="26" x2="44" y2="30"/>
-          </g>
-        </g>
-
-        <!-- 11. 側面拱背、尾巴垂直豎起、身體顫抖兩下 -->
-        <g class="cat-pose-arch">
-          <g class="cat-arch-wrap">
-            <!-- 垂直豎直的尾巴 -->
-            <path d="M12.2 24.5 C10.4 17 10.6 9.8 12.2 4.2 C12.8 2.4 15.2 2.8 14.8 4.8 C13.8 10 13.8 16.5 15.2 23.2"
-                  fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            ${breed === "tuxedo" ? `<circle cx="13.4" cy="3.8" r="2" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
-
-            <!-- 挺直的四肢 -->
-            <rect x="11.5" y="25.5" width="4.6" height="12" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="15.5" y="26.2" width="4.6" height="11.4" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="27.2" y="26.2" width="4.6" height="11.4" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="30.6" y="25.5" width="4.6" height="12" rx="2.3" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-
-            <!-- 高高拱起的貓背 -->
-            <path d="${isFat
-              ? "M10.8 27.2 C13 9.5 30 9.5 34.4 26.6 C29.8 33.4 15.4 33.4 10.8 27.2 Z"
-              : "M11.6 26.8 C13.8 11 29.2 11 33.4 26.2 C28.5 23.5 17.5 23.5 11.6 26.8 Z"}"
-                  fill="${bodyFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            ${isFat ? `<ellipse cx="22.8" cy="29.4" rx="8.6" ry="3.2" fill="${bellyFill}"/>` : ""}
-            ${markingsArch}
-
-            <!-- 微微低縮的頭 -->
-            <path d="M29.4 16.4 L28.4 10 L34.2 13.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M30 15.2 L29.4 11.8 L32.6 13.8 Z" fill="${earInner}"/>
-            <path d="M42.6 16.4 L43.6 10 L37.8 13.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M42 15.2 L42.6 11.8 L39.4 13.8 Z" fill="${earInner}"/>
-            <ellipse cx="36" cy="20.6" rx="9" ry="7.6" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${breed === "orange" ? `<path d="M33.2 14.4 L33.8 17.2 M36 14.1 L36 17.4 M38.8 14.4 L38.2 17.2" stroke="#D16E24" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="36" cy="23.6" rx="5.4" ry="3.2" fill="#FFF8EE"/>` : ""}
-            ${breed === "tuxedo" ? `<path d="M36 17.8 L30.2 25.2 C33.2 27.2 39 27.2 41.8 25 Z" fill="#FFFFFF"/>` : ""}
-            ${breed === "shorthair" ? `<path d="M33 14.6 L34 17.2 L36 15.4 L38 17.2 L39 14.6" stroke="#474C54" stroke-width="1.4" stroke-linecap="round" fill="none"/><ellipse cx="36" cy="23.6" rx="5.2" ry="3.1" fill="#F7F8FA"/>` : ""}
-            <circle cx="33" cy="20.2" r="2" fill="${eyeColor}"/>
-            ${breed === "tuxedo" ? `<circle cx="33" cy="20.2" r="1.05" fill="${pupilColor}"/>` : ""}
-            <circle cx="32.4" cy="19.5" r="0.6" fill="#FFFFFF"/>
-            <circle cx="39.2" cy="20.2" r="2" fill="${eyeColor}"/>
-            ${breed === "tuxedo" ? `<circle cx="39.2" cy="20.2" r="1.05" fill="${pupilColor}"/>` : ""}
-            <circle cx="38.6" cy="19.5" r="0.6" fill="#FFFFFF"/>
-            <polygon points="35.2,22 36.8,22 36,23" fill="#F28C88"/>
-            <path d="M34.4 23.9 Q36 24.8 37.6 23.9" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
-          </g>
-        </g>
-
-        <!-- 12. 側面屁股翹高、尾巴豎起、前胸貼地、雙手往前伸直伸展 -->
-        <g class="cat-pose-stretch">
-          <g class="cat-stretch-wrap">
-            <!-- 豎直朝天的尾巴 -->
-            <path d="M10.4 18 C8.8 11.5 9.2 6.2 11.4 2.8 C12.4 1.4 14.6 2.2 13.8 4.2 C12.4 7.4 12.2 12 13.4 17.2"
-                  fill="${tailFill}" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            ${breed === "tuxedo" ? `<circle cx="12.5" cy="2.8" r="1.9" fill="#FFFFFF" stroke="${ink}" stroke-width="1.1"/>` : ""}
-
-            <!-- 站直撐起高屁股的後腳 -->
-            <rect x="8.6" y="21.5" width="4.8" height="16" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="12.6" y="22.5" width="4.8" height="15" rx="2.4" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-
-            <!-- 往前伸得直直的雙手 -->
-            <rect x="29.5" y="33.4" width="14.5" height="4.2" rx="2.1" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-            <rect x="31.5" y="34.2" width="14.5" height="4.1" rx="2" fill="${pawFill}" stroke="${ink}" stroke-width="1.7"/>
-
-            <!-- 翹高屁股往低壓前胸傾斜的伸展身軀 -->
-            <path d="${isFat
-              ? "M8.6 20.6 C10.4 13.2 18.8 14.2 24.8 20.2 C29.5 24.8 33 28.4 33.4 33.6 C33.6 36.8 27.6 37.8 22.8 36.4 C15.2 34.4 7.2 27.6 8.6 20.6 Z"
-              : "M9.2 20.8 C10.8 14.4 18.2 15.6 24 21.4 C28.5 26 32.4 29.2 32.8 33.8 C33 36.4 27.6 37 23.4 35 C16.6 31.8 8 26.4 9.2 20.8 Z"}"
-                  fill="${bodyFill}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-            <ellipse cx="${isFat ? 22.4 : 23.4}" cy="${isFat ? 33.6 : 33.4}" rx="${isFat ? 8.2 : 5.6}" ry="${isFat ? 3.5 : 2.3}" transform="rotate(14 22.8 33.4)" fill="${bellyFill}"/>
-            ${markingsStretch}
-
-            <!-- 貼低享受伸展的圓圓貓頭 -->
-            <path d="M25.8 22 L24.8 16.2 L30.2 19.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M26.4 20.9 L25.8 17.8 L28.8 19.8 Z" fill="${earInner}"/>
-            <path d="M38.2 22 L39.2 16.2 L33.8 19.6 Z" fill="${headFill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="M37.6 20.9 L38.2 17.8 L35.2 19.8 Z" fill="${earInner}"/>
-            <ellipse cx="32" cy="26.2" rx="8.8" ry="7.2" fill="${headFill}" stroke="${ink}" stroke-width="1.8"/>
-            ${breed === "orange" ? `<path d="M29.4 20.4 L30 23 M32 20.1 L32 23.2 M34.6 20.4 L34 23" stroke="#D16E24" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="32" cy="29.2" rx="5.2" ry="2.8" fill="#FFF8EE"/>` : ""}
-            ${breed === "tuxedo" ? `<path d="M32 23.8 L26.6 30.6 C29.6 32.4 34.8 32.4 37.4 30.4 Z" fill="#FFFFFF"/>` : ""}
-            ${breed === "shorthair" ? `<path d="M29.2 20.6 L30.2 23 L32 21.4 L33.8 23 L34.8 20.6" stroke="#474C54" stroke-width="1.3" stroke-linecap="round" fill="none"/><ellipse cx="32" cy="29.2" rx="5" ry="2.8" fill="#F7F8FA"/>` : ""}
-            <!-- 滿足瞇瞇眼 -->
-            <path d="M27.6 26.2 Q29.2 27.6 30.8 26.2" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M33.2 26.2 Q34.8 27.6 36.4 26.2" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
-            <ellipse cx="26.8" cy="28.4" rx="1.4" ry="0.8" fill="#F7A7A2" opacity="0.65"/>
-            <ellipse cx="37.2" cy="28.4" rx="1.4" ry="0.8" fill="#F7A7A2" opacity="0.65"/>
-            <polygon points="31.2,27.8 32.8,27.8 32,28.8" fill="#F28C88"/>
-            <path d="M30.4 29.6 Q32 31 33.6 29.6" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round"/>
-          </g>
-        </g>
-      </svg>
-    `;
-  }
 
   /* =========================================================
      設定按鈕：慵懶打瞌睡貓咪大頭 SVG
