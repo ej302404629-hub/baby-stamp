@@ -19,6 +19,7 @@
   let rafId = 0;
   let lastFrameTs = 0;
   let groundLayerEl = null;
+  let floorEl = null;
   let taskObserver = null;
   let bodyObserver = null;
   let docObserver = null;
@@ -29,6 +30,8 @@
   const CAT_H = 72;
   const PERCH_TOP_OFFSET = -64;
   const MAX_JUMP_HEIGHT = 350;
+  const FLOOR_HEIGHT = 34;
+  const GROUND_STAND_OFFSET = 12;
   const BREEDS = ["orange", "tuxedo", "shorthair", "calico", "cream"];
   const BREED_SCALES = {
     orange: 1.16,
@@ -135,7 +138,7 @@
         76%, 100% { opacity: 0; transform: translate(5px, -7px) scale(0.8); }
       }
 
-      /* --- 底部巡邏圖層與互動貓咪本體 --- */
+      /* --- 底部木質地板、巡邏圖層與互動貓咪本體 --- */
       html[data-theme="cat-daily"] #cat-daily-ground-layer {
         position: fixed;
         inset: 0;
@@ -144,10 +147,34 @@
         overflow: hidden;
       }
 
+      html[data-theme="cat-daily"] .cat-daily-floor {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(${FLOOR_HEIGHT}px + env(safe-area-inset-bottom, 0px));
+        background-color: #E8BC86;
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='34' viewBox='0 0 160 34'%3E%3Cpath d='M0 11.5 H160 M0 23 H160' stroke='%23B87A42' stroke-opacity='0.38' stroke-width='1.2'/%3E%3Cpath d='M36 0 V11.5 M118 0 V11.5 M78 11.5 V23 M154 11.5 V23 M22 23 V34 M104 23 V34' stroke='%239C622F' stroke-opacity='0.36' stroke-width='1.2'/%3E%3Cpath d='M8 5.5 Q20 4.5 30 5.8 M52 6 Q76 4.6 104 6.2 M126 5.5 Q142 4.5 154 5.5 M10 17 Q38 15.8 66 17.2 M92 17.2 Q118 16 144 17.5 M34 28.5 Q64 27.2 92 28.8 M116 28.5 Q138 27.4 156 28.5' fill='none' stroke='%23A86C38' stroke-opacity='0.24' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E"),
+          linear-gradient(180deg, #F5D7AC 0%, #E9BC84 48%, #D89F62 100%);
+        background-repeat: repeat-x, no-repeat;
+        background-position: left top, left top;
+        background-size: 160px ${FLOOR_HEIGHT}px, 100% 100%;
+        border-top: 2.2px solid #3B302A;
+        box-shadow: inset 0 3px 0 rgba(255, 250, 240, 0.55), 0 -4px 12px rgba(51, 44, 42, 0.14);
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      html[data-theme="cat-daily"] .task-wall-scroll,
+      html[data-theme="cat-daily"] .tab-content {
+        padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+      }
+
       html[data-theme="cat-daily"] .cat-daily-pet {
         position: fixed;
         left: 0;
-        bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(${GROUND_STAND_OFFSET}px + env(safe-area-inset-bottom, 0px));
         width: ${CAT_W}px;
         height: ${CAT_H}px;
         pointer-events: auto;
@@ -1429,8 +1456,14 @@
   /* =========================================================
      三隻互動貓咪引擎（底部巡邏、跳上泡泡框同步移動、戳擊走開）
      ========================================================= */
+  function getFloorSafeBottom() {
+    if (!floorEl) return 0;
+    const h = floorEl.getBoundingClientRect().height;
+    return h > FLOOR_HEIGHT ? h - FLOOR_HEIGHT : 0;
+  }
+
   function getGroundTopY(cat) {
-    return window.innerHeight - (cat ? cat.h : CAT_H) - 6;
+    return window.innerHeight - (cat ? cat.h : CAT_H) - GROUND_STAND_OFFSET - getFloorSafeBottom();
   }
 
   function getEligibleTaskBoxes(excludeHost, cat) {
@@ -1455,10 +1488,11 @@
     );
     const list = [];
     const vh = window.innerHeight;
+    const floorTop = vh - FLOOR_HEIGHT - getFloorSafeBottom();
     items.forEach((el) => {
       if (el === excludeHost || occupied.has(el)) return;
       const r = el.getBoundingClientRect();
-      if (r.width >= catW + 24 && r.height >= 40 && r.top >= 74 && r.top <= vh - 60) {
+      if (r.width >= catW + 24 && r.height >= 40 && r.top >= 74 && r.top <= floorTop - 38) {
         list.push({ el, rect: r, perchTopY: r.top + perchOff });
       }
     });
@@ -2294,6 +2328,12 @@
       groundLayerEl.setAttribute("aria-hidden", "true");
       document.body.appendChild(groundLayerEl);
     }
+    if (!floorEl && groundLayerEl) {
+      floorEl = document.createElement("div");
+      floorEl.className = "cat-daily-floor";
+      floorEl.setAttribute("aria-hidden", "true");
+      groundLayerEl.appendChild(floorEl);
+    }
 
     if (cats.length === 0) {
       cats = BREEDS.map((breed, idx) => createCatEntity(breed, idx));
@@ -2357,6 +2397,7 @@
       groundLayerEl.parentElement.removeChild(groundLayerEl);
     }
     groundLayerEl = null;
+    floorEl = null;
     document.querySelectorAll(".cat-daily-settings-svg").forEach((el) => el.remove());
 
   }
