@@ -171,16 +171,17 @@ html[data-theme="cat-daily"] .daily-stamp-count {
   font-weight: 800;
 }
 
-/* ---------- 任務牆（預留貓咪上緣散步空間） ---------- */
+/* ---------- 任務牆（預留 5 隻貓含 1.16x 胖橘上緣散步空間） ---------- */
 html[data-theme="cat-daily"] #task-wall-list {
-  padding-top: 48px;
+  padding-top: 66px;
   overflow: visible;
 }
 
 html[data-theme="cat-daily"] .task-item {
   position: relative;
   overflow: visible !important;
-  margin-top: 20px;
+  margin-top: 24px;
+
 
 
   background: var(--cat-cream-soft);
