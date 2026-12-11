@@ -54,8 +54,16 @@
     "desc": "互動水波即時折射銀河星空、液態水晶氣泡卡、水銀星芒畫框與星光淚滴水晶獎章",
     "css": "themes/starry-mirror/theme.css",
     "preview": ["#0b1026", "#1b244a", "#7dd3fc", "#e879f9"]
+  },
+  {
+    "id": "cat-daily",
+    "name": "貓咪日常",
+    "desc": "奶油白暖橘繪本風，三隻Q版貓咪巡邏跳框互動、貓跳台麻繩畫框與鈴鐺貓頭獎章",
+    "css": "themes/cat-daily/theme.css",
+    "preview": ["#FFF9F0", "#FFEAD4", "#F49D52", "#332C2A"]
   }
   
+    
 
  
 
