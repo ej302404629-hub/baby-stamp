@@ -33,6 +33,7 @@
   let bufPrev = null;
   let waveTexData = null; // RGBA8: R=dHdx, G=dHdy, B=H, A=activity
   let waveEnergy = 0;
+  let waveTexDirty = true;
 
   // 互動與浮力傾斜狀態
   let lastPointerX = -999;
@@ -125,11 +126,15 @@
         display: none !important;
       }
       html[data-theme="${THEME_ID}"] .sm-custom-gear {
-        width: 28px;
-        height: 28px;
+        width: 40px;
+        height: 40px;
         display: block;
-        filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.7));
+        filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.78));
         animation: sm-compass-float 4.8s ease-in-out infinite;
+      }
+      html[data-theme="${THEME_ID}"] .inline-gear-icon .sm-custom-gear {
+        width: 22px;
+        height: 22px;
       }
       @keyframes sm-compass-float {
         0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -832,56 +837,55 @@
       return col;
     }
 
+    vec2 mirrorUV(vec2 u) {
+      return abs(fract(u * 0.5 + 0.5) * 2.0 - 1.0);
+    }
+
     void main() {
       vec4 w = texture2D(u_wave, v_uv);
       float dx = (w.r - ZERO_B) * 2.0;
       float dy = (w.g - ZERO_B) * 2.0;
       float h  = (w.b - ZERO_B) * 2.0;
+      float slopeMag = length(vec2(dx, dy));
 
-      // 由鄰近高度計算法線與曲率（凸波峰聚光焦散）
-      float hL = texture2D(u_wave, v_uv - vec2(u_texel.x, 0.0)).b - ZERO_B;
-      float hR = texture2D(u_wave, v_uv + vec2(u_texel.x, 0.0)).b - ZERO_B;
-      float hU = texture2D(u_wave, v_uv - vec2(0.0, u_texel.y)).b - ZERO_B;
-      float hD = texture2D(u_wave, v_uv + vec2(0.0, u_texel.y)).b - ZERO_B;
-      float lap = (hL + hR + hU + hD) - 4.0 * (w.b - ZERO_B);
-      float caustic = clamp(-lap * 7.5, 0.0, 1.0);
+      // 真實天空鏡面反射：無限遠星空受水面法線偏折 2θ，星星與銀河會隨波面劇烈拉扯碎裂
+      vec3 N = normalize(vec3(-dx * 4.4, -dy * 4.4, 1.0));
+      vec3 R = reflect(vec3(0.0, 0.0, -1.0), N);
+      vec2 reflShift = R.xy * 0.25;
+      vec2 baseUV = mirrorUV(v_uv + reflShift);
 
-      // 3D 水面法線（增強垂直立體感）
-      vec3 N = normalize(vec3(-dx * 2.6, -dy * 2.6, 1.0));
+      vec3 col = sampleStarryMirror(baseUV, u_time);
 
-      // 真實 Snell 折射 + RGB 稜鏡色散
-      vec2 refr = vec2(dx, dy) * 0.082;
-      vec3 colR = sampleStarryMirror(clamp(v_uv + refr * 1.15, 0.002, 0.998), u_time);
-      vec3 colG = sampleStarryMirror(clamp(v_uv + refr * 1.00, 0.002, 0.998), u_time);
-      vec3 colB = sampleStarryMirror(clamp(v_uv + refr * 0.85, 0.002, 0.998), u_time);
-      vec3 col = vec3(colR.r, colG.g, colB.b);
+      // 效能最佳化：僅在有明顯水波斜率時才啟用 RGB 稜鏡分離反射，靜止區省 60% GPU 運算
+      if (slopeMag > 0.015) {
+        float dispAmt = smoothstep(0.015, 0.075, slopeMag);
+        float colR = sampleStarryMirror(mirrorUV(v_uv + reflShift * 1.11), u_time).r;
+        float colB = sampleStarryMirror(mirrorUV(v_uv + reflShift * 0.89), u_time).b;
+        col.r = mix(col.r, colR, dispAmt);
+        col.b = mix(col.b, colB, dispAmt);
+      }
 
-      // 焦散聚光（波峰會把底下星光微幅聚焦提亮）
-      col *= (1.0 + caustic * 0.34);
+      // 鏡面菲涅爾與亮星碎光：波峰讓被倒映的亮星、月光與極光產生真實液態閃爍
+      float waveMask = smoothstep(0.005, 0.06, slopeMag + abs(h) * 0.45);
+      float fresnel = pow(1.0 - max(N.z, 0.0), 2.1);
+      vec3 brightSky = max(col - vec3(0.36), vec3(0.0));
+      col += brightSky * (waveMask * 0.65 + fresnel * 0.9);
 
-      // 3D 液態水面光照（主月光 + 輔助極光）
+      // 纖細液態月光火花（取代厚重塑膠反光）
       vec3 V = vec3(0.0, 0.0, 1.0);
       vec3 L1 = normalize(vec3(0.46, -0.58, 0.67));
       vec3 H1 = normalize(L1 + V);
       vec3 L2 = normalize(vec3(-0.52, 0.42, 0.74));
       vec3 H2 = normalize(L2 + V);
 
-      float slopeMag = length(vec2(dx, dy));
-      float waveMask = smoothstep(0.004, 0.055, slopeMag + abs(h) * 0.5);
+      float specGlint = pow(max(dot(N, H1), 0.0), 132.0) * 1.15 * waveMask;
+      float specAurora = pow(max(dot(N, H2), 0.0), 56.0) * 0.34 * waveMask;
+      float gentleContrast = clamp((dot(N, L1) - 0.67) * 0.32, -0.14, 0.16) * waveMask;
+      col *= (1.0 + gentleContrast);
 
-      // 銳利鏡面高光 + 寬幅水膜反光
-      float specSharp = pow(max(dot(N, H1), 0.0), 84.0) * 1.35 * waveMask;
-      float specSoft  = pow(max(dot(N, H1), 0.0), 18.0) * 0.28 * waveMask;
-      float specPink  = pow(max(dot(N, H2), 0.0), 34.0) * 0.48 * waveMask;
-
-      // 波峰受光與波谷暗影（大腦辨識「真實液體波紋」的關鍵！）
-      float diffuse = dot(N, L1) - 0.67;
-      col *= (1.0 + clamp(diffuse * 0.72, -0.28, 0.30) * waveMask);
-
-      col += vec3(0.92, 0.98, 1.0) * specSharp;
-      col += vec3(0.48, 0.84, 1.0) * specSoft;
-      col += vec3(0.92, 0.62, 1.0) * specPink;
-      col += vec3(0.55, 0.88, 1.0) * caustic * 0.16;
+      col += vec3(0.94, 0.99, 1.0) * specGlint;
+      col += vec3(0.86, 0.64, 1.0) * specAurora;
+      col += vec3(0.28, 0.56, 0.92) * fresnel * 0.22;
 
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
@@ -918,28 +922,28 @@
       float lap = (hL + hR + hU + hD) - 4.0 * (w.b - ZERO_B);
       float caustic = clamp(-lap * 6.5, 0.0, 1.0);
 
-      vec3 N = normalize(vec3(-dx * 2.8, -dy * 2.8, 1.0));
+      vec3 N = normalize(vec3(-dx * 3.4, -dy * 3.4, 1.0));
       vec3 V = vec3(0.0, 0.0, 1.0);
       vec3 L1 = normalize(vec3(0.46, -0.58, 0.67));
       vec3 H1 = normalize(L1 + V);
       vec3 L2 = normalize(vec3(-0.52, 0.42, 0.74));
       vec3 H2 = normalize(L2 + V);
 
-      // 掃過 UI 上方的真實液態波峰反光、稜鏡彩光與波谷折射暗影
-      float spec1 = pow(max(dot(N, H1), 0.0), 68.0) * 1.15;
-      float spec2 = pow(max(dot(N, H2), 0.0), 26.0) * 0.44;
-      float rim   = smoothstep(0.04, 0.42, slopeMag) * 0.20;
-      float shadow = clamp((0.66 - dot(N, L1)) * 1.45, 0.0, 1.0);
+      // 輕盈清透的鏡面液光（保留波紋掃過卡片的感覺，不再像厚重灰環遮字）
+      float spec1 = pow(max(dot(N, H1), 0.0), 116.0) * 1.05;
+      float spec2 = pow(max(dot(N, H2), 0.0), 46.0) * 0.36;
+      float rim   = smoothstep(0.06, 0.46, slopeMag) * 0.12;
+      float shadow = clamp((0.66 - dot(N, L1)) * 1.05, 0.0, 1.0);
 
       vec3 rawHi =
         vec3(0.95, 0.99, 1.0) * spec1 +
-        vec3(0.92, 0.64, 1.0) * spec2 +
-        vec3(0.55, 0.88, 1.0) * (caustic * 0.42 + rim);
+        vec3(0.90, 0.64, 1.0) * spec2 +
+        vec3(0.55, 0.88, 1.0) * (caustic * 0.26 + rim);
 
       float hiMax = max(rawHi.r, max(rawHi.g, rawHi.b));
       vec3 hiCol = hiMax > 0.001 ? (rawHi / max(hiMax, 1.0)) : vec3(0.0);
-      float hiA = clamp(spec1 * 0.72 + spec2 * 0.34 + caustic * 0.24 + rim * 0.45, 0.0, 0.78) * mask;
-      float shA = clamp(shadow * 0.28, 0.0, 0.28) * mask;
+      float hiA = clamp(spec1 * 0.56 + spec2 * 0.24 + caustic * 0.15 + rim * 0.28, 0.0, 0.50) * mask;
+      float shA = clamp(shadow * 0.12, 0.0, 0.12) * mask;
 
       // 合法預乘 Alpha 合成（RGB 永不大於 A，全瀏覽器零色偏）
       vec3 shCol = vec3(0.02, 0.04, 0.14);
@@ -1045,8 +1049,9 @@
     bufPrev = new Float32Array(simW * simH);
     waveTexData = new Uint8Array(simW * simH * 4);
     resetWaveTextureNeutral();
+    waveTexDirty = true;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const cw = Math.max(1, Math.round(vw * dpr));
     const ch = Math.max(1, Math.round(vh * dpr));
 
@@ -1198,19 +1203,24 @@
       }
     }
     waveEnergy = energySum / (w * h);
+    waveTexDirty = true;
   }
 
   function renderWebGL(elapsedSec) {
     const vw = bgCanvas.width;
     const vh = bgCanvas.height;
+    const uploadTex = waveTexDirty;
+    waveTexDirty = false;
 
-    // 1. 背景水鏡折射層
+    // 1. 背景天空鏡面反射層
     {
       const gl = bgGL.gl;
       gl.useProgram(bgGL.prog);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, bgGL.tex);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+      if (uploadTex) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+      }
       gl.uniform1i(bgGL.uWave, 0);
       gl.uniform2f(bgGL.uRes, vw, vh);
       gl.uniform2f(bgGL.uTexel, 1.0 / simW, 1.0 / simH);
@@ -1218,7 +1228,7 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    // 2. 前景透明 3D 液態波紋光影層
+    // 2. 前景透明 3D 液態波紋光影層（靜止時免繪製）
     {
       const gl = fgGL.gl;
       gl.clearColor(0, 0, 0, 0);
@@ -1227,13 +1237,16 @@
         gl.useProgram(fgGL.prog);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, fgGL.tex);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+        if (uploadTex) {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+        }
         gl.uniform1i(fgGL.uWave, 0);
         gl.uniform2f(fgGL.uTexel, 1.0 / simW, 1.0 / simH);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     }
   }
+
 
   /* ========================================================================
      6. 卡片同步物理浮力傾斜（直接讀取卡片下方真實水波斜率）

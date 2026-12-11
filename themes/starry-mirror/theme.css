@@ -74,6 +74,12 @@ body.main-page-active {
 }
 
 .gear-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 1px solid transparent;
   color: #e0f2fe;
@@ -493,3 +499,150 @@ html[data-theme="starry-mirror"] #my-families-switch-list .menu-list-btn {
   color: #e6f2ff;
   border: 1px solid rgba(186, 230, 253, 0.34);
 }
+/* ---------- 全站深色水鏡字體高對比補正 ---------- */
+html[data-theme="starry-mirror"] .bank-stats,
+html[data-theme="starry-mirror"] .bank-stats div,
+html[data-theme="starry-mirror"] .bank-stats span,
+html[data-theme="starry-mirror"] .bank-stats p {
+  color: #e2eeff;
+  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.9);
+}
+
+html[data-theme="starry-mirror"] .bank-stats .stat-main-num {
+  color: #a5f3fc;
+}
+
+html[data-theme="starry-mirror"] .big-reward-card,
+html[data-theme="starry-mirror"] .big-reward-card div,
+html[data-theme="starry-mirror"] .big-reward-card span,
+html[data-theme="starry-mirror"] .big-reward-card p,
+html[data-theme="starry-mirror"] .big-reward-card h3,
+html[data-theme="starry-mirror"] .big-reward-card h4 {
+  color: #f4f9ff;
+  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.92);
+}
+
+html[data-theme="starry-mirror"] .big-reward-card [class*="photo"]:not(img),
+html[data-theme="starry-mirror"] .big-reward-card [class*="img"]:not(img),
+html[data-theme="starry-mirror"] .big-reward-card [class*="thumb"]:not(img),
+html[data-theme="starry-mirror"] .big-reward-card [class*="preview"]:not(img) {
+  background: rgba(14, 24, 58, 0.56) !important;
+  border: 1.5px dashed rgba(186, 230, 253, 0.52) !important;
+  color: #e0f2fe !important;
+}
+
+html[data-theme="starry-mirror"] .quick-reward-card,
+html[data-theme="starry-mirror"] .quick-reward-card div,
+html[data-theme="starry-mirror"] .quick-reward-card span {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.92);
+}
+
+html[data-theme="starry-mirror"] .quick-reward-card.empty,
+html[data-theme="starry-mirror"] .quick-reward-card.empty div,
+html[data-theme="starry-mirror"] .quick-reward-card.empty span {
+  color: #d8e8ff;
+}
+
+html[data-theme="starry-mirror"] .quick-reward-card.ready [class*="cost"],
+html[data-theme="starry-mirror"] .quick-reward-card.ready [class*="sub"],
+html[data-theme="starry-mirror"] .quick-reward-card.ready [class*="status"] {
+  color: #6ee7b7;
+}
+
+html[data-theme="starry-mirror"] .simple-goal-card,
+html[data-theme="starry-mirror"] .simple-goal-card div,
+html[data-theme="starry-mirror"] .simple-goal-card span,
+html[data-theme="starry-mirror"] .simple-goal-card p,
+html[data-theme="starry-mirror"] .simple-goal-card h3,
+html[data-theme="starry-mirror"] .simple-goal-card h4 {
+  color: #f4f9ff;
+  text-shadow: 0 1px 5px rgba(3, 6, 22, 0.92);
+}
+
+html[data-theme="starry-mirror"] .simple-goal-card [class*="badge"],
+html[data-theme="starry-mirror"] .simple-goal-card [class*="pill"],
+html[data-theme="starry-mirror"] .simple-goal-card > div:first-child > :first-child {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.36), rgba(168, 85, 247, 0.44)) !important;
+  border: 1px solid rgba(249, 168, 212, 0.58) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(3, 6, 22, 0.8);
+}
+
+html[data-theme="starry-mirror"] .achievement-card.rose-gold .achievement-name {
+  color: #ffffff !important;
+  text-shadow: 0 1px 6px rgba(4, 8, 28, 0.94);
+}
+
+html[data-theme="starry-mirror"] .achievement-card.rose-gold .achievement-meta {
+  color: #f5d0fe !important;
+  text-shadow: 0 1px 4px rgba(4, 8, 28, 0.9);
+}
+
+html[data-theme="starry-mirror"] .achievement-card.rose-gold .achievement-age-tag,
+html[data-theme="starry-mirror"] .achievement-card.rose-gold [class*="tag"] {
+  background: rgba(249, 168, 212, 0.24) !important;
+  border: 1px solid rgba(249, 168, 212, 0.56) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(4, 8, 28, 0.85);
+}
+
+html[data-theme="starry-mirror"] [class*="ach-filter"],
+html[data-theme="starry-mirror"] [class*="ach-filter"] label,
+html[data-theme="starry-mirror"] [class*="ach-filter"] span {
+  color: #f1f7ff !important;
+  text-shadow: 0 1px 5px rgba(3, 6, 22, 0.92);
+}
+
+html[data-theme="starry-mirror"] #redemption-list,
+html[data-theme="starry-mirror"] #task-wall-list,
+html[data-theme="starry-mirror"] #achievement-list,
+html[data-theme="starry-mirror"] .empty-msg,
+html[data-theme="starry-mirror"] .empty-state,
+html[data-theme="starry-mirror"] .empty-tip,
+html[data-theme="starry-mirror"] .no-data {
+  color: #dbeafe;
+  text-shadow: 0 1px 5px rgba(3, 6, 22, 0.9);
+}
+
+/* 覆蓋各區硬編碼灰暗行內字色（排除淺底家庭切換清單） */
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#64748b"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #64748b"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#94a3b8"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #94a3b8"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#475569"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #475569"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#334155"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #334155"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#1e293b"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #1e293b"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#666"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #666"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#888"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #888"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color:#999"],
+html[data-theme="starry-mirror"] body.main-page-active :not(#my-families-switch-list):not(#my-families-switch-list *)[style*="color: #999"] {
+  color: #dbeafe !important;
+}
+
+/* 讓深底上的綠色「已達標／可兌換」與紅色「處罰數字」更亮眼 */
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#16a34a"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #16a34a"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#10b981"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #10b981"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#059669"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #059669"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#15803d"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #15803d"] {
+  color: #6ee7b7 !important;
+  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.9);
+}
+
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#ef4444"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #ef4444"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color:#dc2626"],
+html[data-theme="starry-mirror"] body.main-page-active [style*="color: #dc2626"] {
+  color: #fda4af !important;
+  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.9);
+}
+
