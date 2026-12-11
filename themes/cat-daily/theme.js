@@ -68,6 +68,9 @@
     }
     style.textContent = `
       /* --- 設定按鈕：慵懶打瞌睡貓咪大頭 --- */
+      .cat-daily-settings-svg {
+        display: none;
+      }
       html[data-theme="cat-daily"] #btn-open-settings > svg:not(.cat-daily-settings-svg),
       html[data-theme="cat-daily"] .inline-gear-icon > svg:not(.cat-daily-settings-svg) {
         display: none !important;
@@ -2306,6 +2309,8 @@
       groundLayerEl.parentElement.removeChild(groundLayerEl);
     }
     groundLayerEl = null;
+    document.querySelectorAll(".cat-daily-settings-svg").forEach((el) => el.remove());
+
   }
 
   /* =========================================================
