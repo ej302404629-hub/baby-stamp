@@ -1094,8 +1094,171 @@
 
         <!-- 8. 正面坐姿：一隻後腳高高翹起、彎腰舔毛 -->
         <g class="cat-pose-groom-leg">
-          <ellipse cx="31" cy="67.2" rx="19" ry="4" fill="#6E594
+          <ellipse cx="31" cy="67.2" rx="19" ry="4" fill="#6E594E" opacity="0.22"/>
+          ${renderTailPath("M 17.0 59.6 C 9.2 60.0, 5.2 55.6, 7.6 50.8 C 9.0 48.0, 12.6 49.0, 11.8 52.0 C 11.0 54.8, 14.2 56.8, 19.0 57.0")}
 
+          <!-- 高高翹起的後腿（拉大提琴姿） -->
+          <g class="cat-cello-leg">
+            <path d="M 38.5 55.2 C 45.2 47.6, 49.8 36.6, 51.8 25.8 C 52.6 22.0, 57.4 23.0, 56.4 27.2 C 54.4 38.6, 50.4 51.0, 43.4 59.0 Z"
+                  fill="${bodyFill}" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round"/>
+            <ellipse cx="54.2" cy="24.2" rx="4.0" ry="3.4" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <circle cx="54.4" cy="24.3" r="1.5" fill="#F8B4BC"/>
+          </g>
+
+          <!-- 坐姿圓潤下身與支撐前掌 -->
+          <ellipse cx="30.0" cy="${isFat ? 54.8 : 55.8}" rx="${isFat ? 17.6 : 14.6}" ry="${isFat ? 11.8 : 10.2}" fill="${bodyFill}" stroke="${ink}" stroke-width="2.15"/>
+          <ellipse cx="31.0" cy="${isFat ? 57.6 : 58.0}" rx="${isFat ? 11.8 : 9.2}" ry="${isFat ? 7.4 : 6.2}" fill="${bellyFill}"/>
+          ${isCalico ? `<ellipse cx="19.5" cy="52.0" rx="5.2" ry="4.2" fill="#F2B478"/>` : ""}
+          <ellipse cx="18.2" cy="63.6" rx="4.6" ry="3.0" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+          <rect x="20.4" y="56.8" width="6.2" height="9.4" rx="3.1" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+
+          <!-- 彎腰低頭舔毛 -->
+          <g class="cat-cello-head">
+            <g transform="translate(4.8, 14.5) scale(0.85)">
+              <path d="${HEAD_FRONT_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_hf)">${renderHeadCoat(0)}</g>
+              <path d="M 18.0 18.8 C 17.4 15.6, 17.8 13.4, 19.4 13.1 C 21.0 12.8, 23.2 14.6, 24.0 16.6 Z" fill="${earInner}"/>
+              <path d="M 46.0 18.8 C 46.6 15.6, 46.2 13.4, 44.6 13.1 C 43.0 12.8, 40.8 14.6, 40.0 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+              <ellipse cx="20.4" cy="32.6" rx="3.2" ry="1.8" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="43.6" cy="32.6" rx="3.2" ry="1.8" fill="#F8A8B6" opacity="0.78"/>
+              <path d="M 22.0 29.2 Q 25.0 31.8 28.0 29.2" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 36.0 29.2 Q 39.0 31.8 42.0 29.2" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 29.6 31.4 Q 31.0 33.0 32.2 31.2 Q 33.4 33.0 34.8 31.4" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <ellipse class="cat-groom-tongue" cx="32.5" cy="43.8" rx="2.2" ry="2.8" fill="#F78E9B" stroke="${ink}" stroke-width="1.2"/>
+          </g>
+        </g>
+
+        <!-- 9. 站起來前掌交替抓泡泡框磨指甲 -->
+        <g class="cat-pose-scratch">
+          <ellipse cx="28" cy="67.2" rx="16.5" ry="3.8" fill="#6E594E" opacity="0.22"/>
+          <g class="cat-scratch-body">
+            ${renderTailPath("M 18.6 58.6 C 10.6 59.8, 6.4 55.6, 8.2 51.0 C 9.4 48.2, 12.8 49.0, 12.0 52.0 C 11.4 54.6, 14.4 56.2, 19.6 55.8")}
+
+            <rect x="19.6" y="56.2" width="7.0" height="10.4" rx="3.5" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="27.4" y="56.6" width="7.0" height="10.4" rx="3.5" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+
+            <ellipse cx="27.6" cy="46.4" rx="${isFat ? 14.6 : 11.6}" ry="${isFat ? 14.8 : 13.8}" fill="${bodyFill}" stroke="${ink}" stroke-width="2.15"/>
+            <ellipse cx="${isFat ? 33.6 : 32.2}" cy="48.2" rx="${isFat ? 7.4 : 5.8}" ry="9.4" fill="${bellyFill}"/>
+            ${isTabby ? `<path d="M 16.4 42.0 Q 20.6 44.0 18.0 47.4 M 15.6 48.2 Q 19.8 50.0 17.6 53.2" stroke="${stripeColor}" stroke-width="2.1" stroke-linecap="round" fill="none"/>` : ""}
+            ${isCalico ? `<ellipse cx="20.6" cy="45.2" rx="5.2" ry="4.4" fill="#F2B478"/><ellipse cx="23.4" cy="52.6" rx="4.0" ry="3.2" fill="#4A4342"/>` : ""}
+
+            <g class="cat-scratch-paw-b">
+              <rect x="35.8" y="38.2" width="14.2" height="6.2" rx="3.1" fill="${farPawFill}" stroke="${ink}" stroke-width="1.9"/>
+              <path d="M 50.0 39.4 L 52.8 38.6 M 50.2 41.2 L 53.0 41.2 M 50.0 43.0 L 52.8 43.6" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <g class="cat-scratch-paw-a">
+              <rect x="36.4" y="44.2" width="14.2" height="6.2" rx="3.1" fill="${pawFill}" stroke="${ink}" stroke-width="1.9"/>
+              <path d="M 50.4 45.4 L 53.2 44.6 M 50.6 47.2 L 53.4 47.2 M 50.4 49.0 L 53.2 49.6" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+
+            <g transform="translate(3.0, 2.0) scale(0.84)">
+              <path d="${HEAD_34_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+              <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+              <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+              <ellipse cx="26.0" cy="32.6" rx="3.0" ry="1.7" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="46.2" cy="32.4" rx="2.5" ry="1.6" fill="#F8A8B6" opacity="0.78"/>
+              ${renderCuteEye(30.4, 28.8, 2.4)}
+              ${renderCuteEye(43.2, 28.8, 2.25)}
+              <path d="M 34.4 31.2 Q 35.8 33.0 37.2 31.0 Q 38.6 33.0 40.0 31.2" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <g class="cat-scratch-marks" stroke="#E0782D" stroke-width="1.9" stroke-linecap="round">
+            <line x1="55.2" y1="34.5" x2="58.0" y2="40.5"/>
+            <line x1="57.2" y1="41.5" x2="54.8" y2="48.0"/>
+            <line x1="55.6" y1="49.0" x2="58.2" y2="54.5"/>
+          </g>
+        </g>
+
+        <!-- 10. 側面拱背、尾巴垂直豎起、顫抖兩下 -->
+        <g class="cat-pose-arch">
+          <ellipse cx="32" cy="67.2" rx="20" ry="3.8" fill="#6E594E" opacity="0.22"/>
+          <g class="cat-arch-wrap">
+            <!-- 垂直豎直的尾巴 -->
+            <path d="M 15.8 46.2 C 13.2 34.8, 13.6 24.4, 15.8 16.6 C 16.8 13.8, 20.2 14.6, 19.6 17.6 C 18.0 25.0, 18.0 34.2, 20.0 44.4"
+                  fill="${tailFill}" stroke="${ink}" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+            ${isTux ? `<circle cx="17.6" cy="16.0" r="2.6" fill="#FFFDF9" stroke="${ink}" stroke-width="1.4"/>` : ""}
+            ${isCalico ? `<circle cx="17.6" cy="16.0" r="2.4" fill="#F2B478" stroke="${ink}" stroke-width="1.3"/>` : ""}
+
+            <rect x="14.4" y="48.0" width="6.2" height="18.6" rx="3.1" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="19.6" y="49.0" width="6.2" height="17.6" rx="3.1" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="35.6" y="49.0" width="6.2" height="17.6" rx="3.1" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="40.2" y="48.0" width="6.2" height="18.6" rx="3.1" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+
+            <!-- 高高拱起的圓背 -->
+            <path d="${isFat
+              ? "M 13.6 50.6 C 16.8 25.4, 39.2 25.4, 45.4 49.8 C 39.2 59.0, 20.0 59.0, 13.6 50.6 Z"
+              : "M 14.6 50.0 C 17.8 27.2, 38.4 27.2, 44.2 49.4 C 37.6 45.6, 22.8 45.6, 14.6 50.0 Z"}"
+                  fill="${bodyFill}" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round"/>
+            ${isFat ? `<ellipse cx="29.6" cy="53.6" rx="11.2" ry="4.4" fill="${bellyFill}"/>` : ""}
+            ${isTabby ? `<path d="M 22.6 33.4 Q 25.2 38.4 23.0 43.2 M 28.8 31.8 Q 31.4 37.2 29.2 42.4 M 34.8 33.4 Q 37.2 38.4 35.4 42.8" stroke="${stripeColor}" stroke-width="2.1" stroke-linecap="round" fill="none"/>` : ""}
+            ${isCalico ? `<ellipse cx="24.2" cy="39.4" rx="5.2" ry="4.0" fill="#F2B478"/><ellipse cx="33.8" cy="37.2" rx="4.6" ry="3.6" fill="#4A4342"/>` : ""}
+
+            <!-- 微微壓低的圓圓大頭 -->
+            <g transform="translate(17.5, 22.5) scale(0.76)">
+              <path d="${HEAD_34_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+              <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+              <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linejoin="round"/>
+              <ellipse cx="26.0" cy="32.6" rx="3.2" ry="1.8" fill="#F8A8B6" opacity="0.78"/>
+              <ellipse cx="46.2" cy="32.4" rx="2.6" ry="1.7" fill="#F8A8B6" opacity="0.78"/>
+              ${renderCuteEye(30.4, 28.8, 2.5)}
+              ${renderCuteEye(43.2, 28.8, 2.35)}
+              <path d="M 34.4 31.2 Q 35.8 33.0 37.2 31.0 Q 38.6 33.0 40.0 31.2" fill="none" stroke="${ink}" stroke-width="2.0" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- 11. 側面屁股翹高、尾巴豎起、前胸貼地伸懶腰 -->
+        <g class="cat-pose-stretch">
+          <ellipse cx="32" cy="67.2" rx="23" ry="3.8" fill="#6E594E" opacity="0.22"/>
+          <g class="cat-stretch-wrap">
+            <!-- 豎直朝天的尾巴 -->
+            <path d="M 13.4 38.6 C 11.0 29.2, 11.6 21.6, 14.6 16.8 C 16.0 14.6, 19.2 15.8, 18.0 18.8 C 16.0 23.4, 15.8 30.0, 17.6 37.6"
+                  fill="${tailFill}" stroke="${ink}" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+            ${isTux ? `<circle cx="16.2" cy="16.6" r="2.5" fill="#FFFDF9" stroke="${ink}" stroke-width="1.4"/>` : ""}
+            ${isCalico ? `<circle cx="16.2" cy="16.6" r="2.3" fill="#F2B478" stroke="${ink}" stroke-width="1.3"/>` : ""}
+
+            <!-- 站直撐起高屁股的後腳 -->
+            <rect x="10.8" y="43.8" width="6.4" height="22.8" rx="3.2" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="16.2" y="45.2" width="6.4" height="21.4" rx="3.2" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+
+            <!-- 往前伸直的雙手 -->
+            <rect x="39.4" y="60.4" width="19.6" height="5.8" rx="2.9" fill="${farPawFill}" stroke="${ink}" stroke-width="2"/>
+            <rect x="42.2" y="61.6" width="19.4" height="5.6" rx="2.8" fill="${pawFill}" stroke="${ink}" stroke-width="2"/>
+
+            <!-- 翹高屁股往低壓前胸傾斜的身軀 -->
+            <path d="${isFat
+              ? "M 10.8 42.4 C 13.4 31.8, 24.8 33.2, 33.2 41.8 C 39.6 48.2, 44.4 53.4, 45.0 60.8 C 45.2 65.2, 37.0 66.8, 30.4 64.8 C 20.0 61.8, 9.0 52.2, 10.8 42.4 Z"
+              : "M 11.6 42.8 C 13.8 33.6, 24.0 35.2, 32.0 43.6 C 38.2 50.0, 43.4 54.6, 44.0 61.0 C 44.2 64.8, 36.8 65.6, 31.2 62.8 C 21.8 58.2, 10.0 50.6, 11.6 42.8 Z"}"
+                  fill="${bodyFill}" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round"/>
+            <ellipse cx="${isFat ? 30.0 : 31.2}" cy="60.6" rx="${isFat ? 11.0 : 7.6}" ry="${isFat ? 4.6 : 3.2}" transform="rotate(14 30.6 60.6)" fill="${bellyFill}"/>
+            ${isTabby ? `<path d="M 20.2 40.4 Q 23.6 44.4 21.6 48.6 M 27.0 44.4 Q 30.4 48.6 28.4 52.8 M 33.4 49.0 Q 36.2 52.6 34.4 56.0" stroke="${stripeColor}" stroke-width="2.1" stroke-linecap="round" fill="none"/>` : ""}
+            ${isCalico ? `<ellipse cx="21.4" cy="44.2" rx="5.4" ry="4.0" fill="#F2B478"/><ellipse cx="30.8" cy="50.4" rx="4.4" ry="3.4" fill="#4A4342"/>` : ""}
+
+            <!-- 貼低享受伸展的瞇眼圓頭 -->
+            <g transform="translate(15.2, 33.5) scale(0.75)">
+              <path d="${HEAD_34_D}" fill="${headFill}"/>
+              <g clip-path="url(#${cid}_h34)">${renderHeadCoat(2.4)}</g>
+              <path d="M 18.6 18.8 C 18.0 15.6, 18.4 13.6, 20.0 13.3 C 21.5 13.0, 23.6 14.6, 24.4 16.5 Z" fill="${earInner}"/>
+              <path d="M 45.6 18.8 C 46.4 15.6, 46.0 13.8, 44.6 13.5 C 43.2 13.2, 41.2 14.8, 40.4 16.6 Z" fill="${earInner}"/>
+              <path d="${HEAD_34_D}" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linejoin="round"/>
+              <ellipse cx="26.0" cy="33.0" rx="3.4" ry="1.9" fill="#F8A8B6" opacity="0.82"/>
+              <ellipse cx="46.2" cy="32.8" rx="2.8" ry="1.8" fill="#F8A8B6" opacity="0.82"/>
+              <path d="M 27.6 29.2 Q 30.4 31.8 33.2 29.2" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M 40.6 29.2 Q 43.2 31.8 45.6 29.2" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M 34.4 32.0 Q 37.2 34.6 40.0 32.0" fill="none" stroke="${ink}" stroke-width="2.0" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    `;
+  }
 
   /* =========================================================
      設定按鈕：慵懶打瞌睡貓咪大頭 SVG
@@ -1489,7 +1652,14 @@
     const el = document.createElement("div");
     el.className = `cat-daily-pet breed-${breed} state-walk`;
     el.setAttribute("role", "button");
-    el.setAttribute("aria-label", breed === "orange" ? "橘貓" : breed === "tuxedo" ? "賓士貓" : "美短貓");
+    const breedLabels = {
+      orange: "橘貓",
+      tuxedo: "賓士貓",
+      shorthair: "美短貓",
+      calico: "三花貓",
+      cream: "奶油白貓"
+    };
+    el.setAttribute("aria-label", breedLabels[breed] || "貓咪");
     el.innerHTML = `
       <div class="cat-daily-flip">${getCatBreedSVG(breed)}</div>
       <span class="cat-daily-bubble is-zzz" aria-hidden="true">zZz</span>
@@ -1498,7 +1668,8 @@
     `;
 
     const vw = window.innerWidth || 390;
-    const startPositions = [vw * 0.1, vw * 0.44, vw * 0.72];
+    const startPositions = [vw * 0.08, vw * 0.28, vw * 0.48, vw * 0.68, vw * 0.84];
+
     const cat = {
       id: idx,
       breed,
