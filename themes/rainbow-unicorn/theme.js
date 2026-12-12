@@ -38,6 +38,7 @@
   let unicornHostEl = null;
   let unicornPeekTimer = 0;
   let unicornHideTimer = 0;
+  let unicornJumpTimer = 0;
   let unicornLastZone = -1;
   let settingsBlinkTimer = 0;
 
@@ -221,6 +222,23 @@
       }
       #${THEME_ID}-bg-layer .ru-unicorn-actor.is-peek-wings .ru-uni-wing-r {
         animation: ruWingFlapR 0.64s ease-in-out -0.09s infinite;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping {
+        animation: ruUnicornJumpOut 1.55s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-uni-head,
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-uni-body,
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-uni-wings-group {
+        transition-duration: 0.16s;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-unicorn-bob {
+        animation: ruUnicornJumpTilt 1.55s ease-in-out forwards;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-uni-wing-l {
+        animation: ruWingJumpFlapL 1.55s ease-in-out forwards;
+      }
+      #${THEME_ID}-bg-layer .ru-unicorn-actor.is-jumping .ru-uni-wing-r {
+        animation: ruWingJumpFlapR 1.55s ease-in-out forwards;
       }
       #${THEME_ID}-bg-layer .ru-uni-eyes-closed {
         opacity: 0;
@@ -436,6 +454,58 @@
       @keyframes ruWingFlapR {
         0%, 100% { transform: rotate(-20deg); }
         48% { transform: rotate(13deg); }
+      }
+      @keyframes ruUnicornJumpOut {
+        0% {
+          transform: translate3d(-50%, var(--ru-jump-start-y, 48%), 0) scale(1);
+          opacity: 1;
+        }
+        12% {
+          transform: translate3d(-50%, calc(var(--ru-jump-start-y, 48%) + 10%), 0) scale(1.04, 0.94);
+          opacity: 1;
+        }
+        36% {
+          transform: translate3d(-50%, -46%, 0) scale(1.04);
+          opacity: 1;
+        }
+        52% {
+          transform: translate3d(-50%, -62%, 0) scale(1.06);
+          opacity: 1;
+        }
+        68% {
+          transform: translate3d(-50%, -26%, 0) scale(1.02);
+          opacity: 1;
+        }
+        88% {
+          transform: translate3d(-50%, 84%, 0) scale(0.96);
+          opacity: 1;
+        }
+        100% {
+          transform: translate3d(-50%, 116%, 0) scale(0.92);
+          opacity: 0;
+        }
+      }
+      @keyframes ruUnicornJumpTilt {
+        0% { transform: translateY(0) rotate(0deg); }
+        12% { transform: translateY(3px) rotate(4deg); }
+        34% { transform: translateY(-4px) rotate(-14deg); }
+        52% { transform: translateY(-8px) rotate(-5deg); }
+        72% { transform: translateY(2px) rotate(16deg); }
+        100% { transform: translateY(6px) rotate(22deg); }
+      }
+      @keyframes ruWingJumpFlapL {
+        0%, 26% { transform: rotate(-12deg); }
+        40% { transform: rotate(-30deg); }
+        52% { transform: rotate(28deg); }
+        68% { transform: rotate(-14deg); }
+        100% { transform: rotate(0deg); }
+      }
+      @keyframes ruWingJumpFlapR {
+        0%, 26% { transform: rotate(-16deg); }
+        40% { transform: rotate(-34deg); }
+        52% { transform: rotate(24deg); }
+        68% { transform: rotate(-18deg); }
+        100% { transform: rotate(0deg); }
       }
       @keyframes ruUnicornAutoBlinkOpen {
         0%, 42%, 52%, 100% { opacity: 1; }
@@ -1740,8 +1810,12 @@
       clearTimeout(unicornHideTimer);
       unicornHideTimer = 0;
     }
+    if (unicornJumpTimer) {
+      clearTimeout(unicornJumpTimer);
+      unicornJumpTimer = 0;
+    }
     if (hideImmediately && unicornHostEl) {
-      unicornHostEl.classList.remove("is-peek-head", "is-peek-wings");
+      unicornHostEl.classList.remove("is-peek-head", "is-peek-wings", "is-jumping");
     }
   }
 
@@ -1788,6 +1862,74 @@
       }, stayDuration);
     }, wait);
   }
+  function isPointInRect(x, y, rect, pad = 12) {
+    if (!rect || (rect.width === 0 && rect.height === 0)) return false;
+    return (
+      x >= rect.left - pad &&
+      x <= rect.right + pad &&
+      y >= rect.top - pad &&
+      y <= rect.bottom + pad
+    );
+  }
+
+  function isTouchOnInteractiveUI(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    return !!target.closest(
+      "button, a, input, select, textarea, label, [role='button'], .modal-overlay, .modal-box, .task-item, .stamp-box, .quick-reward-card, .big-reward-card, .achievement-card, .redemption-item, .redeem-bar, .main-header, .tabs, .date-bar, .bank-subtabs, .simple-mode-bar, .simple-goal-card"
+    );
+  }
+
+  function triggerUnicornJump() {
+    if (!unicornHostEl || unicornJumpTimer) return;
+    const isWingsOnly = unicornHostEl.classList.contains("is-peek-wings");
+    const isHeadPeek = unicornHostEl.classList.contains("is-peek-head");
+    if (!isWingsOnly && !isHeadPeek) return;
+
+    stopUnicornPeekLoop(false);
+    unicornHostEl.style.setProperty("--ru-jump-start-y", isWingsOnly ? "58%" : "44%");
+    unicornHostEl.classList.remove("is-peek-head", "is-peek-wings", "is-jumping");
+    void unicornHostEl.offsetWidth;
+    unicornHostEl.classList.add("is-jumping");
+
+    unicornJumpTimer = window.setTimeout(() => {
+      unicornJumpTimer = 0;
+      if (unicornHostEl) {
+        unicornHostEl.classList.remove("is-jumping");
+      }
+      scheduleNextUnicornPeek(3200 + Math.random() * 4600);
+    }, 1580);
+  }
+
+  function handleUnicornPointerDown(ev) {
+    if (!isThemeActive() || document.hidden || isMidnightLocked() || isReducedMotion()) return;
+    if (!unicornHostEl || unicornJumpTimer) return;
+    if (bgLayerEl && bgLayerEl.classList.contains("has-video-bg") && bgLayerEl.classList.contains("hide-svg-scene")) {
+      return;
+    }
+
+    const isHeadPeek = unicornHostEl.classList.contains("is-peek-head");
+    const isWingsOnly = unicornHostEl.classList.contains("is-peek-wings");
+    if (!isHeadPeek && !isWingsOnly) return;
+    if (isTouchOnInteractiveUI(ev.target)) return;
+
+    const x = ev.clientX;
+    const y = ev.clientY;
+    const wingsEl = unicornHostEl.querySelector(".ru-uni-wings-group");
+    if (isWingsOnly) {
+      if (wingsEl && isPointInRect(x, y, wingsEl.getBoundingClientRect(), 16)) {
+        triggerUnicornJump();
+      }
+      return;
+    }
+
+    const headEl = unicornHostEl.querySelector(".ru-uni-head");
+    if (
+      (headEl && isPointInRect(x, y, headEl.getBoundingClientRect(), 14)) ||
+      (wingsEl && isPointInRect(x, y, wingsEl.getBoundingClientRect(), 14))
+    ) {
+      triggerUnicornJump();
+    }
+  }
 
   function syncUnicornPeekState() {
     if (!unicornHostEl) return;
@@ -1795,7 +1937,7 @@
       stopUnicornPeekLoop(true);
       return;
     }
-    if (!unicornPeekTimer && !unicornHideTimer) {
+    if (!unicornPeekTimer && !unicornHideTimer && !unicornJumpTimer) {
       scheduleNextUnicornPeek(1600 + Math.random() * 1400);
     }
   }
@@ -2019,6 +2161,7 @@
     const boot = () => {
       refreshRuntimeState();
       observeTaskWall();
+      document.addEventListener("pointerdown", handleUnicornPointerDown, { passive: true });
 
       rootAttrObserver = new MutationObserver(() => {
         refreshRuntimeState();
