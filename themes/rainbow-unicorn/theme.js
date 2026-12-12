@@ -304,26 +304,15 @@
         animation: ruFrameUniSparklePop 1.35s ease-out 0.52s 1 both;
       }
 
-      /* 背景天空飄落反光彩色亮片 */
+      /* 背景天空飄落彩色亮片 */
       #${THEME_ID}-bg-layer .ru-seq-fall {
-        will-change: transform, opacity;
+        transform-origin: 0 0;
       }
       #${THEME_ID}-bg-layer .ru-seq-fall.is-a {
         animation: ruSequinFallA 14s linear infinite;
       }
       #${THEME_ID}-bg-layer .ru-seq-fall.is-b {
         animation: ruSequinFallB 15s linear infinite;
-      }
-      #${THEME_ID}-bg-layer .ru-seq-spin {
-        transform-origin: 0 0;
-        animation: ruSequinSpin 3.4s ease-in-out infinite;
-        will-change: transform;
-      }
-      #${THEME_ID}-bg-layer .ru-seq-glint {
-        transform-origin: 0 0;
-        opacity: 0;
-        animation: ruSequinGlint 2.8s ease-in-out infinite;
-        will-change: transform, opacity;
       }
 
       /* 任務卡片繞行流光星點 */
@@ -342,8 +331,7 @@
         height: 16px;
         margin-left: -8px;
         margin-top: -8px;
-        will-change: transform, opacity;
-        filter: drop-shadow(0 0 5px rgba(255, 160, 224, 0.85));
+        will-change: transform;
       }
       html:not([data-theme="${THEME_ID}"]) .ru-task-orbit-layer {
         display: none;
@@ -368,8 +356,6 @@
       body.midnight-lock #${THEME_ID}-bg-layer .ru-cloud-drift-c,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-star-float,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-fall,
-      body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-spin,
-      body.midnight-lock #${THEME_ID}-bg-layer .ru-seq-glint,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-unicorn-bob,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-l,
       body.midnight-lock #${THEME_ID}-bg-layer .ru-uni-wing-r,
@@ -493,31 +479,18 @@
         100% { opacity: 1; transform: scale(1); }
       }
       @keyframes ruSequinFallA {
-        0% { transform: translate(0px, -90px); opacity: 0; }
-        8% { opacity: 0.92; }
-        34% { transform: translate(34px, 540px); opacity: 0.92; }
-        68% { transform: translate(-26px, 1180px); opacity: 0.85; }
-        88% { opacity: 0.52; }
-        100% { transform: translate(18px, 1760px); opacity: 0; }
+        0% { transform: translate(0px, -90px) rotate(0deg); opacity: 0; }
+        10% { opacity: 0.88; }
+        50% { transform: translate(26px, 840px) rotate(180deg); opacity: 0.86; }
+        88% { opacity: 0.45; }
+        100% { transform: translate(-16px, 1760px) rotate(360deg); opacity: 0; }
       }
       @keyframes ruSequinFallB {
-        0% { transform: translate(0px, -90px); opacity: 0; }
-        8% { opacity: 0.92; }
-        36% { transform: translate(-32px, 580px); opacity: 0.9; }
-        70% { transform: translate(28px, 1220px); opacity: 0.84; }
-        88% { opacity: 0.5; }
-        100% { transform: translate(-18px, 1760px); opacity: 0; }
-      }
-      @keyframes ruSequinSpin {
-        0% { transform: rotate(0deg) scale(1, 1); }
-        25% { transform: rotate(95deg) scale(0.18, 0.96); }
-        50% { transform: rotate(190deg) scale(-1, 1); }
-        75% { transform: rotate(280deg) scale(0.22, 0.96); }
-        100% { transform: rotate(360deg) scale(1, 1); }
-      }
-      @keyframes ruSequinGlint {
-        0%, 36%, 56%, 100% { opacity: 0; transform: scale(0.25) rotate(0deg); }
-        46% { opacity: 0.98; transform: scale(1.28) rotate(32deg); }
+        0% { transform: translate(0px, -90px) rotate(0deg); opacity: 0; }
+        10% { opacity: 0.88; }
+        50% { transform: translate(-26px, 860px) rotate(-180deg); opacity: 0.84; }
+        88% { opacity: 0.45; }
+        100% { transform: translate(16px, 1760px) rotate(-360deg); opacity: 0; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -526,8 +499,6 @@
         #${THEME_ID}-bg-layer .ru-cloud-drift-c,
         #${THEME_ID}-bg-layer .ru-star-float,
         #${THEME_ID}-bg-layer .ru-seq-fall,
-        #${THEME_ID}-bg-layer .ru-seq-spin,
-        #${THEME_ID}-bg-layer .ru-seq-glint,
         #${THEME_ID}-bg-layer .ru-unicorn-bob,
         #${THEME_ID}-bg-layer .ru-uni-wing-l,
         #${THEME_ID}-bg-layer .ru-uni-wing-r,
@@ -1279,9 +1250,9 @@
   /* =========================================================
      執行期擴充：混合影片背景 + 客製設定圖示 + 任務星光繞行
      ========================================================= */
-  /* 預繪 6 色切面亮片模板並透過 <use> 低密度隨機飄落與反光閃爍 */
+  /* 預繪 6 色切面亮片模板並透過 <use> 低密度隨機飄落 */
   function buildFallingSequinsHTML() {
-    const count = 36;
+    const count = 15;
     const colStep = 1100 / count;
 
     const items = [];
@@ -1290,22 +1261,15 @@
       const tplIdx = Math.floor(Math.random() * 6);
       const x = Math.round(50 + i * colStep + (Math.random() - 0.5) * colStep * 0.65);
       const scale = (0.72 + Math.random() * 0.44).toFixed(2);
-      const fallDur = (11.5 + Math.random() * 8).toFixed(2);
+      const fallDur = (12.5 + Math.random() * 7).toFixed(2);
       const fallDelay = (-(Math.random() * Number(fallDur))).toFixed(2);
-      const spinDur = (2.4 + Math.random() * 2.2).toFixed(2);
-      const spinDelay = (-(Math.random() * Number(spinDur))).toFixed(2);
-      const glintDur = (2.2 + Math.random() * 2.1).toFixed(2);
-      const glintDelay = (-(Math.random() * Number(glintDur))).toFixed(2);
       const variant = i % 2 === 0 ? "is-a" : "is-b";
 
       items.push(`
         <g transform="translate(${x} 0)">
           <g class="ru-seq-fall ${variant}" style="animation-duration:${fallDur}s;animation-delay:${fallDelay}s;">
             <g transform="scale(${scale})">
-              <g class="ru-seq-spin" style="animation-duration:${spinDur}s;animation-delay:${spinDelay}s;">
-                <use href="#ru_seq_c${tplIdx}"/>
-              </g>
-              <use class="ru-seq-glint" href="#ru_seq_glint" style="animation-duration:${glintDur}s;animation-delay:${glintDelay}s;"/>
+              <use href="#ru_seq_c${tplIdx}"/>
             </g>
           </g>
         </g>`);
@@ -1368,11 +1332,6 @@
         <g id="ru_seq_c5">
           <circle cx="0" cy="0" r="10.5" fill="url(#ru_sq_g5)" stroke="#ffffff" stroke-width="1.2"/>
           <path d="M-7 -4 L4 -8 L7 -3 L-4 2 Z" fill="#ffffff" opacity="0.62"/>
-        </g>
-
-        <!-- 共用反光高光星芒 -->
-        <g id="ru_seq_glint">
-          <path d="M0,-16 L2.4,-2.4 L16,0 L2.4,2.4 L0,16 L-2.4,2.4 L-16,0 L-2.4,-2.4 Z" fill="#ffffff"/>
         </g>
       </defs>
       <g class="ru-sequin-layer">${items.join("")}</g>`;
@@ -1898,6 +1857,7 @@
     const color = colors[Math.floor(Math.random() * colors.length)];
     layer.innerHTML = `
       <svg class="ru-task-sparkle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="${color}" opacity="0.28"/>
         <path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z" fill="${color}" stroke="#ffffff" stroke-width="1.2"/>
       </svg>`;
 
@@ -1956,13 +1916,20 @@
       }
     });
 
-    if (taskOrbits.size > 0 && !taskAnimRaf) {
-      lastFrameTs = performance.now();
-      taskAnimRaf = requestAnimationFrame(stepTaskOrbits);
-    } else if (taskOrbits.size === 0 && taskAnimRaf) {
+    if (taskOrbits.size > 0 && isTaskWallVisible() && !document.hidden) {
+      if (!taskAnimRaf) {
+        lastFrameTs = performance.now();
+        taskAnimRaf = requestAnimationFrame(stepTaskOrbits);
+      }
+    } else if (taskAnimRaf) {
       cancelAnimationFrame(taskAnimRaf);
       taskAnimRaf = 0;
     }
+  }
+
+  function isTaskWallVisible() {
+    const wall = document.getElementById("task-wall-list");
+    return !!(wall && wall.getClientRects().length > 0);
   }
 
   function pointOnRoundedPerimeter(w, h, t) {
@@ -1978,12 +1945,25 @@
   }
 
   function stepTaskOrbits(ts) {
-    if (!isThemeActive() || document.hidden || isReducedMotion() || isMidnightLocked() || taskOrbits.size === 0) {
+    if (
+      !isThemeActive() ||
+      document.hidden ||
+      isReducedMotion() ||
+      isMidnightLocked() ||
+      taskOrbits.size === 0 ||
+      !isTaskWallVisible()
+    ) {
       taskAnimRaf = 0;
       return;
     }
 
-    const dt = Math.min(0.05, Math.max(0, (ts - lastFrameTs) / 1000));
+    const elapsed = ts - lastFrameTs;
+    if (elapsed < 33) {
+      taskAnimRaf = requestAnimationFrame(stepTaskOrbits);
+      return;
+    }
+
+    const dt = Math.min(0.08, Math.max(0, elapsed / 1000));
     lastFrameTs = ts;
 
     taskOrbits.forEach((entry) => {
@@ -2069,6 +2049,12 @@
         syncUnicornPeekState();
         if (!document.hidden && isThemeActive()) {
           syncTaskOrbits();
+        }
+      });
+      document.addEventListener("click", (ev) => {
+        if (!isThemeActive()) return;
+        if (ev.target && ev.target.closest && ev.target.closest(".tab-btn")) {
+          requestAnimationFrame(() => syncTaskOrbits());
         }
       });
 

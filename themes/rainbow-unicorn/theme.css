@@ -49,15 +49,13 @@ body.main-page-active {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' opacity='0.52'%3E%3Cpath d='M42 26l2.4 7.6L52 36l-7.6 2.4L42 46l-2.4-7.6L32 36l7.6-2.4z' fill='%23ff9ed4'/%3E%3Cpath d='M168 62l1.8 5.2L175 69l-5.2 1.8L168 76l-1.8-5.2L161 69l5.2-1.8z' fill='%237fd8ff'/%3E%3Cpath d='M110 144l2.2 6.8 6.8 2.2-6.8 2.2-2.2 6.8-2.2-6.8-6.8-2.2 6.8-2.2z' fill='%23ffd07a'/%3E%3Ccircle cx='34' cy='168' r='2.6' fill='%23b59aff'/%3E%3Ccircle cx='188' cy='182' r='2.2' fill='%2388ebd3'/%3E%3Ccircle cx='126' cy='34' r='2' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(168deg, var(--ru-bg-top) 0%, var(--ru-bg-mid) 48%, var(--ru-bg-bottom) 100%);
   background-size: 220px 220px, 100% 100%;
-  background-attachment: scroll, fixed;
+  background-attachment: scroll, scroll;
 }
 
 .sync-bar {
-  background: rgba(255, 252, 255, 0.84);
+  background: rgba(255, 252, 255, 0.94);
   border-bottom: 1px solid rgba(226, 200, 252, 0.72);
   color: var(--ru-text-sub);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 /* =========================================================
@@ -65,11 +63,9 @@ body.main-page-active {
    ========================================================= */
 
 .main-header {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 243, 252, 0.9) 52%, rgba(238, 249, 255, 0.92) 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 243, 252, 0.92) 52%, rgba(238, 249, 255, 0.94) 100%);
   border: 1.5px solid rgba(230, 203, 255, 0.95);
   box-shadow: var(--ru-shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .header-kid-name {
@@ -122,11 +118,9 @@ body.main-page-active {
 
 
 .tabs {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.9);
   border: 1.5px solid rgba(232, 208, 255, 0.92);
   box-shadow: 0 6px 16px rgba(164, 126, 224, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .tab-btn {
@@ -145,11 +139,9 @@ body.main-page-active {
    ========================================================= */
 
 .date-bar {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.92);
   border: 1.5px solid var(--ru-border);
   box-shadow: var(--ru-shadow-card);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .date-text {
@@ -192,8 +184,6 @@ body.main-page-active {
   background: var(--ru-surface);
   border: 1.5px solid var(--ru-border);
   box-shadow: var(--ru-shadow-card);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
@@ -360,11 +350,9 @@ body.main-page-active {
 }
 
 .redeem-bar {
-  background: rgba(255, 252, 255, 0.94);
+  background: rgba(255, 252, 255, 0.96);
   border-top: 1.5px solid #e6cbfa;
   box-shadow: 0 -6px 18px rgba(164, 126, 224, 0.14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 /* =========================================================
