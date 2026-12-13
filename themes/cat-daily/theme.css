@@ -35,7 +35,7 @@ html[data-theme="cat-daily"] body.main-page-active {
     radial-gradient(circle at 12% 8%, rgba(255, 224, 184, 0.55) 0%, rgba(255, 249, 240, 0) 48%),
     radial-gradient(circle at 88% 90%, rgba(244, 157, 82, 0.18) 0%, rgba(255, 249, 240, 0) 52%),
     linear-gradient(180deg, #FFFBF3 0%, #FFF6E8 100%);
-  background-attachment: scroll, fixed, fixed, fixed;
+  background-attachment: scroll;
 }
 
 html[data-theme="cat-daily"] .sync-bar {

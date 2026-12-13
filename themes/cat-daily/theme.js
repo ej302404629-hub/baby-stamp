@@ -25,6 +25,8 @@
   let docObserver = null;
   let cats = [];
   let reduceMotion = false;
+  let onScrollHandler = null;
+  let onResizeHandler = null;
 
   const CAT_W = 64;
   const CAT_H = 72;
@@ -100,7 +102,6 @@
         height: 49px;
         flex-shrink: 0;
         overflow: visible;
-        filter: drop-shadow(0 2px 3px rgba(51, 44, 42, 0.2));
       }
 
       html[data-theme="cat-daily"] .inline-gear-icon .cat-daily-settings-svg {
@@ -223,7 +224,6 @@
         width: 100%;
         height: 100%;
         overflow: visible;
-        filter: drop-shadow(0 3px 3px rgba(51, 44, 42, 0.18));
       }
 
       /* 姿態切換：3/4 側面 / 正面轉身 / 蓄力 / 跳躍 / 抓爬 / 舔毛 / 翹腳 / 磨爪 / 拱背 / 伸展 / 睡覺 */
@@ -1521,6 +1521,19 @@
     filtered.sort((a, b) => a.diff - b.diff);
     return filtered;
   }
+  function findDynamicLandingTask(cat, minPerchY) {
+    const all = getEligibleTaskBoxes(null, cat);
+    const catCenterX = cat.jumpX + cat.w * 0.5;
+    const candidates = all.filter((item) => item.perchTopY >= minPerchY);
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => {
+      const aOverlap = catCenterX >= a.rect.left - 18 && catCenterX <= a.rect.right + 18 ? 0 : 1;
+      const bOverlap = catCenterX >= b.rect.left - 18 && catCenterX <= b.rect.right + 18 ? 0 : 1;
+      if (aOverlap !== bOverlap) return aOverlap - bOverlap;
+      return a.perchTopY - b.perchTopY;
+    });
+    return candidates[0];
+  }
 
   function isHostStillValid(el) {
     if (!el || !el.isConnected) return false;
@@ -1589,6 +1602,7 @@
     if (!groundLayerEl) return;
     cat.mode = "ground";
     cat.hostEl = null;
+    cat.hostWidth = 0;
     cat.targetHost = null;
     cat.x = clamp(x, 8, Math.max(16, window.innerWidth - cat.w - 8));
     cat.el.classList.remove("is-perched", "is-jumping");
@@ -1605,6 +1619,7 @@
     const r = hostEl.getBoundingClientRect();
     cat.mode = "perched";
     cat.hostEl = hostEl;
+    cat.hostWidth = r.width;
     cat.targetHost = null;
     const maxLocal = Math.max(10, r.width - cat.w - 10);
     cat.localX = clamp(localX, 10, maxLocal);
@@ -1658,22 +1673,32 @@
     const arcLift = dy < 0
       ? clamp(Math.abs(dy) * 0.24 + 42, 46, 86)
       : clamp(Math.abs(dy) * 0.14 + 34, 38, 66);
+    const gravity = 2400;
+    const peakY = Math.min(catRect.top, endY) - arcLift;
+    const upDist = Math.max(12, catRect.top - peakY);
+    const downDist = Math.max(4, endY - peakY);
+    const vy0 = -Math.sqrt(2 * gravity * upDist);
+    const tUp = Math.abs(vy0) / gravity;
+    const tDown = Math.sqrt((2 * downDist) / gravity);
+    const totalT = Math.max(0.25, tUp + tDown);
 
     cat.mode = "jumping";
     cat.jumpType = plan.type;
     cat.runAfterLand = !!plan.runAfterLand;
     cat.hostEl = null;
+    cat.hostWidth = 0;
     cat.targetHost = plan.type === "toTask" ? plan.hostEl : null;
     cat.targetLocalX = targetLocalX;
-    cat.jumpStartX = catRect.left;
-    cat.jumpStartY = catRect.top;
+    cat.jumpX = catRect.left;
+    cat.jumpY = catRect.top;
+    cat.jumpVx = dx / totalT;
+    cat.jumpVy = vy0;
+    cat.jumpGravity = gravity;
+    cat.jumpTargetY = endY;
     cat.jumpEndX = endX;
-    cat.jumpEndY = endY;
-    cat.jumpCtrlX = (catRect.left + endX) * 0.5;
-    cat.jumpCtrlY = Math.min(catRect.top, endY) - arcLift;
-    cat.jumpElapsed = 0;
     cat.jumpUpHeight = catRect.top - endY;
-    cat.jumpDuration = clamp(0.48 + Math.hypot(dx, dy) / 860, 0.48, 0.74);
+    cat.jumpApexChecked = false;
+    cat.jumpScrollDirty = false;
 
     setCatDir(cat, dx >= 0 ? 1 : -1);
     setCatVisualState(cat, "jump-up");
@@ -1686,7 +1711,7 @@
     if (cat.el.parentElement !== groundLayerEl) {
       groundLayerEl.appendChild(cat.el);
     }
-    cat.el.style.transform = `translate3d(${cat.jumpStartX.toFixed(1)}px, ${cat.jumpStartY.toFixed(1)}px, 0)`;
+    cat.el.style.transform = `translate3d(${cat.jumpX.toFixed(1)}px, ${cat.jumpY.toFixed(1)}px, 0)`;
     return true;
   }
 
@@ -1999,7 +2024,7 @@
       cat.climbing = null;
       cat.landTimer = 0;
       if (cat.mode === "jumping") {
-        mountCatOnGround(cat, cat.jumpEndX);
+        mountCatOnGround(cat, cat.jumpX ?? cat.x);
       }
       if (cat.state !== "sleep") {
         setCatVisualState(cat, "sleep");
@@ -2011,7 +2036,7 @@
       cat.turning = null;
       cat.pendingJump = null;
       cat.climbing = null;
-      if (cat.mode === "jumping") mountCatOnGround(cat, cat.jumpEndX);
+      if (cat.mode === "jumping") mountCatOnGround(cat, cat.jumpX ?? cat.x);
       if (cat.state !== "idle" && cat.state !== "sleep") {
         setCatVisualState(cat, cat.id === 1 ? "sleep" : "idle");
       }
@@ -2098,60 +2123,105 @@
       return;
     }
 
-    // 1. 騰空拋物線跳躍動畫（二次貝茲曲線 + 上升/下墜姿態切換）
+    // 1. 重力物理跳躍動畫（最高點與滑動時動態檢查落點，落空則順勢尋找下方任務框直到著地）
     if (cat.mode === "jumping") {
-      cat.jumpElapsed += dt;
-      const t = clamp(cat.jumpElapsed / cat.jumpDuration, 0, 1);
+      const prevY = cat.jumpY;
+      const prevVy = cat.jumpVy;
+      cat.jumpVy += cat.jumpGravity * dt;
+      cat.jumpX = clamp(cat.jumpX + cat.jumpVx * dt, 6, Math.max(12, window.innerWidth - cat.w - 6));
+      cat.jumpY += cat.jumpVy * dt;
 
-      if (cat.jumpType === "toTask" && cat.targetHost && isHostStillValid(cat.targetHost)) {
-        const hr = cat.targetHost.getBoundingClientRect();
-        if (hr.width >= cat.w + 20 && hr.height > 0) {
-          cat.jumpEndX = hr.left + clamp(cat.targetLocalX, 12, hr.width - cat.w - 12);
-          cat.jumpEndY = hr.top + cat.perchTopOffset;
-          cat.jumpCtrlX = (cat.jumpStartX + cat.jumpEndX) * 0.5;
-          const dyNow = cat.jumpEndY - cat.jumpStartY;
-          const arcLift = dyNow < 0
-            ? clamp(Math.abs(dyNow) * 0.24 + 42, 46, 86)
-            : clamp(Math.abs(dyNow) * 0.14 + 34, 38, 66);
-          cat.jumpCtrlY = Math.min(cat.jumpStartY, cat.jumpEndY) - arcLift;
-        }
-      }
-
-      const mt = 1 - t;
-      const curX = mt * mt * cat.jumpStartX + 2 * mt * t * cat.jumpCtrlX + t * t * cat.jumpEndX;
-      const curY = mt * mt * cat.jumpStartY + 2 * mt * t * cat.jumpCtrlY + t * t * cat.jumpEndY;
-      const vy = 2 * mt * (cat.jumpCtrlY - cat.jumpStartY) + 2 * t * (cat.jumpEndY - cat.jumpCtrlY);
-
-      if (vy < 0 && cat.state !== "jump-up") {
+      if (cat.jumpVy < 0 && cat.state !== "jump-up") {
         setCatVisualState(cat, "jump-up");
-      } else if (vy >= 0 && cat.state !== "jump-down") {
+      } else if (cat.jumpVy >= 0 && cat.state !== "jump-down") {
         setCatVisualState(cat, "jump-down");
       }
 
-      cat.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+      if (cat.jumpType === "toTask" && cat.jumpVy >= 0) {
+        const reachedApex = prevVy < 0 && !cat.jumpApexChecked;
+        if (reachedApex || cat.jumpScrollDirty) {
+          if (reachedApex) cat.jumpApexChecked = true;
+          cat.jumpScrollDirty = false;
 
-      if (t >= 1) {
-        if (cat.jumpType === "toTask" && cat.targetHost && isHostStillValid(cat.targetHost)) {
-          const hr = cat.targetHost.getBoundingClientRect();
-          if (hr.width >= cat.w + 20 && hr.height > 0) {
-            mountCatOnTask(cat, cat.targetHost, cat.jumpEndX - hr.left);
-            if (cat.breed === "orange" && cat.jumpUpHeight > 30 && !cat.descendingToGround && Math.random() < 0.75) {
-              cat.climbing = {
-                elapsed: 0,
-                duration: rand(1.15, 1.65),
-                startOffsetY: Math.round(32 * cat.scale)
-              };
-
-              setCatVisualState(cat, "climb");
-              cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, ${cat.climbing.startOffsetY}px, 0)`;
-              return;
+          let targetValid = false;
+          if (cat.targetHost && isHostStillValid(cat.targetHost)) {
+            const hr = cat.targetHost.getBoundingClientRect();
+            const floorTop = window.innerHeight - FLOOR_HEIGHT - getFloorSafeBottom();
+            if (hr.width >= cat.w + 20 && hr.height > 0 && hr.top >= 74 && hr.top <= floorTop - 38) {
+              const targetY = hr.top + cat.perchTopOffset;
+              if (targetY >= cat.jumpY - 12) {
+                cat.jumpTargetY = targetY;
+                targetValid = true;
+              }
             }
-            enterLandingPose(cat, () => finishTaskArrival(cat, false));
-            return;
+          }
+
+          if (!targetValid) {
+            const nextBox = findDynamicLandingTask(cat, cat.jumpY - 4);
+            if (nextBox) {
+              cat.targetHost = nextBox.el;
+              cat.jumpTargetY = nextBox.perchTopY;
+              const aimX = clamp(cat.jumpX, nextBox.rect.left + 10, Math.max(nextBox.rect.left + 10, nextBox.rect.right - cat.w - 10));
+              const fallDist = Math.max(10, cat.jumpTargetY - cat.jumpY);
+              const estTime = Math.max(0.12, (-cat.jumpVy + Math.sqrt(cat.jumpVy * cat.jumpVy + 2 * cat.jumpGravity * fallDist)) / cat.jumpGravity);
+              cat.jumpVx = clamp((aimX - cat.jumpX) / estTime, -260, 260);
+            } else {
+              cat.targetHost = null;
+              cat.jumpTargetY = getGroundTopY(cat);
+            }
           }
         }
 
-        mountCatOnGround(cat, cat.jumpEndX);
+        if (cat.targetHost && prevY <= cat.jumpTargetY + 12 && cat.jumpY >= cat.jumpTargetY) {
+          let landed = false;
+          if (isHostStillValid(cat.targetHost)) {
+            const hr = cat.targetHost.getBoundingClientRect();
+            const curTargetY = hr.top + cat.perchTopOffset;
+            const tol = Math.max(26, cat.jumpVy * dt + 14);
+            const catCenterX = cat.jumpX + cat.w * 0.5;
+            if (
+              hr.width >= cat.w + 20 &&
+              hr.height > 0 &&
+              Math.abs(curTargetY - cat.jumpY) <= tol &&
+              catCenterX >= hr.left - 14 &&
+              catCenterX <= hr.right + 14
+            ) {
+              mountCatOnTask(cat, cat.targetHost, cat.jumpX - hr.left);
+              if (cat.breed === "orange" && cat.jumpUpHeight > 30 && !cat.descendingToGround && Math.random() < 0.75) {
+                cat.climbing = {
+                  elapsed: 0,
+                  duration: rand(1.15, 1.65),
+                  startOffsetY: Math.round(32 * cat.scale)
+                };
+                setCatVisualState(cat, "climb");
+                cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, ${cat.climbing.startOffsetY}px, 0)`;
+                return;
+              }
+              enterLandingPose(cat, () => finishTaskArrival(cat, false));
+              landed = true;
+            }
+          }
+          if (landed) return;
+
+          const nextBox = findDynamicLandingTask(cat, cat.jumpY + 4);
+          if (nextBox) {
+            cat.targetHost = nextBox.el;
+            cat.jumpTargetY = nextBox.perchTopY;
+            const aimX = clamp(cat.jumpX, nextBox.rect.left + 10, Math.max(nextBox.rect.left + 10, nextBox.rect.right - cat.w - 10));
+            const fallDist = Math.max(10, cat.jumpTargetY - cat.jumpY);
+            const estTime = Math.max(0.12, (-cat.jumpVy + Math.sqrt(cat.jumpVy * cat.jumpVy + 2 * cat.jumpGravity * fallDist)) / cat.jumpGravity);
+            cat.jumpVx = clamp((aimX - cat.jumpX) / estTime, -260, 260);
+          } else {
+            cat.targetHost = null;
+            cat.jumpTargetY = getGroundTopY(cat);
+          }
+        }
+      }
+
+      const groundY = getGroundTopY(cat);
+      if (cat.jumpVy >= 0 && cat.jumpY >= groundY) {
+        cat.jumpY = groundY;
+        mountCatOnGround(cat, cat.jumpX);
         cat.descendingToGround = false;
         cat.climbHopsLeft = 0;
         const shouldRun = cat.runAfterLand;
@@ -2165,7 +2235,10 @@
             cat.timer = rand(3.0, 5.8);
           }
         });
+        return;
       }
+
+      cat.el.style.transform = `translate3d(${cat.jumpX.toFixed(1)}px, ${cat.jumpY.toFixed(1)}px, 0)`;
       return;
     }
 
@@ -2180,8 +2253,9 @@
         return;
       }
 
-      const hostW = cat.hostEl.offsetWidth;
+      const hostW = cat.hostWidth || cat.hostEl.offsetWidth;
       if (hostW === 0) return;
+      if (!cat.hostWidth) cat.hostWidth = hostW;
 
       const minX = 10;
       const maxX = Math.max(minX + 4, hostW - cat.w - 10);
@@ -2320,11 +2394,52 @@
     }
   }
 
-  function animationLoop(ts) {
+  function syncLoopState() {
+    if (!themeActive || document.hidden) {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      return;
+    }
 
-    if (!themeActive) return;
-    if (!lastFrameTs) lastFrameTs = ts;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
+    if (isMidnightLocked() || reduceMotion) {
+      for (let i = 0; i < cats.length; i++) {
+        updateCat(cats[i], 0);
+      }
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      return;
+    }
+
+    if (!rafId) {
+      lastFrameTs = 0;
+      rafId = window.requestAnimationFrame(animationLoop);
+    }
+  }
+
+  function animationLoop(ts) {
+    if (!themeActive || document.hidden) {
+      rafId = 0;
+      return;
+    }
+    if (isMidnightLocked() || reduceMotion) {
+      syncLoopState();
+      return;
+    }
+    if (!lastFrameTs) {
+      lastFrameTs = ts;
+      rafId = window.requestAnimationFrame(animationLoop);
+      return;
+    }
+    const elapsed = ts - lastFrameTs;
+    if (elapsed < 33) {
+      rafId = window.requestAnimationFrame(animationLoop);
+      return;
+    }
+    const dt = Math.min(0.08, Math.max(0.001, elapsed / 1000));
     lastFrameTs = ts;
 
     for (let i = 0; i < cats.length; i++) {
@@ -2356,6 +2471,35 @@
       cats = BREEDS.map((breed, idx) => createCatEntity(breed, idx));
     }
 
+    if (!onScrollHandler) {
+      onScrollHandler = () => {
+        if (!themeActive) return;
+        for (let i = 0; i < cats.length; i++) {
+          if (cats[i].mode === "jumping") {
+            cats[i].jumpScrollDirty = true;
+          }
+        }
+      };
+      window.addEventListener("scroll", onScrollHandler, { passive: true, capture: true });
+    }
+
+    if (!onResizeHandler) {
+      onResizeHandler = () => {
+        if (!themeActive) return;
+        const maxGroundRight = Math.max(16, window.innerWidth - 8);
+        for (let i = 0; i < cats.length; i++) {
+          const c = cats[i];
+          if (c.mode === "perched" && c.hostEl && c.hostEl.isConnected) {
+            c.hostWidth = c.hostEl.offsetWidth;
+          } else if (c.mode === "ground") {
+            c.x = clamp(c.x, 8, Math.max(16, maxGroundRight - c.w));
+            c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, 0px, 0)`;
+          }
+        }
+      };
+      window.addEventListener("resize", onResizeHandler, { passive: true });
+    }
+
     // 監聽任務牆變化（蓋章慶祝 & 新渲染後確保按鈕存在）
     const taskWall = document.getElementById("task-wall-list");
     if (taskWall && !taskObserver) {
@@ -2378,12 +2522,12 @@
       bodyObserver = new MutationObserver(() => {
         if (!themeActive) return;
         injectSettingsIcons();
+        syncLoopState();
       });
       bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"], childList: true });
     }
 
-    lastFrameTs = 0;
-    rafId = window.requestAnimationFrame(animationLoop);
+    syncLoopState();
   }
 
   function stopCatEngine() {
@@ -2393,6 +2537,14 @@
     if (rafId) {
       window.cancelAnimationFrame(rafId);
       rafId = 0;
+    }
+    if (onScrollHandler) {
+      window.removeEventListener("scroll", onScrollHandler, { capture: true });
+      onScrollHandler = null;
+    }
+    if (onResizeHandler) {
+      window.removeEventListener("resize", onResizeHandler);
+      onResizeHandler = null;
     }
     if (taskObserver) {
       taskObserver.disconnect();
@@ -2821,6 +2973,7 @@
     if (mq && typeof mq.addEventListener === "function") {
       mq.addEventListener("change", (e) => {
         reduceMotion = e.matches;
+        syncLoopState();
       });
     }
 
@@ -2836,16 +2989,7 @@
     docObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     document.addEventListener("visibilitychange", () => {
-      if (!themeActive) return;
-      if (document.hidden) {
-        if (rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-      } else if (!rafId) {
-        lastFrameTs = 0;
-        rafId = window.requestAnimationFrame(animationLoop);
-      }
+      syncLoopState();
     });
 
     syncThemeState();
