@@ -14,8 +14,8 @@
     src: "themes/mystic-wizard/video_1.webm?v=2", // 影片請放在 themes/mystic-wizard/ 資料夾內（更新影片時請遞增 v 版本號）
     introStart: 0.0,       // 影片淡入起始秒數（開頭已清除殘影，直接從頭播放飛入）
     flyStartAt: 2.1,       // 圖章起飛往魔法師身上飛去的影片時間點（約 3.0s 抵達正面轉身後的魔法師）
-    loopStart: 7.3,        // 兩頂帽子出現且星塵散去後，1 秒倒轉循環起點
-    loopEnd: 8.3,          // 1 秒倒轉循環終點（7.3s ⇄ 8.3s）
+    loopStart: 7.65,       // 兩頂帽子出現且星塵完全散去後的倒轉循環起點
+    loopEnd: 8.45,         // 倒轉循環終點（7.65s ⇄ 8.45s，避開 7.4s 前殘留星塵與 8.6s 閉眼轉頭）
     wizardPoint: { x: 0.49, y: 0.51 },
     hats: {
       left: {
