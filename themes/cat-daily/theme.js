@@ -75,6 +75,10 @@
   function isMidnightLocked() {
     return document.body.classList.contains("midnight-lock");
   }
+  function getMidnightScale() {
+    const raw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--midnight-scale"));
+    return !isNaN(raw) && raw > 0 ? raw : 1;
+  }
 
   /* =========================================================
      注入動態樣式（設定貓頭按鈕、三隻互動貓咪動畫、無障礙降動）
@@ -226,7 +230,7 @@
         overflow: visible;
       }
 
-      /* 姿態切換：3/4 側面 / 正面轉身 / 蓄力 / 跳躍 / 抓爬 / 舔毛 / 翹腳 / 磨爪 / 拱背 / 伸展 / 睡覺 */
+      /* 姿態切換：3/4 側面 / 正面轉身 / 蓄力 / 跳躍 / 抓爬 / 舔毛 / 翹腳 / 磨爪 / 拱背 / 伸展 / 睡覺 / 玻璃嚇一跳 / 敲玻璃 */
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-sleep,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-turn-front,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-crouch,
@@ -236,7 +240,9 @@
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-groom-leg,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-scratch,
       html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-arch,
-      html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-stretch {
+      html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-stretch,
+      html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-glass-startled,
+      html[data-theme="cat-daily"] .cat-daily-pet .cat-pose-glass-knock {
         display: none;
       }
 
@@ -252,7 +258,9 @@
       html[data-theme="cat-daily"] .cat-daily-pet.state-groom-leg .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-scratch .cat-pose-active,
       html[data-theme="cat-daily"] .cat-daily-pet.state-arch .cat-pose-active,
-      html[data-theme="cat-daily"] .cat-daily-pet.state-stretch .cat-pose-active {
+      html[data-theme="cat-daily"] .cat-daily-pet.state-stretch .cat-pose-active,
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-startled .cat-pose-active,
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-pose-active {
         display: none;
       }
 
@@ -415,6 +423,50 @@
       html[data-theme="cat-daily"] .cat-daily-pet.state-stretch .cat-stretch-wrap {
         transform-origin: 20px 66px;
         animation: catDailyStretchPose 3.6s ease-in-out infinite;
+      }
+      /* 跨日裱框被玻璃蓋住：嚇一跳 & 敲打玻璃 */
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-startled .cat-pose-glass-startled {
+        display: block;
+        transform-origin: 32px 66px;
+        animation: catDailyGlassStartle 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-pose-glass-knock {
+        display: block;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-body {
+        transform-origin: 32px 66px;
+        animation: catDailyGlassKnockBody 0.24s ease-in-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-paw-l {
+        transform-origin: 18px 46px;
+        animation: catDailyGlassKnockPawA 0.24s ease-in-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-paw-r {
+        transform-origin: 46px 46px;
+        animation: catDailyGlassKnockPawB 0.24s ease-in-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-ring-l {
+        transform-origin: 18px 46px;
+        animation: catDailyGlassKnockRingA 0.24s ease-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-ring-r {
+        transform-origin: 46px 46px;
+        animation: catDailyGlassKnockRingB 0.24s ease-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-tail {
+        transform-origin: 16px 56px;
+        animation: catDailyClimbTail 0.24s ease-in-out infinite;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-knock-sweat {
+        animation: catDailySweatPop 0.45s ease-out infinite;
       }
 
       @keyframes catDailyClimbKickA {
@@ -590,9 +642,16 @@
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-startled .cat-daily-bubble.is-alert,
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-startled .cat-daily-bubble.is-alert,
       html[data-theme="cat-daily"] .cat-daily-pet.state-happy .cat-daily-bubble.is-heart {
         opacity: 1;
         animation: catDailyPopBubble 0.65s ease-out forwards;
+      }
+
+      html[data-theme="cat-daily"] .cat-daily-pet.state-glass-knock .cat-daily-bubble.is-knock {
+        opacity: 1;
+        color: #D9532F;
+        animation: catDailyKnockBubble 0.36s ease-in-out infinite;
       }
 
       html[data-theme="cat-daily"] .cat-daily-pet.state-happy .cat-daily-bubble.is-heart {
@@ -658,6 +717,46 @@
         25% { transform: translate(-50%, -6px) scale(1.12); opacity: 1; }
         80% { transform: translate(-50%, -8px) scale(1); opacity: 1; }
         100% { transform: translate(-50%, -12px) scale(0.92); opacity: 0; }
+      }
+      @keyframes catDailyGlassStartle {
+        0% { transform: translateY(0px) scale(1, 1); }
+        32% { transform: translateY(-11px) scale(0.91, 1.13); }
+        68% { transform: translateY(-2px) scale(1.06, 0.94); }
+        100% { transform: translateY(0px) scale(1, 1); }
+      }
+
+      @keyframes catDailyGlassKnockBody {
+        0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+        50% { transform: translateY(-1.8px) rotate(1.5deg); }
+      }
+
+      @keyframes catDailyGlassKnockPawA {
+        0%, 100% { transform: translateY(2.5px) scale(0.92); }
+        42% { transform: translateY(-3.5px) scale(1.18); }
+        62% { transform: translateY(-1.5px) scale(1.08); }
+      }
+
+      @keyframes catDailyGlassKnockPawB {
+        0%, 100% { transform: translateY(-3.5px) scale(1.18); }
+        50% { transform: translateY(2.5px) scale(0.92); }
+      }
+
+      @keyframes catDailyGlassKnockRingA {
+        0%, 28% { opacity: 0; transform: scale(0.65); }
+        46% { opacity: 0.95; transform: scale(1.08); }
+        100% { opacity: 0; transform: scale(1.38); }
+      }
+
+      @keyframes catDailyGlassKnockRingB {
+        0% { opacity: 0.95; transform: scale(1.08); }
+        48% { opacity: 0; transform: scale(1.38); }
+        52%, 82% { opacity: 0; transform: scale(0.65); }
+        100% { opacity: 0.95; transform: scale(1.08); }
+      }
+
+      @keyframes catDailyKnockBubble {
+        0%, 100% { transform: translate(-50%, -2px) scale(0.96) rotate(-3deg); }
+        50% { transform: translate(-50%, -7px) scale(1.08) rotate(3deg); }
       }
 
       /* 畫框角落徽章放大並完全蓋住四邊交界 */
@@ -725,6 +824,14 @@
         html[data-theme="cat-daily"] .cat-scratch-marks,
         html[data-theme="cat-daily"] .cat-arch-wrap,
         html[data-theme="cat-daily"] .cat-stretch-wrap,
+        html[data-theme="cat-daily"] .cat-pose-glass-startled,
+        html[data-theme="cat-daily"] .cat-knock-body,
+        html[data-theme="cat-daily"] .cat-knock-paw-l,
+        html[data-theme="cat-daily"] .cat-knock-paw-r,
+        html[data-theme="cat-daily"] .cat-knock-ring-l,
+        html[data-theme="cat-daily"] .cat-knock-ring-r,
+        html[data-theme="cat-daily"] .cat-knock-tail,
+        html[data-theme="cat-daily"] .cat-knock-sweat,
         html[data-theme="cat-daily"] .cat-daily-bubble,
         html[data-theme="cat-daily"] .cat-corner-peek {
           animation: none !important;
@@ -1033,6 +1140,19 @@
           <ellipse cx="43.8" cy="33.0" rx="3.0" ry="1.7" fill="#F8A8B6" opacity="0.82"/>
           <path d="M 22.8 27.0 L 27.0 29.2 L 22.8 31.4 M 41.2 27.0 L 37.0 29.2 L 41.2 31.4" fill="none" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
           <ellipse cx="32.0" cy="33.4" rx="2.1" ry="1.6" fill="#F79CA6" stroke="${ink}" stroke-width="1.3"/>
+        `;
+      } else if (mode === "shock" || mode === "panic") {
+        faceHTML = `
+          <ellipse cx="19.8" cy="33.4" rx="2.8" ry="1.6" fill="#F8A8B6" opacity="0.72"/>
+          <ellipse cx="44.2" cy="33.4" rx="2.8" ry="1.6" fill="#F8A8B6" opacity="0.72"/>
+          <circle cx="24.8" cy="28.6" r="3.4" fill="#FFFFFF" stroke="${ink}" stroke-width="1.6"/>
+          <circle cx="25.0" cy="28.6" r="1.25" fill="${ink}"/>
+          <circle cx="39.2" cy="28.6" r="3.4" fill="#FFFFFF" stroke="${ink}" stroke-width="1.6"/>
+          <circle cx="39.0" cy="28.6" r="1.25" fill="${ink}"/>
+          ${mode === "panic"
+            ? `<path d="M 21.4 24.4 L 27.4 25.8 M 42.6 24.4 L 36.6 25.8" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`
+            : ""}
+          <ellipse cx="32.0" cy="33.8" rx="${mode === "shock" ? 2.4 : 2.2}" ry="${mode === "shock" ? 2.8 : 2.3}" fill="#F79CA6" stroke="${ink}" stroke-width="1.4"/>
         `;
       } else {
         faceHTML = `
@@ -1389,6 +1509,74 @@
             ${renderHead34(11.5, 22.0, "closed")}
           </g>
         </g>
+
+        <!-- 12. 跨日裱框被玻璃蓋住：正面嚇一跳姿態 -->
+        <g class="cat-pose-glass-startled">
+          <ellipse cx="32" cy="67.2" rx="${isFat ? 21 : 17.5}" ry="3.8" fill="#6E594E" opacity="0.22"/>
+          <path d="M 18.8 54.0 C 12.0 47.0, 9.6 38.6, 12.2 31.8 C 13.4 29.0, 16.8 30.0, 15.8 33.2 C 14.0 39.0, 16.0 46.2, 20.6 51.6"
+                fill="${tailFill}" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${BODY_FRONT_D}" fill="${bodyFill}"/>
+          <g clip-path="url(#${cid}_bf)">${renderFrontBodyCoat()}</g>
+          <path d="${BODY_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/>
+          <g transform="rotate(-38 17 48)">
+            ${renderSeamlessLimb(13.4, 38.0, 7.2, 13.0, isTux ? bellyFill : bodyFill, pawFill, 4.2, "#F8B4BC")}
+          </g>
+          <g transform="rotate(38 47 48)">
+            ${renderSeamlessLimb(43.4, 38.0, 7.2, 13.0, isTux ? bellyFill : bodyFill, pawFill, 4.2, "#F8B4BC")}
+          </g>
+          ${renderHeadFront(0, 6.5, "shock")}
+          <g stroke="#E0782D" stroke-width="2" stroke-linecap="round">
+            <line x1="8.5" y1="12.5" x2="13.5" y2="16.0"/>
+            <line x1="55.5" y1="12.5" x2="50.5" y2="16.0"/>
+            <line x1="32.0" y1="4.5" x2="32.0" y2="10.0"/>
+          </g>
+        </g>
+
+        <!-- 13. 跨日裱框被玻璃蓋住：正面雙掌拍打玻璃姿態 -->
+        <g class="cat-pose-glass-knock">
+          <ellipse cx="32" cy="67.2" rx="${isFat ? 21 : 17.5}" ry="3.8" fill="#6E594E" opacity="0.22"/>
+          <g class="cat-knock-body">
+            <g class="cat-knock-tail">
+              ${renderTailPath(
+                "M 18.8 56.2 C 11.8 55.6, 8.6 49.8, 11.2 45.2 C 12.6 42.6, 16.0 43.6, 15.2 46.6 C 14.2 49.8, 16.0 52.2, 19.6 53.2",
+                12.2, 45.0,
+                "M 10.6 48.8 L 14.8 49.8 M 11.4 52.6 L 15.4 53.4"
+              )}
+            </g>
+            <path d="${BODY_FRONT_D}" fill="${bodyFill}"/>
+            <g clip-path="url(#${cid}_bf)">${renderFrontBodyCoat()}</g>
+            <path d="${BODY_FRONT_D}" fill="none" stroke="${ink}" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/>
+            ${renderHeadFront(0, 8.0, "panic")}
+            <g class="cat-knock-sweat">
+              <path d="M 9.6 18.0 Q 12.4 22.0 9.6 23.6 Q 6.8 22.0 9.6 18.0 Z" fill="#7CD0FF" stroke="#2D7BB6" stroke-width="1.3"/>
+              <path d="M 54.4 17.0 Q 57.2 21.0 54.4 22.6 Q 51.6 21.0 54.4 17.0 Z" fill="#7CD0FF" stroke="#2D7BB6" stroke-width="1.3"/>
+            </g>
+          </g>
+          <!-- 左掌敲玻璃＋肉球＋玻璃震動波紋 -->
+          <g class="cat-knock-paw-l">
+            <ellipse cx="18.0" cy="46.5" rx="6.2" ry="5.6" fill="${pawFill}" stroke="${ink}" stroke-width="2.05"/>
+            <ellipse cx="18.0" cy="48.0" rx="2.7" ry="2.0" fill="#F8B4BC"/>
+            <circle cx="15.1" cy="44.8" r="1.05" fill="#F8B4BC"/>
+            <circle cx="18.0" cy="44.0" r="1.1" fill="#F8B4BC"/>
+            <circle cx="20.9" cy="44.8" r="1.05" fill="#F8B4BC"/>
+          </g>
+          <g class="cat-knock-ring-l" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="18.0" cy="46.5" r="8.6" stroke="#7CD0FF" stroke-dasharray="5 4"/>
+            <path d="M 9.2 40.5 L 11.8 42.5 M 9.0 52.0 L 11.8 50.2"/>
+          </g>
+          <!-- 右掌敲玻璃＋肉球＋玻璃震動波紋 -->
+          <g class="cat-knock-paw-r">
+            <ellipse cx="46.0" cy="46.5" rx="6.2" ry="5.6" fill="${pawFill}" stroke="${ink}" stroke-width="2.05"/>
+            <ellipse cx="46.0" cy="48.0" rx="2.7" ry="2.0" fill="#F8B4BC"/>
+            <circle cx="43.1" cy="44.8" r="1.05" fill="#F8B4BC"/>
+            <circle cx="46.0" cy="44.0" r="1.1" fill="#F8B4BC"/>
+            <circle cx="48.9" cy="44.8" r="1.05" fill="#F8B4BC"/>
+          </g>
+          <g class="cat-knock-ring-r" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="46.0" cy="46.5" r="8.6" stroke="#7CD0FF" stroke-dasharray="5 4"/>
+            <path d="M 54.8 40.5 L 52.2 42.5 M 55.0 52.0 L 52.2 50.2"/>
+          </g>
+        </g>
       </svg>
     `;
   }
@@ -1571,7 +1759,9 @@
       "state-stretch",
       "state-startled",
       "state-scurry",
-      "state-happy"
+      "state-happy",
+      "state-glass-startled",
+      "state-glass-knock"
     );
     cat.el.classList.add(`state-${state}`);
   }
@@ -1852,6 +2042,7 @@
       <span class="cat-daily-bubble is-zzz" aria-hidden="true">zZz</span>
       <span class="cat-daily-bubble is-alert" aria-hidden="true">!</span>
       <span class="cat-daily-bubble is-heart" aria-hidden="true">♥</span>
+      <span class="cat-daily-bubble is-knock" aria-hidden="true">咚咚!</span>
     `;
 
     const scale = BREED_SCALES[breed] || 1;
@@ -1896,7 +2087,9 @@
       hostEl: null,
       targetHost: null,
       scurryPending: false,
-      runAfterLand: false
+      runAfterLand: false,
+      trappedInGlass: false,
+      trapTimer: 0
     };
 
     setCatDir(cat, cat.dir);
@@ -1927,6 +2120,59 @@
         setCatVisualState(cat, "happy");
         cat.timer = 1.1;
       }
+    });
+  }
+  function triggerGlassTrappedCats(frameBox) {
+    if (!themeActive || !frameBox) return;
+    const scale = getMidnightScale();
+    cats.forEach((cat) => {
+      if (cat.mode !== "perched" || !cat.hostEl || cat.trappedInGlass) return;
+      if (!frameBox.contains(cat.hostEl)) return;
+
+      cat.trappedInGlass = true;
+      cat.turning = null;
+      cat.pendingJump = null;
+      cat.climbing = null;
+      cat.landTimer = 0;
+      cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+      if (cat.trapTimer) {
+        clearTimeout(cat.trapTimer);
+        cat.trapTimer = 0;
+      }
+
+      if (reduceMotion) {
+        setCatVisualState(cat, "glass-knock");
+        return;
+      }
+
+      const hitDelay = Math.round(360 * scale);
+      const knockDelay = Math.round(420 * scale);
+      cat.trapTimer = setTimeout(() => {
+        cat.trapTimer = 0;
+        if (!themeActive || !cat.trappedInGlass) return;
+        setCatVisualState(cat, "glass-startled");
+        cat.trapTimer = setTimeout(() => {
+          cat.trapTimer = 0;
+          if (!themeActive || !cat.trappedInGlass) return;
+          setCatVisualState(cat, "glass-knock");
+        }, knockDelay);
+      }, hitDelay);
+    });
+  }
+
+  function rescueCatFromRemovedTask(taskEl) {
+    if (!themeActive || !taskEl) return;
+    cats.forEach((cat) => {
+      if (cat.mode !== "perched" || cat.hostEl !== taskEl || cat.trappedInGlass) return;
+      cat.turning = null;
+      cat.pendingJump = null;
+      cat.climbing = null;
+      cat.landTimer = 0;
+      cat.descendingToGround = false;
+      cat.climbHopsLeft = 0;
+      mountCatOnGround(cat, rand(16, Math.max(24, window.innerWidth - cat.w - 16)));
+      setCatVisualState(cat, isMidnightLocked() ? "sleep" : "walk");
+      cat.timer = rand(2.5, 5.0);
     });
   }
 
@@ -2021,15 +2267,35 @@
     if (isMidnightLocked()) {
       cat.turning = null;
       cat.pendingJump = null;
-      cat.climbing = null;
+      if (cat.climbing) {
+        cat.climbing = null;
+        if (cat.mode === "perched") {
+          cat.el.style.transform = `translate3d(${cat.localX.toFixed(1)}px, 0px, 0)`;
+        }
+      }
       cat.landTimer = 0;
       if (cat.mode === "jumping") {
         mountCatOnGround(cat, cat.jumpX ?? cat.x);
       }
-      if (cat.state !== "sleep") {
+      if (!cat.trappedInGlass && cat.state !== "sleep") {
         setCatVisualState(cat, "sleep");
       }
       return;
+    }
+
+    if (cat.trappedInGlass) {
+      if (cat.trapTimer) {
+        clearTimeout(cat.trapTimer);
+        cat.trapTimer = 0;
+      }
+      cat.trappedInGlass = false;
+      if (cat.mode === "perched" && (!isHostStillValid(cat.hostEl) || cat.hostEl.closest(".history-frame-box"))) {
+        cat.descendingToGround = false;
+        cat.climbHopsLeft = 0;
+        mountCatOnGround(cat, rand(16, Math.max(24, window.innerWidth - cat.w - 16)));
+      }
+      setCatVisualState(cat, "walk");
+      cat.timer = rand(2.5, 5.0);
     }
 
     if (reduceMotion) {
@@ -2511,6 +2777,12 @@
               const parentTask = target.closest(".task-item");
               triggerHappyCats(parentTask);
             }
+            if (target.classList && target.classList.contains("history-frame-box") && target.classList.contains("anim-glass-in")) {
+              triggerGlassTrappedCats(target);
+            }
+            if (target.classList && target.classList.contains("task-item") && target.classList.contains("task-pop-out")) {
+              rescueCatFromRemovedTask(target);
+            }
           }
         }
       });
@@ -2556,6 +2828,10 @@
     }
 
     cats.forEach((cat) => {
+      if (cat.trapTimer) {
+        clearTimeout(cat.trapTimer);
+        cat.trapTimer = 0;
+      }
       if (cat.el && cat.el.parentElement) {
         cat.el.parentElement.removeChild(cat.el);
       }
