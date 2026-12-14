@@ -12,25 +12,25 @@
   };
   const MAGIC_VIDEO = {
     src: "themes/mystic-wizard/video_1.webm", // 影片請放在 themes/mystic-wizard/ 資料夾內
-    introStart: 0.4,       // 影片淡入起始秒數
-    flyStartAt: 1.35,      // 圖章起飛往魔法師身上飛去的影片時間點
-    loopStart: 6.5,        // 兩頂帽子出現後，1 秒倒轉循環起點
-    loopEnd: 7.5,          // 1 秒倒轉循環終點（6.5s ⇄ 7.5s）
-    wizardPoint: { x: 0.5, y: 0.52 },
+    introStart: 0.0,       // 影片淡入起始秒數（開頭已清除殘影，直接從頭播放飛入）
+    flyStartAt: 2.1,       // 圖章起飛往魔法師身上飛去的影片時間點（約 3.0s 抵達正面轉身後的魔法師）
+    loopStart: 7.3,        // 兩頂帽子出現且星塵散去後，1 秒倒轉循環起點
+    loopEnd: 8.3,          // 1 秒倒轉循環終點（7.3s ⇄ 8.3s）
+    wizardPoint: { x: 0.49, y: 0.51 },
     hats: {
       left: {
-        start: 8.75,       // 左帽開啟起點
-        revealAt: 9.45,    // 左帽全開金光處（猜對時顯示發光 SVG 圖章）
-        holdAt: 9.95,      // 猜對定格時間點
-        wrongEnd: 10.25,   // 猜錯播完結束點
-        point: { x: 0.19, y: 0.46 }
+        start: 8.65,       // 左帽開啟起點
+        revealAt: 9.15,    // 左帽全開處（猜對時顯示發光 SVG 圖章）
+        holdAt: 9.85,      // 猜對定格時間點
+        wrongEnd: 10.9,    // 猜錯播完帽子蓋回結束點
+        point: { x: 0.24, y: 0.62 }
       },
       right: {
-        start: 11.25,      // 右帽開啟起點（跳過左帽）
-        revealAt: 11.95,   // 右帽全開金光處（猜對時顯示發光 SVG 圖章）
-        holdAt: 12.7,      // 猜對定格時間點
-        wrongEnd: 13.2,    // 猜錯播完結束點
-        point: { x: 0.82, y: 0.46 }
+        start: 12.4,       // 右帽開啟起點（跳過左帽）
+        revealAt: 12.9,    // 右帽全開處（猜對時顯示發光 SVG 圖章）
+        holdAt: 13.6,      // 猜對定格時間點
+        wrongEnd: 14.45,   // 猜錯播完帽子蓋回結束點
+        point: { x: 0.75, y: 0.62 }
       }
     }
   };
@@ -201,7 +201,7 @@
       .mw-video-backdrop {
         position: absolute;
         inset: 0;
-        background: #141838;
+        background: #141226;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -244,16 +244,16 @@
         -webkit-tap-highlight-color: transparent;
       }
       .mw-hat-left {
-        left: 1%;
-        top: 35%;
-        width: 35%;
-        height: 21%;
+        left: 7%;
+        top: 52%;
+        width: 36%;
+        height: 17%;
       }
       .mw-hat-right {
-        left: 64%;
-        top: 37%;
-        width: 35%;
-        height: 21%;
+        left: 55%;
+        top: 52%;
+        width: 36%;
+        height: 17%;
       }
       .mw-hat-hotspot.is-selectable {
         pointer-events: auto;
