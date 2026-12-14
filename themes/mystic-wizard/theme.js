@@ -11,7 +11,7 @@
     hideSvgSceneOnVideo: true
   };
   const MAGIC_VIDEO = {
-    src: "themes/mystic-wizard/video_1.webm", // 影片請放在 themes/mystic-wizard/ 資料夾內
+    src: "themes/mystic-wizard/video_1.webm?v=2", // 影片請放在 themes/mystic-wizard/ 資料夾內（更新影片時請遞增 v 版本號）
     introStart: 0.0,       // 影片淡入起始秒數（開頭已清除殘影，直接從頭播放飛入）
     flyStartAt: 2.1,       // 圖章起飛往魔法師身上飛去的影片時間點（約 3.0s 抵達正面轉身後的魔法師）
     loopStart: 7.3,        // 兩頂帽子出現且星塵散去後，1 秒倒轉循環起點
