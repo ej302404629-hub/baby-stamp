@@ -3883,7 +3883,7 @@
   <div id="kid-switch-overlay" class="kid-switch-overlay hidden"></div>
   <!-- 兌換大獎勵互動慶祝特效層 -->
   <div id="bigreward-overlay" class="bigreward-overlay hidden">
-    <video id="bigreward-video" class="bigreward-video" src="redeem.mp4" playsinline webkit-playsinline preload="metadata"></video>
+    <video id="bigreward-video" class="bigreward-video" src="videos/redeem.mp4" playsinline webkit-playsinline preload="metadata"></video>
     <div id="bigreward-flash" class="bigreward-flash"></div>
     <div id="bigreward-stage" class="bigreward-stage"></div>
   </div>
@@ -10981,10 +10981,20 @@
       };
       levelUpAutoTimer = setTimeout(closeLevelUp, 4500);
     }
-    // === 兌換大獎勵互動慶祝動畫（圖章匯聚 -> 寶貝親手點開寶箱 -> 煙火與大獎勵登場）===
+    // === 兌換大獎勵互動慶祝動畫（支援主題完全自定義互動模式與預設寶箱影片）===
     let bigRewardAnimId = null;
     let bigRewardCloseTimer = null;
     let bigRewardStallTimer = null;
+    let bigRewardCleanupFn = null;
+    let bigRewardSessionSeq = 0;
+
+    function runBigRewardCleanup() {
+      if (typeof bigRewardCleanupFn === "function") {
+        const fn = bigRewardCleanupFn;
+        bigRewardCleanupFn = null;
+        try { fn(); } catch (e) {}
+      }
+    }
     function getHandDrawnSwipeUpArrowSVG() {
       return `<svg class="bigreward-swipe-arrow" viewBox="0 0 90 128" aria-hidden="true">
         <!-- 手繪風格雙層描邊向上箭頭 -->
@@ -11043,9 +11053,12 @@
     }
 
     function closeBigRewardCelebration() {
+      bigRewardSessionSeq++;
+      runBigRewardCleanup();
+
       const overlay = document.getElementById("bigreward-overlay");
       const video = document.getElementById("bigreward-video");
-      if (!overlay || overlay.classList.contains("hidden")) return;
+      if (!overlay) return;
 
       if (bigRewardAnimId) {
         cancelAnimationFrame(bigRewardAnimId);
@@ -11054,6 +11067,8 @@
       if (video) {
         video.onended = null;
         video.onerror = null;
+        video.ontimeupdate = null;
+        video.loop = false;
         try {
           video.pause();
           video.currentTime = 0;
@@ -11062,13 +11077,101 @@
 
       clearTimeout(bigRewardCloseTimer);
       clearTimeout(bigRewardStallTimer);
+      if (overlay.classList.contains("hidden")) {
+        overlay.style.cssText = "";
+        if (video) video.style.cssText = "";
+        document.getElementById("bigreward-stage").innerHTML = "";
+        document.getElementById("bigreward-flash")?.classList.remove("active");
+        return;
+      }
+
       overlay.classList.add("fade-out");
       bigRewardCloseTimer = setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.classList.remove("fade-out");
+        overlay.style.cssText = "";
+        if (video) video.style.cssText = "";
         document.getElementById("bigreward-stage").innerHTML = "";
         document.getElementById("bigreward-flash")?.classList.remove("active");
       }, 280);
+    }
+
+    const DEFAULT_BIG_REWARD_VIDEO = {
+      src: "videos/redeem.mp4",
+      loopStart: 3.0,
+      loopEnd: 5.25,
+      openStart: 5.4,
+      revealTime: 7.6,
+      swipeLabel: "往上滑打開寶箱",
+      interactionMode: "swipe-up",
+      tapCount: 3,
+      holdDuration: 900,
+      promptIconSVG: "",
+      rewardFrameSVG: "",
+      renderPrompt: null,
+      onWaiting: null,
+      onPhaseChange: null,
+      renderReveal: null,
+      onCleanup: null
+    };
+
+    function getBigRewardVideoConfig() {
+      const plugin = getActiveThemePlugin();
+      let raw = null;
+      if (typeof plugin?.getBigRewardVideo === "function") {
+        try { raw = plugin.getBigRewardVideo(); } catch (e) { raw = null; }
+      } else if (plugin?.bigRewardVideo) {
+        raw = plugin.bigRewardVideo;
+      } else if (state.activeThemeId) {
+        const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+        const found = catalog.find((t) => t && t.id === state.activeThemeId);
+        if (found?.bigRewardVideo) raw = found.bigRewardVideo;
+      }
+
+      const baseCfg = {
+        ...DEFAULT_BIG_REWARD_VIDEO,
+        renderPrompt: typeof plugin?.renderBigRewardPrompt === "function" ? plugin.renderBigRewardPrompt : null,
+        onWaiting: typeof plugin?.onBigRewardWaiting === "function" ? plugin.onBigRewardWaiting : null,
+        onPhaseChange: typeof plugin?.onBigRewardPhaseChange === "function" ? plugin.onBigRewardPhaseChange : null,
+        renderReveal: typeof plugin?.renderBigRewardReveal === "function" ? plugin.renderBigRewardReveal : null,
+        onCleanup: typeof plugin?.onBigRewardCleanup === "function" ? plugin.onBigRewardCleanup : null
+      };
+
+      if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        return trimmed ? { ...baseCfg, src: trimmed } : baseCfg;
+      }
+      if (!raw || typeof raw !== "object") {
+        return baseCfg;
+      }
+
+      const pickTime = (val, fallback) => {
+        const num = Number(val);
+        return Number.isFinite(num) && num >= 0 ? num : fallback;
+      };
+      const customSrc = typeof raw.src === "string" ? raw.src.trim() : "";
+      const customLabel = typeof raw.swipeLabel === "string" ? raw.swipeLabel.trim() : "";
+      const validModes = new Set(["swipe-up", "swipe-down", "swipe-left", "swipe-right", "tap", "multi-tap", "hold", "custom"]);
+      const rawMode = typeof raw.interactionMode === "string" ? raw.interactionMode.trim().toLowerCase() : "";
+
+      return {
+        src: customSrc || baseCfg.src,
+        loopStart: pickTime(raw.loopStart, baseCfg.loopStart),
+        loopEnd: pickTime(raw.loopEnd, baseCfg.loopEnd),
+        openStart: pickTime(raw.openStart, baseCfg.openStart),
+        revealTime: pickTime(raw.revealTime, baseCfg.revealTime),
+        swipeLabel: customLabel || baseCfg.swipeLabel,
+        interactionMode: validModes.has(rawMode) ? rawMode : baseCfg.interactionMode,
+        tapCount: Math.max(2, Math.min(20, Math.floor(Number(raw.tapCount) || baseCfg.tapCount))),
+        holdDuration: Math.max(250, Math.min(5000, Math.floor(Number(raw.holdDuration) || baseCfg.holdDuration))),
+        promptIconSVG: typeof raw.promptIconSVG === "string" ? raw.promptIconSVG : "",
+        rewardFrameSVG: typeof raw.rewardFrameSVG === "string" ? raw.rewardFrameSVG : "",
+        renderPrompt: typeof raw.renderPrompt === "function" ? raw.renderPrompt : baseCfg.renderPrompt,
+        onWaiting: typeof raw.onWaiting === "function" ? raw.onWaiting : baseCfg.onWaiting,
+        onPhaseChange: typeof raw.onPhaseChange === "function" ? raw.onPhaseChange : baseCfg.onPhaseChange,
+        renderReveal: typeof raw.renderReveal === "function" ? raw.renderReveal : baseCfg.renderReveal,
+        onCleanup: typeof raw.onCleanup === "function" ? raw.onCleanup : baseCfg.onCleanup
+      };
     }
 
     function playBigRewardCelebration({ kidId, name, target, image }) {
@@ -11078,18 +11181,35 @@
       const stage = document.getElementById("bigreward-stage");
       if (!overlay || !video || !stage) return;
 
+      const sessionToken = ++bigRewardSessionSeq;
+      runBigRewardCleanup();
       if (bigRewardAnimId) {
         cancelAnimationFrame(bigRewardAnimId);
         bigRewardAnimId = null;
       }
       clearTimeout(bigRewardCloseTimer);
+      clearTimeout(bigRewardStallTimer);
 
-      const LOOP_START = 3.6;
-      const LOOP_END = 5.52;
-      const OPEN_START = 5.62;
-      const REVEAL_TIME = 7.3;
+      overlay.style.cssText = "";
+      video.style.cssText = "";
+      video.loop = false;
+      video.onended = null;
+      video.onerror = null;
+      video.ontimeupdate = null;
+      stage.innerHTML = "";
+      if (flashEl) flashEl.classList.remove("active");
 
+      const activePlugin = getActiveThemePlugin();
+      const videoCfg = getBigRewardVideoConfig();
+      const kid = getActiveKids()[kidId] || null;
+      let activeCfg = { ...videoCfg };
+      let fellBackToDefault = activeCfg.src === DEFAULT_BIG_REWARD_VIDEO.src;
       let phase = "intro"; // "intro" | "waiting" | "opening" | "revealed"
+      let defaultFlowStarted = false;
+
+      if (typeof activeCfg.onCleanup === "function") {
+        bigRewardCleanupFn = activeCfg.onCleanup;
+      }
 
       const trophySVG = `
         <svg viewBox="0 0 120 120" width="112" height="112">
@@ -11101,102 +11221,30 @@
           <polygon points="60,38 64,48 75,48 66,54 69,64 60,58 51,64 54,54 45,48 56,48" fill="#fef9c3"/>
         </svg>`;
 
-      function triggerOpenChest() {
-        if (phase !== "waiting") return;
-        phase = "opening";
-        const zone = document.getElementById("bigreward-swipe-zone");
-        if (zone) zone.classList.add("hide");
-        if (navigator.vibrate) navigator.vibrate([40, 30, 80]);
-        video.muted = false;
-        if (video.currentTime < OPEN_START) {
-          video.currentTime = OPEN_START;
-        }
-        video.play().catch(() => {
-          video.muted = true;
-          video.play().catch(() => {
-            revealBigReward();
-          });
-        });
-        clearTimeout(bigRewardStallTimer);
-        bigRewardStallTimer = setTimeout(() => {
-          if (!overlay.classList.contains("hidden") && phase === "opening") {
-            revealBigReward();
-          }
-        }, 4000);
+      function triggerFlash() {
+        if (!flashEl) return;
+        flashEl.classList.remove("active");
+        void flashEl.offsetWidth;
+        flashEl.classList.add("active");
       }
 
-      function showSwipePrompt() {
-        stage.innerHTML = `
-          <div class="bigreward-swipe-zone" id="bigreward-swipe-zone">
-            ${getHandDrawnSwipeUpArrowSVG()}
-            <div class="bigreward-swipe-label">往上滑打開寶箱</div>
-          </div>`;
-
-        const zone = document.getElementById("bigreward-swipe-zone");
-        let startX = 0, startY = 0, tracking = false;
-
-        zone.addEventListener("touchstart", (e) => {
-          if (e.touches.length !== 1) return;
-          tracking = true;
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-        }, { passive: true });
-
-        zone.addEventListener("touchmove", (e) => {
-          if (!tracking || e.touches.length !== 1) return;
-          const dx = e.touches[0].clientX - startX;
-          const dy = e.touches[0].clientY - startY;
-          if (dy <= -36 && Math.abs(dy) > Math.abs(dx)) {
-            tracking = false;
-            triggerOpenChest();
-          }
-        }, { passive: true });
-
-        zone.addEventListener("touchend", (e) => {
-          if (!tracking || e.changedTouches.length !== 1) return;
-          const dx = e.changedTouches[0].clientX - startX;
-          const dy = e.changedTouches[0].clientY - startY;
-          tracking = false;
-          if (dy <= -36 && Math.abs(dy) > Math.abs(dx)) {
-            triggerOpenChest();
-          }
-        }, { passive: true });
-
-        // 支援電腦端滑鼠按住往上拖曳測試
-        zone.addEventListener("mousedown", (e) => {
-          tracking = true;
-          startX = e.clientX;
-          startY = e.clientY;
-        });
-        zone.addEventListener("mousemove", (e) => {
-          if (!tracking) return;
-          const dx = e.clientX - startX;
-          const dy = e.clientY - startY;
-          if (dy <= -36 && Math.abs(dy) > Math.abs(dx)) {
-            tracking = false;
-            triggerOpenChest();
-          }
-        });
-        zone.addEventListener("mouseup", () => { tracking = false; });
-        zone.addEventListener("mouseleave", () => { tracking = false; });
-      }
-
-      function revealBigReward() {
-        if (phase === "revealed") return;
-        phase = "revealed";
-        clearTimeout(bigRewardStallTimer);
-        if (bigRewardAnimId) {
-          cancelAnimationFrame(bigRewardAnimId);
-          bigRewardAnimId = null;
-        }
+      function renderDefaultRewardCard() {
+        if (sessionToken !== bigRewardSessionSeq) return;
         if (navigator.vibrate) navigator.vibrate([50, 40, 100]);
+        triggerFlash();
 
-        if (flashEl) {
-          flashEl.classList.remove("active");
-          void flashEl.offsetWidth;
-          flashEl.classList.add("active");
+        if (typeof activeCfg.renderReveal === "function") {
+          const customReveal = activeCfg.renderReveal(themeCtx);
+          if (typeof customReveal === "string" && customReveal.trim()) {
+            stage.innerHTML = customReveal;
+            const customCloseBtn = document.getElementById("btn-close-bigreward");
+            if (customCloseBtn) customCloseBtn.onclick = closeBigRewardCelebration;
+            return;
+          }
+          if (customReveal === true) return;
         }
 
+        const frameSVG = activeCfg.rewardFrameSVG || getOrnateRewardFrameSVG();
         stage.innerHTML = `
           <div class="bigreward-reveal-wrap">
             <div class="bigreward-reveal-enter">
@@ -11206,7 +11254,7 @@
                   <div class="bigreward-ornate-photo">
                     ${isSafeImageDataUrl(image) ? `<img src="${image.trim()}" alt="${escapeHTML(name)}" />` : trophySVG}
                   </div>
-                  ${getOrnateRewardFrameSVG()}
+                  ${frameSVG}
                 </div>
                 <div class="bigreward-name-pill">${escapeHTML(name)}</div>
               </div>
@@ -11217,53 +11265,399 @@
         document.getElementById("btn-close-bigreward").onclick = closeBigRewardCelebration;
       }
 
+      const themeCtx = {
+        overlay,
+        video,
+        flashEl,
+        stage,
+        reward: { kidId, name, target, image, kid },
+        videoConfig: { ...videoCfg },
+        defaultVideoSrc: DEFAULT_BIG_REWARD_VIDEO.src,
+        trophySVG,
+        defaultPromptArrowSVG: getHandDrawnSwipeUpArrowSVG(),
+        defaultRewardFrameSVG: getOrnateRewardFrameSVG(),
+        escapeHTML,
+        triggerFlash,
+        defaultReveal: renderDefaultRewardCard,
+        close: closeBigRewardCelebration,
+        registerCleanup(fn) {
+          if (typeof fn !== "function") return;
+          const prev = bigRewardCleanupFn;
+          bigRewardCleanupFn = () => {
+            try { fn(); } catch (e) {}
+            if (typeof prev === "function") {
+              try { prev(); } catch (e) {}
+            }
+          };
+        },
+        openChest() {
+          triggerOpenChest();
+        },
+        runDefaultFlow() {
+          startBuiltInFlow();
+        }
+      };
+
+      function setPhase(nextPhase) {
+        if (phase === nextPhase) return;
+        phase = nextPhase;
+        if (typeof activeCfg.onPhaseChange === "function") {
+          try { activeCfg.onPhaseChange(nextPhase, themeCtx); } catch (e) {}
+        }
+      }
+
+      let interactionCleanupFn = null;
+      function clearInteractionListeners() {
+        if (typeof interactionCleanupFn === "function") {
+          const fn = interactionCleanupFn;
+          interactionCleanupFn = null;
+          try { fn(); } catch (e) {}
+        }
+        stage.style.pointerEvents = "";
+      }
+      themeCtx.registerCleanup(clearInteractionListeners);
+
+      function triggerOpenChest() {
+        if (sessionToken !== bigRewardSessionSeq || phase !== "waiting") return;
+        setPhase("opening");
+        clearInteractionListeners();
+        const zone = document.getElementById("bigreward-swipe-zone");
+        if (zone) zone.classList.add("hide");
+        else stage.innerHTML = "";
+        if (navigator.vibrate) navigator.vibrate([40, 30, 80]);
+        video.muted = false;
+        if (video.currentTime < activeCfg.openStart) {
+          video.currentTime = activeCfg.openStart;
+        }
+        video.play().catch(() => {
+          if (sessionToken !== bigRewardSessionSeq) return;
+          video.muted = true;
+          video.play().catch(() => {
+            if (sessionToken === bigRewardSessionSeq) revealBigReward();
+          });
+        });
+        const openingStallMs = Math.max(4000, Math.ceil(Math.max(0, activeCfg.revealTime - activeCfg.openStart) * 1000) + 3500);
+        clearTimeout(bigRewardStallTimer);
+        bigRewardStallTimer = setTimeout(() => {
+          if (sessionToken === bigRewardSessionSeq && !overlay.classList.contains("hidden") && phase === "opening") {
+            revealBigReward();
+          }
+        }, openingStallMs);
+      }
+
+      function bindBuiltInInteraction(zone) {
+        clearInteractionListeners();
+        const mode = activeCfg.interactionMode || "swipe-up";
+        const detachList = [];
+        const addListener = (target, type, handler, opts) => {
+          target.addEventListener(type, handler, opts);
+          detachList.push(() => target.removeEventListener(type, handler, opts));
+        };
+        interactionCleanupFn = () => {
+          detachList.forEach((off) => { try { off(); } catch (e) {} });
+          detachList.length = 0;
+        };
+
+        if (zone === stage && mode !== "custom") {
+          stage.style.pointerEvents = "auto";
+        }
+
+        if (mode === "custom") {
+          if (typeof activeCfg.onWaiting === "function") {
+            activeCfg.onWaiting(themeCtx);
+          } else {
+            addListener(zone, "click", () => triggerOpenChest());
+          }
+          return;
+        }
+
+        if (mode === "tap") {
+          zone.style.cursor = "pointer";
+          addListener(zone, "click", () => triggerOpenChest());
+          if (typeof activeCfg.onWaiting === "function") activeCfg.onWaiting(themeCtx);
+          return;
+        }
+
+        if (mode === "multi-tap") {
+          const needTaps = activeCfg.tapCount || 3;
+          let currentTaps = 0;
+          zone.style.cursor = "pointer";
+          zone.dataset.tapProgress = `0/${needTaps}`;
+          zone.style.setProperty("--tap-progress", "0%");
+          const labelEl = zone.querySelector(".bigreward-swipe-label");
+          if (labelEl) labelEl.textContent = `${activeCfg.swipeLabel} (0/${needTaps})`;
+
+          addListener(zone, "click", () => {
+            if (phase !== "waiting") return;
+            currentTaps++;
+            const pct = Math.min(100, Math.round((currentTaps / needTaps) * 100));
+            zone.dataset.tapProgress = `${currentTaps}/${needTaps}`;
+            zone.style.setProperty("--tap-progress", `${pct}%`);
+            if (navigator.vibrate) navigator.vibrate(25);
+            zone.animate?.(
+              [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }],
+              { duration: 200, easing: "ease-out" }
+            );
+            if (labelEl) labelEl.textContent = `${activeCfg.swipeLabel} (${currentTaps}/${needTaps})`;
+            if (currentTaps >= needTaps) {
+              triggerOpenChest();
+            }
+          });
+          if (typeof activeCfg.onWaiting === "function") activeCfg.onWaiting(themeCtx);
+          return;
+        }
+
+        if (mode === "hold") {
+          const duration = activeCfg.holdDuration || 900;
+          let holdRaf = null;
+          let holdStart = 0;
+          let isHolding = false;
+          zone.style.cursor = "pointer";
+          zone.style.setProperty("--hold-progress", "0%");
+
+          const cancelHold = () => {
+            if (!isHolding) return;
+            isHolding = false;
+            delete zone.dataset.holding;
+            if (holdRaf) {
+              cancelAnimationFrame(holdRaf);
+              holdRaf = null;
+            }
+            zone.style.setProperty("--hold-progress", "0%");
+          };
+
+          const startHold = (e) => {
+            if (phase !== "waiting" || isHolding) return;
+            if (e && e.cancelable) e.preventDefault();
+            isHolding = true;
+            zone.dataset.holding = "true";
+            holdStart = performance.now();
+            if (navigator.vibrate) navigator.vibrate(20);
+
+            const stepHold = (now) => {
+              if (!isHolding || phase !== "waiting" || sessionToken !== bigRewardSessionSeq) return;
+              const pct = Math.min(100, ((now - holdStart) / duration) * 100);
+              zone.style.setProperty("--hold-progress", `${pct.toFixed(1)}%`);
+              if (pct >= 100) {
+                isHolding = false;
+                delete zone.dataset.holding;
+                triggerOpenChest();
+                return;
+              }
+              holdRaf = requestAnimationFrame(stepHold);
+            };
+            holdRaf = requestAnimationFrame(stepHold);
+          };
+
+          addListener(zone, "touchstart", startHold, { passive: false });
+          addListener(zone, "touchend", cancelHold, { passive: true });
+          addListener(zone, "touchcancel", cancelHold, { passive: true });
+          addListener(zone, "mousedown", startHold);
+          addListener(zone, "mouseup", cancelHold);
+          addListener(zone, "mouseleave", cancelHold);
+          detachList.push(cancelHold);
+          if (typeof activeCfg.onWaiting === "function") activeCfg.onWaiting(themeCtx);
+          return;
+        }
+
+        // 方向滑動模式：swipe-up（預設）/ swipe-down / swipe-left / swipe-right
+        let startX = 0, startY = 0, tracking = false;
+        const checkSwipe = (dx, dy) => {
+          if (mode === "swipe-down") return dy >= 36 && Math.abs(dy) > Math.abs(dx);
+          if (mode === "swipe-left") return dx <= -36 && Math.abs(dx) > Math.abs(dy);
+          if (mode === "swipe-right") return dx >= 36 && Math.abs(dx) > Math.abs(dy);
+          return dy <= -36 && Math.abs(dy) > Math.abs(dx);
+        };
+
+        addListener(zone, "touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          tracking = true;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }, { passive: true });
+
+        addListener(zone, "touchmove", (e) => {
+          if (!tracking || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          if (checkSwipe(dx, dy)) {
+            tracking = false;
+            triggerOpenChest();
+          }
+        }, { passive: true });
+
+        addListener(zone, "touchend", (e) => {
+          if (!tracking || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          tracking = false;
+          if (checkSwipe(dx, dy)) {
+            triggerOpenChest();
+          }
+        }, { passive: true });
+
+        addListener(zone, "mousedown", (e) => {
+          tracking = true;
+          startX = e.clientX;
+          startY = e.clientY;
+        });
+        addListener(zone, "mousemove", (e) => {
+          if (!tracking) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (checkSwipe(dx, dy)) {
+            tracking = false;
+            triggerOpenChest();
+          }
+        });
+        addListener(zone, "mouseup", () => { tracking = false; });
+        addListener(zone, "mouseleave", () => { tracking = false; });
+        if (typeof activeCfg.onWaiting === "function") activeCfg.onWaiting(themeCtx);
+      }
+
+      function showInteractionPrompt() {
+        let handledPrompt = false;
+        if (typeof activeCfg.renderPrompt === "function") {
+          const customPrompt = activeCfg.renderPrompt(themeCtx);
+          if (typeof customPrompt === "string" && customPrompt.trim()) {
+            stage.innerHTML = customPrompt;
+            handledPrompt = true;
+          } else if (customPrompt === true) {
+            handledPrompt = true;
+          }
+        }
+
+        if (!handledPrompt) {
+          const iconHTML = activeCfg.promptIconSVG || getHandDrawnSwipeUpArrowSVG();
+          stage.innerHTML = `
+            <div class="bigreward-swipe-zone" id="bigreward-swipe-zone">
+              ${iconHTML}
+              <div class="bigreward-swipe-label">${escapeHTML(activeCfg.swipeLabel)}</div>
+            </div>`;
+        }
+
+        const zone = document.getElementById("bigreward-swipe-zone") || stage;
+        bindBuiltInInteraction(zone);
+      }
+
+      function revealBigReward() {
+        if (sessionToken !== bigRewardSessionSeq || phase === "revealed") return;
+        setPhase("revealed");
+        clearInteractionListeners();
+        clearTimeout(bigRewardStallTimer);
+        if (bigRewardAnimId) {
+          cancelAnimationFrame(bigRewardAnimId);
+          bigRewardAnimId = null;
+        }
+        renderDefaultRewardCard();
+      }
+
       const tick = () => {
-        if (overlay.classList.contains("hidden") || phase === "revealed") return;
+        if (sessionToken !== bigRewardSessionSeq || overlay.classList.contains("hidden") || phase === "revealed") return;
         const t = video.currentTime;
-        if (phase === "intro" && t >= LOOP_START) {
-          phase = "waiting";
-          showSwipePrompt();
-        } else if (phase === "waiting" && !video.seeking && t >= LOOP_END) {
-          video.currentTime = LOOP_START;
-        } else if (phase === "opening" && t >= REVEAL_TIME) {
+        if (phase === "intro" && t >= activeCfg.loopStart) {
+          setPhase("waiting");
+          showInteractionPrompt();
+        } else if (phase === "waiting" && !video.seeking && activeCfg.loopEnd > activeCfg.loopStart && t >= activeCfg.loopEnd) {
+          video.currentTime = activeCfg.loopStart;
+        } else if (phase === "opening" && t >= activeCfg.revealTime) {
           revealBigReward();
           return;
         }
         bigRewardAnimId = requestAnimationFrame(tick);
       };
 
-      stage.innerHTML = "";
-      if (flashEl) flashEl.classList.remove("active");
-      overlay.classList.remove("hidden", "fade-out");
-
-      video.onended = () => {
-        if (phase !== "revealed") revealBigReward();
-      };
-      video.onerror = () => {
-        revealBigReward();
-      };
-
-      try {
-        video.currentTime = 0;
-      } catch (e) {}
-      video.muted = false;
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          video.muted = true;
-          video.play().catch(() => {
-            revealBigReward();
+      function startVideoPlayback(src) {
+        if (video.getAttribute("src") !== src || video.readyState === 0) {
+          video.setAttribute("src", src);
+          video.load();
+        } else {
+          try {
+            video.currentTime = 0;
+          } catch (e) {}
+        }
+        video.muted = false;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            if (sessionToken !== bigRewardSessionSeq) return;
+            video.muted = true;
+            video.play().catch(() => {
+              if (sessionToken === bigRewardSessionSeq) revealBigReward();
+            });
           });
-        });
+        }
+        clearTimeout(bigRewardStallTimer);
+        bigRewardStallTimer = setTimeout(() => {
+          if (sessionToken === bigRewardSessionSeq && !overlay.classList.contains("hidden") && phase === "intro" && video.currentTime < 0.1) {
+            revealBigReward();
+          }
+        }, 4000);
       }
 
-      bigRewardAnimId = requestAnimationFrame(tick);
-      clearTimeout(bigRewardStallTimer);
-      bigRewardStallTimer = setTimeout(() => {
-        if (!overlay.classList.contains("hidden") && phase === "intro" && video.currentTime < 0.1) {
-          revealBigReward();
+      function startBuiltInFlow() {
+        if (defaultFlowStarted || sessionToken !== bigRewardSessionSeq) return;
+        defaultFlowStarted = true;
+        phase = "intro";
+        stage.innerHTML = "";
+        if (typeof activeCfg.onPhaseChange === "function") {
+          try { activeCfg.onPhaseChange("intro", themeCtx); } catch (e) {}
         }
-      }, 4000);
+
+        video.onended = () => {
+          if (sessionToken === bigRewardSessionSeq && phase !== "revealed") revealBigReward();
+        };
+        video.onerror = () => {
+          if (sessionToken !== bigRewardSessionSeq || phase === "revealed") return;
+          if (!fellBackToDefault) {
+            fellBackToDefault = true;
+            clearInteractionListeners();
+            activeCfg = { ...DEFAULT_BIG_REWARD_VIDEO };
+            phase = "intro";
+            stage.innerHTML = "";
+            startVideoPlayback(activeCfg.src);
+            return;
+          }
+          revealBigReward();
+        };
+
+        startVideoPlayback(activeCfg.src);
+        bigRewardAnimId = requestAnimationFrame(tick);
+      }
+
+      overlay.classList.remove("hidden", "fade-out");
+
+      // 第一層：若主題有註冊 playBigRewardCelebration，讓主題完全自定義互動模式與慶祝流程
+      if (typeof activePlugin?.playBigRewardCelebration === "function") {
+        try {
+          const customResult = activePlugin.playBigRewardCelebration(themeCtx);
+          if (customResult && typeof customResult.then === "function") {
+            customResult
+              .then((resolved) => {
+                if (sessionToken !== bigRewardSessionSeq) return;
+                if (typeof resolved === "function") {
+                  themeCtx.registerCleanup(resolved);
+                } else if (resolved === false || resolved == null || (resolved && resolved.handled === false)) {
+                  startBuiltInFlow();
+                }
+              })
+              .catch(() => {
+                if (sessionToken === bigRewardSessionSeq) startBuiltInFlow();
+              });
+            return;
+          }
+          if (typeof customResult === "function") {
+            themeCtx.registerCleanup(customResult);
+            return;
+          }
+          if (customResult !== false && customResult != null && !(customResult && customResult.handled === false)) {
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 第二層：沿用內建影片時間軸（支援自定義 interactionMode 與各階段鉤子）
+      startBuiltInFlow();
     }
 
     async function cancelRedemption(rec, btnEl = null) {
