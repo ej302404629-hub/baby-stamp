@@ -9,6 +9,11 @@
     poster: "themes/rainbow-unicorn/bg-poster.jpg",
     hideSvgSceneOnVideo: true
   };
+  const BIG_REWARD_MEDIA = {
+    src: "themes/rainbow-unicorn/redeem.mp4",
+    pauseTime: 2.0,
+    revealTime: 7.55
+  };
   const CARD_GLITTER_IMG = "themes/rainbow-unicorn/glitter-bg.webp";
   const CARD_GLITTER_OFFSETS = [
     [12, 18],
@@ -768,6 +773,62 @@
         48% { opacity: 1; transform: scale(1.15) translateY(-4px); }
         57% { opacity: 0.9; transform: scale(1) translateY(-8px); }
         64%, 100% { opacity: 0; transform: scale(0.5) translateY(-14px); }
+      }
+      /* 大獎勵兌換影片：點擊彩虹獨角獸熱區與提示 */
+      html[data-theme="${THEME_ID}"] .ru-bigreward-hit {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        width: min(86vw, 420px);
+        height: min(46vh, 420px);
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        pointer-events: auto;
+        -webkit-tap-highlight-color: transparent;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 12;
+      }
+      html[data-theme="${THEME_ID}"] .ru-bigreward-pulse {
+        position: absolute;
+        left: 50%;
+        top: 48%;
+        width: min(56vw, 240px);
+        height: min(56vw, 240px);
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 0 24px rgba(255, 134, 200, 0.55), inset 0 0 18px rgba(179, 140, 255, 0.35);
+        animation: ruBigRewardPulse 1.6s ease-out infinite;
+        pointer-events: none;
+      }
+      html[data-theme="${THEME_ID}"] .ru-bigreward-hint {
+        position: relative;
+        margin-bottom: -14px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(255, 134, 200, 0.94) 0%, rgba(179, 140, 255, 0.94) 55%, rgba(115, 210, 255, 0.94) 100%);
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        border: 2px solid rgba(255, 255, 255, 0.92);
+        box-shadow: 0 6px 20px rgba(140, 92, 214, 0.42);
+        animation: ruBigRewardHintBob 1.4s ease-in-out infinite;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      @keyframes ruBigRewardPulse {
+        0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.76); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.24); }
+      }
+      @keyframes ruBigRewardHintBob {
+        0%, 100% { transform: translateY(0px) scale(1); }
+        50% { transform: translateY(-6px) scale(1.04); }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -2638,6 +2699,136 @@
       });
     });
   }
+  function playBigRewardCelebration(ctx) {
+    if (!ctx || !ctx.video || !ctx.stage) return false;
+    ensureThemeStyle();
+
+    const { video, stage } = ctx;
+    let phase = "intro";
+    let cleaned = false;
+    let rafId = 0;
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const safePlay = () => {
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+      }
+    };
+
+    const triggerReveal = () => {
+      if (cleaned || phase === "revealed") return;
+      phase = "revealed";
+      stopLoop();
+      stage.innerHTML = "";
+      if (typeof ctx.triggerFlash === "function") ctx.triggerFlash();
+      if (typeof ctx.defaultReveal === "function") ctx.defaultReveal();
+    };
+
+    const showUnicornTapPrompt = () => {
+      if (cleaned || phase !== "waiting") return;
+      stage.innerHTML = `
+        <button type="button" class="ru-bigreward-hit" aria-label="點擊彩虹獨角獸繼續播放">
+          <span class="ru-bigreward-pulse" aria-hidden="true"></span>
+          <span class="ru-bigreward-hint">✨ 點一下彩虹獨角獸 ✨</span>
+        </button>`;
+      const hitBtn = stage.querySelector(".ru-bigreward-hit");
+      if (hitBtn) {
+        hitBtn.addEventListener("click", () => {
+          if (cleaned || phase !== "waiting") return;
+          phase = "playing";
+          stage.innerHTML = "";
+          safePlay();
+          rafId = requestAnimationFrame(tick);
+        }, { once: true });
+      }
+    };
+
+    const checkTimeline = () => {
+      if (cleaned) return;
+      const t = video.currentTime || 0;
+      if (phase === "intro" && t >= BIG_REWARD_MEDIA.pauseTime) {
+        phase = "waiting";
+        stopLoop();
+        video.pause();
+        try {
+          video.currentTime = BIG_REWARD_MEDIA.pauseTime;
+        } catch (_) {}
+        showUnicornTapPrompt();
+      } else if (phase === "playing" && t >= BIG_REWARD_MEDIA.revealTime) {
+        triggerReveal();
+      }
+    };
+
+    const tick = () => {
+      if (cleaned || phase === "waiting" || phase === "revealed") {
+        rafId = 0;
+        return;
+      }
+      checkTimeline();
+      if (!cleaned && (phase === "intro" || phase === "playing")) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const onEnded = () => {
+      if (phase === "playing") {
+        triggerReveal();
+      }
+    };
+
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      stopLoop();
+      video.removeEventListener("timeupdate", checkTimeline);
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("error", onError);
+    };
+
+    const onError = () => {
+      if (cleaned) return;
+      cleanup();
+      stage.innerHTML = "";
+      if (typeof ctx.runDefaultFlow === "function") {
+        ctx.runDefaultFlow();
+      }
+    };
+
+    if (typeof ctx.registerCleanup === "function") {
+      ctx.registerCleanup(cleanup);
+    }
+
+    stage.innerHTML = "";
+    video.pause();
+    video.loop = false;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.addEventListener("timeupdate", checkTimeline);
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("error", onError);
+
+    video.src = BIG_REWARD_MEDIA.src;
+    video.load();
+    try {
+      video.currentTime = 0;
+    } catch (_) {}
+
+    safePlay();
+    rafId = requestAnimationFrame(tick);
+
+    return cleanup;
+  }
 
   window.registerBabyStampTheme(THEME_ID, {
     getFrameHTML,
@@ -2645,6 +2836,7 @@
     getZeroMedalHTML,
     getCornerFlashSVG,
     playKidWelcome,
+    playBigRewardCelebration,
     drawExportBackground,
     drawExportAchievementCard,
     drawExportFrame
