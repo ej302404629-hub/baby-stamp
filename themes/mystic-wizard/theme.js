@@ -39,11 +39,8 @@
     src: "themes/mystic-wizard/magic_bgm.mp3?v=1", // 請將下載的配樂命名為 magic_bgm.mp3 放入 themes/mystic-wizard/
     volume: 0.72,          // 背景配樂音量（0～1）
     sfxVolume: 0.55,       // 互動音效音量（0～1）
-    introStart: 0.0,       // 開場進場與變帽起始秒數
-    loopStart: 7.6,        // 選帽等待無縫循環起點
-    loopEnd: 9.15,         // 選帽等待無縫循環終點
-    correctStart: 9.2,     // 猜對揭示高潮段起點（左／右帽猜對共用）
-    wrongStart: 13.6       // 猜錯尾聲收束段起點（左／右帽猜錯共用）
+    startAt: 7.6,          // 以原選帽段落作為開頭（剪掉前面段落），播完後從此處重新循環
+    fadeOutSec: 0.65       // 結束淡出秒數
   };
 
   let frameSeq = 0;
@@ -1097,9 +1094,11 @@
     const bufferPromise = loadMagicAudioBuffer(ctx);
     let currentSource = null;
     let currentGain = null;
+    let bgmStopped = false;
     let disposed = false;
 
-    const stopCurrentBgm = (fadeSec = 0.2) => {
+    const stopCurrentBgm = (fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) => {
+      bgmStopped = true;
       if (!ctx || !currentSource || !currentGain) return;
       const src = currentSource;
       const gain = currentGain;
@@ -1119,27 +1118,24 @@
       } catch (e) {}
     };
 
-    const playBgm = async (offsetSec = 0, { loopStart = null, loopEnd = null, fadeInSec = 0.12, crossfadeSec = 0.22 } = {}) => {
-      if (!ctx || disposed) return;
+    const startContinuousBgm = async (fadeInSec = 0.16) => {
+      if (!ctx || disposed || bgmStopped) return;
       const buffer = await bufferPromise;
-      if (!buffer || disposed) return;
+      if (!buffer || disposed || bgmStopped) return;
       if (ctx.state === "suspended") {
         try { await ctx.resume(); } catch (e) {}
       }
-
-      stopCurrentBgm(crossfadeSec);
+      if (disposed || bgmStopped) return;
 
       const src = ctx.createBufferSource();
       const gain = ctx.createGain();
       src.buffer = buffer;
 
-      const resolvedOffset = typeof offsetSec === "function" ? offsetSec() : offsetSec;
-      const safeOffset = Math.max(0, Math.min(resolvedOffset, Math.max(0, buffer.duration - 0.05)));
-      if (loopStart !== null && loopEnd !== null && loopEnd > loopStart && loopEnd <= buffer.duration) {
-        src.loop = true;
-        src.loopStart = loopStart;
-        src.loopEnd = loopEnd;
-      }
+      const rawStart = MAGIC_AUDIO.startAt ?? 0;
+      const safeStart = Math.max(0, Math.min(rawStart, Math.max(0, buffer.duration - 0.1)));
+      src.loop = true;
+      src.loopStart = safeStart;
+      src.loopEnd = buffer.duration;
 
       const now = ctx.currentTime;
       const targetVol = MAGIC_AUDIO.volume ?? 0.72;
@@ -1148,7 +1144,7 @@
 
       src.connect(gain);
       gain.connect(ctx.destination);
-      src.start(now, safeOffset);
+      src.start(now, safeStart);
 
       currentSource = src;
       currentGain = gain;
@@ -1210,28 +1206,12 @@
     };
 
     return {
-      playIntroWithLoop(offsetSec = MAGIC_AUDIO.introStart) {
-        return playBgm(offsetSec, {
-          loopStart: MAGIC_AUDIO.loopStart,
-          loopEnd: MAGIC_AUDIO.loopEnd,
-          fadeInSec: 0.18,
-          crossfadeSec: 0.05
-        });
-      },
-      playCorrectReveal() {
-        return playBgm(MAGIC_AUDIO.correctStart, {
-          fadeInSec: 0.1,
-          crossfadeSec: 0.18
-        });
-      },
-      playWrongOutro() {
-        return playBgm(MAGIC_AUDIO.wrongStart, {
-          fadeInSec: 0.14,
-          crossfadeSec: 0.22
-        });
+      startContinuousBgm,
+      fadeOutBgm(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) {
+        stopCurrentBgm(fadeSec);
       },
       playSfx,
-      fadeOutAndDispose(fadeSec = 0.35) {
+      fadeOutAndDispose(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) {
         disposed = true;
         stopCurrentBgm(fadeSec);
       }
@@ -1243,6 +1223,7 @@
     ensureThemeStyle();
     document.body.classList.add("mw-stage-lock", "theme-stage-lock");
     const audioCtrl = createMagicAudioController();
+    audioCtrl.startContinuousBgm();
 
     // 動畫期間攔截滑動、滾輪、鍵盤與非選帽區域點擊
     const blockEvent = (e) => {
@@ -1355,7 +1336,6 @@
       }
       await playVideoSafe(video);
       videoBackdrop.classList.add("is-visible");
-      audioCtrl.playIntroWithLoop(() => Math.min(video.currentTime || 0, MAGIC_AUDIO.loopStart));
 
       setStolenStampHidden(task.id, slotIndex, true);
       flyingStamp = createGlowingFlyingStamp(stampHTML, startX, startY);
@@ -1414,7 +1394,6 @@
         await waitVideoTime(video, seg.revealAt, 3000);
         const revealPt = getVideoPoint(seg.point.x, seg.point.y);
         spawnMagicBurst(revealPt.x, revealPt.y, 1.12);
-        audioCtrl.playCorrectReveal();
         audioCtrl.playSfx("win", hatPan);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
 
@@ -1484,12 +1463,12 @@
             setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 650);
           }
           await sleep(660);
+          audioCtrl.fadeOutBgm();
           bridge.showToast("✨ 猜對了！獲得「魔法加碼」1 章！");
         }
       } else {
         // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章＋特效飛回原格，無獎勵 ===
         await waitVideoTime(video, seg.revealAt, 2000);
-        audioCtrl.playWrongOutro();
         audioCtrl.playSfx("miss", hatPan);
 
         await waitVideoTime(video, seg.wrongEnd, 3500);
@@ -1528,7 +1507,7 @@
         bridge.showToast("原圖章已回到集章框囉！");
       }
     } finally {
-      audioCtrl.fadeOutAndDispose(0.35);
+      audioCtrl.fadeOutAndDispose();
       if (pingPong) pingPong.stop();
       try {
         video.pause();
