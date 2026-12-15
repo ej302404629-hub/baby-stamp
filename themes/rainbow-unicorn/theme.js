@@ -2552,13 +2552,15 @@
 
               <!-- 近側後腿 -->
               <g class="ru-w-leg-bl">
-                <path d="M98 198 C93 218 91 238 93 258 C103 264 117 264 125 258 L123 200 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M98 190 C93 214 91 236 93 258 C103 264 117 264 125 258 L123 192 Z" fill="url(#${p}_body)" stroke="none"/>
+                <path d="M97 202 C93 220 91 238 93 258 C103 264 117 264 125 258 L123 204" fill="none" stroke="#553233" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M92 245 C102 250 115 250 124 245 L125 258 C117 264 103 264 93 258 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
               </g>
 
               <!-- 近側前腿 -->
               <g class="ru-w-leg-fl">
-                <path d="M175 198 L177 258 C187 265 201 265 209 258 L205 198 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M175 190 L177 258 C187 265 201 265 209 258 L205 190 Z" fill="url(#${p}_body)" stroke="none"/>
+                <path d="M175 202 L177 258 C187 265 201 265 209 258 L205 202" fill="none" stroke="#553233" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M176 245 C186 250 199 250 208 245 L209 258 C201 265 187 265 177 258 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
               </g>
 

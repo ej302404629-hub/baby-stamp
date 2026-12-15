@@ -6332,23 +6332,18 @@
           if (result === false) {
             finishWelcome();
           } else if (result && typeof result.then === "function") {
-            if (overlay.childElementCount > 0) clearKidSwitchOverlay();
             result
               .then((resolved) => {
                 if (sessionToken !== kidWelcomeSessionSeq) return;
                 if (typeof resolved === "function") {
-                  if (overlay.childElementCount > 0) clearKidSwitchOverlay();
                   ctx.registerCleanup(resolved);
                 } else if (!finished) {
                   finishWelcome();
                 }
               })
               .catch(() => finishWelcome());
-          } else {
-            clearKidSwitchOverlay();
-            if (typeof result === "function") {
-              ctx.registerCleanup(result);
-            }
+          } else if (typeof result === "function") {
+            ctx.registerCleanup(result);
           }
         } catch (e) {
           finishWelcome();
