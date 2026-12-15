@@ -176,14 +176,27 @@
         100% { transform: scale(1) rotate(0deg); opacity: 1; }
       }
 
-      /* 魔法加碼泡泡變出特效 */
+      /* 魔法加碼泡泡變出特效（放慢平滑展開） */
       .task-item.mw-bonus-appear {
-        animation: mwBonusTaskPop 1.12s cubic-bezier(0.2, 1.28, 0.35, 1) forwards;
+        animation: mwBonusTaskPop 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
       @keyframes mwBonusTaskPop {
-        0% { opacity: 0; transform: scale(0.68) translateY(-10px); }
-        65% { opacity: 1; transform: scale(1.04) translateY(2px); }
+        0% { opacity: 0; transform: scale(0.45) translateY(-14px); }
+        55% { opacity: 1; transform: scale(1.04) translateY(2px); }
         100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      /* 魔法加碼圖章延遲緩慢蓋入特效 */
+      .stamp-box.mw-bonus-stamp-pending .stamp-anim {
+        opacity: 0 !important;
+        transform: scale(0.15) rotate(-24deg) !important;
+      }
+      .stamp-box.mw-bonus-stamp-reveal .stamp-anim {
+        animation: mwBonusStampReveal 1.1s cubic-bezier(0.2, 1.28, 0.35, 1) forwards;
+      }
+      @keyframes mwBonusStampReveal {
+        0% { opacity: 0; transform: scale(0.15) rotate(-24deg); }
+        62% { opacity: 1; transform: scale(1.2) rotate(7deg); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
       }
 
       /* 跨日前魔法能量流散粒子 */
@@ -1146,10 +1159,36 @@
     el.style.top = `${y}px`;
     return el;
   }
-  async function showMagicVictoryModal({ stage, audioCtrl }) {
+  async function showMagicVictoryModal({
+    stage,
+    audioCtrl,
+    variant = "win",
+    title = "恭喜猜對",
+    subtitle = "獲得一枚魔法圖章"
+  }) {
     const seq = ++stampSeq;
     const filterId = `mw_dissolve_flt_${seq}`;
     const reduced = prefersReducedMotion();
+    const isMiss = variant === "miss";
+
+    const bgStops = isMiss
+      ? `<stop offset="0%" stop-color="#44356e" /><stop offset="58%" stop-color="#271e4c" /><stop offset="100%" stop-color="#14112c" />`
+      : `<stop offset="0%" stop-color="#5a3b88" /><stop offset="58%" stop-color="#33225d" /><stop offset="100%" stop-color="#191536" />`;
+    const borderStops = isMiss
+      ? `<stop offset="0%" stop-color="#efe6ff" /><stop offset="50%" stop-color="#c3a4e8" /><stop offset="100%" stop-color="#8364ad" />`
+      : `<stop offset="0%" stop-color="#fff4c4" /><stop offset="50%" stop-color="#f6d77a" /><stop offset="100%" stop-color="#cf9638" />`;
+    const dashColor = isMiss ? "#c9aef0" : "#f6d77a";
+    const starColor = isMiss ? "#e9dcff" : "#fff0b8";
+    const emblemHTML = isMiss
+      ? `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+           <circle cx="50" cy="50" r="42" fill="#2b2152" stroke="#c3a4e8" stroke-width="2.6" stroke-dasharray="5 4" />
+           <path d="M 16 68 Q 50 56 84 68 Q 50 79 16 68 Z" fill="#4e3778" stroke="#e9dcff" stroke-width="2.8" stroke-linejoin="round" />
+           <path d="M 30 65 C 34 45, 45 24, 64 17 C 70 15, 74 20, 70 27 C 66 34, 68 49, 72 65 Z" fill="#6b4b99" stroke="#e9dcff" stroke-width="2.8" stroke-linejoin="round" />
+           <path d="M 31 59 Q 51 54 71 59 L 72 65 Q 51 61 30 65 Z" fill="#f6d77a" stroke="#1e173d" stroke-width="2" />
+           <path d="M 27 32 C 29 24, 38 22, 41 28 C 35 28, 32 32, 33 38 C 28 37, 26 35, 27 32 Z" fill="#fff0b8" />
+           <circle cx="76" cy="40" r="2.6" fill="#d8b4fe" />
+         </svg>`
+      : renderThemeStamp(null, null);
 
     const overlay = document.createElement("div");
     overlay.className = "mw-victory-overlay";
@@ -1166,42 +1205,38 @@
         <svg class="mw-victory-bg-svg" viewBox="0 0 320 214" aria-hidden="true">
           <defs>
             <radialGradient id="mw_vc_bg_${seq}" cx="50%" cy="35%" r="72%">
-              <stop offset="0%" stop-color="#5a3b88" />
-              <stop offset="58%" stop-color="#33225d" />
-              <stop offset="100%" stop-color="#191536" />
+              ${bgStops}
             </radialGradient>
             <linearGradient id="mw_vc_gold_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fff4c4" />
-              <stop offset="50%" stop-color="#f6d77a" />
-              <stop offset="100%" stop-color="#cf9638" />
+              ${borderStops}
             </linearGradient>
           </defs>
           <rect x="8" y="10" width="304" height="194" rx="26" fill="url(#mw_vc_bg_${seq})" stroke="url(#mw_vc_gold_${seq})" stroke-width="3.4" />
-          <rect x="16" y="18" width="288" height="178" rx="20" fill="none" stroke="#f6d77a" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 5" />
-          <path d="M 32 28 L 35 35 L 42 38 L 35 41 L 32 48 L 29 41 L 22 38 L 29 35 Z" fill="#fff0b8" />
-          <path d="M 288 28 L 291 35 L 298 38 L 291 41 L 288 48 L 285 41 L 278 38 L 285 35 Z" fill="#fff0b8" />
+          <rect x="16" y="18" width="288" height="178" rx="20" fill="none" stroke="${dashColor}" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 5" />
+          <path d="M 32 28 L 35 35 L 42 38 L 35 41 L 32 48 L 29 41 L 22 38 L 29 35 Z" fill="${starColor}" />
+          <path d="M 288 28 L 291 35 L 298 38 L 291 41 L 288 48 L 285 41 L 278 38 L 285 35 Z" fill="${starColor}" />
           <path d="M 32 166 L 34.4 171.6 L 40 174 L 34.4 176.4 L 32 182 L 29.6 176.4 L 24 174 L 29.6 171.6 Z" fill="#d8b4fe" />
           <path d="M 288 166 L 290.4 171.6 L 296 174 L 290.4 176.4 L 288 182 L 285.6 176.4 L 280 174 L 285.6 171.6 Z" fill="#d8b4fe" />
           <circle cx="160" cy="10" r="9" fill="#49316f" stroke="url(#mw_vc_gold_${seq})" stroke-width="2.4" />
-          <path d="M 160 4 L 161.8 8.2 L 166 10 L 161.8 11.8 L 160 16 L 158.2 11.8 L 154 10 L 158.2 8.2 Z" fill="#fff3bd" />
+          <path d="M 160 4 L 161.8 8.2 L 166 10 L 161.8 11.8 L 160 16 L 158.2 11.8 L 154 10 L 158.2 8.2 Z" fill="${starColor}" />
         </svg>
         <div class="mw-victory-content">
-          <div class="mw-victory-stamp-wrap">${renderThemeStamp(null, null)}</div>
-          <div class="mw-victory-title">恭喜猜對</div>
-          <div class="mw-victory-sub">獲得一枚魔法圖章</div>
+          <div class="mw-victory-stamp-wrap">${emblemHTML}</div>
+          <div class="mw-victory-title">${escapeHTML(title)}</div>
+          <div class="mw-victory-sub">${escapeHTML(subtitle)}</div>
         </div>
       </div>`;
 
     (stage || document.body).appendChild(overlay);
-    audioCtrl?.playSfx?.("sparkle");
+    if (!isMiss) audioCtrl?.playSfx?.("sparkle");
 
     const card = overlay.querySelector(".mw-victory-card");
     const dispEl = overlay.querySelector(".mw-dissolve-disp");
-    const dissolveMs = reduced ? 960 : 2100;
-    const remMs = audioCtrl?.getClimaxRemainingMs ? audioCtrl.getClimaxRemainingMs() : 0;
-    const holdMs = remMs > 0
-      ? Math.min(4800, Math.max(2400, remMs - dissolveMs))
-      : 2400;
+    const dissolveMs = isMiss ? (reduced ? 720 : 1550) : (reduced ? 960 : 2100);
+    const remMs = !isMiss && audioCtrl?.getClimaxRemainingMs ? audioCtrl.getClimaxRemainingMs() : 0;
+    const holdMs = isMiss
+      ? 1500
+      : (remMs > 0 ? Math.min(4800, Math.max(2400, remMs - dissolveMs)) : 2400);
 
     await sleep(holdMs);
 
@@ -1209,7 +1244,9 @@
     const rect = card.getBoundingClientRect();
     const sparks = [];
     if (!reduced) {
-      const colors = ["#fff3bd", "#f6d77a", "#d8b4fe", "#fde07a", "#ffffff"];
+      const colors = isMiss
+        ? ["#e9dcff", "#c3a4e8", "#a78bfa", "#f6d77a", "#ffffff"]
+        : ["#fff3bd", "#f6d77a", "#d8b4fe", "#fde07a", "#ffffff"];
       for (let i = 0; i < 26; i++) {
         const sp = document.createElement("div");
         sp.className = "mw-dissolve-spark";
@@ -1886,14 +1923,14 @@
         // 歸還後停頓半秒鐘
         await sleep(500);
 
-        // 接續原本獎勵泡泡框動畫（過程時間延長一倍）
+        // 接續獎勵泡泡框動畫：先聚能星爆 -> 緩慢展開泡泡框 -> 再緩慢蓋上魔法加碼圖章
         const origRow = findLiveTaskRow(task.id);
         if (origRow) {
           const r = origRow.getBoundingClientRect();
           spawnMagicBurst(r.left + r.width / 2, Math.min(window.innerHeight - 60, r.bottom + 38), 1.32);
           audioCtrl.playSfx("bonus");
         }
-        await sleep(440);
+        await sleep(700);
 
         const bonusRes = await bridge.grantBonusTaskAndStamp({
           afterTaskId: task.id,
@@ -1907,20 +1944,28 @@
         if (bonusRes && bonusRes.taskId) {
           extraStamps = 1;
           const bonusRow = findLiveTaskRow(bonusRes.taskId);
+          const bonusBox = bonusRow ? bonusRow.querySelector(".stamp-box") : null;
           if (bonusRow) {
+            if (bonusBox) bonusBox.classList.add("mw-bonus-stamp-pending");
             bonusRow.classList.add("mw-bonus-appear");
             bonusRow.scrollIntoView({ behavior: "smooth", block: "center" });
-            const bonusBox = bonusRow.querySelector(".stamp-box");
-            if (bonusBox) {
-              setTimeout(() => {
-                const bRect = bonusBox.getBoundingClientRect();
-                spawnMagicBurst(bRect.left + bRect.width / 2, bRect.top + bRect.height / 2, 0.95);
-                audioCtrl.playSfx("sparkle");
-              }, 320);
-            }
-            setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 1300);
           }
-          await sleep(1320);
+
+          // 等泡泡框緩慢成形後，再浮現加碼圖章與星爆
+          await sleep(1150);
+          if (bonusBox) {
+            const bRect = bonusBox.getBoundingClientRect();
+            spawnMagicBurst(bRect.left + bRect.width / 2, bRect.top + bRect.height / 2, 1.05);
+            audioCtrl.playSfx("sparkle");
+            bonusBox.classList.remove("mw-bonus-stamp-pending");
+            bonusBox.classList.add("mw-bonus-stamp-reveal");
+          }
+
+          // 等待加碼圖章緩慢蓋入完成後再接恭喜視窗
+          await sleep(1350);
+          if (bonusRow) bonusRow.classList.remove("mw-bonus-appear");
+          if (bonusBox) bonusBox.classList.remove("mw-bonus-stamp-reveal");
+
           await showMagicVictoryModal({ stage, audioCtrl });
         }
       } else {
@@ -1961,8 +2006,14 @@
           landedBox.classList.add("mw-stamp-return-pop");
           setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 500);
         }
-        await sleep(280);
-        bridge.showToast("原圖章已回到集章框囉！");
+        await sleep(450);
+        await showMagicVictoryModal({
+          stage,
+          audioCtrl,
+          variant: "miss",
+          title: "好可惜",
+          subtitle: "下次再試試"
+        });
       }
     } finally {
       audioCtrl.finishShow();
