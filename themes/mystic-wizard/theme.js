@@ -430,6 +430,86 @@
         0% { transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4) rotate(0deg); opacity: 1; }
         100% { transform: translate(-50%, -50%) translate3d(var(--sx), var(--sy), 0) scale(1.1) rotate(90deg); opacity: 0; }
       }
+      /* 猜對恭喜視窗（SVG 雕花卡片＋魔法消散特效） */
+      .mw-victory-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 380;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        padding: 20px;
+      }
+      .mw-victory-card {
+        position: relative;
+        width: min(312px, 84vw);
+        aspect-ratio: 320 / 214;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        will-change: transform, opacity, filter;
+        animation: mwVictoryPopIn 0.45s cubic-bezier(0.2, 1.32, 0.36, 1) forwards;
+      }
+      .mw-victory-bg-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 14px 30px rgba(10, 6, 30, 0.78)) drop-shadow(0 0 22px rgba(246, 215, 122, 0.38));
+      }
+      .mw-victory-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 16px 24px 12px;
+        gap: 6px;
+      }
+      .mw-victory-stamp-wrap {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 2px;
+        filter: drop-shadow(0 0 12px rgba(253, 224, 122, 0.85));
+      }
+      .mw-victory-title {
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        color: #fff3bd;
+        text-shadow: 0 2px 10px rgba(20, 10, 48, 0.9), 0 0 14px rgba(246, 215, 122, 0.65);
+        line-height: 1.2;
+      }
+      .mw-victory-sub {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        color: #f4e6ff;
+        text-shadow: 0 2px 8px rgba(18, 10, 42, 0.88);
+        line-height: 1.3;
+      }
+      @keyframes mwVictoryPopIn {
+        0% { opacity: 0; transform: scale(0.62) translateY(18px); }
+        70% { opacity: 1; transform: scale(1.04) translateY(-3px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      .mw-dissolve-spark {
+        position: fixed;
+        pointer-events: none;
+        z-index: 385;
+        will-change: transform, opacity;
+        animation: mwDissolveMote var(--d-dur, 980ms) cubic-bezier(0.18, 0.72, 0.32, 1) var(--d-delay, 0ms) forwards;
+      }
+      @keyframes mwDissolveMote {
+        0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg); }
+        22% { opacity: 1; transform: translate3d(calc(var(--dx) * 0.25), calc(var(--dy) * 0.22), 0) scale(1.15) rotate(35deg); }
+        100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.15) rotate(145deg); }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .mw-ambient-star,
@@ -1066,6 +1146,124 @@
     el.style.top = `${y}px`;
     return el;
   }
+  async function showMagicVictoryModal({ stage, audioCtrl }) {
+    const seq = ++stampSeq;
+    const filterId = `mw_dissolve_flt_${seq}`;
+    const reduced = prefersReducedMotion();
+
+    const overlay = document.createElement("div");
+    overlay.className = "mw-victory-overlay";
+    overlay.innerHTML = `
+      <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+        <defs>
+          <filter id="${filterId}" x="-28%" y="-28%" width="156%" height="156%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.042" numOctaves="3" seed="${(seq % 19) + 3}" result="noise" />
+            <feDisplacementMap class="mw-dissolve-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+      <div class="mw-victory-card">
+        <svg class="mw-victory-bg-svg" viewBox="0 0 320 214" aria-hidden="true">
+          <defs>
+            <radialGradient id="mw_vc_bg_${seq}" cx="50%" cy="35%" r="72%">
+              <stop offset="0%" stop-color="#5a3b88" />
+              <stop offset="58%" stop-color="#33225d" />
+              <stop offset="100%" stop-color="#191536" />
+            </radialGradient>
+            <linearGradient id="mw_vc_gold_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff4c4" />
+              <stop offset="50%" stop-color="#f6d77a" />
+              <stop offset="100%" stop-color="#cf9638" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="10" width="304" height="194" rx="26" fill="url(#mw_vc_bg_${seq})" stroke="url(#mw_vc_gold_${seq})" stroke-width="3.4" />
+          <rect x="16" y="18" width="288" height="178" rx="20" fill="none" stroke="#f6d77a" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 5" />
+          <path d="M 32 28 L 35 35 L 42 38 L 35 41 L 32 48 L 29 41 L 22 38 L 29 35 Z" fill="#fff0b8" />
+          <path d="M 288 28 L 291 35 L 298 38 L 291 41 L 288 48 L 285 41 L 278 38 L 285 35 Z" fill="#fff0b8" />
+          <path d="M 32 166 L 34.4 171.6 L 40 174 L 34.4 176.4 L 32 182 L 29.6 176.4 L 24 174 L 29.6 171.6 Z" fill="#d8b4fe" />
+          <path d="M 288 166 L 290.4 171.6 L 296 174 L 290.4 176.4 L 288 182 L 285.6 176.4 L 280 174 L 285.6 171.6 Z" fill="#d8b4fe" />
+          <circle cx="160" cy="10" r="9" fill="#49316f" stroke="url(#mw_vc_gold_${seq})" stroke-width="2.4" />
+          <path d="M 160 4 L 161.8 8.2 L 166 10 L 161.8 11.8 L 160 16 L 158.2 11.8 L 154 10 L 158.2 8.2 Z" fill="#fff3bd" />
+        </svg>
+        <div class="mw-victory-content">
+          <div class="mw-victory-stamp-wrap">${renderThemeStamp(null, null)}</div>
+          <div class="mw-victory-title">恭喜猜對</div>
+          <div class="mw-victory-sub">獲得一枚魔法圖章</div>
+        </div>
+      </div>`;
+
+    (stage || document.body).appendChild(overlay);
+    audioCtrl?.playSfx?.("sparkle");
+
+    const card = overlay.querySelector(".mw-victory-card");
+    const dispEl = overlay.querySelector(".mw-dissolve-disp");
+    const dissolveMs = reduced ? 480 : 1050;
+    const remMs = audioCtrl?.getClimaxRemainingMs ? audioCtrl.getClimaxRemainingMs() : 0;
+    const holdMs = remMs > 0
+      ? Math.min(2600, Math.max(950, remMs - dissolveMs))
+      : 1200;
+
+    await sleep(holdMs);
+
+    // 視窗開始如魔法星塵般消散
+    const rect = card.getBoundingClientRect();
+    const sparks = [];
+    if (!reduced) {
+      const colors = ["#fff3bd", "#f6d77a", "#d8b4fe", "#fde07a", "#ffffff"];
+      for (let i = 0; i < 26; i++) {
+        const sp = document.createElement("div");
+        sp.className = "mw-dissolve-spark";
+        const px = rect.left + Math.random() * rect.width;
+        const py = rect.top + Math.random() * rect.height;
+        const dx = Math.round((Math.random() - 0.5) * 96);
+        const dy = -Math.round(34 + Math.random() * 88);
+        const size = 10 + Math.round(Math.random() * 10);
+        const color = colors[i % colors.length];
+        const delay = Math.round(Math.random() * 260);
+        const dur = Math.round(720 + Math.random() * 420);
+        sp.style.left = `${Math.round(px)}px`;
+        sp.style.top = `${Math.round(py)}px`;
+        sp.style.width = `${size}px`;
+        sp.style.height = `${size}px`;
+        sp.style.setProperty("--dx", `${dx}px`);
+        sp.style.setProperty("--dy", `${dy}px`);
+        sp.style.setProperty("--d-delay", `${delay}ms`);
+        sp.style.setProperty("--d-dur", `${dur}ms`);
+        sp.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="${color}" /></svg>`;
+        (stage || document.body).appendChild(sp);
+        sparks.push(sp);
+      }
+      card.style.animation = "none";
+      card.style.filter = `url(#${filterId})`;
+    } else {
+      card.style.animation = "none";
+    }
+
+    await new Promise((resolve) => {
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / dissolveMs);
+        const easeIn = t * t * t;
+        if (!reduced && dispEl) {
+          dispEl.setAttribute("scale", (easeIn * 54).toFixed(1));
+        }
+        card.style.opacity = String(Math.max(0, 1 - Math.pow(t, 1.35)));
+        card.style.transform = reduced
+          ? "scale(1)"
+          : `translateY(${(-18 * t).toFixed(1)}px) scale(${(1 + 0.06 * t).toFixed(3)})`;
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+
+    await sleep(180);
+    sparks.forEach((sp) => sp.remove());
+    overlay.remove();
+  }
   function getMagicAudioContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
@@ -1656,9 +1854,9 @@
         audioCtrl.playSfx("win", hatPan);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
 
-        // 依 2:22 到音檔結尾的實際剩餘秒數，動態放慢後續動畫節奏（基礎動畫約 2.52s + 影片定格 0.7s + 寫入 0.2s）
-        const pace = climaxTailSec > 3.4
-          ? Math.min(2.8, Math.max(1, (climaxTailSec - 0.9) / 2.52))
+        // 依 2:22 到音檔結尾的實際剩餘秒數，預留約 2.2s 給恭喜視窗展示與消散，其餘時間動態分配給動畫節奏
+        const pace = climaxTailSec > 5.6
+          ? Math.min(2.2, Math.max(1, (climaxTailSec - 3.1) / 2.52))
           : 1;
 
         flyingStamp = createGlowingFlyingStamp(stampHTML, revealPt.x, revealPt.y, { popIn: true });
@@ -1727,11 +1925,7 @@
             setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 650);
           }
           await sleep(Math.round(660 * pace));
-          const remMs = audioCtrl.getClimaxRemainingMs();
-          if (remMs > 80 && remMs <= 4000) {
-            await sleep(remMs);
-          }
-          bridge.showToast("✨ 猜對了！獲得「魔法加碼」1 章！");
+          await showMagicVictoryModal({ stage, audioCtrl });
         }
       } else {
         // === 選錯流程：打開空帽即熔接 2:27 結尾音樂播完 -> 影片淡出關閉 -> 原圖章飛回原格 ===
