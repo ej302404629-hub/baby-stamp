@@ -39,12 +39,8 @@
     src: "themes/mystic-wizard/magic_bgm.mp3?v=1", // 請將下載的配樂命名為 magic_bgm.mp3 放入 themes/mystic-wizard/
     volume: 0.72,          // 背景配樂音量（0～1）
     sfxVolume: 0.55,       // 互動音效音量（0～1）
-    startAt: 7.6,          // 一蓋章立即從此處開播（剪掉前面段落）
-    loopEnd: 13.6,         // 等待選帽時的循環終點（保留尾段給歸位熔接）
-    crossfadeSec: 0.35,    // 熔接結尾音樂的交疊秒數
-    outroCorrectSec: 2.2,  // 猜對：圖章開始飛回到加碼泡泡框完成的尾段長度
-    outroWrongSec: 1.35,   // 猜錯：圖章開始飛回到恢復原格的尾段長度
-    fadeOutSec: 0.45       // 異常中斷時的淡出秒數
+    startAt: 7.6,          // 一蓋章立即從此處開播，不循環一路播至動畫結束
+    fadeOutSec: 0.65       // 動畫結束時的淡出秒數
   };
 
   let frameSeq = 0;
@@ -1118,10 +1114,9 @@
     let currentSource = null;
     let currentGain = null;
     let bgmStopped = false;
-    let outroStarted = false;
     let disposed = false;
 
-    const stopCurrentBgm = (fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.45) => {
+    const stopCurrentBgm = (fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) => {
       bgmStopped = true;
       if (!ctx || !currentSource || !currentGain) return;
       const src = currentSource;
@@ -1143,24 +1138,17 @@
     };
 
     const startContinuousBgm = (fadeInSec = 0.04) => {
-      if (!ctx || disposed || bgmStopped || outroStarted) return;
+      if (!ctx || disposed || bgmStopped) return;
 
       const launch = (buffer) => {
-        if (!buffer || disposed || bgmStopped || outroStarted) return;
+        if (!buffer || disposed || bgmStopped) return;
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
         src.buffer = buffer;
+        src.loop = false;
 
         const rawStart = MAGIC_AUDIO.startAt ?? 0;
         const safeStart = Math.max(0, Math.min(rawStart, Math.max(0, buffer.duration - 0.1)));
-        const rawLoopEnd = MAGIC_AUDIO.loopEnd ?? buffer.duration;
-        const safeLoopEnd = (rawLoopEnd > safeStart + 0.5 && rawLoopEnd <= buffer.duration)
-          ? rawLoopEnd
-          : buffer.duration;
-
-        src.loop = true;
-        src.loopStart = safeStart;
-        src.loopEnd = safeLoopEnd;
 
         const now = ctx.currentTime;
         const targetVol = MAGIC_AUDIO.volume ?? 0.72;
@@ -1169,6 +1157,12 @@
 
         src.connect(gain);
         gain.connect(ctx.destination);
+        src.onended = () => {
+          if (currentSource === src) {
+            currentSource = null;
+            currentGain = null;
+          }
+        };
         src.start(now, safeStart);
 
         currentSource = src;
@@ -1180,69 +1174,13 @@
         launch(cachedMagicAudioBuffer);
       } else {
         bufferPromise.then((buffer) => {
-          if (!buffer || disposed || bgmStopped || outroStarted) return;
+          if (!buffer || disposed || bgmStopped) return;
           if (ctx.state === "suspended") {
             ctx.resume().then(() => launch(buffer)).catch(() => launch(buffer));
           } else {
             launch(buffer);
           }
         });
-      }
-    };
-
-    const crossfadeToOutro = (tailSec = MAGIC_AUDIO.outroWrongSec ?? 1.35, crossfadeSec = MAGIC_AUDIO.crossfadeSec ?? 0.35) => {
-      if (!ctx || disposed || outroStarted) return;
-      outroStarted = true;
-
-      const launchOutro = (buffer) => {
-        if (!buffer) return;
-        const prevSrc = currentSource;
-        const prevGain = currentGain;
-        currentSource = null;
-        currentGain = null;
-
-        const now = ctx.currentTime;
-        const safeTail = Math.max(0.3, Math.min(tailSec, buffer.duration));
-        const cf = Math.max(0.05, Math.min(crossfadeSec, safeTail * 0.45));
-
-        if (prevSrc && prevGain) {
-          try {
-            prevGain.gain.cancelScheduledValues(now);
-            prevGain.gain.setValueAtTime(Math.max(0.0001, prevGain.gain.value), now);
-            prevGain.gain.linearRampToValueAtTime(0.0001, now + cf);
-            prevSrc.stop(now + cf + 0.03);
-          } catch (e) {}
-        }
-
-        const src = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        src.buffer = buffer;
-        src.loop = false;
-
-        const offset = Math.max(0, buffer.duration - safeTail);
-        const targetVol = MAGIC_AUDIO.volume ?? 0.72;
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(targetVol, now + cf);
-
-        src.connect(gain);
-        gain.connect(ctx.destination);
-        src.onended = () => {
-          if (currentSource === src) {
-            currentSource = null;
-            currentGain = null;
-          }
-        };
-        src.start(now, offset);
-
-        currentSource = src;
-        currentGain = gain;
-      };
-
-      if (cachedMagicAudioBuffer) {
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        launchOutro(cachedMagicAudioBuffer);
-      } else {
-        bufferPromise.then(launchOutro);
       }
     };
 
@@ -1303,13 +1241,10 @@
 
     return {
       startContinuousBgm,
-      crossfadeToOutro,
       playSfx,
-      finishShow(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.45) {
+      finishShow(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) {
         disposed = true;
-        if (!outroStarted) {
-          stopCurrentBgm(fadeSec);
-        }
+        stopCurrentBgm(fadeSec);
       }
     };
   }
@@ -1509,7 +1444,6 @@
         const destX = destRect.left + destRect.width / 2;
         const destY = destRect.top + destRect.height / 2;
 
-        audioCtrl.crossfadeToOutro(MAGIC_AUDIO.outroCorrectSec);
         audioCtrl.playSfx("whoosh");
         await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, 720);
         flyingStamp.remove();
@@ -1586,7 +1520,6 @@
         const destX = destRect.left + destRect.width / 2;
         const destY = destRect.top + destRect.height / 2;
 
-        audioCtrl.crossfadeToOutro(MAGIC_AUDIO.outroWrongSec);
         audioCtrl.playSfx("whoosh");
         await animateArcMove(flyingStamp, cx, cy, destX, destY, 48, 680);
         flyingStamp.remove();
