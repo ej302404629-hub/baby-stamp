@@ -2820,6 +2820,17 @@
       72% { opacity: 1; transform: scale(1); }
       100% { opacity: 0; transform: scale(1.12); }
     }
+    /* 主題專屬寶貝歡迎動畫層（位於主內容之上、Header 與彈窗之下，不遮蓋頭像） */
+    .theme-kid-welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     /* 使用說明視窗樣式 */
     .guide-tabs {
       display: flex;
@@ -3922,6 +3933,8 @@
   </div>
   <!-- 切換寶貝中央大頭像提示層 -->
   <div id="kid-switch-overlay" class="kid-switch-overlay hidden"></div>
+  <!-- 主題專屬寶貝歡迎動畫層 -->
+  <div id="theme-kid-welcome-overlay" class="theme-kid-welcome-overlay hidden" aria-hidden="true"></div>
   <!-- 兌換大獎勵互動慶祝特效層 -->
   <div id="bigreward-overlay" class="bigreward-overlay hidden">
     <video id="bigreward-video" class="bigreward-video" src="videos/redeem.mp4" playsinline webkit-playsinline preload="metadata"></video>
@@ -4634,6 +4647,7 @@
     }
 
     function enterEditMode(type, firstId) {
+      abortKidWelcomeAnimation();
       state.editMode = type;
       state.editSelectedIds = new Set([firstId]);
       updateEditBar();
@@ -6140,9 +6154,39 @@
       return state.themeCatalog;
     }
 
-    // 主題外掛註冊表（供各主題 themes/<id>/theme.js 註冊專屬裱框、獎牌、0 章獎牌與 Canvas 繪製邏輯）
+    // 主題外掛註冊表（供各主題 themes/<id>/theme.js 註冊專屬裱框、獎牌、0 章獎牌、歡迎動畫與 Canvas 繪製邏輯）
     window.BABY_STAMP_THEMES = window.BABY_STAMP_THEMES || {};
     const themeScriptLoadStatus = new Map();
+    const themeScriptLoadPromises = new Map();
+    let kidWelcomeSessionSeq = 0;
+    let kidWelcomeDebounceTimer = null;
+    let kidWelcomeCleanupFn = null;
+
+    function abortKidWelcomeAnimation() {
+      kidWelcomeSessionSeq++;
+      if (kidWelcomeDebounceTimer) {
+        clearTimeout(kidWelcomeDebounceTimer);
+        kidWelcomeDebounceTimer = null;
+      }
+      if (typeof kidWelcomeCleanupFn === "function") {
+        const fn = kidWelcomeCleanupFn;
+        kidWelcomeCleanupFn = null;
+        try { fn(); } catch (e) {}
+      }
+      const overlay = document.getElementById("theme-kid-welcome-overlay");
+      if (!overlay) return;
+      overlay.querySelectorAll("video").forEach((v) => {
+        try {
+          v.pause();
+          v.removeAttribute("src");
+          v.load();
+        } catch (e) {}
+      });
+      overlay.innerHTML = "";
+      overlay.style.cssText = "";
+      overlay.className = "theme-kid-welcome-overlay hidden";
+      delete overlay.dataset.theme;
+    }
 
     window.registerBabyStampTheme = function registerBabyStampTheme(themeId, plugin) {
       const id = typeof themeId === "string" ? themeId.trim() : "";
@@ -6163,36 +6207,169 @@
 
     function ensureThemeScriptLoaded(themeId, found) {
       const id = typeof themeId === "string" ? themeId.trim() : "";
-      if (!id) return;
-      if (window.BABY_STAMP_THEMES?.[id]) return;
-      if (found && found.js === false) return;
+      if (!id) return Promise.resolve(null);
+      if (window.BABY_STAMP_THEMES?.[id]) return Promise.resolve(window.BABY_STAMP_THEMES[id]);
+      if (found && found.js === false) return Promise.resolve(null);
 
       const jsSrc = (found && typeof found.js === "string" && found.js.trim())
         ? found.js.trim()
         : `themes/${encodeURIComponent(id)}/theme.js`;
       const loadKey = `${id}|${jsSrc}`;
-      if (themeScriptLoadStatus.has(loadKey)) return;
+      if (themeScriptLoadPromises.has(loadKey)) return themeScriptLoadPromises.get(loadKey);
+      if (themeScriptLoadStatus.get(loadKey) === "none") return Promise.resolve(null);
 
       themeScriptLoadStatus.set(loadKey, "loading");
-      const script = document.createElement("script");
-      script.src = jsSrc;
-      script.async = true;
-      script.dataset.themeScript = id;
-      script.onload = () => {
-        themeScriptLoadStatus.set(loadKey, window.BABY_STAMP_THEMES?.[id] ? "loaded" : "none");
-        if (state.activeThemeId === id) scheduleRender();
+      const promise = new Promise((resolve) => {
+        const script = document.createElement("script");
+        script.src = jsSrc;
+        script.async = true;
+        script.dataset.themeScript = id;
+        script.onload = () => {
+          const plugin = window.BABY_STAMP_THEMES?.[id] || null;
+          themeScriptLoadStatus.set(loadKey, plugin ? "loaded" : "none");
+          themeScriptLoadPromises.delete(loadKey);
+          if (state.activeThemeId === id) scheduleRender();
+          resolve(plugin);
+        };
+        script.onerror = () => {
+          themeScriptLoadStatus.set(loadKey, "none");
+          themeScriptLoadPromises.delete(loadKey);
+          script.remove();
+          resolve(null);
+        };
+        document.head.appendChild(script);
+      });
+      themeScriptLoadPromises.set(loadKey, promise);
+      return promise;
+    }
+
+    function triggerKidWelcome({ kidId, reason = "enter", prevThemeId = "" } = {}) {
+      abortKidWelcomeAnimation();
+      if (!kidId) return;
+
+      const sessionToken = kidWelcomeSessionSeq;
+      const debounceMs = reason === "quick-switch" ? 450 : 0;
+
+      const canPlayNow = () => {
+        if (sessionToken !== kidWelcomeSessionSeq) return false;
+        if (state.currentPage !== "main" || state.currentKidId !== kidId) return false;
+        if (state.editMode || midnightAnimRunning || state.achExport.mode === "animating") return false;
+        if (document.body.classList.contains("theme-stage-lock")) return false;
+        const modalOverlay = document.getElementById("modal-overlay");
+        if (modalOverlay && !modalOverlay.classList.contains("hidden")) return false;
+        return true;
       };
-      script.onerror = () => {
-        themeScriptLoadStatus.set(loadKey, "none");
-        script.remove();
+
+      const runWelcome = async () => {
+        kidWelcomeDebounceTimer = null;
+        if (!canPlayNow()) return;
+
+        const kid = getActiveKids()[kidId];
+        if (!kid) return;
+        const themeId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+        if (!themeId || state.activeThemeId !== themeId) return;
+
+        let plugin = getActiveThemePlugin(themeId);
+        if (!plugin) {
+          const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+          const found = catalog.find((t) => t && t.id === themeId);
+          const loadPromise = ensureThemeScriptLoaded(themeId, found);
+          await Promise.race([
+            loadPromise,
+            new Promise((resolve) => setTimeout(() => resolve("__TIMEOUT__"), 800))
+          ]);
+          if (!canPlayNow() || state.activeThemeId !== themeId) return;
+          plugin = getActiveThemePlugin(themeId);
+        }
+
+        if (typeof plugin?.playKidWelcome !== "function") return;
+
+        const overlay = document.getElementById("theme-kid-welcome-overlay");
+        if (!overlay) return;
+
+        overlay.innerHTML = "";
+        overlay.style.cssText = "";
+        overlay.className = "theme-kid-welcome-overlay";
+        overlay.dataset.theme = themeId;
+
+        const { lvl } = getKidLevelAndTotal(kidId);
+        const guardian = getGuardianForDisplay(state.currentGuardianId);
+        let finished = false;
+
+        const finishWelcome = () => {
+          if (finished || sessionToken !== kidWelcomeSessionSeq) return;
+          finished = true;
+          abortKidWelcomeAnimation();
+        };
+
+        const ctx = {
+          container: overlay,
+          kid,
+          lvl,
+          avatarHTML: renderKidAvatarHTML(kid),
+          frameSVG: getFrameSVG(lvl),
+          guardian,
+          reason,
+          themeId,
+          sameTheme: Boolean(prevThemeId && prevThemeId === themeId),
+          bridge: getThemeBridge(),
+          isCancelled: () => finished || sessionToken !== kidWelcomeSessionSeq,
+          registerCleanup(fn) {
+            if (typeof fn !== "function" || sessionToken !== kidWelcomeSessionSeq) return;
+            const prev = kidWelcomeCleanupFn;
+            kidWelcomeCleanupFn = () => {
+              try { fn(); } catch (e) {}
+              if (typeof prev === "function") {
+                try { prev(); } catch (e) {}
+              }
+            };
+          },
+          done: finishWelcome
+        };
+
+        try {
+          const result = plugin.playKidWelcome(ctx);
+          if (result === false) {
+            finishWelcome();
+          } else if (result && typeof result.then === "function") {
+            if (overlay.childElementCount > 0) clearKidSwitchOverlay();
+            result
+              .then((resolved) => {
+                if (sessionToken !== kidWelcomeSessionSeq) return;
+                if (typeof resolved === "function") {
+                  if (overlay.childElementCount > 0) clearKidSwitchOverlay();
+                  ctx.registerCleanup(resolved);
+                } else if (!finished) {
+                  finishWelcome();
+                }
+              })
+              .catch(() => finishWelcome());
+          } else {
+            clearKidSwitchOverlay();
+            if (typeof result === "function") {
+              ctx.registerCleanup(result);
+            }
+          }
+        } catch (e) {
+          finishWelcome();
+        }
       };
-      document.head.appendChild(script);
+
+      if (debounceMs > 0) {
+        kidWelcomeDebounceTimer = setTimeout(runWelcome, debounceMs);
+      } else {
+        runWelcome();
+      }
     }
 
     function applyKidThemePack(themeId = "") {
       const targetId = typeof themeId === "string" ? themeId.trim() : "";
       const linkEl = document.getElementById("theme-pack-link");
       if (!linkEl) return;
+
+      if (state.activeThemeId !== targetId) {
+        abortKidWelcomeAnimation();
+      }
 
       if (!targetId) {
         if (state.activeThemeId !== "" || linkEl.getAttribute("href")) {
@@ -6512,6 +6689,7 @@
       document.getElementById("page-main").classList.toggle("hidden", pageName !== "main");
       document.body.classList.toggle("main-page-active", pageName === "main");
       if (pageName !== "main") {
+        abortKidWelcomeAnimation();
         state.selectedStampIds.clear();
         updateRedeemBar();
         applyKidThemePack("");
@@ -6797,6 +6975,7 @@
           state.viewDate = getTodayStr();
           state.selectedStampIds.clear();
           showPage("main");
+          triggerKidWelcome({ kidId: kid.id, reason: "enter", prevThemeId: "" });
         };
         list.appendChild(card);
       });
@@ -8293,6 +8472,9 @@
         };
 
         const activePlugin = getActiveThemePlugin();
+        if (typeof activePlugin?.onAfterStamp === "function") {
+          abortKidWelcomeAnimation();
+        }
         const themeHookResult = typeof activePlugin?.onAfterStamp === "function"
           ? activePlugin.onAfterStamp({
               task,
@@ -8620,6 +8802,7 @@
 
     function enterAchievementExportMode(firstId) {
       if (state.achExport.mode === "animating" || state.achExport.isDownloading) return;
+      abortKidWelcomeAnimation();
       if (state.editMode) {
         state.editMode = null;
         state.editSelectedIds.clear();
@@ -10948,6 +11131,7 @@
     function playLevelUpEffect(kidId, newLvl) {
       const kid = getActiveKids()[kidId];
       if (!kid) return;
+      abortKidWelcomeAnimation();
 
       const overlay = document.getElementById("levelup-overlay");
       const canvas = document.getElementById("levelup-canvas");
@@ -11771,6 +11955,7 @@
       }
     }
     function openModal(html) {
+      abortKidWelcomeAnimation();
       runModalCleanup();
       state.customStampModalOpen = false;
       state.levelFramesModalOpen = false;
@@ -13386,6 +13571,7 @@
 
     // === 選擇圖章視窗（整合預設圖章與自訂圖章）===
     function openCustomStampsModal() {
+      abortKidWelcomeAnimation();
       runModalCleanup();
       state.levelFramesModalOpen = false;
       state.framePreviewModalLvl = null;
@@ -13903,11 +14089,16 @@
         btn.className = "menu-list-btn";
         btn.innerHTML = `<span>${escapeHTML(k.name)}</span><span>${k.id === state.currentKidId ? "目前檢視" : ""}</span>`;
         btn.onclick = () => {
+          const isChanged = k.id !== state.currentKidId;
+          const prevThemeId = state.activeThemeId || "";
           state.currentKidId = k.id;
           state.selectedStampIds.clear();
           closeModal();
           renderAll();
           showToast(`已切換寶貝：${k.name}`);
+          if (isChanged) {
+            triggerKidWelcome({ kidId: k.id, reason: "modal", prevThemeId });
+          }
         };
         container.appendChild(btn);
       });
@@ -14188,6 +14379,16 @@
     // === 事件綁定 ===
     // 左上角寶貝頭像：只綁定一次（長按彈出更換頭貼確認視窗，快速連點兩下依序切換寶貝）
     let kidSwitchTimer = null;
+    function clearKidSwitchOverlay() {
+      clearTimeout(kidSwitchTimer);
+      kidSwitchTimer = null;
+      const overlay = document.getElementById("kid-switch-overlay");
+      if (overlay) {
+        overlay.classList.add("hidden");
+        overlay.innerHTML = "";
+      }
+    }
+
     function playKidSwitchEffect(kidId) {
       const kid = getActiveKids()[kidId];
       const overlay = document.getElementById("kid-switch-overlay");
@@ -14227,6 +14428,7 @@
       const now = Date.now();
       if (now - lastHeaderAvatarTap < 420) {
         lastHeaderAvatarTap = 0;
+        const prevThemeId = state.activeThemeId || "";
         const currentIndex = kids.findIndex((k) => k.id === state.currentKidId);
         const nextKid = kids[(currentIndex + 1) % kids.length];
         exitEditMode();
@@ -14235,6 +14437,7 @@
         updateRedeemBar();
         renderAll();
         playKidSwitchEffect(nextKid.id);
+        triggerKidWelcome({ kidId: nextKid.id, reason: "quick-switch", prevThemeId });
       } else {
         lastHeaderAvatarTap = now;
         showToast("再點一下切換寶貝");
@@ -14811,6 +15014,7 @@
         return;
       }
 
+      abortKidWelcomeAnimation();
       midnightAnimRunning = true;
       document.body.classList.add("midnight-lock");
       exitEditMode();
@@ -15096,6 +15300,7 @@
       if (state.achExport.mode === "animating") return;
       if (state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "tasks") return;
 
+      abortKidWelcomeAnimation();
       midnightAnimRunning = true;
       document.body.classList.add("midnight-lock");
       exitEditMode();
@@ -15335,6 +15540,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
+        abortKidWelcomeAnimation();
         resetAllTouchAndDragStates();
         return;
       }
@@ -15743,6 +15949,7 @@
       state.historyStampsCache = {};
       state.stampIndex = { byKid: {}, byKidDate: {}, availableCountByKid: {}, punishedCountByKid: {} };
 
+      abortKidWelcomeAnimation();
       stopQuickCooldownTimer();
       state.currentGuardianId = "";
       state.currentKidId = null;
