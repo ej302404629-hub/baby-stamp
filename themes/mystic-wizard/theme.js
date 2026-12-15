@@ -39,8 +39,11 @@
     src: "themes/mystic-wizard/magic_bgm.mp3?v=1", // 請將下載的配樂命名為 magic_bgm.mp3 放入 themes/mystic-wizard/
     volume: 0.72,          // 背景配樂音量（0～1）
     sfxVolume: 0.55,       // 互動音效音量（0～1）
-    startAt: 7.6,          // 一蓋章立即從此處開播，不循環一路播至動畫結束
-    fadeOutSec: 0.65       // 動畫結束時的淡出秒數
+    startAt: 7.6,          // 一蓋章立即從此處開播，不循環一路順播
+    correctStart: 142.0,   // 猜對圖章現身時切入的強重音起點（2 分 22 秒）
+    correctCrossfade: 0.08,// 切入強重音時的極短交疊，保留重音衝擊力
+    wrongFadeSec: 1.16,    // 猜錯：從圖章現身開始平滑淡出，剛好於歸位時靜音（480ms + 680ms）
+    fadeOutSec: 0.65       // 異常中斷時的淡出秒數
   };
 
   let frameSeq = 0;
@@ -1114,6 +1117,9 @@
     let currentSource = null;
     let currentGain = null;
     let bgmStopped = false;
+    let climaxStarted = false;
+    let climaxEndAt = 0;
+    let fadingOut = false;
     let disposed = false;
 
     const stopCurrentBgm = (fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) => {
@@ -1138,10 +1144,10 @@
     };
 
     const startContinuousBgm = (fadeInSec = 0.04) => {
-      if (!ctx || disposed || bgmStopped) return;
+      if (!ctx || disposed || bgmStopped || climaxStarted) return;
 
       const launch = (buffer) => {
-        if (!buffer || disposed || bgmStopped) return;
+        if (!buffer || disposed || bgmStopped || climaxStarted) return;
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
         src.buffer = buffer;
@@ -1174,7 +1180,7 @@
         launch(cachedMagicAudioBuffer);
       } else {
         bufferPromise.then((buffer) => {
-          if (!buffer || disposed || bgmStopped) return;
+          if (!buffer || disposed || bgmStopped || climaxStarted) return;
           if (ctx.state === "suspended") {
             ctx.resume().then(() => launch(buffer)).catch(() => launch(buffer));
           } else {
@@ -1182,6 +1188,76 @@
           }
         });
       }
+    };
+
+    const playCorrectClimax = () => {
+      if (!ctx || disposed || climaxStarted) return 0;
+      climaxStarted = true;
+
+      const launchClimax = (buffer) => {
+        if (!buffer) return 0;
+        const offset = Math.max(0, Math.min(MAGIC_AUDIO.correctStart ?? 142.0, Math.max(0, buffer.duration - 0.2)));
+        const remainingSec = Math.max(0, buffer.duration - offset);
+        const cf = MAGIC_AUDIO.correctCrossfade ?? 0.08;
+
+        const prevSrc = currentSource;
+        const prevGain = currentGain;
+        currentSource = null;
+        currentGain = null;
+
+        const now = ctx.currentTime;
+        if (prevSrc && prevGain) {
+          try {
+            prevGain.gain.cancelScheduledValues(now);
+            prevGain.gain.setValueAtTime(Math.max(0.0001, prevGain.gain.value), now);
+            prevGain.gain.linearRampToValueAtTime(0.0001, now + cf);
+            prevSrc.stop(now + cf + 0.03);
+          } catch (e) {}
+        }
+
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buffer;
+        src.loop = false;
+
+        const targetVol = MAGIC_AUDIO.volume ?? 0.72;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(targetVol, now + 0.02);
+
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.onended = () => {
+          if (currentSource === src) {
+            currentSource = null;
+            currentGain = null;
+          }
+        };
+        src.start(now, offset);
+
+        currentSource = src;
+        currentGain = gain;
+        climaxEndAt = performance.now() + remainingSec * 1000;
+        return remainingSec;
+      };
+
+      if (cachedMagicAudioBuffer) {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return launchClimax(cachedMagicAudioBuffer);
+      }
+
+      bufferPromise.then(launchClimax);
+      return 0;
+    };
+
+    const fadeOutBgm = (fadeSec = MAGIC_AUDIO.wrongFadeSec ?? 1.16) => {
+      if (fadingOut) return;
+      fadingOut = true;
+      stopCurrentBgm(fadeSec);
+    };
+
+    const getClimaxRemainingMs = () => {
+      if (!climaxStarted || !climaxEndAt) return 0;
+      return Math.max(0, climaxEndAt - performance.now());
     };
 
     const playTone = (freqStart, freqEnd, duration, { type = "sine", delay = 0, vol = 0.22, pan = 0 } = {}) => {
@@ -1241,10 +1317,15 @@
 
     return {
       startContinuousBgm,
+      playCorrectClimax,
+      fadeOutBgm,
+      getClimaxRemainingMs,
       playSfx,
       finishShow(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) {
         disposed = true;
-        stopCurrentBgm(fadeSec);
+        if (!fadingOut && !climaxStarted) {
+          stopCurrentBgm(fadeSec);
+        }
       }
     };
   }
@@ -1421,19 +1502,25 @@
       const isCorrect = pickedSide === winningSide;
 
       if (isCorrect) {
-        // === 選對流程：帽子打開 -> SVG 發光圖章現身 -> 飛回原蓋章格 -> 接續獎勵泡泡框動畫 ===
+        // === 選對流程：帽子打開 -> SVG 發光圖章現身並切入 2:22 強重音 -> 放慢節奏飛回並觸發加碼，與結尾音樂同步結束 ===
         await waitVideoTime(video, seg.revealAt, 3000);
         const revealPt = getVideoPoint(seg.point.x, seg.point.y);
         spawnMagicBurst(revealPt.x, revealPt.y, 1.12);
+        const climaxTailSec = audioCtrl.playCorrectClimax();
         audioCtrl.playSfx("win", hatPan);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
+
+        // 依 2:22 到音檔結尾的實際剩餘秒數，動態放慢後續動畫節奏（基礎動畫約 2.52s + 影片定格 0.7s + 寫入 0.2s）
+        const pace = climaxTailSec > 3.4
+          ? Math.min(2.8, Math.max(1, (climaxTailSec - 0.9) / 2.52))
+          : 1;
 
         flyingStamp = createGlowingFlyingStamp(stampHTML, revealPt.x, revealPt.y, { popIn: true });
         stage.appendChild(flyingStamp);
 
         await waitVideoTime(video, seg.holdAt, 2000);
         try { video.pause(); } catch (e) {}
-        await sleep(420);
+        await sleep(Math.round(420 * pace));
 
         // 淡出影片並讓發光圖章飛回原本的蓋章格
         flyingStamp.classList.remove("is-pop-in");
@@ -1445,7 +1532,7 @@
         const destY = destRect.top + destRect.height / 2;
 
         audioCtrl.playSfx("whoosh");
-        await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, 720);
+        await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, Math.round(720 * pace));
         flyingStamp.remove();
         flyingStamp = null;
 
@@ -1457,7 +1544,7 @@
           landedBox.classList.add("mw-stamp-return-pop");
           setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 520);
         }
-        await sleep(500);
+        await sleep(Math.round(500 * pace));
 
         // 接續原本獎勵泡泡框動畫：原任務下方變出「魔法加碼」單次任務並蓋上魔法師專屬 Logo 章
         const origRow = findLiveTaskRow(task.id);
@@ -1466,7 +1553,7 @@
           spawnMagicBurst(r.left + r.width / 2, Math.min(window.innerHeight - 60, r.bottom + 38), 1.32);
           audioCtrl.playSfx("bonus");
         }
-        await sleep(220);
+        await sleep(Math.round(220 * pace));
 
         const bonusRes = await bridge.grantBonusTaskAndStamp({
           afterTaskId: task.id,
@@ -1493,11 +1580,15 @@
             }
             setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 650);
           }
-          await sleep(660);
+          await sleep(Math.round(660 * pace));
+          const remMs = audioCtrl.getClimaxRemainingMs();
+          if (remMs > 80 && remMs <= 4000) {
+            await sleep(remMs);
+          }
           bridge.showToast("✨ 猜對了！獲得「魔法加碼」1 章！");
         }
       } else {
-        // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章＋特效飛回原格，無獎勵 ===
+        // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章即開始漸淡，歸位時靜音 ===
         await waitVideoTime(video, seg.revealAt, 2000);
         audioCtrl.playSfx("miss", hatPan);
 
@@ -1509,6 +1600,7 @@
         const cx = window.innerWidth / 2;
         const cy = window.innerHeight / 2;
         spawnMagicBurst(cx, cy, 1.1);
+        audioCtrl.fadeOutBgm(MAGIC_AUDIO.wrongFadeSec);
         audioCtrl.playSfx("sparkle");
         flyingStamp = createGlowingFlyingStamp(stampHTML, cx, cy, { popIn: true });
         stage.appendChild(flyingStamp);
