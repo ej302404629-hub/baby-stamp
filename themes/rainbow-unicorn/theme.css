@@ -351,6 +351,7 @@ body.main-page-active {
 
 .redeem-bar {
   background: rgba(255, 252, 255, 0.96);
+  color: var(--ru-text-main);
   border-top: 1.5px solid #e6cbfa;
   box-shadow: 0 -6px 18px rgba(164, 126, 224, 0.14);
 }
@@ -433,7 +434,7 @@ body.main-page-active {
 }
 
 .zero-wind-main {
-  color: #8f77ad;
+  stroke: #b99ee0;
 }
 
 .zero-medal-shadow {

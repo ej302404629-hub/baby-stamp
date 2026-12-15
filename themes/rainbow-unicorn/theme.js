@@ -24,6 +24,7 @@
   let frameSeq = 0;
   let medalSeq = 0;
   let flashSeq = 0;
+  let welcomeSeq = 0;
   let runtimeInitialized = false;
 
   let bgLayerEl = null;
@@ -561,6 +562,212 @@
         50% { transform: translate(-26px, 860px) rotate(-180deg); opacity: 0.84; }
         88% { opacity: 0.45; }
         100% { transform: translate(16px, 1760px) rotate(-360deg); opacity: 0; }
+      }
+      /* 主題專屬寶貝歡迎動畫（固定於螢幕下半部，高度不超過螢幕一半） */
+      html[data-theme="${THEME_ID}"] .ru-welcome-stage {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: min(46vh, 420px);
+        max-height: 48vh;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      html[data-theme="${THEME_ID}"] .ru-welcome-rainbow-svg {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band {
+        fill: none;
+        stroke-linecap: round;
+        stroke-dasharray: 105 140;
+        stroke-dashoffset: 105;
+        animation: ruWelcomeRainbowSweep 2.8s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band.b2 { animation-delay: 0.02s; }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band.b3 { animation-delay: 0.04s; }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band.b4 { animation-delay: 0.06s; }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band.b5 { animation-delay: 0.08s; }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-band.b6 { animation-delay: 0.1s; }
+      html[data-theme="${THEME_ID}"] .ru-w-rb-sparkle {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+        animation: ruWelcomeSparkleFade 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-welcome-unicorn-wrap {
+        position: absolute;
+        left: 50%;
+        bottom: 4%;
+        width: clamp(230px, 66vw, 330px);
+        aspect-ratio: 320 / 280;
+        margin-left: calc(clamp(230px, 66vw, 330px) * -0.5);
+        will-change: transform, opacity;
+        animation: ruWelcomeUnicornPath 2.75s linear forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-welcome-unicorn-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 8px 18px rgba(154, 110, 214, 0.28));
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-leg-fl {
+        transform-origin: 192px 202px;
+        animation: ruWelcomeLegFront 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-leg-fr {
+        transform-origin: 206px 194px;
+        animation: ruWelcomeLegFrontFar 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-leg-bl {
+        transform-origin: 112px 202px;
+        animation: ruWelcomeLegBack 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-leg-br {
+        transform-origin: 142px 204px;
+        animation: ruWelcomeLegBackFar 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-head-nod {
+        transform-origin: 176px 138px;
+        animation: ruWelcomeHeadNod 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-eyes-open {
+        animation: ruWelcomeEyesOpen 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-eyes-happy {
+        opacity: 0;
+        animation: ruWelcomeEyesHappy 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-wing-l {
+        transform-origin: 128px 148px;
+        animation: ruWelcomeWingL 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-wing-r {
+        transform-origin: 136px 134px;
+        animation: ruWelcomeWingR 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-tail {
+        transform-origin: 106px 154px;
+        animation: ruWelcomeTailSwish 2.75s ease-in-out forwards;
+      }
+      html[data-theme="${THEME_ID}"] .ru-w-nod-burst {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+        animation: ruWelcomeNodBurst 2.75s ease-out forwards;
+      }
+
+      @keyframes ruWelcomeRainbowSweep {
+        0% { stroke-dashoffset: 105; opacity: 0.4; }
+        6% { opacity: 0.94; }
+        26% { stroke-dashoffset: 0; opacity: 0.94; }
+        70% { stroke-dashoffset: 0; opacity: 0.94; }
+        96% { stroke-dashoffset: -108; opacity: 0.85; }
+        100% { stroke-dashoffset: -112; opacity: 0; }
+      }
+      @keyframes ruWelcomeSparkleFade {
+        0%, 10% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+        28%, 68% { opacity: 0.95; transform: scale(1.08) rotate(24deg); }
+        90%, 100% { opacity: 0; transform: scale(0.3) rotate(60deg); }
+      }
+      @keyframes ruWelcomeUnicornPath {
+        0% { transform: translate3d(105vw, 52%, 0) rotate(10deg) scale(0.94); opacity: 0; }
+        4% { opacity: 1; }
+        14% { transform: translate3d(34vw, -16%, 0) rotate(12deg) scale(1.02); opacity: 1; }
+        24% { transform: translate3d(4vw, 0%, 0) rotate(-4deg) scale(1); opacity: 1; }
+        29% { transform: translate3d(0vw, 8%, 0) rotate(-2deg) scale(1.07, 0.89); opacity: 1; }
+        36% { transform: translate3d(0vw, 0%, 0) rotate(0deg) scale(1, 1); opacity: 1; }
+        60% { transform: translate3d(0vw, 0%, 0) rotate(0deg) scale(1, 1); opacity: 1; }
+        67% { transform: translate3d(2vw, 7%, 0) rotate(-4deg) scale(1.06, 0.9); opacity: 1; }
+        79% { transform: translate3d(-44vw, -22%, 0) rotate(14deg) scale(1.03); opacity: 1; }
+        94% { transform: translate3d(-115vw, 14%, 0) rotate(-8deg) scale(0.96); opacity: 1; }
+        100% { transform: translate3d(-128vw, 24%, 0) rotate(-10deg) scale(0.94); opacity: 0; }
+      }
+      @keyframes ruWelcomeLegFront {
+        0%, 16% { transform: rotate(-44deg) scaleY(1.06); }
+        24% { transform: rotate(-16deg) scaleY(1); }
+        29% { transform: rotate(22deg) scaleY(0.84); }
+        36%, 60% { transform: rotate(0deg) scaleY(1); }
+        67% { transform: rotate(20deg) scaleY(0.85); }
+        78%, 100% { transform: rotate(-46deg) scaleY(1.08); }
+      }
+      @keyframes ruWelcomeLegFrontFar {
+        0%, 16% { transform: rotate(-34deg) scaleY(1.04); }
+        24% { transform: rotate(-10deg) scaleY(1); }
+        29% { transform: rotate(16deg) scaleY(0.86); }
+        36%, 60% { transform: rotate(0deg) scaleY(1); }
+        67% { transform: rotate(16deg) scaleY(0.86); }
+        78%, 100% { transform: rotate(-36deg) scaleY(1.06); }
+      }
+      @keyframes ruWelcomeLegBack {
+        0%, 16% { transform: rotate(42deg) scaleY(1.06); }
+        24% { transform: rotate(14deg) scaleY(1); }
+        29% { transform: rotate(-22deg) scaleY(0.84); }
+        36%, 60% { transform: rotate(0deg) scaleY(1); }
+        67% { transform: rotate(-20deg) scaleY(0.85); }
+        78%, 100% { transform: rotate(44deg) scaleY(1.08); }
+      }
+      @keyframes ruWelcomeLegBackFar {
+        0%, 16% { transform: rotate(32deg) scaleY(1.04); }
+        24% { transform: rotate(10deg) scaleY(1); }
+        29% { transform: rotate(-16deg) scaleY(0.86); }
+        36%, 60% { transform: rotate(0deg) scaleY(1); }
+        67% { transform: rotate(-16deg) scaleY(0.86); }
+        78%, 100% { transform: rotate(34deg) scaleY(1.06); }
+      }
+      @keyframes ruWelcomeHeadNod {
+        0%, 38% { transform: rotate(0deg) translateY(0px); }
+        46% { transform: rotate(15deg) translateY(4px); }
+        53% { transform: rotate(-3deg) translateY(-1px); }
+        59%, 100% { transform: rotate(0deg) translateY(0px); }
+      }
+      @keyframes ruWelcomeEyesOpen {
+        0%, 40%, 58%, 100% { opacity: 1; }
+        43%, 55% { opacity: 0; }
+      }
+      @keyframes ruWelcomeEyesHappy {
+        0%, 40%, 58%, 100% { opacity: 0; }
+        43%, 55% { opacity: 1; }
+      }
+      @keyframes ruWelcomeWingL {
+        0% { transform: rotate(-26deg); }
+        12% { transform: rotate(22deg); }
+        24% { transform: rotate(-14deg); }
+        36%, 60% { transform: rotate(-4deg); }
+        67% { transform: rotate(-18deg); }
+        78% { transform: rotate(26deg); }
+        88% { transform: rotate(-22deg); }
+        100% { transform: rotate(16deg); }
+      }
+      @keyframes ruWelcomeWingR {
+        0% { transform: rotate(-30deg); }
+        12% { transform: rotate(18deg); }
+        24% { transform: rotate(-18deg); }
+        36%, 60% { transform: rotate(-8deg); }
+        67% { transform: rotate(-22deg); }
+        78% { transform: rotate(22deg); }
+        88% { transform: rotate(-26deg); }
+        100% { transform: rotate(12deg); }
+      }
+      @keyframes ruWelcomeTailSwish {
+        0%, 24% { transform: rotate(12deg); }
+        32% { transform: rotate(-8deg); }
+        46% { transform: rotate(6deg); }
+        60% { transform: rotate(-4deg); }
+        78%, 100% { transform: rotate(16deg); }
+      }
+      @keyframes ruWelcomeNodBurst {
+        0%, 41% { opacity: 0; transform: scale(0.3) translateY(8px); }
+        48% { opacity: 1; transform: scale(1.15) translateY(-4px); }
+        57% { opacity: 0.9; transform: scale(1) translateY(-8px); }
+        64%, 100% { opacity: 0; transform: scale(0.5) translateY(-14px); }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -2217,12 +2424,225 @@
       boot();
     }
   }
+  function buildWelcomeStageHTML(seq) {
+    const p = `ru_w_${seq}`;
+    return `
+      <div class="ru-welcome-stage" aria-hidden="true">
+        <!-- 彩虹拱道：從右下角彎曲往左上方延伸至螢幕左側外，結束時往左收走 -->
+        <svg class="ru-welcome-rainbow-svg" viewBox="0 0 420 260" preserveAspectRatio="none">
+          <g opacity="0.95">
+            <path class="ru-w-rb-band b1" pathLength="100" d="M 432 272 C 378 118, 224 62, -36 124" stroke="#ff6b8b" stroke-width="22"/>
+            <path class="ru-w-rb-band b2" pathLength="100" d="M 416 280 C 362 136, 218 82, -36 144" stroke="#ffad5a" stroke-width="22"/>
+            <path class="ru-w-rb-band b3" pathLength="100" d="M 400 288 C 346 154, 212 102, -36 164" stroke="#ffe169" stroke-width="22"/>
+            <path class="ru-w-rb-band b4" pathLength="100" d="M 384 296 C 330 172, 206 122, -36 184" stroke="#7be8a8" stroke-width="22"/>
+            <path class="ru-w-rb-band b5" pathLength="100" d="M 368 304 C 314 190, 200 142, -36 204" stroke="#6ecbff" stroke-width="22"/>
+            <path class="ru-w-rb-band b6" pathLength="100" d="M 352 312 C 298 208, 194 162, -36 224" stroke="#ba8cff" stroke-width="22"/>
+          </g>
+          <!-- 彩虹上的點綴星芒 -->
+          <path class="ru-w-rb-sparkle" d="M 86 116 L 89 124 L 97 127 L 89 130 L 86 138 L 83 130 L 75 127 L 83 124 Z" fill="#ffffff"/>
+          <path class="ru-w-rb-sparkle" style="animation-delay:0.14s;" d="M 326 150 L 329 158 L 337 161 L 329 164 L 326 172 L 323 164 L 315 161 L 323 158 Z" fill="#fff7b8"/>
+          <path class="ru-w-rb-sparkle" style="animation-delay:0.26s;" d="M 218 88 L 220 94 L 226 96 L 220 98 L 218 104 L 216 98 L 210 96 L 216 94 Z" fill="#ffffff"/>
+        </svg>
+
+        <!-- 大型彩虹獨角獸（面朝左側，含四肢跳躍伸直／落地彎曲與點頭動畫） -->
+        <div class="ru-welcome-unicorn-wrap">
+          <svg class="ru-welcome-unicorn-svg" viewBox="0 0 320 280">
+            <defs>
+              <linearGradient id="${p}_horn" x1="0.15" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#fff8bd"/>
+                <stop offset="42%" stop-color="#ffd54f"/>
+                <stop offset="78%" stop-color="#e7a628"/>
+                <stop offset="100%" stop-color="#c67d1b"/>
+              </linearGradient>
+              <linearGradient id="${p}_pink_puff" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#ffccd6"/>
+                <stop offset="55%" stop-color="#ff9ab1"/>
+                <stop offset="100%" stop-color="#f280a2"/>
+              </linearGradient>
+              <linearGradient id="${p}_bangs" x1="0.1" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#f7c4ff"/>
+                <stop offset="45%" stop-color="#d892fc"/>
+                <stop offset="100%" stop-color="#b16ce6"/>
+              </linearGradient>
+              <linearGradient id="${p}_mane_up" x1="0.65" y1="0" x2="0.2" y2="1">
+                <stop offset="0%" stop-color="#ffaa96"/>
+                <stop offset="28%" stop-color="#ffe67d"/>
+                <stop offset="64%" stop-color="#d5f28f"/>
+                <stop offset="100%" stop-color="#7fdba3"/>
+              </linearGradient>
+              <linearGradient id="${p}_mane_lo" x1="0.3" y1="0" x2="0.55" y2="1">
+                <stop offset="0%" stop-color="#90f0df"/>
+                <stop offset="32%" stop-color="#87d8ff"/>
+                <stop offset="68%" stop-color="#ba94ff"/>
+                <stop offset="100%" stop-color="#ec8de4"/>
+              </linearGradient>
+              <linearGradient id="${p}_tail" x1="0.55" y1="0" x2="0.25" y2="1">
+                <stop offset="0%" stop-color="#92f3eb"/>
+                <stop offset="42%" stop-color="#8ecfff"/>
+                <stop offset="76%" stop-color="#c392ff"/>
+                <stop offset="100%" stop-color="#e98be0"/>
+              </linearGradient>
+              <linearGradient id="${p}_wing_near" x1="0.12" y1="0.08" x2="0.92" y2="0.92">
+                <stop offset="0%" stop-color="#ffe7ef"/>
+                <stop offset="28%" stop-color="#ffffff"/>
+                <stop offset="72%" stop-color="#fff8fa"/>
+                <stop offset="100%" stop-color="#eadcf5"/>
+              </linearGradient>
+              <linearGradient id="${p}_wing_far" x1="0.2" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#ffdce9"/>
+                <stop offset="42%" stop-color="#fff4f8"/>
+                <stop offset="100%" stop-color="#e3d3f0"/>
+              </linearGradient>
+              <linearGradient id="${p}_body" x1="0.2" y1="0" x2="0.4" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="74%" stop-color="#fffcfe"/>
+                <stop offset="100%" stop-color="#f2e8f6"/>
+              </linearGradient>
+              <linearGradient id="${p}_muzzle" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#ffe8ef"/>
+                <stop offset="60%" stop-color="#ffd9e5"/>
+                <stop offset="100%" stop-color="#ffc5d7"/>
+              </linearGradient>
+              <radialGradient id="${p}_blush" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ff99b8" stop-opacity="0.72"/>
+                <stop offset="68%" stop-color="#ffa9c4" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#ffb8ce" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="${p}_hoof" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe878"/>
+                <stop offset="65%" stop-color="#e4a62d"/>
+                <stop offset="100%" stop-color="#c38119"/>
+              </linearGradient>
+              <clipPath id="${p}_head_clip">
+                <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z"/>
+              </clipPath>
+            </defs>
+
+            <!-- 水平鏡像：讓獨角獸朝左側跳躍 -->
+            <g transform="translate(320 0) scale(-1 1)">
+              <!-- 蓬鬆彩虹尾巴 -->
+              <g class="ru-w-tail">
+                <path d="M104 148 C76 136 42 150 32 184 C27 201 34 226 16 238 C36 251 66 246 78 224 C86 210 78 186 88 173 C94 165 102 162 110 162 Z" fill="url(#${p}_tail)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M84 156 C62 156 46 172 44 196 C43 210 42 222 34 230" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+              </g>
+
+              <!-- 遠側後腿 -->
+              <g class="ru-w-leg-br">
+                <path d="M128 202 L132 252 C142 257 154 256 161 251 L156 202 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M130 238 C140 242 152 242 160 237 L161 251 C154 256 142 257 132 252 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 遠側前腿 -->
+              <g class="ru-w-leg-fr">
+                <path d="M194 192 L206 246 C215 251 226 250 233 244 L222 190 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M203 232 C212 237 223 237 231 232 L233 244 C226 250 215 251 206 246 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 遠側翅膀 -->
+              <g class="ru-w-wing-r">
+                <path d="M136 134 C134 108 126 80 116 62 C112 54 103 57 104 68 C104 75 107 82 109 86 C100 84 95 90 99 98 C102 104 108 109 112 112 C105 113 103 120 108 126 C115 133 126 137 136 134 Z" fill="url(#${p}_wing_far)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                <path d="M111 66 C116 80 122 98 126 118" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+              </g>
+
+              <!-- 圓潤白胖身軀 -->
+              <path d="M116 146 C94 155 86 184 96 208 C108 226 144 232 178 226 C206 220 226 196 220 156 L168 144 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+              <circle cx="112" cy="171" r="3.4" fill="#e6b33a"/>
+              <circle cx="122" cy="173" r="4" fill="#e6b33a"/>
+              <circle cx="107" cy="183" r="4.4" fill="#e6b33a"/>
+
+              <!-- 近側後腿 -->
+              <g class="ru-w-leg-bl">
+                <path d="M98 198 C93 218 91 238 93 258 C103 264 117 264 125 258 L123 200 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M92 245 C102 250 115 250 124 245 L125 258 C117 264 103 264 93 258 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 近側前腿 -->
+              <g class="ru-w-leg-fl">
+                <path d="M175 198 L177 258 C187 265 201 265 209 258 L205 198 Z" fill="url(#${p}_body)" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M176 245 C186 250 199 250 208 245 L209 258 C201 265 187 265 177 258 Z" fill="url(#${p}_hoof)" stroke="#553233" stroke-width="3.6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 近側主翅膀 -->
+              <g class="ru-w-wing-l">
+                <path d="M128 148 C132 126 122 103 104 89 C88 77 72 67 63 66 C54 65 53 75 60 84 C65 90 71 95 75 98 C62 94 53 98 56 107 C59 115 68 120 76 122 C67 123 64 130 70 136 C75 141 84 142 90 142 C82 145 81 152 89 156 C98 160 115 158 128 148 Z" fill="url(#${p}_wing_near)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M123 145 C120 130 112 114 96 102 C89 97 82 96 79 99 C88 103 92 110 86 114 C94 116 97 123 92 128 C100 130 103 136 99 141 C106 140 112 142 117 147 Z" fill="#f7dde9" opacity="0.55"/>
+                <path d="M118 143 C112 138 106 138 102 140 C106 134 102 128 95 127 C99 121 96 114 88 112 C94 107 90 99 81 97" fill="none" stroke="#553233" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M115 112 C102 96 84 82 67 74" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.88"/>
+              </g>
+
+              <!-- 頭部（含對螢幕點頭與開心微笑眨眼） -->
+              <g class="ru-w-head-nod">
+                <path d="M234 65 C240 50 248 40 254 42 C259 45 258 59 252 72 Z" fill="#ffffff" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M241 62 C245 53 249 48 252 49 C254 51 253 58 250 65 Z" fill="#ffbfd3"/>
+                <path d="M177 73 C180 54 198 42 219 45 C225 46 229 51 228 57 C214 61 196 67 177 73 Z" fill="url(#${p}_pink_puff)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z" fill="url(#${p}_body)"/>
+                <g clip-path="url(#${p}_head_clip)">
+                  <path d="M172 134 C188 152 216 158 248 152 C262 149 271 141 275 132 L276 168 L168 168 Z" fill="#efe2f4" opacity="0.5"/>
+                  <path d="M216 154 C216 134 228 118 248 114 C264 111 278 120 278 138 C278 156 260 168 236 166 C224 165 216 160 216 154 Z" fill="url(#${p}_muzzle)"/>
+                </g>
+                <path d="M172 86 C174 68 196 62 222 65 C246 68 262 82 266 102 C273 116 274 134 265 147 C255 160 236 164 214 160 C196 157 183 148 176 135 C168 121 169 101 172 86 Z" fill="none" stroke="#553233" stroke-width="4.2" stroke-linejoin="round"/>
+                <ellipse cx="197" cy="136" rx="12" ry="6.2" fill="url(#${p}_blush)"/>
+                <ellipse cx="240" cy="137" rx="2.6" ry="2" transform="rotate(-12 240 137)" fill="#4b2a29"/>
+                <ellipse cx="262" cy="129" rx="2.1" ry="1.8" transform="rotate(-14 262 129)" fill="#4b2a29"/>
+
+                <g class="ru-w-eyes-open">
+                  <path d="M194 111 L188 106 M198 106 L194 100" stroke="#462624" stroke-width="3" stroke-linecap="round"/>
+                  <ellipse cx="205" cy="117" rx="12" ry="13" fill="#462624"/>
+                  <circle cx="200.5" cy="111.5" r="4.3" fill="#ffffff"/>
+                  <circle cx="210.5" cy="122" r="2.1" fill="#ffffff"/>
+                  <path d="M256 97 L260 91 M259 101 L265 97" stroke="#462624" stroke-width="2.6" stroke-linecap="round"/>
+                  <ellipse cx="250" cy="105" rx="8.6" ry="11" fill="#462624"/>
+                  <circle cx="247.5" cy="100.5" r="3.2" fill="#ffffff"/>
+                  <circle cx="253" cy="109.5" r="1.6" fill="#ffffff"/>
+                </g>
+
+                <g class="ru-w-eyes-happy">
+                  <path d="M192 119 Q205 107 218 119" fill="none" stroke="#462624" stroke-width="3.8" stroke-linecap="round"/>
+                  <path d="M241 107 Q250 98 259 107" fill="none" stroke="#462624" stroke-width="3.4" stroke-linecap="round"/>
+                </g>
+
+                <path d="M130 116 C122 134 126 154 140 166 C146 171 146 176 141 178 C136 179 133 174 136 171 C128 173 125 184 134 191 C146 199 166 194 174 178 C182 162 178 144 166 132 C158 124 144 118 130 116 Z" fill="url(#${p}_mane_lo)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M188 53 C162 49 138 64 130 90 C123 114 134 138 156 142 C169 144 178 135 176 124 C174 115 164 113 159 119 C155 123 159 128 164 126 C158 129 150 123 150 112 C150 97 160 84 174 74 C180 68 186 60 188 53 Z" fill="url(#${p}_mane_up)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M169 93 C160 80 157 65 162 59 C168 55 179 65 185 78" fill="#ffffff" stroke="#553233" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M171 87 C165 78 163 69 167 65 C171 63 177 70 180 78 Z" fill="#ffb4cc" stroke="#553233" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M179 75 C186 90 202 97 220 93 C226 91 230 88 232 84 C216 83 200 79 185 69 Z" fill="url(#${p}_bangs)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                <path d="M178 74 C182 56 205 53 225 61 C237 66 244 69 250 67 C255 65 255 57 263 56 C272 55 278 65 274 76 C269 88 251 95 231 92 C214 90 202 82 195 76 C188 79 181 79 178 74 Z" fill="url(#${p}_bangs)" stroke="#553233" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M214 66 Q228 40 245 18 C247 15 249 16 248 20 Q242 48 235 74 Q224 72 214 66 Z" fill="url(#${p}_horn)" stroke="#553233" stroke-width="3.8" stroke-linejoin="round"/>
+                <path d="M237 29 Q241 32 244 33 M231 40 Q237 44 242 45 M224 51 Q232 56 239 58 M218 61 Q227 66 236 69" fill="none" stroke="#6b4120" stroke-width="2.5" stroke-linecap="round"/>
+
+                <!-- 點頭瞬間彈出的小星光與愛心 -->
+                <g class="ru-w-nod-burst">
+                  <path d="M286 78 L289 86 L297 89 L289 92 L286 100 L283 92 L275 89 L283 86 Z" fill="#ffe059" stroke="#ffffff" stroke-width="1.5"/>
+                  <path d="M294 122 C294 117 288 114 285 118 C282 114 276 117 276 122 C276 128 285 134 285 134 C285 134 294 128 294 122 Z" fill="#ff85c0" stroke="#ffffff" stroke-width="1.4"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>`;
+  }
+
+  async function playKidWelcome(ctx) {
+    if (!ctx || !ctx.container || isReducedMotion()) return false;
+    ensureThemeStyle();
+    const seq = ++welcomeSeq;
+    ctx.container.innerHTML = buildWelcomeStageHTML(seq);
+
+    await new Promise((resolve) => {
+      const timer = window.setTimeout(resolve, 2950);
+      ctx.registerCleanup(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
 
   window.registerBabyStampTheme(THEME_ID, {
     getFrameHTML,
     getMedalHTML,
     getZeroMedalHTML,
     getCornerFlashSVG,
+    playKidWelcome,
     drawExportBackground,
     drawExportAchievementCard,
     drawExportFrame
