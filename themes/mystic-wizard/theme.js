@@ -3,6 +3,7 @@
 
   const THEME_ID = "mystic-wizard";
   const TRIGGER_PROBABILITY = 1; // 100% 必觸發（日後調整機率請改此值，範圍 0～1，例如 0.4 為 40%）
+  const ENABLE_ANTI_FARM = false; // 防刷開關：測試期設為 false；正式上線改回 true
 
   const BG_MEDIA = {
     enabled: true,
@@ -1662,10 +1663,12 @@
     if (task.themeBonus) return null;
 
     // 防刷機制：同一任務當天最多判定一次
-    if (hasRolledToday(stamp.date, stamp.kidId, task.id, bridge)) {
-      return null;
+    if (ENABLE_ANTI_FARM) {
+      if (hasRolledToday(stamp.date, stamp.kidId, task.id, bridge)) {
+        return null;
+      }
+      markRolledToday(stamp.date, stamp.kidId, task.id, bridge);
     }
-    markRolledToday(stamp.date, stamp.kidId, task.id, bridge);
 
     // 依 TRIGGER_PROBABILITY 判定是否觸發（目前設為 1 = 100%）
     if (Math.random() >= TRIGGER_PROBABILITY) {
