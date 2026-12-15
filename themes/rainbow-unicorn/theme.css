@@ -362,44 +362,44 @@ body.main-page-active {
 
 .achievement-card {
   background-image: none;
-  background-color: #ecd5d5;
-  border: 1.5px solid #d6b4b4;
+  background-color: #fad3d6;
+  border: 1.5px solid #e8a5ab;
   box-shadow: var(--ru-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 /* 12 格來回循環：紅(1) → 橙(2) → 黃(3) → 綠(4) → 藍(5) → 靛(6) → 紫(7) → 靛(8) → 藍(9) → 綠(10) → 黃(11) → 橙(12) */
 .achievement-card:nth-child(12n + 1) {
-  background-color: #ecd5d5;
-  border-color: #d6b4b4;
+  background-color: #fad3d6;
+  border-color: #e8a5ab;
 }
 .achievement-card:nth-child(12n + 2),
 .achievement-card:nth-child(12n + 12) {
-  background-color: #f0dfd1;
-  border-color: #dbc0aa;
+  background-color: #fde0c8;
+  border-color: #f0be96;
 }
 .achievement-card:nth-child(12n + 3),
 .achievement-card:nth-child(12n + 11) {
-  background-color: #efe9d1;
-  border-color: #d8cfa9;
+  background-color: #fbf0c2;
+  border-color: #e8d589;
 }
 .achievement-card:nth-child(12n + 4),
 .achievement-card:nth-child(12n + 10) {
-  background-color: #d8e6dc;
-  border-color: #b7cebe;
+  background-color: #d3f0dc;
+  border-color: #a2d8b4;
 }
 .achievement-card:nth-child(12n + 5),
 .achievement-card:nth-child(12n + 9) {
-  background-color: #d4e6ec;
-  border-color: #b0ccd6;
+  background-color: #cee9f8;
+  border-color: #98cbe8;
 }
 .achievement-card:nth-child(12n + 6),
 .achievement-card:nth-child(12n + 8) {
-  background-color: #d2d8ea;
-  border-color: #afb8d6;
+  background-color: #d5dcf8;
+  border-color: #a4b3ea;
 }
 .achievement-card:nth-child(12n + 7) {
-  background-color: #e3d6eb;
-  border-color: #c9b6d6;
+  background-color: #e8d5f7;
+  border-color: #caa7e6;
 }
 
 .achievement-name {
