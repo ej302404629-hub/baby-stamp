@@ -357,52 +357,70 @@ body.main-page-active {
 }
 
 /* =========================================================
-   成就牆
+   成就牆（莫蘭迪彩虹色塊：紅橙黃綠藍靛紫來回反覆）
    ========================================================= */
 
 .achievement-card {
-  background-color: #ffe8f3;
-  background-image:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 242, 250, 0.44) 55%, rgba(255, 232, 245, 0.52) 100%),
-    url("glitter-bg.webp");
-  background-size: 100% 100%, 340px auto;
-  background-repeat: no-repeat, repeat;
-  background-position: 0 0, 12px 18px;
-  border: 1.5px solid #f2b7da;
-  box-shadow: var(--ru-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  background-image: none;
+  background-color: #ecd5d5;
+  border: 1.5px solid #d6b4b4;
+  box-shadow: var(--ru-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
-.achievement-card:nth-child(7n + 1) { background-position: 0 0, 12px 18px; }
-.achievement-card:nth-child(7n + 2) { background-position: 0 0, 168px 142px; }
-.achievement-card:nth-child(7n + 3) { background-position: 0 0, 74px 286px; }
-.achievement-card:nth-child(7n + 4) { background-position: 0 0, 246px 76px; }
-.achievement-card:nth-child(7n + 5) { background-position: 0 0, 118px 412px; }
-.achievement-card:nth-child(7n + 6) { background-position: 0 0, 292px 218px; }
-.achievement-card:nth-child(7n + 7) { background-position: 0 0, 44px 354px; }
+/* 12 格來回循環：紅(1) → 橙(2) → 黃(3) → 綠(4) → 藍(5) → 靛(6) → 紫(7) → 靛(8) → 藍(9) → 綠(10) → 黃(11) → 橙(12) */
+.achievement-card:nth-child(12n + 1) {
+  background-color: #ecd5d5;
+  border-color: #d6b4b4;
+}
+.achievement-card:nth-child(12n + 2),
+.achievement-card:nth-child(12n + 12) {
+  background-color: #f0dfd1;
+  border-color: #dbc0aa;
+}
+.achievement-card:nth-child(12n + 3),
+.achievement-card:nth-child(12n + 11) {
+  background-color: #efe9d1;
+  border-color: #d8cfa9;
+}
+.achievement-card:nth-child(12n + 4),
+.achievement-card:nth-child(12n + 10) {
+  background-color: #d8e6dc;
+  border-color: #b7cebe;
+}
+.achievement-card:nth-child(12n + 5),
+.achievement-card:nth-child(12n + 9) {
+  background-color: #d4e6ec;
+  border-color: #b0ccd6;
+}
+.achievement-card:nth-child(12n + 6),
+.achievement-card:nth-child(12n + 8) {
+  background-color: #d2d8ea;
+  border-color: #afb8d6;
+}
+.achievement-card:nth-child(12n + 7) {
+  background-color: #e3d6eb;
+  border-color: #c9b6d6;
+}
 
 .achievement-name {
   color: #4f316d;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.92);
+  text-shadow: none;
 }
 
 .achievement-meta {
-  color: #6f538a;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+  color: #6b5284;
+  text-shadow: none;
 }
 
 .achievement-age-tag {
-  background: linear-gradient(135deg, rgba(255, 245, 252, 0.9) 0%, rgba(242, 249, 255, 0.9) 100%);
-  border: 1px solid #eabef2;
-  color: #8854bf;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(136, 84, 191, 0.24);
+  color: #6d4696;
 }
 
 .achievement-card.rose-gold {
-  background-color: #ffe4ee;
-  background-image:
-    linear-gradient(145deg, rgba(255, 249, 242, 0.54) 0%, rgba(255, 232, 244, 0.38) 50%, rgba(248, 236, 255, 0.5) 100%),
-    url("glitter-bg.webp");
-  border: 1.5px solid #f0adc7;
-  box-shadow: 0 8px 20px rgba(242, 152, 198, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background-image: none;
+  box-shadow: 0 8px 20px rgba(169, 130, 224, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 

@@ -14,17 +14,16 @@
     pauseTime: 1.8,
     revealTime: 7.55
   };
-  const CARD_GLITTER_IMG = "themes/rainbow-unicorn/glitter-bg.webp";
-  const CARD_GLITTER_OFFSETS = [
-    [12, 18],
-    [168, 142],
-    [74, 286],
-    [246, 76],
-    [118, 412],
-    [292, 218],
-    [44, 354]
+  const MORANDI_RAINBOW_PALETTE = [
+    { bg: "#ecd5d5", border: "#d6b4b4" }, // 莫蘭迪紅
+    { bg: "#f0dfd1", border: "#dbc0aa" }, // 莫蘭迪橙
+    { bg: "#efe9d1", border: "#d8cfa9" }, // 莫蘭迪黃
+    { bg: "#d8e6dc", border: "#b7cebe" }, // 莫蘭迪綠
+    { bg: "#d4e6ec", border: "#b0ccd6" }, // 莫蘭迪藍
+    { bg: "#d2d8ea", border: "#afb8d6" }, // 莫蘭迪靛
+    { bg: "#e3d6eb", border: "#c9b6d6" }  // 莫蘭迪紫
   ];
-  let cachedGlitterImg = null;
+  const MORANDI_RAINBOW_CYCLE = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
 
   let frameSeq = 0;
   let medalSeq = 0;
@@ -1497,91 +1496,50 @@
     });
   }
   /* =========================================================
-     7. 匯出成就卡片底圖繪製（亮粉無限循環＋依排列交錯取位）
+     7. 匯出成就卡片底色繪製（莫蘭迪彩虹色塊來回循環）
      ========================================================= */
 
   async function drawExportAchievementCard(ctx, rect, info, helpers) {
     const { x, y, width, height, radius = 16 } = rect;
     const isSimpleGoal = Boolean(info?.isSimpleGoal);
-    const cardIdx = Number(info?.index) || 0;
+    const cardIdx = Math.max(0, Number(info?.index) || 0);
+    const paletteIdx = MORANDI_RAINBOW_CYCLE[cardIdx % MORANDI_RAINBOW_CYCLE.length];
+    const swatch = MORANDI_RAINBOW_PALETTE[paletteIdx];
 
-    if (!cachedGlitterImg && helpers && typeof helpers.loadImage === "function") {
-      try {
-        const loaded = await helpers.loadImage(CARD_GLITTER_IMG);
-        if (loaded && loaded.width > 0 && loaded.height > 0) {
-          cachedGlitterImg = loaded;
-        }
-      } catch (_) {}
-    }
-
-    // 卡片陰影底層
+    // 卡片陰影與莫蘭迪色塊底層
     ctx.save();
-    ctx.shadowColor = isSimpleGoal ? "rgba(242, 152, 198, 0.28)" : "rgba(169, 130, 224, 0.16)";
+    ctx.shadowColor = isSimpleGoal ? "rgba(169, 130, 224, 0.22)" : "rgba(169, 130, 224, 0.14)";
     ctx.shadowBlur = isSimpleGoal ? 18 : 14;
     ctx.shadowOffsetY = isSimpleGoal ? 6 : 4;
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
-    ctx.fillStyle = isSimpleGoal ? "#ffe4ee" : "#ffe8f3";
+    ctx.fillStyle = swatch.bg;
     ctx.fill();
     ctx.restore();
 
-    // 裁切至圓角卡片內，鋪上交錯位移的亮粉底圖與柔光漸層
+    // 頂部微亮內緣光澤
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-
-    if (cachedGlitterImg) {
-      const pattern = ctx.createPattern(cachedGlitterImg, "repeat");
-      if (pattern) {
-        const tileScale = 340 / cachedGlitterImg.width;
-        const [ox, oy] = CARD_GLITTER_OFFSETS[cardIdx % CARD_GLITTER_OFFSETS.length];
-        ctx.save();
-        ctx.translate(x + ox, y + oy);
-        ctx.scale(tileScale, tileScale);
-        ctx.fillStyle = pattern;
-        ctx.fillRect(
-          (-ox - 2) / tileScale,
-          (-oy - 2) / tileScale,
-          (width + 4) / tileScale,
-          (height + 4) / tileScale
-        );
-        ctx.restore();
-      }
-    }
-
-    const overlayGrad = ctx.createLinearGradient(x, y, x + width * 0.85, y + height);
-    if (isSimpleGoal) {
-      overlayGrad.addColorStop(0, "rgba(255, 249, 242, 0.54)");
-      overlayGrad.addColorStop(0.5, "rgba(255, 232, 244, 0.38)");
-      overlayGrad.addColorStop(1, "rgba(248, 236, 255, 0.5)");
-    } else {
-      overlayGrad.addColorStop(0, "rgba(255, 255, 255, 0.56)");
-      overlayGrad.addColorStop(0.55, "rgba(255, 242, 250, 0.44)");
-      overlayGrad.addColorStop(1, "rgba(255, 232, 245, 0.52)");
-    }
-    ctx.fillStyle = overlayGrad;
-    ctx.fillRect(x, y, width, height);
-
-    // 頂部微亮內緣光澤
-    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.fillStyle = isSimpleGoal ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.72)";
     ctx.fillRect(x, y, width, 1.5);
     ctx.restore();
 
-    // 卡片粉彩外框線
+    // 莫蘭迪同色系外框線
     helpers.drawRoundRect(ctx, x + 0.75, y + 0.75, width - 1.5, height - 1.5, radius - 0.5);
-    ctx.strokeStyle = isSimpleGoal ? "#f0adc7" : "#f2b7da";
+    ctx.strokeStyle = swatch.border;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     return {
       titleColor: "#4f316d",
-      metaColor: "#6f538a",
-      textShadowColor: "rgba(255, 255, 255, 0.92)",
-      tagBg: "rgba(255, 245, 252, 0.92)",
-      tagBorder: "#eabef2",
-      tagColor: "#8854bf",
+      metaColor: "#6b5284",
+      textShadowColor: "",
+      tagBg: "rgba(255, 255, 255, 0.76)",
+      tagBorder: "rgba(136, 84, 191, 0.24)",
+      tagColor: "#6d4696",
       badgeBg: "rgba(255, 252, 255, 0.96)",
-      badgeBorder: isSimpleGoal ? "#f0adc7" : "#e6c9fb",
-      badgeShadow: "rgba(182, 130, 224, 0.25)"
+      badgeBorder: swatch.border,
+      badgeShadow: "rgba(169, 130, 224, 0.2)"
     };
   }
 
