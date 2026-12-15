@@ -789,6 +789,9 @@
     .history-frame-box .stamp-box.readonly {
       opacity: 1;
     }
+    .history-frame-box .stamp-anim {
+      animation: none;
+    }
     .history-glass-layer {
       position: absolute;
       inset: 11px;
@@ -3569,6 +3572,40 @@
     .simple-stamp-box.is-next .simple-stamp-num {
       color: var(--theme-text-color, var(--theme-color));
     }
+    /* 任務牆左下角：提前裱框按鈕（支援主題 CSS 變數與選擇器覆蓋） */
+    .early-frame-btn {
+      position: fixed;
+      bottom: 20px;
+      left: max(16px, calc(50% - 244px));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 92px;
+      height: 42px;
+      padding: 0 22px;
+      border-radius: var(--early-frame-radius, 14px);
+      border: var(--early-frame-border, 2px solid rgba(255, 255, 255, 0.88));
+      background: var(--early-frame-bg, var(--theme-color));
+      color: var(--early-frame-color, var(--theme-btn-text, #ffffff));
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: var(--early-frame-shadow, 0 6px 18px rgba(0, 0, 0, 0.18));
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+    .early-frame-btn:active {
+      transform: scale(0.95);
+    }
+    .early-frame-btn.is-sim-exit {
+      background: var(--early-frame-exit-bg, #ef4444);
+      color: var(--early-frame-exit-color, #ffffff);
+      border: var(--early-frame-exit-border, 2px solid rgba(255, 255, 255, 0.92));
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -3845,6 +3882,10 @@
       <button class="btn btn-primary hidden" style="padding:8px 14px; font-size:14px;" id="btn-ach-export-download">下載</button>
     </div>
   </div>
+  <!-- 任務牆左下角：提前裱框 / 退出模擬按鈕 -->
+  <button type="button" id="btn-early-frame" class="early-frame-btn hidden" aria-label="提前裱框">
+    <span class="early-frame-btn-text">裱框</span>
+  </button>
 
   <!-- 通用 Modal 容器 -->
   <div id="modal-overlay" class="modal-overlay hidden">
@@ -3949,6 +3990,14 @@
     }
 
     function refreshSettingsModalIfOpen() {
+      if (!isAdminUser() && state.earlyFrameSim?.enabled) {
+        state.earlyFrameSim = { enabled: false, framed: false, kidId: null };
+        if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "tasks") {
+          renderTaskWall();
+        } else {
+          updateEarlyFrameButton();
+        }
+      }
       if (state.currentPage === "main" && !document.getElementById("modal-overlay")?.classList.contains("hidden")) {
         const modalTitle = document.querySelector("#modal-content .modal-title")?.textContent || "";
         if (modalTitle.includes("設定選單")) {
@@ -4052,7 +4101,8 @@
       coreLoaded: false,
       loadedNodes: new Set(),
       themeCatalog: null,
-      activeThemeId: ""
+      activeThemeId: "",
+      earlyFrameSim: { enabled: false, framed: false, kidId: null }
     };
 
     // === 工具函式 ===
@@ -4655,6 +4705,7 @@
       toggleBtn.textContent = "變更週期";
 
       bar.classList.toggle("hidden", !state.editMode);
+      updateEarlyFrameButton();
     }
 
     function openRenameTaskModal() {
@@ -6465,6 +6516,7 @@
         updateRedeemBar();
         applyKidThemePack("");
         stopQuickCooldownTimer();
+        updateEarlyFrameButton();
       }
       renderAll();
     }
@@ -7492,6 +7544,8 @@
     function getTaskWallDataForDate(dateStr) {
       const today = getTodayStr();
       const isToday = dateStr === today;
+      const isEarlyFramed = isToday && isKidEarlyFramedOnDate(state.currentKidId, dateStr);
+      const isFramedView = !isToday || isEarlyFramed;
       const dow = getDayOfWeek(dateStr);
 
       let isHistoryLoading = false;
@@ -7551,7 +7605,7 @@
         })
         .filter(Boolean);
 
-      if (!isToday) {
+      if (isFramedView) {
         tasks = tasks.filter((item) => stampedTaskIds.has(item.task.id));
       }
 
@@ -7567,7 +7621,7 @@
       const dayStampCount = dayKidStamps.filter(
         (s) => visibleTaskIds.has(s.taskId) && !s.punishedDate
       ).length + archivedDailyCount;
-      return { today, isToday, dow, tasks, stamps, dayStampCount, isHistoryLoading };
+      return { today, isToday, isEarlyFramed, isFramedView, dow, tasks, stamps, dayStampCount, isHistoryLoading };
     }
 
     function getKidMinDate(kidId = state.currentKidId) {
@@ -7618,10 +7672,13 @@
     }
 
     function updateTaskWallHeaderForDate(dateStr) {
-      const { isToday, dow, dayStampCount } = getTaskWallDataForDate(dateStr);
+      const { isToday, isEarlyFramed, dow, dayStampCount } = getTaskWallDataForDate(dateStr);
       const minDate = getKidMinDate();
-      document.getElementById("display-date").innerHTML =
-        `${dateStr}${!isToday ? '<span class="readonly-tag">歷史唯讀</span>' : ""}`;
+      const isSimFramed = isEarlyFramed && isCurrentKidEarlyFramedSim();
+      const dateTag = !isToday
+        ? '<span class="readonly-tag">歷史唯讀</span>'
+        : (isEarlyFramed ? `<span class="readonly-tag">${isSimFramed ? "模擬已裱框" : "已裱框"}</span>` : "");
+      document.getElementById("display-date").innerHTML = `${dateStr}${dateTag}`;
       document.getElementById("display-weekday").textContent = WEEKDAYS[dow];
       document.getElementById("btn-prev-day").disabled = dateStr <= minDate;
       document.getElementById("btn-next-day").disabled = isToday;
@@ -7632,8 +7689,9 @@
 
     function populateTaskWallInto(listEl, dateStr, { interactive = true } = {}) {
       if (!listEl) return;
-      const { isToday, tasks, stamps, dayStampCount, isHistoryLoading } = getTaskWallDataForDate(dateStr);
-      const isEditing = interactive && state.editMode === "task";
+      const { isToday, isEarlyFramed, isFramedView, tasks, stamps, dayStampCount, isHistoryLoading } = getTaskWallDataForDate(dateStr);
+      const canEditToday = isToday && !isEarlyFramed;
+      const isEditing = interactive && canEditToday && state.editMode === "task";
       const todayStr = getTodayStr();
 
       const formatTaskWeekdays = (weekdays) => {
@@ -7673,14 +7731,14 @@
       };
 
       const buildTaskMetaView = (modeOnDate, scheduleText, isAch, isAchUnlocked, stampCount, stampedLen) => {
-        const sig = `${isAch ? (isAchUnlocked ? "AU" : "AL") : `${modeOnDate}:${scheduleText}`}|${stampCount}|${!isEditing && isToday && stampedLen > 0 ? 1 : 0}`;
-        const html = `${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && isToday && stampedLen > 0 ? " · 連點兩下可取消" : ""}`;
+        const sig = `${isAch ? (isAchUnlocked ? "AU" : "AL") : `${modeOnDate}:${scheduleText}`}|${stampCount}|${!isEditing && canEditToday && stampedLen > 0 ? 1 : 0}`;
+        const html = `${isAch ? `<span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: isAchUnlocked })}</span>解鎖成就` : (modeOnDate === "single" ? "單次任務" : `例行任務（${scheduleText}）`)}${stampCount > 1 ? ` · 可得 ${stampCount} 章` : ""}${!isEditing && canEditToday && stampedLen > 0 ? " · 連點兩下可取消" : ""}`;
         return { sig, html };
       };
 
       if (tasks.length === 0) {
         listEl.dataset.wallStructKey = "";
-        if (isToday) {
+        if (canEditToday) {
           const gearIconHTML = document.getElementById("btn-open-settings")?.innerHTML || "⚙️";
           listEl.innerHTML = `<div class="empty-hint">這一天還沒有安排任務喔！<br/>點右上角 <span class="inline-gear-icon">${gearIconHTML}</span>「添加任務」或下方「+」來新增吧</div>`;
         } else if (isHistoryLoading) {
@@ -7692,7 +7750,7 @@
       }
 
       // 今日任務牆非編輯狀態：若任務清單結構未變，只局部更新變動的章格與文字，避免整頁重畫
-      const wallStructKey = (interactive && isToday && !isEditing)
+      const wallStructKey = (interactive && canEditToday && !isEditing)
         ? `${state.currentKidId}|${dateStr}|${tasks.map(({ task, modeOnDate }) => `${task.id}:${Math.max(1, Math.min(20, Number(task.stampCount) || 1))}:${task.isAchievement ? 1 : 0}:${modeOnDate}`).join(",")}`
         : "";
 
@@ -7752,7 +7810,7 @@
       listEl.dataset.wallStructKey = wallStructKey;
 
       let taskParentEl = listEl;
-      if (!isToday) {
+      if (isFramedView) {
         const frameBox = document.createElement("div");
         frameBox.className = `history-frame-box ${isEditing ? "is-editing" : ""}`;
         const frameContent = document.createElement("div");
@@ -7790,7 +7848,7 @@
             <div class="task-title">${escapeHTML(task.name)}</div>
             <div class="task-meta" data-meta-sig="${escapeHTML(metaView.sig)}">${metaView.html}</div>
           </div>`;
-        if (interactive && isToday) {
+        if (interactive && canEditToday) {
           if (!isEditing) {
             attachLongPress(row, () => enterEditMode("task", task.id));
           } else {
@@ -7810,11 +7868,11 @@
           const existingStamp = taskStamps.find((s) => (s.slotIndex ?? 0) === slotIndex);
           const boxView = buildStampBoxView(existingStamp);
           const box = document.createElement("div");
-          box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!isToday || isEditing ? "readonly" : ""}`;
+          box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!canEditToday || isEditing ? "readonly" : ""}`;
           box.dataset.stampSig = boxView.sig;
           box.dataset.slotIndex = String(slotIndex);
           box.innerHTML = boxView.html;
-          if (interactive && isToday && !isEditing) {
+          if (interactive && canEditToday && !isEditing) {
             const taskIdForClick = task.id;
             const slotForClick = slotIndex;
             const dateForClick = dateStr;
@@ -7844,13 +7902,20 @@
       if (state.viewDate < minDate) state.viewDate = minDate;
       if (state.viewDate > today) state.viewDate = today;
       const isToday = state.viewDate === today;
+      const isEarlyFramed = isToday && isKidEarlyFramedOnDate(state.currentKidId, state.viewDate);
+      if (isEarlyFramed && state.editMode === "task") {
+        state.editMode = null;
+        state.editSelectedIds.clear();
+        updateEditBar();
+      }
       const isEditing = state.editMode === "task";
 
       updateTaskWallHeaderForDate(state.viewDate);
       populateTaskWallInto(document.getElementById("task-wall-list"), state.viewDate, { interactive: true });
 
       const quickAddBtn = document.getElementById("btn-quick-add-task");
-      if (quickAddBtn) quickAddBtn.classList.toggle("hidden", isEditing || !isToday);
+      if (quickAddBtn) quickAddBtn.classList.toggle("hidden", isEditing || !isToday || isEarlyFramed);
+      updateEarlyFrameButton();
     }
 
     function attachTaskDragSort(row, handle, listEl) {
@@ -8131,6 +8196,10 @@
         state.lastKnownToday = actualToday;
         renderTaskWall();
         showToast("日期已跨日，畫面已自動更新至今天");
+        return;
+      }
+      if (isKidEarlyFramedOnDate(state.currentKidId, state.viewDate)) {
+        showToast("今日已完成裱框，圖章不可再修改囉！");
         return;
       }
       const now = Date.now();
@@ -12529,6 +12598,10 @@
           僅限管理員帳號可見（${escapeHTML(state.authUser?.email || "")}）
         </p>
         <button class="menu-list-btn" id="adm-open-anim-test"><span>🎬 動畫測試</span><span>›</span></button>
+        <button class="menu-list-btn" id="adm-toggle-early-frame-sim">
+          <span>🖼️ ${state.earlyFrameSim.enabled ? "關閉提前裱框模擬（目前開啟）" : "開啟提前裱框按鈕（隨時模擬）"}</span>
+          <span>${state.earlyFrameSim.enabled ? "ON" : "›"}</span>
+        </button>
         <button class="menu-list-btn" id="adm-open-backend"><span>⚙️ 開啟後台管理（admin.html）</span><span>↗</span></button>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-adm-back">返回設定</button>
@@ -12536,6 +12609,33 @@
         </div>`);
 
       document.getElementById("adm-open-anim-test").onclick = openAdminAnimTestModal;
+      document.getElementById("adm-toggle-early-frame-sim").onclick = () => {
+        const nextEnabled = !state.earlyFrameSim.enabled;
+        state.earlyFrameSim = {
+          enabled: nextEnabled,
+          framed: false,
+          kidId: nextEnabled ? state.currentKidId : null
+        };
+        closeModal();
+        if (nextEnabled) {
+          if (state.mainMode !== "periodic") switchMainMode("periodic", false);
+          if (state.currentTab !== "tasks") switchMainTab("tasks");
+          const today = getTodayStr();
+          if (state.viewDate !== today) {
+            state.viewDate = today;
+            resetTaskWallTrackInstant();
+          }
+          renderTaskWall();
+          if (isCurrentKidEarlyFramedReal()) {
+            showToast("此寶貝今日已完成正式裱框，切換其他寶貝可進行模擬");
+          } else {
+            showToast("已開啟提前裱框模擬，左下角已顯示「裱框」按鈕");
+          }
+        } else {
+          renderTaskWall();
+          showToast("已關閉提前裱框模擬");
+        }
+      };
       document.getElementById("adm-open-backend").onclick = () => {
         closeModal();
         window.open("admin.html", "_blank", "noopener");
@@ -13883,8 +13983,19 @@
         if (!isSingle && weekdays.length === 0) return showToast("請至少勾選一天");
         if (kidIds.length === 0) return showToast("請至少選擇一位寶貝");
 
-        const id = uid("task");
         const today = getTodayStr();
+        if (isSingle) {
+          const kidsMap = getActiveKids();
+          const framedNames = kidIds
+            .filter((kidId) => kidsMap[kidId]?.earlyFramedDate === today)
+            .map((kidId) => kidsMap[kidId]?.name)
+            .filter(Boolean);
+          if (framedNames.length > 0) {
+            return showToast(`${framedNames.join("、")} 今日已完成裱框，無法新增今日單次任務`);
+          }
+        }
+
+        const id = uid("task");
         const existingOrders = Object.values(state.dbData.tasks || {})
           .map((t) => (typeof t.order === "number" ? t.order : -1));
         const nextOrder = existingOrders.length > 0 ? Math.max(...existingOrders) + 1 : 0;
@@ -14403,6 +14514,7 @@
           ? "translate3d(0%, 0, 0)"
           : "translate3d(-100%, 0, 0)";
       }
+      updateEarlyFrameButton();
     }
 
     function animateModeTrackTo(targetMode) {
@@ -14547,6 +14659,328 @@
     const MIDNIGHT_TIME_SCALE = 2.5; // 午夜換日動畫時間倍率（1 = 原速，2 = 延長一倍，可自由調整）
     let midnightAnimRunning = false;
     let midnightRolloverTimer = null;
+    // === 提前裱框（每日 21:00 開放與管理員隨時模擬）===
+    const EARLY_FRAME_START_HOUR = 21;
+    let earlyFrameWindowTimer = null;
+
+    function isEarlyFrameWindowOpen(now = new Date()) {
+      return now.getHours() >= EARLY_FRAME_START_HOUR;
+    }
+
+    function isCurrentKidEarlyFramedSim() {
+      return Boolean(
+        state.earlyFrameSim.enabled
+        && state.earlyFrameSim.framed
+        && state.earlyFrameSim.kidId === state.currentKidId
+      );
+    }
+
+    function isCurrentKidEarlyFramedReal() {
+      const kid = state.currentKidId ? getActiveKids()[state.currentKidId] : null;
+      return Boolean(kid && kid.earlyFramedDate === getTodayStr());
+    }
+
+    function isKidEarlyFramedOnDate(kidId, dateStr) {
+      if (!kidId || !dateStr) return false;
+      const today = getTodayStr();
+      if (dateStr !== today) return false;
+      if (state.earlyFrameSim.enabled && state.earlyFrameSim.framed && state.earlyFrameSim.kidId === kidId) {
+        return true;
+      }
+      const kid = getActiveKids()[kidId];
+      return Boolean(kid && kid.earlyFramedDate === dateStr);
+    }
+
+    function updateEarlyFrameButton() {
+      const btn = document.getElementById("btn-early-frame");
+      if (!btn) return;
+
+      const onTodayTaskWall = state.currentPage === "main"
+        && state.mainMode === "periodic"
+        && state.currentTab === "tasks"
+        && state.viewDate === getTodayStr()
+        && !state.editMode
+        && !midnightAnimRunning
+        && !taskSlideState.isAnimating
+        && Boolean(state.currentKidId);
+
+      if (!onTodayTaskWall) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      const simActive = Boolean(state.earlyFrameSim.enabled);
+      const isSimExit = isCurrentKidEarlyFramedSim();
+      const isRealFramed = isCurrentKidEarlyFramedReal();
+      const canShowNormal = !simActive && isEarlyFrameWindowOpen() && !isRealFramed;
+
+      if ((isRealFramed && !isSimExit) || (!simActive && !canShowNormal)) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      btn.classList.remove("hidden");
+      btn.classList.toggle("is-sim-exit", isSimExit);
+      btn.setAttribute("aria-label", isSimExit ? "退出模擬" : "提前裱框");
+
+      const plugin = getActiveThemePlugin();
+      const customHTML = typeof plugin?.getEarlyFrameButtonHTML === "function"
+        ? plugin.getEarlyFrameButtonHTML({ isSimExit, isSim: simActive })
+        : "";
+      const nextHTML = (typeof customHTML === "string" && customHTML.trim())
+        ? customHTML
+        : `<span class="early-frame-btn-text">${isSimExit ? "退出模擬" : "裱框"}</span>`;
+      const renderKey = `${state.activeThemeId || ""}|${isSimExit ? 1 : 0}|${simActive ? 1 : 0}|${nextHTML}`;
+      if (btn.dataset.renderKey !== renderKey) {
+        btn.dataset.renderKey = renderKey;
+        btn.innerHTML = nextHTML;
+      }
+    }
+
+    function scheduleEarlyFrameButtonCheck() {
+      clearTimeout(earlyFrameWindowTimer);
+      const now = new Date();
+      const nextTrigger = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getHours() < EARLY_FRAME_START_HOUR ? now.getDate() : now.getDate() + 1,
+        EARLY_FRAME_START_HOUR,
+        0,
+        0,
+        250
+      );
+      const delay = Math.max(1000, nextTrigger.getTime() - now.getTime());
+      earlyFrameWindowTimer = setTimeout(() => {
+        updateEarlyFrameButton();
+        scheduleEarlyFrameButtonCheck();
+      }, delay);
+    }
+    scheduleEarlyFrameButtonCheck();
+    function isEarlyFrameConfirmModalOpen() {
+      const overlay = document.getElementById("modal-overlay");
+      return Boolean(overlay && !overlay.classList.contains("hidden") && document.getElementById("m-early-frame-confirm"));
+    }
+
+    function openEarlyFrameConfirmModal() {
+      if (midnightAnimRunning || state.editMode || taskSlideState.isAnimating || document.body.classList.contains("theme-stage-lock")) return;
+      if (isCurrentKidEarlyFramedReal() && !isCurrentKidEarlyFramedSim()) {
+        showToast("今日已完成裱框，不可重複裱框");
+        updateEarlyFrameButton();
+        return;
+      }
+      const isSim = Boolean(state.earlyFrameSim.enabled);
+      openModal(`
+        <h3 class="modal-title">${isSim ? "提前裱框（模擬）" : "確認提前裱框"}</h3>
+        <p style="text-align:center; font-size:15px; font-weight:700; color:#374151; line-height:1.6; margin:0 0 8px;">
+          即將進行圖章裱框，裱框後就不可以修改了喔！
+        </p>
+        ${isSim ? `<p style="text-align:center; font-size:12px; color:#6b7280; margin:0;">（管理員模擬：不會寫入雲端，結束後可按「退出模擬」恢復）</p>` : ""}
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-early-frame-cancel">取消</button>
+          <button class="btn btn-primary" id="m-early-frame-confirm">確認</button>
+        </div>`);
+
+      document.getElementById("m-early-frame-cancel").onclick = closeModal;
+      document.getElementById("m-early-frame-confirm").onclick = () => {
+        closeModal();
+        playEarlyFrameTransition({ isSim });
+      };
+    }
+
+    async function playEarlyFrameTransition({ isSim = false } = {}) {
+      if (midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
+      if (state.achExport.mode === "animating") return;
+      if (state.currentPage !== "main" || state.mainMode !== "periodic" || state.currentTab !== "tasks") return;
+
+      const today = getTodayStr();
+      if (!state.currentKidId) return;
+      if (state.viewDate !== today) {
+        if (state.viewDate === state.lastKnownToday) {
+          playMidnightTransition({ forceZero: false, isPreview: false });
+          return;
+        }
+        state.viewDate = today;
+        state.lastKnownToday = today;
+        renderTaskWall();
+        showToast("日期已跨日，畫面已自動更新至今天");
+        return;
+      }
+      if (!isSim && isCurrentKidEarlyFramedReal()) {
+        renderTaskWall();
+        showToast("今日已完成裱框");
+        return;
+      }
+
+      midnightAnimRunning = true;
+      document.body.classList.add("midnight-lock");
+      exitEditMode();
+      updateEarlyFrameButton();
+
+      const scale = Math.max(0.2, Number(MIDNIGHT_TIME_SCALE) || 1);
+      const t = (ms) => Math.round(ms * scale);
+      document.documentElement.style.setProperty("--midnight-scale", String(scale));
+
+      const listEl = document.getElementById("task-wall-list");
+      const quickAddBtn = document.getElementById("btn-quick-add-task");
+      const scrollEl = document.getElementById("task-wall-scroll");
+      const targetKidId = state.currentKidId;
+      const targetDate = state.viewDate;
+      const track = document.getElementById("task-wall-track");
+      const nextPane = document.getElementById("task-wall-pane-next");
+
+      try {
+        if (quickAddBtn) quickAddBtn.classList.add("hidden");
+        const activePlugin = getActiveThemePlugin();
+        if (typeof activePlugin?.beforeMidnightTransition === "function") {
+          try {
+            await activePlugin.beforeMidnightTransition({ listEl, isPreview: isSim, isEarlyFrame: true, scale });
+          } catch (e) {}
+        }
+
+        // 1. 平滑捲回頂端 + 未蓋章任務 Q 彈縮小回收
+        const rows = [...listEl.querySelectorAll(".task-item")];
+        const removeRows = rows.filter((row) => !row.querySelector(".stamp-box.stamped"));
+        const keptCount = rows.length - removeRows.length;
+
+        const scrollPromise = smoothScrollToTop(scrollEl, t(520));
+        const removePromise = (async () => {
+          if (removeRows.length === 0) return;
+          let maxEnd = 0;
+          const collapseMs = t(280);
+          removeRows.forEach((row, idx) => {
+            const delay = t(idx * 85 + Math.floor(Math.random() * 40));
+            const h = row.getBoundingClientRect().height;
+            row.style.height = `${h}px`;
+            row.style.overflow = "hidden";
+            setTimeout(() => {
+              row.classList.add("task-pop-out");
+              setTimeout(() => {
+                row.style.transition = `height ${collapseMs}ms ease, margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease`;
+                row.style.height = "0px";
+                row.style.marginBottom = "0px";
+                row.style.paddingTop = "0px";
+                row.style.paddingBottom = "0px";
+                row.style.borderWidth = "0px";
+              }, t(230));
+            }, delay);
+            maxEnd = Math.max(maxEnd, delay + t(540));
+          });
+          await sleepMs(maxEnd);
+          removeRows.forEach((row) => row.remove());
+        })();
+
+        await Promise.all([scrollPromise, removePromise]);
+        if (scrollEl) scrollEl.scrollTop = 0;
+
+        // 2. 裱框＋獎章（有蓋章）或 0 章丟獎章落地（無蓋章），結束後停留在今日畫面
+        const dayStampCount = getTaskWallDataForDate(targetDate).dayStampCount;
+        document.getElementById("display-date").innerHTML = `${targetDate}<span class="readonly-tag">${isSim ? "模擬已裱框" : "已裱框"}</span>`;
+
+        if (keptCount > 0) {
+          const keptRows = [...listEl.querySelectorAll(".task-item")];
+          const frameBox = document.createElement("div");
+          frameBox.className = "history-frame-box anim-frame-staging";
+          const frameContent = document.createElement("div");
+          frameContent.className = "history-frame-content";
+          keptRows.forEach((r) => frameContent.appendChild(r));
+          frameBox.appendChild(frameContent);
+          frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
+          listEl.innerHTML = "";
+          listEl.appendChild(frameBox);
+
+          frameBox.getBoundingClientRect();
+          frameBox.classList.add("anim-frame-shrunk");
+          await sleepMs(t(450));
+
+          frameBox.classList.add("anim-rails-grow");
+          await sleepMs(t(330));
+
+          const flashClasses = ["flash-tl", "flash-tr", "flash-bl", "flash-br"];
+          const flashEls = flashClasses.map((cls, idx) => {
+            const el = document.createElement("div");
+            el.className = `wood-corner-flash ${cls}`;
+            el.setAttribute("aria-hidden", "true");
+            el.innerHTML = getCornerFlashSVG(idx);
+            frameBox.appendChild(el);
+            return el;
+          });
+          await sleepMs(t(150));
+          frameBox.classList.add("anim-corners-installed");
+          await sleepMs(t(310));
+          flashEls.forEach((el) => el.remove());
+
+          const glassEl = frameBox.querySelector(".history-glass-layer");
+          if (glassEl) {
+            const glassRect = glassEl.getBoundingClientRect();
+            const viewportBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
+            const originY = Math.max(0, Math.min(glassRect.height, viewportBottom - glassRect.top));
+            glassEl.style.setProperty("--glass-origin-y", `${Math.round(originY)}px`);
+          }
+
+          frameBox.classList.add("anim-glass-in");
+          await sleepMs(t(740));
+
+          frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
+          const medalEl = frameBox.querySelector(".history-medal-badge");
+          if (medalEl) medalEl.classList.add("anim-medal-stamp");
+          await sleepMs(t(680));
+        } else {
+          listEl.innerHTML = getZeroMedalStageHTML(true);
+          await sleepMs(t(840));
+        }
+
+        // 3. 若裱框動畫進行中遇到 12 點跨日，直接銜接送入歷史並出現新一天的任務牆
+        const latestToday = getTodayStr();
+        if (latestToday !== targetDate) {
+          if (state.earlyFrameSim.framed) state.earlyFrameSim.framed = false;
+          document.getElementById("display-date").innerHTML = `${targetDate}<span class="readonly-tag">歷史唯讀</span>`;
+          await runMidnightSlideAndPopNewDay({
+            newDate: latestToday,
+            isPreview: false,
+            t,
+            listEl,
+            quickAddBtn,
+            track,
+            nextPane,
+            scrollEl
+          });
+        } else if (isSim) {
+          state.earlyFrameSim.framed = true;
+          state.earlyFrameSim.kidId = targetKidId;
+          showToast("模擬裱框完成！點左下角「退出模擬」可恢復");
+        } else {
+          if (state.dbData.kids && state.dbData.kids[targetKidId]) {
+            state.dbData.kids[targetKidId].earlyFramedDate = targetDate;
+          }
+          if (ROOT_PATH) {
+            set(ref(db, `${ROOT_PATH}/kids/${targetKidId}/earlyFramedDate`), targetDate).catch(() => {
+              if (state.dbData.kids && state.dbData.kids[targetKidId]?.earlyFramedDate === targetDate) {
+                delete state.dbData.kids[targetKidId].earlyFramedDate;
+              }
+              showToast("裱框狀態同步失敗，請稍後重試");
+              renderTaskWall();
+            });
+          }
+          showToast("今日圖章已完成裱框！");
+        }
+      } finally {
+        midnightAnimRunning = false;
+        document.documentElement.style.removeProperty("--midnight-scale");
+        document.body.classList.remove("midnight-lock");
+        renderTaskWall();
+      }
+    }
+
+    document.getElementById("btn-early-frame")?.addEventListener("click", () => {
+      if (state.ignoreNextClick || midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
+      if (isCurrentKidEarlyFramedSim()) {
+        state.earlyFrameSim = { enabled: false, framed: false, kidId: null };
+        renderTaskWall();
+        showToast("已退出模擬，恢復正常任務牆");
+        return;
+      }
+      openEarlyFrameConfirmModal();
+    });
 
     function sleepMs(ms) {
       return new Promise((resolve) => setTimeout(resolve, ms));
@@ -14597,6 +15031,64 @@
           <path d="M30 10 L32.5 26.5 L50 30 L32.5 33.5 L30 50 L27.5 33.5 L10 30 L27.5 26.5 Z" fill="#ffffff" />
         </svg>`;
     }
+    async function runMidnightSlideAndPopNewDay({ newDate, isPreview = false, t, listEl, quickAddBtn, track, nextPane, scrollEl }) {
+      // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
+      if (nextPane) nextPane.innerHTML = `<div class="task-wall-scroll"></div>`;
+      if (track) {
+        track.getBoundingClientRect();
+        track.style.transition = `transform ${t(480)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        track.style.transform = "translate3d(-200%, 0, 0)";
+      }
+      await sleepMs(t(500));
+
+      // 4. 停在新的今日，例行任務錯開時間像泡泡一樣 Q 彈長出來
+      if (!isPreview) {
+        state.viewDate = newDate;
+        state.lastKnownToday = newDate;
+        cleanupExpiredRedeemedStamps();
+      }
+      if (track) {
+        track.style.transition = "none";
+        track.style.transform = "translate3d(-100%, 0, 0)";
+      }
+      if (nextPane) nextPane.innerHTML = "";
+      if (scrollEl) scrollEl.scrollTop = 0;
+
+      updateTaskWallHeaderForDate(state.viewDate);
+      populateTaskWallInto(listEl, state.viewDate, { interactive: true });
+
+      const newRows = [...listEl.querySelectorAll(".task-item")];
+      const showAddBtnAfter = Boolean(quickAddBtn && !isKidEarlyFramedOnDate(state.currentKidId, state.viewDate));
+      newRows.forEach((r) => r.classList.add("task-pop-in-prep"));
+      if (showAddBtnAfter) {
+        quickAddBtn.classList.remove("hidden");
+        quickAddBtn.classList.add("task-pop-in-prep");
+      }
+
+      listEl.getBoundingClientRect();
+      let maxGrowEnd = 0;
+      newRows.forEach((r, idx) => {
+        const delay = t(idx * 80 + Math.floor(Math.random() * 35));
+        setTimeout(() => {
+          r.classList.remove("task-pop-in-prep");
+          r.classList.add("task-pop-in");
+        }, delay);
+        maxGrowEnd = Math.max(maxGrowEnd, delay + t(440));
+      });
+
+      const addBtnDelay = t(newRows.length * 80 + 50);
+      if (showAddBtnAfter) {
+        setTimeout(() => {
+          quickAddBtn.classList.remove("task-pop-in-prep");
+          quickAddBtn.classList.add("task-pop-in");
+        }, addBtnDelay);
+        maxGrowEnd = Math.max(maxGrowEnd, addBtnDelay + t(440));
+      }
+
+      await sleepMs(Math.max(t(320), maxGrowEnd));
+      newRows.forEach((r) => r.classList.remove("task-pop-in-prep", "task-pop-in"));
+      if (quickAddBtn) quickAddBtn.classList.remove("task-pop-in-prep", "task-pop-in");
+    }
 
 
     async function playMidnightTransition({ forceZero = false, isPreview = false } = {}) {
@@ -14607,6 +15099,7 @@
       midnightAnimRunning = true;
       document.body.classList.add("midnight-lock");
       exitEditMode();
+      updateEarlyFrameButton();
 
       const scale = Math.max(0.2, Number(MIDNIGHT_TIME_SCALE) || 1);
       const t = (ms) => Math.round(ms * scale);
@@ -14621,171 +15114,142 @@
       try {
         const oldDate = state.viewDate;
         const newDate = isPreview ? oldDate : getTodayStr();
+        const curKid = state.currentKidId ? getActiveKids()[state.currentKidId] : null;
+        const alreadyEarlyFramed = !forceZero && (
+          Boolean(curKid && curKid.earlyFramedDate === oldDate)
+          || (isPreview && isCurrentKidEarlyFramedSim())
+        );
 
-        if (quickAddBtn) quickAddBtn.classList.add("hidden");
-        const activePlugin = getActiveThemePlugin();
-        if (typeof activePlugin?.beforeMidnightTransition === "function") {
-          try {
-            await activePlugin.beforeMidnightTransition({ listEl, isPreview, scale });
-          } catch (e) {}
+        if (!isPreview && state.earlyFrameSim.framed) {
+          state.earlyFrameSim.framed = false;
         }
+        if (quickAddBtn) quickAddBtn.classList.add("hidden");
 
-
-        // 1. 同時平滑往上滑到頂端＋錯開時間 Q 彈縮小回收未蓋章任務
-        const rows = [...listEl.querySelectorAll(".task-item")];
-        const removeRows = forceZero
-          ? rows
-          : rows.filter((row) => !row.querySelector(".stamp-box.stamped"));
-        const keptCount = rows.length - removeRows.length;
-
-        const scrollPromise = smoothScrollToTop(scrollEl, t(520));
-        const removePromise = (async () => {
-          if (removeRows.length === 0) return;
-          let maxEnd = 0;
-          const collapseMs = t(280);
-          removeRows.forEach((row, idx) => {
-            const delay = t(idx * 85 + Math.floor(Math.random() * 40));
-            const h = row.getBoundingClientRect().height;
-            row.style.height = `${h}px`;
-            row.style.overflow = "hidden";
-            setTimeout(() => {
-              row.classList.add("task-pop-out");
-              setTimeout(() => {
-                row.style.transition = `height ${collapseMs}ms ease, margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease`;
-                row.style.height = "0px";
-                row.style.marginBottom = "0px";
-                row.style.paddingTop = "0px";
-                row.style.paddingBottom = "0px";
-                row.style.borderWidth = "0px";
-              }, t(230));
-            }, delay);
-            maxEnd = Math.max(maxEnd, delay + t(540));
-          });
-          await sleepMs(maxEnd);
-          removeRows.forEach((row) => row.remove());
-        })();
-
-        await Promise.all([scrollPromise, removePromise]);
-        if (scrollEl) scrollEl.scrollTop = 0;
-
-        // 2. 裱框＋獎章（有蓋章）或 0 章丟獎章落地（無蓋章）
-        const dayStampCount = forceZero ? 0 : getTaskWallDataForDate(oldDate).dayStampCount;
-        document.getElementById("display-date").innerHTML = `${oldDate}<span class="readonly-tag">歷史唯讀</span>`;
-        if (forceZero) document.getElementById("daily-stamp-count").textContent = "0";
-
-        if (keptCount > 0 && !forceZero) {
-          const keptRows = [...listEl.querySelectorAll(".task-item")];
-          const frameBox = document.createElement("div");
-          frameBox.className = "history-frame-box anim-frame-staging";
-          const frameContent = document.createElement("div");
-          frameContent.className = "history-frame-content";
-          keptRows.forEach((r) => frameContent.appendChild(r));
-          frameBox.appendChild(frameContent);
-          frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
-          listEl.innerHTML = "";
-          listEl.appendChild(frameBox);
-
-          // 2a. 剩餘有蓋章任務集體縮小一點，空出與最終裱框結果一致的空間
-          frameBox.getBoundingClientRect();
-          frameBox.classList.add("anim-frame-shrunk");
-          await sleepMs(t(450));
-
-          // 2b. 四邊中點 Q 彈長出木頭邊框
-          frameBox.classList.add("anim-rails-grow");
-          await sleepMs(t(330));
-
-          // 2c. 長到四角交接時，四角閃出亮光特效，特效結束時四角角框已裝好
-          const flashClasses = ["flash-tl", "flash-tr", "flash-bl", "flash-br"];
-          const flashEls = flashClasses.map((cls, idx) => {
-            const el = document.createElement("div");
-            el.className = `wood-corner-flash ${cls}`;
-            el.setAttribute("aria-hidden", "true");
-            el.innerHTML = getCornerFlashSVG(idx);
-            frameBox.appendChild(el);
-            return el;
-          });
-          await sleepMs(t(150));
-          frameBox.classList.add("anim-corners-installed");
-          await sleepMs(t(310));
-          flashEls.forEach((el) => el.remove());
-
-          // 2d. 玻璃從螢幕左邊外向左歪斜約 20 度滑入，快到定位後轉正停在框中間
-          const glassEl = frameBox.querySelector(".history-glass-layer");
-          if (glassEl) {
-            const glassRect = glassEl.getBoundingClientRect();
-            const viewportBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
-            const originY = Math.max(0, Math.min(glassRect.height, viewportBottom - glassRect.top));
-            glassEl.style.setProperty("--glass-origin-y", `${Math.round(originY)}px`);
+        if (alreadyEarlyFramed) {
+          // 已提前裱框：跳過重複裱框，直接捲回頂端並銜接滑入歷史動畫
+          await smoothScrollToTop(scrollEl, t(320));
+          if (scrollEl) scrollEl.scrollTop = 0;
+          document.getElementById("display-date").innerHTML = `${oldDate}<span class="readonly-tag">歷史唯讀</span>`;
+          await sleepMs(t(220));
+        } else {
+          const activePlugin = getActiveThemePlugin();
+          if (typeof activePlugin?.beforeMidnightTransition === "function") {
+            try {
+              await activePlugin.beforeMidnightTransition({ listEl, isPreview, scale });
+            } catch (e) {}
           }
 
-          frameBox.classList.add("anim-glass-in");
-          await sleepMs(t(740));
+          // 1. 同時平滑往上滑到頂端＋錯開時間 Q 彈縮小回收未蓋章任務
+          const rows = [...listEl.querySelectorAll(".task-item")];
+          const removeRows = forceZero
+            ? rows
+            : rows.filter((row) => !row.querySelector(".stamp-box.stamped"));
+          const keptCount = rows.length - removeRows.length;
 
-          // 2e. 接著原本的獎章動畫
-          frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
-          const medalEl = frameBox.querySelector(".history-medal-badge");
-          if (medalEl) medalEl.classList.add("anim-medal-stamp");
-          await sleepMs(t(680));
-        } else {
-          listEl.innerHTML = getZeroMedalStageHTML(true);
-          await sleepMs(t(840));
+          const scrollPromise = smoothScrollToTop(scrollEl, t(520));
+          const removePromise = (async () => {
+            if (removeRows.length === 0) return;
+            let maxEnd = 0;
+            const collapseMs = t(280);
+            removeRows.forEach((row, idx) => {
+              const delay = t(idx * 85 + Math.floor(Math.random() * 40));
+              const h = row.getBoundingClientRect().height;
+              row.style.height = `${h}px`;
+              row.style.overflow = "hidden";
+              setTimeout(() => {
+                row.classList.add("task-pop-out");
+                setTimeout(() => {
+                  row.style.transition = `height ${collapseMs}ms ease, margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease`;
+                  row.style.height = "0px";
+                  row.style.marginBottom = "0px";
+                  row.style.paddingTop = "0px";
+                  row.style.paddingBottom = "0px";
+                  row.style.borderWidth = "0px";
+                }, t(230));
+              }, delay);
+              maxEnd = Math.max(maxEnd, delay + t(540));
+            });
+            await sleepMs(maxEnd);
+            removeRows.forEach((row) => row.remove());
+          })();
+
+          await Promise.all([scrollPromise, removePromise]);
+          if (scrollEl) scrollEl.scrollTop = 0;
+
+          // 2. 裱框＋獎章（有蓋章）或 0 章丟獎章落地（無蓋章）
+          const dayStampCount = forceZero ? 0 : getTaskWallDataForDate(oldDate).dayStampCount;
+          document.getElementById("display-date").innerHTML = `${oldDate}<span class="readonly-tag">歷史唯讀</span>`;
+          if (forceZero) document.getElementById("daily-stamp-count").textContent = "0";
+
+          if (keptCount > 0 && !forceZero) {
+            const keptRows = [...listEl.querySelectorAll(".task-item")];
+            const frameBox = document.createElement("div");
+            frameBox.className = "history-frame-box anim-frame-staging";
+            const frameContent = document.createElement("div");
+            frameContent.className = "history-frame-content";
+            keptRows.forEach((r) => frameContent.appendChild(r));
+            frameBox.appendChild(frameContent);
+            frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML());
+            listEl.innerHTML = "";
+            listEl.appendChild(frameBox);
+
+            // 2a. 剩餘有蓋章任務集體縮小一點，空出與最終裱框結果一致的空間
+            frameBox.getBoundingClientRect();
+            frameBox.classList.add("anim-frame-shrunk");
+            await sleepMs(t(450));
+
+            // 2b. 四邊中點 Q 彈長出木頭邊框
+            frameBox.classList.add("anim-rails-grow");
+            await sleepMs(t(330));
+
+            // 2c. 長到四角交接時，四角閃出亮光特效，特效結束時四角角框已裝好
+            const flashClasses = ["flash-tl", "flash-tr", "flash-bl", "flash-br"];
+            const flashEls = flashClasses.map((cls, idx) => {
+              const el = document.createElement("div");
+              el.className = `wood-corner-flash ${cls}`;
+              el.setAttribute("aria-hidden", "true");
+              el.innerHTML = getCornerFlashSVG(idx);
+              frameBox.appendChild(el);
+              return el;
+            });
+            await sleepMs(t(150));
+            frameBox.classList.add("anim-corners-installed");
+            await sleepMs(t(310));
+            flashEls.forEach((el) => el.remove());
+
+            // 2d. 玻璃從螢幕左邊外向左歪斜約 20 度滑入，快到定位後轉正停在框中間
+            const glassEl = frameBox.querySelector(".history-glass-layer");
+            if (glassEl) {
+              const glassRect = glassEl.getBoundingClientRect();
+              const viewportBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
+              const originY = Math.max(0, Math.min(glassRect.height, viewportBottom - glassRect.top));
+              glassEl.style.setProperty("--glass-origin-y", `${Math.round(originY)}px`);
+            }
+
+            frameBox.classList.add("anim-glass-in");
+            await sleepMs(t(740));
+
+            // 2e. 接著原本的獎章動畫
+            frameBox.insertAdjacentHTML("beforeend", getHistoryMedalSVG(dayStampCount));
+            const medalEl = frameBox.querySelector(".history-medal-badge");
+            if (medalEl) medalEl.classList.add("anim-medal-stamp");
+            await sleepMs(t(680));
+          } else {
+            listEl.innerHTML = getZeroMedalStageHTML(true);
+            await sleepMs(t(840));
+          }
         }
 
-        // 3. 自動往左滑變歷史紀錄，右邊滑入空白的新一天
-        if (nextPane) nextPane.innerHTML = `<div class="task-wall-scroll"></div>`;
-        if (track) {
-          track.getBoundingClientRect();
-          track.style.transition = `transform ${t(480)}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-          track.style.transform = "translate3d(-200%, 0, 0)";
-        }
-        await sleepMs(t(500));
-
-        // 4. 停在新的今日，例行任務錯開時間像泡泡一樣 Q 彈長出來
-        if (!isPreview) {
-          state.viewDate = newDate;
-          state.lastKnownToday = newDate;
-          cleanupExpiredRedeemedStamps();
-        }
-        if (track) {
-          track.style.transition = "none";
-          track.style.transform = "translate3d(-100%, 0, 0)";
-        }
-        if (nextPane) nextPane.innerHTML = "";
-        if (scrollEl) scrollEl.scrollTop = 0;
-
-        updateTaskWallHeaderForDate(state.viewDate);
-        populateTaskWallInto(listEl, state.viewDate, { interactive: true });
-
-        const newRows = [...listEl.querySelectorAll(".task-item")];
-        newRows.forEach((r) => r.classList.add("task-pop-in-prep"));
-        if (quickAddBtn) {
-          quickAddBtn.classList.remove("hidden");
-          quickAddBtn.classList.add("task-pop-in-prep");
-        }
-
-        listEl.getBoundingClientRect();
-        let maxGrowEnd = 0;
-        newRows.forEach((r, idx) => {
-          const delay = t(idx * 80 + Math.floor(Math.random() * 35));
-          setTimeout(() => {
-            r.classList.remove("task-pop-in-prep");
-            r.classList.add("task-pop-in");
-          }, delay);
-          maxGrowEnd = Math.max(maxGrowEnd, delay + t(440));
+        await runMidnightSlideAndPopNewDay({
+          newDate,
+          isPreview,
+          t,
+          listEl,
+          quickAddBtn,
+          track,
+          nextPane,
+          scrollEl
         });
-
-        const addBtnDelay = t(newRows.length * 80 + 50);
-        if (quickAddBtn) {
-          setTimeout(() => {
-            quickAddBtn.classList.remove("task-pop-in-prep");
-            quickAddBtn.classList.add("task-pop-in");
-          }, addBtnDelay);
-          maxGrowEnd = Math.max(maxGrowEnd, addBtnDelay + t(440));
-        }
-
-        await sleepMs(Math.max(t(320), maxGrowEnd));
-        newRows.forEach((r) => r.classList.remove("task-pop-in-prep", "task-pop-in"));
-        if (quickAddBtn) quickAddBtn.classList.remove("task-pop-in-prep", "task-pop-in");
       } finally {
         midnightAnimRunning = false;
         document.documentElement.style.removeProperty("--midnight-scale");
@@ -14801,13 +15265,25 @@
       const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 250);
       const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
 
+      const isCelebrationBlockingRollover = () => {
+        const modalOverlay = document.getElementById("modal-overlay");
+        const isAchUnlockOpen = Boolean(modalOverlay && !modalOverlay.classList.contains("hidden") && document.getElementById("m-ach-unlock-ok"));
+        const levelupOverlay = document.getElementById("levelup-overlay");
+        const isLevelUpOpen = Boolean(levelupOverlay && !levelupOverlay.classList.contains("hidden"));
+        return isAchUnlockOpen || isLevelUpOpen;
+      };
+
       const checkRollover = () => {
-        if (document.body.classList.contains("theme-stage-lock")) {
+        if (document.body.classList.contains("theme-stage-lock") || midnightAnimRunning || isCelebrationBlockingRollover()) {
           midnightRolloverTimer = setTimeout(checkRollover, 1000);
           return;
         }
         const nowToday = getTodayStr();
         if (nowToday !== state.lastKnownToday) {
+          if (isEarlyFrameConfirmModalOpen()) {
+            closeModal();
+            updateEarlyFrameButton();
+          }
           const onTodayTaskWall = !document.hidden
             && state.currentPage === "main"
             && state.mainMode === "periodic"
@@ -14823,6 +15299,7 @@
           if (onTodayTaskWall) {
             playMidnightTransition({ forceZero: false, isPreview: false });
           } else {
+            if (state.earlyFrameSim.framed) state.earlyFrameSim.framed = false;
             if (state.viewDate === state.lastKnownToday) state.viewDate = nowToday;
             state.lastKnownToday = nowToday;
             cleanupExpiredRedeemedStamps();
@@ -14866,6 +15343,12 @@
       const nowToday = getTodayStr();
       const subChanged = state.lastSubActive !== null && isSubscriptionActive() !== state.lastSubActive;
       if (nowToday !== state.lastKnownToday) {
+        if (isEarlyFrameConfirmModalOpen()) {
+          closeModal();
+        }
+        if (state.earlyFrameSim.framed) {
+          state.earlyFrameSim.framed = false;
+        }
         if (state.viewDate === state.lastKnownToday) {
           state.viewDate = nowToday;
         }
@@ -14877,6 +15360,7 @@
       } else if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
         renderRewardGoals();
       }
+      updateEarlyFrameButton();
     });
 
     function renderTaskWallPreviewPane(paneEl, dateStr) {
@@ -14888,7 +15372,7 @@
       const listDiv = document.createElement("div");
       scrollWrap.appendChild(listDiv);
       populateTaskWallInto(listDiv, dateStr, { interactive: false });
-      if (dateStr === getTodayStr()) {
+      if (dateStr === getTodayStr() && !isKidEarlyFramedOnDate(state.currentKidId, dateStr)) {
         const previewAddBtn = document.createElement("button");
         previewAddBtn.type = "button";
         previewAddBtn.className = "task-add-btn";
@@ -14966,6 +15450,7 @@
       taskSlideState.isAnimating = true;
       taskSlideState.pendingDate = targetDate;
       updateTaskWallHeaderForDate(targetDate);
+      updateEarlyFrameButton();
 
       track.getBoundingClientRect();
       track.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
@@ -15269,10 +15754,11 @@
       state.selectedStampIds.clear();
       state.coreLoaded = false;
       state.loadedNodes = new Set();
+      state.earlyFrameSim = { enabled: false, framed: false, kidId: null };
       if (typeof exitAchievementExportMode === "function") {
         exitAchievementExportMode({ rerender: false, force: true });
       }
-
+      updateEarlyFrameButton();
     }
 
     function rebuildStampIndex() {
