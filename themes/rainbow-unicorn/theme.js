@@ -11,7 +11,7 @@
   };
   const BIG_REWARD_MEDIA = {
     src: "themes/rainbow-unicorn/redeem.mp4",
-    pauseTime: 2.0,
+    pauseTime: 1.8,
     revealTime: 7.55
   };
   const CARD_GLITTER_IMG = "themes/rainbow-unicorn/glitter-bg.webp";
