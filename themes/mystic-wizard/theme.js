@@ -34,6 +34,17 @@
       }
     }
   };
+  const MAGIC_AUDIO = {
+    enabled: true,
+    src: "themes/mystic-wizard/magic_bgm.mp3?v=1", // 請將下載的配樂命名為 magic_bgm.mp3 放入 themes/mystic-wizard/
+    volume: 0.72,          // 背景配樂音量（0～1）
+    sfxVolume: 0.55,       // 互動音效音量（0～1）
+    introStart: 0.0,       // 開場進場與變帽起始秒數
+    loopStart: 7.6,        // 選帽等待無縫循環起點
+    loopEnd: 9.15,         // 選帽等待無縫循環終點
+    correctStart: 9.2,     // 猜對揭示高潮段起點（左／右帽猜對共用）
+    wrongStart: 13.6       // 猜錯尾聲收束段起點（左／右帽猜錯共用）
+  };
 
   let frameSeq = 0;
   let medalSeq = 0;
@@ -45,6 +56,9 @@
   let bgVideoEl = null;
   let themeObserver = null;
   let midnightObserver = null;
+  let magicAudioCtx = null;
+  let cachedMagicAudioBuffer = null;
+  let magicAudioLoadPromise = null;
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -1047,11 +1061,188 @@
     el.style.top = `${y}px`;
     return el;
   }
+  function getMagicAudioContext() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!magicAudioCtx) {
+      magicAudioCtx = new Ctx();
+    }
+    if (magicAudioCtx.state === "suspended") {
+      magicAudioCtx.resume().catch(() => {});
+    }
+    return magicAudioCtx;
+  }
+
+  function loadMagicAudioBuffer(ctx) {
+    if (!ctx || !MAGIC_AUDIO.enabled || !MAGIC_AUDIO.src) return Promise.resolve(null);
+    if (cachedMagicAudioBuffer) return Promise.resolve(cachedMagicAudioBuffer);
+    if (magicAudioLoadPromise) return magicAudioLoadPromise;
+
+    magicAudioLoadPromise = fetch(MAGIC_AUDIO.src)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
+      .then((decoded) => {
+        if (decoded) cachedMagicAudioBuffer = decoded;
+        return decoded;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (!cachedMagicAudioBuffer) magicAudioLoadPromise = null;
+      });
+    return magicAudioLoadPromise;
+  }
+
+  function createMagicAudioController() {
+    const ctx = getMagicAudioContext();
+    const bufferPromise = loadMagicAudioBuffer(ctx);
+    let currentSource = null;
+    let currentGain = null;
+    let disposed = false;
+
+    const stopCurrentBgm = (fadeSec = 0.2) => {
+      if (!ctx || !currentSource || !currentGain) return;
+      const src = currentSource;
+      const gain = currentGain;
+      currentSource = null;
+      currentGain = null;
+      const now = ctx.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+        if (fadeSec > 0) {
+          gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+          src.stop(now + fadeSec + 0.03);
+        } else {
+          gain.gain.setValueAtTime(0.0001, now);
+          src.stop(now);
+        }
+      } catch (e) {}
+    };
+
+    const playBgm = async (offsetSec = 0, { loopStart = null, loopEnd = null, fadeInSec = 0.12, crossfadeSec = 0.22 } = {}) => {
+      if (!ctx || disposed) return;
+      const buffer = await bufferPromise;
+      if (!buffer || disposed) return;
+      if (ctx.state === "suspended") {
+        try { await ctx.resume(); } catch (e) {}
+      }
+
+      stopCurrentBgm(crossfadeSec);
+
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+
+      const resolvedOffset = typeof offsetSec === "function" ? offsetSec() : offsetSec;
+      const safeOffset = Math.max(0, Math.min(resolvedOffset, Math.max(0, buffer.duration - 0.05)));
+      if (loopStart !== null && loopEnd !== null && loopEnd > loopStart && loopEnd <= buffer.duration) {
+        src.loop = true;
+        src.loopStart = loopStart;
+        src.loopEnd = loopEnd;
+      }
+
+      const now = ctx.currentTime;
+      const targetVol = MAGIC_AUDIO.volume ?? 0.72;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(targetVol, now + Math.max(0.02, fadeInSec));
+
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now, safeOffset);
+
+      currentSource = src;
+      currentGain = gain;
+    };
+
+    const playTone = (freqStart, freqEnd, duration, { type = "sine", delay = 0, vol = 0.22, pan = 0 } = {}) => {
+      if (!ctx || disposed) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      const peak = vol * (MAGIC_AUDIO.sfxVolume ?? 0.55);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + Math.min(0.02, duration * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      if (typeof ctx.createStereoPanner === "function" && pan !== 0) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+        gain.connect(panner);
+        panner.connect(ctx.destination);
+      } else {
+        gain.connect(ctx.destination);
+      }
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    };
+
+    const playSfx = (name, pan = 0) => {
+      if (!ctx || disposed) return;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (name === "sparkle") {
+        [1046.5, 1318.5, 1568, 2093].forEach((f, idx) => {
+          playTone(f, f * 1.03, 0.22, { type: "triangle", delay: idx * 0.045, vol: 0.2, pan });
+        });
+      } else if (name === "whoosh") {
+        playTone(320, 980, 0.32, { type: "sine", vol: 0.18, pan });
+        playTone(640, 1480, 0.26, { type: "triangle", delay: 0.05, vol: 0.12, pan });
+      } else if (name === "hatOpen") {
+        playTone(420, 880, 0.18, { type: "sine", vol: 0.24, pan });
+        playTone(987.8, 1480, 0.24, { type: "triangle", delay: 0.07, vol: 0.2, pan });
+      } else if (name === "win") {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+          playTone(f, f, 0.34, { type: "triangle", delay: idx * 0.065, vol: 0.24, pan });
+        });
+      } else if (name === "bonus") {
+        [783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, idx) => {
+          playTone(f, f * 1.02, 0.3, { type: "sine", delay: idx * 0.055, vol: 0.22, pan });
+        });
+      } else if (name === "miss") {
+        playTone(587.33, 440, 0.22, { type: "triangle", delay: 0, vol: 0.22, pan });
+        playTone(415.3, 311.13, 0.32, { type: "sine", delay: 0.16, vol: 0.2, pan });
+      }
+    };
+
+    return {
+      playIntroWithLoop(offsetSec = MAGIC_AUDIO.introStart) {
+        return playBgm(offsetSec, {
+          loopStart: MAGIC_AUDIO.loopStart,
+          loopEnd: MAGIC_AUDIO.loopEnd,
+          fadeInSec: 0.18,
+          crossfadeSec: 0.05
+        });
+      },
+      playCorrectReveal() {
+        return playBgm(MAGIC_AUDIO.correctStart, {
+          fadeInSec: 0.1,
+          crossfadeSec: 0.18
+        });
+      },
+      playWrongOutro() {
+        return playBgm(MAGIC_AUDIO.wrongStart, {
+          fadeInSec: 0.14,
+          crossfadeSec: 0.22
+        });
+      },
+      playSfx,
+      fadeOutAndDispose(fadeSec = 0.35) {
+        disposed = true;
+        stopCurrentBgm(fadeSec);
+      }
+    };
+  }
 
   async function runWizardMagicShow({ task, stamp, slotIndex, boxEl, bridge }) {
     magicShowRunning = true;
     ensureThemeStyle();
     document.body.classList.add("mw-stage-lock", "theme-stage-lock");
+    const audioCtrl = createMagicAudioController();
 
     // 動畫期間攔截滑動、滾輪、鍵盤與非選帽區域點擊
     const blockEvent = (e) => {
@@ -1149,6 +1340,7 @@
 
       await sleep(160);
       spawnMagicBurst(startX, startY, 1.0);
+      audioCtrl.playSfx("sparkle");
       await sleep(220);
 
       // 2. 淡入播放影片，圖章帶特效往中間飛去並消失在魔法師身上
@@ -1163,6 +1355,7 @@
       }
       await playVideoSafe(video);
       videoBackdrop.classList.add("is-visible");
+      audioCtrl.playIntroWithLoop(() => Math.min(video.currentTime || 0, MAGIC_AUDIO.loopStart));
 
       setStolenStampHidden(task.id, slotIndex, true);
       flyingStamp = createGlowingFlyingStamp(stampHTML, startX, startY);
@@ -1171,8 +1364,10 @@
       await waitVideoTime(video, MAGIC_VIDEO.flyStartAt, 3000);
       const wizPt = getVideoPoint(MAGIC_VIDEO.wizardPoint.x, MAGIC_VIDEO.wizardPoint.y);
       spawnMagicBurst(startX, startY, 0.82);
+      audioCtrl.playSfx("whoosh");
       await animateArcMove(flyingStamp, startX, startY, wizPt.x, wizPt.y, 46, 920, { shrinkTo: 0.16, fadeOut: true });
       spawnMagicBurst(wizPt.x, wizPt.y, 1.05);
+      audioCtrl.playSfx("sparkle");
       flyingStamp.remove();
       flyingStamp = null;
 
@@ -1205,7 +1400,9 @@
 
       const seg = MAGIC_VIDEO.hats[pickedSide] || MAGIC_VIDEO.hats.left;
       const hatPt = getVideoPoint(seg.point.x, seg.point.y);
+      const hatPan = pickedSide === "left" ? -0.45 : 0.45;
       spawnMagicBurst(hatPt.x, hatPt.y, 0.72);
+      audioCtrl.playSfx("hatOpen", hatPan);
 
       await seekVideoTo(video, seg.start);
       await playVideoSafe(video);
@@ -1217,6 +1414,8 @@
         await waitVideoTime(video, seg.revealAt, 3000);
         const revealPt = getVideoPoint(seg.point.x, seg.point.y);
         spawnMagicBurst(revealPt.x, revealPt.y, 1.12);
+        audioCtrl.playCorrectReveal();
+        audioCtrl.playSfx("win", hatPan);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
 
         flyingStamp = createGlowingFlyingStamp(stampHTML, revealPt.x, revealPt.y, { popIn: true });
@@ -1235,6 +1434,7 @@
         const destX = destRect.left + destRect.width / 2;
         const destY = destRect.top + destRect.height / 2;
 
+        audioCtrl.playSfx("whoosh");
         await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, 720);
         flyingStamp.remove();
         flyingStamp = null;
@@ -1243,6 +1443,7 @@
         const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
         if (landedBox) {
           spawnMagicBurst(destX, destY, 1.05);
+          audioCtrl.playSfx("sparkle");
           landedBox.classList.add("mw-stamp-return-pop");
           setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 520);
         }
@@ -1253,6 +1454,7 @@
         if (origRow) {
           const r = origRow.getBoundingClientRect();
           spawnMagicBurst(r.left + r.width / 2, Math.min(window.innerHeight - 60, r.bottom + 38), 1.32);
+          audioCtrl.playSfx("bonus");
         }
         await sleep(220);
 
@@ -1276,6 +1478,7 @@
               setTimeout(() => {
                 const bRect = bonusBox.getBoundingClientRect();
                 spawnMagicBurst(bRect.left + bRect.width / 2, bRect.top + bRect.height / 2, 0.95);
+                audioCtrl.playSfx("sparkle");
               }, 160);
             }
             setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 650);
@@ -1285,6 +1488,10 @@
         }
       } else {
         // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章＋特效飛回原格，無獎勵 ===
+        await waitVideoTime(video, seg.revealAt, 2000);
+        audioCtrl.playWrongOutro();
+        audioCtrl.playSfx("miss", hatPan);
+
         await waitVideoTime(video, seg.wrongEnd, 3500);
         try { video.pause(); } catch (e) {}
         videoBackdrop.classList.remove("is-visible");
@@ -1293,6 +1500,7 @@
         const cx = window.innerWidth / 2;
         const cy = window.innerHeight / 2;
         spawnMagicBurst(cx, cy, 1.1);
+        audioCtrl.playSfx("sparkle");
         flyingStamp = createGlowingFlyingStamp(stampHTML, cx, cy, { popIn: true });
         stage.appendChild(flyingStamp);
         await sleep(480);
@@ -1303,6 +1511,7 @@
         const destX = destRect.left + destRect.width / 2;
         const destY = destRect.top + destRect.height / 2;
 
+        audioCtrl.playSfx("whoosh");
         await animateArcMove(flyingStamp, cx, cy, destX, destY, 48, 680);
         flyingStamp.remove();
         flyingStamp = null;
@@ -1311,6 +1520,7 @@
         const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
         if (landedBox) {
           spawnMagicBurst(destX, destY, 0.9);
+          audioCtrl.playSfx("sparkle");
           landedBox.classList.add("mw-stamp-return-pop");
           setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 500);
         }
@@ -1318,6 +1528,7 @@
         bridge.showToast("原圖章已回到集章框囉！");
       }
     } finally {
+      audioCtrl.fadeOutAndDispose(0.35);
       if (pingPong) pingPong.stop();
       try {
         video.pause();
