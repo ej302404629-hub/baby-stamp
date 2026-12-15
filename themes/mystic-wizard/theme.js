@@ -43,7 +43,9 @@
     startAt: 7.6,          // 一蓋章立即從此處開播，不循環一路順播
     correctStart: 142.0,   // 猜對圖章現身時切入的強重音起點（2 分 22 秒）
     correctCrossfade: 0.08,// 切入強重音時的極短交疊，保留重音衝擊力
-    wrongFadeSec: 1.16,    // 猜錯：從圖章現身開始平滑淡出，剛好於歸位時靜音（480ms + 680ms）
+    wrongStart: 147.0,     // 猜錯打開帽子時熔接的結尾起點（2 分 27 秒）
+    wrongCrossfade: 0.28,  // 猜錯熔接結尾段的交疊秒數
+    timeoutAt: 147.0,      // 音樂播到此秒數（2 分 27 秒）仍未選帽，自動淡出並歸還圖章
     fadeOutSec: 0.65       // 異常中斷時的淡出秒數
   };
 
@@ -1120,6 +1122,10 @@
     let bgmStopped = false;
     let climaxStarted = false;
     let climaxEndAt = 0;
+    let wrongOutroStarted = false;
+    let timeoutOutroStarted = false;
+    let bgmStartCtxTime = null;
+    let bgmStartOffset = 0;
     let fadingOut = false;
     let disposed = false;
 
@@ -1171,6 +1177,8 @@
           }
         };
         src.start(now, safeStart);
+        bgmStartCtxTime = now;
+        bgmStartOffset = safeStart;
 
         currentSource = src;
         currentGain = gain;
@@ -1250,7 +1258,62 @@
       return 0;
     };
 
-    const fadeOutBgm = (fadeSec = MAGIC_AUDIO.wrongFadeSec ?? 1.16) => {
+    const playWrongOutro = () => {
+      if (!ctx || disposed || wrongOutroStarted) return;
+      wrongOutroStarted = true;
+
+      const launchWrong = (buffer) => {
+        if (!buffer) return;
+        const offset = Math.max(0, Math.min(MAGIC_AUDIO.wrongStart ?? 147.0, Math.max(0, buffer.duration - 0.2)));
+        const cf = MAGIC_AUDIO.wrongCrossfade ?? 0.28;
+
+        const prevSrc = currentSource;
+        const prevGain = currentGain;
+        currentSource = null;
+        currentGain = null;
+
+        const now = ctx.currentTime;
+        if (prevSrc && prevGain) {
+          try {
+            prevGain.gain.cancelScheduledValues(now);
+            prevGain.gain.setValueAtTime(Math.max(0.0001, prevGain.gain.value), now);
+            prevGain.gain.linearRampToValueAtTime(0.0001, now + cf);
+            prevSrc.stop(now + cf + 0.03);
+          } catch (e) {}
+        }
+
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buffer;
+        src.loop = false;
+
+        const targetVol = MAGIC_AUDIO.volume ?? 0.72;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(targetVol, now + cf);
+
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.onended = () => {
+          if (currentSource === src) {
+            currentSource = null;
+            currentGain = null;
+          }
+        };
+        src.start(now, offset);
+
+        currentSource = src;
+        currentGain = gain;
+      };
+
+      if (cachedMagicAudioBuffer) {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        launchWrong(cachedMagicAudioBuffer);
+      } else {
+        bufferPromise.then(launchWrong);
+      }
+    };
+
+    const fadeOutBgm = (fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) => {
       if (fadingOut) return;
       fadingOut = true;
       stopCurrentBgm(fadeSec);
@@ -1316,15 +1379,46 @@
       }
     };
 
+    const onBgmReach = (targetSec, callback) => {
+      if (!ctx || disposed || typeof callback !== "function") return () => {};
+      let cancelled = false;
+      let timerId = null;
+
+      const check = () => {
+        if (cancelled || disposed || bgmStopped || climaxStarted || wrongOutroStarted) return;
+        if (bgmStartCtxTime !== null) {
+          const cur = bgmStartOffset + Math.max(0, ctx.currentTime - bgmStartCtxTime);
+          const remMs = (targetSec - cur) * 1000;
+          if (remMs <= 20) {
+            cancelled = true;
+            timeoutOutroStarted = true;
+            callback();
+            return;
+          }
+          timerId = setTimeout(check, Math.min(250, Math.max(20, remMs)));
+        } else {
+          timerId = setTimeout(check, 120);
+        }
+      };
+
+      check();
+      return () => {
+        cancelled = true;
+        if (timerId) clearTimeout(timerId);
+      };
+    };
+
     return {
       startContinuousBgm,
       playCorrectClimax,
+      playWrongOutro,
+      onBgmReach,
       fadeOutBgm,
       getClimaxRemainingMs,
       playSfx,
       finishShow(fadeSec = MAGIC_AUDIO.fadeOutSec ?? 0.65) {
         disposed = true;
-        if (!fadingOut && !climaxStarted) {
+        if (!fadingOut && !climaxStarted && !wrongOutroStarted && !timeoutOutroStarted) {
           stopCurrentBgm(fadeSec);
         }
       }
@@ -1473,23 +1567,74 @@
       hotspots.forEach((btn) => btn.classList.add("is-selectable"));
 
       const pickedSide = await new Promise((resolve) => {
-        const onPick = (e) => {
-          const side = e.currentTarget.dataset.side;
+        let settled = false;
+        let cancelTimeout = () => {};
+        const cleanup = () => {
+          cancelTimeout();
           hotspots.forEach((btn) => {
             btn.classList.remove("is-selectable");
             btn.removeEventListener("click", onPick);
           });
+        };
+        const onPick = (e) => {
+          if (settled) return;
+          settled = true;
+          const side = e.currentTarget.dataset.side;
+          cleanup();
           resolve(side);
         };
         hotspots.forEach((btn) => btn.addEventListener("click", onPick));
+        cancelTimeout = audioCtrl.onBgmReach(MAGIC_AUDIO.timeoutAt ?? 147.0, () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(null);
+        });
       });
 
-      // 4. 停止循環，直接跳到選擇到的帽子開啟片段
+      // 4. 停止循環；若逾時未選帽則淡出影片並歸還原圖章（音樂自然播完），否則跳到選中帽子片段
       if (pingPong) {
         pingPong.stop();
         pingPong = null;
       }
       setSpeech("");
+
+      if (!pickedSide) {
+        try { video.pause(); } catch (e) {}
+        videoBackdrop.classList.remove("is-visible");
+        await sleep(420);
+
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        spawnMagicBurst(cx, cy, 1.1);
+        audioCtrl.playSfx("sparkle");
+        flyingStamp = createGlowingFlyingStamp(stampHTML, cx, cy, { popIn: true });
+        stage.appendChild(flyingStamp);
+        await sleep(480);
+
+        flyingStamp.classList.remove("is-pop-in");
+        const currentOrigBox = findLiveStampBox(task.id, slotIndex, boxEl);
+        const destRect = currentOrigBox ? currentOrigBox.getBoundingClientRect() : startRect;
+        const destX = destRect.left + destRect.width / 2;
+        const destY = destRect.top + destRect.height / 2;
+
+        audioCtrl.playSfx("whoosh");
+        await animateArcMove(flyingStamp, cx, cy, destX, destY, 48, 680);
+        flyingStamp.remove();
+        flyingStamp = null;
+
+        setStolenStampHidden(task.id, slotIndex, false);
+        const landedBox = findLiveStampBox(task.id, slotIndex, boxEl);
+        if (landedBox) {
+          spawnMagicBurst(destX, destY, 0.9);
+          audioCtrl.playSfx("sparkle");
+          landedBox.classList.add("mw-stamp-return-pop");
+          setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 500);
+        }
+        await sleep(280);
+        bridge.showToast("原圖章已回到集章框囉！");
+        return { extraStamps: 0 };
+      }
 
       const seg = MAGIC_VIDEO.hats[pickedSide] || MAGIC_VIDEO.hats.left;
       const hatPt = getVideoPoint(seg.point.x, seg.point.y);
@@ -1589,8 +1734,9 @@
           bridge.showToast("✨ 猜對了！獲得「魔法加碼」1 章！");
         }
       } else {
-        // === 選錯流程：播完空帽 -> 影片淡出關閉 -> 畫面中央出現原圖章即開始漸淡，歸位時靜音 ===
+        // === 選錯流程：打開空帽即熔接 2:27 結尾音樂播完 -> 影片淡出關閉 -> 原圖章飛回原格 ===
         await waitVideoTime(video, seg.revealAt, 2000);
+        audioCtrl.playWrongOutro();
         audioCtrl.playSfx("miss", hatPan);
 
         await waitVideoTime(video, seg.wrongEnd, 3500);
@@ -1601,7 +1747,6 @@
         const cx = window.innerWidth / 2;
         const cy = window.innerHeight / 2;
         spawnMagicBurst(cx, cy, 1.1);
-        audioCtrl.fadeOutBgm(MAGIC_AUDIO.wrongFadeSec);
         audioCtrl.playSfx("sparkle");
         flyingStamp = createGlowingFlyingStamp(stampHTML, cx, cy, { popIn: true });
         stage.appendChild(flyingStamp);
