@@ -178,7 +178,7 @@
 
       /* 魔法加碼泡泡變出特效 */
       .task-item.mw-bonus-appear {
-        animation: mwBonusTaskPop 0.56s cubic-bezier(0.2, 1.28, 0.35, 1) forwards;
+        animation: mwBonusTaskPop 1.12s cubic-bezier(0.2, 1.28, 0.35, 1) forwards;
       }
       @keyframes mwBonusTaskPop {
         0% { opacity: 0; transform: scale(0.68) translateY(-10px); }
@@ -450,7 +450,7 @@
         align-items: center;
         justify-content: center;
         will-change: transform, opacity, filter;
-        animation: mwVictoryPopIn 0.45s cubic-bezier(0.2, 1.32, 0.36, 1) forwards;
+        animation: mwVictoryPopIn 0.9s cubic-bezier(0.2, 1.32, 0.36, 1) forwards;
       }
       .mw-victory-bg-svg {
         position: absolute;
@@ -1197,11 +1197,11 @@
 
     const card = overlay.querySelector(".mw-victory-card");
     const dispEl = overlay.querySelector(".mw-dissolve-disp");
-    const dissolveMs = reduced ? 480 : 1050;
+    const dissolveMs = reduced ? 960 : 2100;
     const remMs = audioCtrl?.getClimaxRemainingMs ? audioCtrl.getClimaxRemainingMs() : 0;
     const holdMs = remMs > 0
-      ? Math.min(2600, Math.max(950, remMs - dissolveMs))
-      : 1200;
+      ? Math.min(4800, Math.max(2400, remMs - dissolveMs))
+      : 2400;
 
     await sleep(holdMs);
 
@@ -1219,8 +1219,8 @@
         const dy = -Math.round(34 + Math.random() * 88);
         const size = 10 + Math.round(Math.random() * 10);
         const color = colors[i % colors.length];
-        const delay = Math.round(Math.random() * 260);
-        const dur = Math.round(720 + Math.random() * 420);
+        const delay = Math.round(Math.random() * 520);
+        const dur = Math.round(1440 + Math.random() * 840);
         sp.style.left = `${Math.round(px)}px`;
         sp.style.top = `${Math.round(py)}px`;
         sp.style.width = `${size}px`;
@@ -1260,7 +1260,7 @@
       requestAnimationFrame(tick);
     });
 
-    await sleep(180);
+    await sleep(360);
     sparks.forEach((sp) => sp.remove());
     overlay.remove();
   }
@@ -1850,23 +1850,18 @@
         await waitVideoTime(video, seg.revealAt, 3000);
         const revealPt = getVideoPoint(seg.point.x, seg.point.y);
         spawnMagicBurst(revealPt.x, revealPt.y, 1.12);
-        const climaxTailSec = audioCtrl.playCorrectClimax();
+        audioCtrl.playCorrectClimax();
         audioCtrl.playSfx("win", hatPan);
         if (navigator.vibrate) navigator.vibrate([35, 30, 70]);
-
-        // 依 2:22 到音檔結尾的實際剩餘秒數，預留約 2.2s 給恭喜視窗展示與消散，其餘時間動態分配給動畫節奏
-        const pace = climaxTailSec > 5.6
-          ? Math.min(2.2, Math.max(1, (climaxTailSec - 3.1) / 2.52))
-          : 1;
 
         flyingStamp = createGlowingFlyingStamp(stampHTML, revealPt.x, revealPt.y, { popIn: true });
         stage.appendChild(flyingStamp);
 
         await waitVideoTime(video, seg.holdAt, 2000);
         try { video.pause(); } catch (e) {}
-        await sleep(Math.round(420 * pace));
+        await sleep(420);
 
-        // 淡出影片並讓發光圖章飛回原本的蓋章格
+        // 淡出影片並讓發光圖章飛回原本的蓋章格（維持原速度）
         flyingStamp.classList.remove("is-pop-in");
         videoBackdrop.classList.remove("is-visible");
 
@@ -1876,7 +1871,7 @@
         const destY = destRect.top + destRect.height / 2;
 
         audioCtrl.playSfx("whoosh");
-        await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, Math.round(720 * pace));
+        await animateArcMove(flyingStamp, revealPt.x, revealPt.y, destX, destY, 52, 720);
         flyingStamp.remove();
         flyingStamp = null;
 
@@ -1888,16 +1883,17 @@
           landedBox.classList.add("mw-stamp-return-pop");
           setTimeout(() => landedBox.classList.remove("mw-stamp-return-pop"), 520);
         }
-        await sleep(Math.round(500 * pace));
+        // 歸還後停頓半秒鐘
+        await sleep(500);
 
-        // 接續原本獎勵泡泡框動畫：原任務下方變出「魔法加碼」單次任務並蓋上魔法師專屬 Logo 章
+        // 接續原本獎勵泡泡框動畫（過程時間延長一倍）
         const origRow = findLiveTaskRow(task.id);
         if (origRow) {
           const r = origRow.getBoundingClientRect();
           spawnMagicBurst(r.left + r.width / 2, Math.min(window.innerHeight - 60, r.bottom + 38), 1.32);
           audioCtrl.playSfx("bonus");
         }
-        await sleep(Math.round(220 * pace));
+        await sleep(440);
 
         const bonusRes = await bridge.grantBonusTaskAndStamp({
           afterTaskId: task.id,
@@ -1920,11 +1916,11 @@
                 const bRect = bonusBox.getBoundingClientRect();
                 spawnMagicBurst(bRect.left + bRect.width / 2, bRect.top + bRect.height / 2, 0.95);
                 audioCtrl.playSfx("sparkle");
-              }, 160);
+              }, 320);
             }
-            setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 650);
+            setTimeout(() => bonusRow.classList.remove("mw-bonus-appear"), 1300);
           }
-          await sleep(Math.round(660 * pace));
+          await sleep(1320);
           await showMagicVictoryModal({ stage, audioCtrl });
         }
       } else {
