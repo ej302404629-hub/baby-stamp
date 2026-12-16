@@ -173,13 +173,13 @@
         50% { transform: translate3d(0, -1.5px, 0) rotate(5deg); }
       }
       /* 左下角漣漪風格切換小按鈕 */
-      /* 荷葉任務泡泡上的手繪小青蛙（隨任務牆同步捲動） */
+      /* 荷葉任務泡泡上的手繪俯視青蛙（2 倍大、隨任務牆同步捲動） */
       html[data-theme="${THEME_ID}"] .sm-task-frog {
         position: absolute;
-        width: 28px;
-        height: 26px;
-        margin-left: -14px;
-        margin-top: -13px;
+        width: 56px;
+        height: 56px;
+        margin-left: -28px;
+        margin-top: -28px;
         pointer-events: none;
         z-index: 6;
         transform-origin: center center;
@@ -196,10 +196,10 @@
         position: absolute;
         left: 0;
         top: 0;
-        width: 32px;
-        height: 30px;
-        margin-left: -16px;
-        margin-top: -15px;
+        width: 64px;
+        height: 64px;
+        margin-left: -32px;
+        margin-top: -32px;
         pointer-events: none;
         will-change: transform;
       }
@@ -2337,23 +2337,33 @@
      6.8 當日任務牆荷葉小青蛙（躍入、跟隨捲動、躍回池塘，同時間最多兩隻）
      ======================================================================== */
   function createFrogMarkup() {
-    return `<svg viewBox="0 0 36 34" width="100%" height="100%" aria-hidden="true">
-      <path d="M 10 22 C 4 21 3 27 8 29 C 11 30 13 27 13 24 Z" fill="#4d9e38" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="M 26 22 C 32 21 33 27 28 29 C 25 30 23 27 23 24 Z" fill="#4d9e38" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
-      <ellipse cx="18" cy="19" rx="9.5" ry="9" fill="#65b844" stroke="#14532d" stroke-width="1.3"/>
-      <ellipse cx="18" cy="19.5" rx="5.5" ry="5.2" fill="#a3e635" fill-opacity="0.55"/>
-      <path d="M 11 14 C 8 12 7 15 10 17 M 25 14 C 28 12 29 15 26 17" fill="none" stroke="#14532d" stroke-width="1.3" stroke-linecap="round"/>
-      <ellipse cx="11" cy="14.5" rx="2" ry="1.2" fill="#fb7185" fill-opacity="0.65"/>
-      <ellipse cx="25" cy="14.5" rx="2" ry="1.2" fill="#fb7185" fill-opacity="0.65"/>
-      <circle cx="13" cy="9.5" r="3.8" fill="#84cc16" stroke="#14532d" stroke-width="1.2"/>
-      <circle cx="23" cy="9.5" r="3.8" fill="#84cc16" stroke="#14532d" stroke-width="1.2"/>
-      <circle cx="13" cy="9.3" r="2.3" fill="#ffffff"/>
-      <circle cx="23" cy="9.3" r="2.3" fill="#ffffff"/>
-      <circle cx="13.4" cy="9.2" r="1.3" fill="#0f172a"/>
-      <circle cx="23.4" cy="9.2" r="1.3" fill="#0f172a"/>
-      <circle cx="13.8" cy="8.7" r="0.5" fill="#ffffff"/>
-      <circle cx="23.8" cy="8.7" r="0.5" fill="#ffffff"/>
-      <path d="M 14.5 14.5 Q 18 16.8 21.5 14.5" fill="none" stroke="#14532d" stroke-width="1.15" stroke-linecap="round"/>
+    // 手繪俯視青蛙（吻部朝 -Y 上方，0deg 為朝上）
+    return `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+      <ellipse cx="32" cy="35.5" rx="18.5" ry="16" fill="rgba(8, 38, 22, 0.22)"/>
+      <path d="M 22 25 C 16 24 12 20 13 15 C 10 14 8 11 10 10 C 12 9 13 12 14 13 C 14 10 16 8 17.5 9.5 C 18.5 10.5 17.5 13 17 14 C 19 12 21 12 21.5 13.5 C 22 15 19.5 16.5 18 17.5 C 18 20 20 21 24 22 Z" fill="#52a83b" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M 42 25 C 48 24 52 20 51 15 C 54 14 56 11 54 10 C 52 9 51 12 50 13 C 50 10 48 8 46.5 9.5 C 45.5 10.5 46.5 13 47 14 C 45 12 43 12 42.5 13.5 C 42 15 44.5 16.5 46 17.5 C 46 20 44 21 40 22 Z" fill="#52a83b" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M 16 44 C 11 45 7 49 9 51 C 10.5 52 13 49 14.5 48 C 12 51 11 54 13.5 55 C 15.5 55.5 17 52 17.5 50 C 17 53 18.5 55.5 20.5 54.5 C 22 53.5 21 49.5 20 47 Z" fill="#3f8f33" stroke="#14532d" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M 48 44 C 53 45 57 49 55 51 C 53.5 52 51 49 49.5 48 C 52 51 53 54 50.5 55 C 48.5 55.5 47 52 46.5 50 C 47 53 45.5 55.5 43.5 54.5 C 42 53.5 43 49.5 44 47 Z" fill="#3f8f33" stroke="#14532d" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M 24 44 C 14 48 8 41 12 34 C 15 29 21 31 23 36 Z" fill="#5ab23e" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M 40 44 C 50 48 56 41 52 34 C 49 29 43 31 41 36 Z" fill="#5ab23e" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M 13 38 Q 16 41 20 39 M 51 38 Q 48 41 44 39" fill="none" stroke="#14532d" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M 32 9 C 38.5 9 43 15 44 23 C 45.5 32 45 43 39.5 48.5 C 36.5 51.5 27.5 51.5 24.5 48.5 C 19 43 18.5 32 20 23 C 21 15 25.5 9 32 9 Z" fill="#6cc24a" stroke="#14532d" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M 32 13 C 35 16 36 28 35 45 C 33 47 31 47 29 45 C 28 28 29 16 32 13 Z" fill="#bef264" fill-opacity="0.52"/>
+      <path d="M 24 24 Q 22.5 34 25 44 M 40 24 Q 41.5 34 39 44" fill="none" stroke="#d9f99d" stroke-opacity="0.68" stroke-width="1.3" stroke-linecap="round"/>
+      <ellipse cx="26.5" cy="31" rx="2.6" ry="3.2" transform="rotate(-14 26.5 31)" fill="#2f7d32" fill-opacity="0.52"/>
+      <ellipse cx="38" cy="35" rx="2.8" ry="3.4" transform="rotate(16 38 35)" fill="#2f7d32" fill-opacity="0.52"/>
+      <circle cx="28" cy="41.5" r="2.1" fill="#2f7d32" fill-opacity="0.48"/>
+      <circle cx="36.5" cy="26.5" r="1.8" fill="#2f7d32" fill-opacity="0.46"/>
+      <circle cx="29.3" cy="12.6" r="0.95" fill="#14532d"/>
+      <circle cx="34.7" cy="12.6" r="0.95" fill="#14532d"/>
+      <ellipse cx="23.5" cy="18.5" rx="4.4" ry="4.8" transform="rotate(-18 23.5 18.5)" fill="#84cc16" stroke="#14532d" stroke-width="1.4"/>
+      <ellipse cx="40.5" cy="18.5" rx="4.4" ry="4.8" transform="rotate(18 40.5 18.5)" fill="#84cc16" stroke="#14532d" stroke-width="1.4"/>
+      <ellipse cx="22.4" cy="17.8" rx="2.7" ry="3.1" transform="rotate(-18 22.4 17.8)" fill="#fef08a"/>
+      <ellipse cx="41.6" cy="17.8" rx="2.7" ry="3.1" transform="rotate(18 41.6 17.8)" fill="#fef08a"/>
+      <ellipse cx="21.9" cy="17.3" rx="1.4" ry="1.9" transform="rotate(-18 21.9 17.3)" fill="#0f172a"/>
+      <ellipse cx="42.1" cy="17.3" rx="1.4" ry="1.9" transform="rotate(18 42.1 17.3)" fill="#0f172a"/>
+      <circle cx="22.6" cy="16.4" r="0.7" fill="#ffffff"/>
+      <circle cx="41.4" cy="16.4" r="0.7" fill="#ffffff"/>
     </svg>`;
   }
 
@@ -2381,12 +2391,21 @@
     const card = candidates[Math.floor(Math.random() * candidates.length)];
     const rect = card.getBoundingClientRect();
     const fromLeft = Math.random() < 0.5;
-    const startX = fromLeft ? -28 : window.innerWidth + 28;
+    const startX = fromLeft ? -56 : window.innerWidth + 56;
     const startY = rect.top + rect.height * (0.2 + Math.random() * 0.5);
 
-    // 落在荷葉輪廓安全內側（避免被上緣波浪 clip-path 削頂，亦避開文字與右側印章）
-    const relX = Math.max(88, Math.min(rect.width - 96, rect.width * (0.50 + (Math.random() - 0.5) * 0.12)));
-    const relY = Math.max(19, Math.min(26, rect.height * 0.06 + 14));
+    // 落在荷葉輪廓安全內側（適配 56px 俯視青蛙，避免被波浪 clip-path 裁切）
+    const minX = Math.min(rect.width * 0.45, 96);
+    const maxX = Math.max(minX, rect.width - 104);
+    const relX = Math.max(minX, Math.min(maxX, rect.width * (0.54 + (Math.random() - 0.5) * 0.14)));
+    const relY = rect.height >= 64
+      ? Math.max(32, Math.min(rect.height - 32, rect.height * 0.5))
+      : rect.height * 0.5;
+
+    const destX = rect.left + relX;
+    const destY = rect.top + relY;
+    const jumpAngle = (Math.atan2(destY - startY, destX - startX) * 180) / Math.PI + 90;
+    const sitAngle = (fromLeft ? 34 : -34) + (Math.random() - 0.5) * 44;
 
     const el = document.createElement("div");
     el.className = "sm-jumping-frog";
@@ -2402,6 +2421,8 @@
       relY,
       startX,
       startY,
+      jumpAngle,
+      sitAngle,
       timer: 0,
       jumpDur: 0.62,
       stayDur: 8.5 + Math.random() * 6.5,
@@ -2431,12 +2452,13 @@
     frog.state = "jumping-out";
     frog.startX = curX;
     frog.startY = curY;
-    frog.targetX = toLeft ? -32 : window.innerWidth + 32;
-    frog.targetY = curY + 24;
+    frog.targetX = toLeft ? -60 : window.innerWidth + 60;
+    frog.targetY = curY + (Math.random() - 0.5) * 48;
+    frog.jumpAngle = (Math.atan2(frog.targetY - curY, frog.targetX - curX) * 180) / Math.PI + 90;
     frog.timer = 0;
     frog.jumpDur = 0.58;
-    spawnHanddrawnSplash(curX, curY + 6, 0.72);
-    spawnHanddrawnRipple(curX, curY + 6, true);
+    spawnHanddrawnSplash(curX, curY + 8, 0.92);
+    spawnHanddrawnRipple(curX, curY + 8, true);
   }
 
   function updatePondFrogs(dt) {
@@ -2475,10 +2497,11 @@
         const arcY = -Math.sin(p * Math.PI) * 64;
         const curX = f.startX + (destX - f.startX) * p;
         const curY = f.startY + (destY - f.startY) * p + arcY;
-        const tilt = (f.fromLeft ? 1 : -1) * Math.cos(p * Math.PI) * 26;
+        const heading = (Math.atan2(destY - f.startY, destX - f.startX) * 180) / Math.PI + 90;
         const stretch = 1 + Math.sin(p * Math.PI) * 0.24;
+        const jumpScale = 1 + Math.sin(p * Math.PI) * 0.16;
 
-        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${(1 / Math.sqrt(stretch)).toFixed(2)}, ${stretch.toFixed(2)})`;
+        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${heading.toFixed(1)}deg) scale(${(jumpScale / Math.sqrt(stretch)).toFixed(2)}, ${(jumpScale * stretch).toFixed(2)})`;
 
         if (p >= 1) {
           f.state = "sitting";
@@ -2486,9 +2509,9 @@
           f.el.className = "sm-task-frog";
           f.el.style.left = `${f.relX.toFixed(1)}px`;
           f.el.style.top = `${f.relY.toFixed(1)}px`;
-          f.el.style.transform = "scale(1.12, 0.88)";
+          f.el.style.transform = `rotate(${f.sitAngle.toFixed(1)}deg) scale(1.12, 0.88)`;
           f.card.appendChild(f.el);
-          spawnHanddrawnRipple(destX, destY + 6, true);
+          spawnHanddrawnRipple(destX, destY + 8, true);
         }
       } else if (f.state === "sitting") {
         // 切換分頁導致任務卡不可見時，直接靜默移除避免跨分頁跳出
@@ -2506,17 +2529,16 @@
         const hop = f.timer < 0.22 ? (1 - f.timer / 0.22) * 0.14 : 0;
         const sx = 1 + squashCycle * 0.035 + hop;
         const sy = 1 - squashCycle * 0.035 - hop;
-        f.el.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+        f.el.style.transform = `rotate(${f.sitAngle.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
       } else if (f.state === "jumping-out") {
         const p = Math.min(1, f.timer / f.jumpDur);
         const arcY = -Math.sin(p * Math.PI) * 58;
         const curX = f.startX + (f.targetX - f.startX) * p;
         const curY = f.startY + (f.targetY - f.startY) * p + arcY;
-        const dir = f.targetX >= f.startX ? 1 : -1;
-        const tilt = dir * Math.cos(p * Math.PI) * 28;
         const stretch = 1 + Math.sin(p * Math.PI) * 0.24;
+        const jumpScale = 1 + Math.sin(p * Math.PI) * 0.16;
 
-        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${(1 / Math.sqrt(stretch)).toFixed(2)}, ${stretch.toFixed(2)})`;
+        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${f.jumpAngle.toFixed(1)}deg) scale(${(jumpScale / Math.sqrt(stretch)).toFixed(2)}, ${(jumpScale * stretch).toFixed(2)})`;
 
         if (p >= 1) {
           f.el.remove();
