@@ -8099,6 +8099,43 @@
       });
     }
 
+    let taskWallSpaceObserver = null;
+
+    function updateTaskWallBottomSpace() {
+      const scrollEl = document.getElementById("task-wall-scroll");
+      const quickAddBtn = document.getElementById("btn-quick-add-task");
+      if (!scrollEl || !quickAddBtn) return;
+
+      if (!taskWallSpaceObserver && typeof ResizeObserver === "function") {
+        taskWallSpaceObserver = new ResizeObserver(() => {
+          updateTaskWallBottomSpace();
+        });
+        taskWallSpaceObserver.observe(scrollEl);
+        taskWallSpaceObserver.observe(quickAddBtn);
+      }
+
+      const today = getTodayStr();
+      const isToday = state.viewDate === today;
+      const isEarlyFramed = isToday && isKidEarlyFramedOnDate(state.currentKidId, state.viewDate);
+      const isEditing = state.editMode === "task";
+      const allowBottomSpace = isToday && !isEarlyFramed && !isEditing && !quickAddBtn.classList.contains("hidden");
+
+      if (!allowBottomSpace) {
+        scrollEl.style.paddingBottom = "";
+        return;
+      }
+
+      const viewH = scrollEl.clientHeight;
+      const btnH = quickAddBtn.offsetHeight;
+      if (viewH <= 0 || btnH <= 0) return;
+
+      const padTop = parseFloat(window.getComputedStyle(scrollEl).paddingTop) || 4;
+      const bottomPad = Math.max(90, Math.round(viewH - btnH - padTop));
+      scrollEl.style.paddingBottom = `${bottomPad}px`;
+    }
+
+    window.addEventListener("resize", updateTaskWallBottomSpace, { passive: true });
+
     function renderTaskWall() {
       if (taskSlideState.isAnimating || midnightAnimRunning || document.body.classList.contains("task-drag-sorting")) return;
       const today = getTodayStr();
@@ -8120,6 +8157,8 @@
       const quickAddBtn = document.getElementById("btn-quick-add-task");
       if (quickAddBtn) quickAddBtn.classList.toggle("hidden", isEditing || !isToday || isEarlyFramed);
       updateEarlyFrameButton();
+      updateTaskWallBottomSpace();
+      requestAnimationFrame(updateTaskWallBottomSpace);
     }
 
     function attachTaskDragSort(row, handle, listEl) {
