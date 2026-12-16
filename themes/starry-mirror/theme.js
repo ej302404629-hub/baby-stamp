@@ -16,25 +16,39 @@
   let runtimeInitialized = false;
   let active = false;
 
-  // DOM & 渲染狀態
+  // DOM & 渲染狀態（常駐手繪漣漪模式；保留真實水波程式不給切換）
   const RIPPLE_MODE_KEY = `${THEME_ID}-ripple-mode`;
-  let rippleMode = "realistic"; // "realistic" | "handdrawn"
-  try {
-    const savedMode = localStorage.getItem(RIPPLE_MODE_KEY);
-    if (savedMode === "handdrawn" || savedMode === "realistic") rippleMode = savedMode;
-  } catch (_) {}
+  let rippleMode = "handdrawn";
 
   let rootLayer = null;
   let bgWrapEl = null;
   let pondSvgEl = null;
   let fishLayerEl = null;
+  let foodLayerEl = null;
+  let splashLayerEl = null;
   let rippleLayerEl = null;
   let rippleToggleBtn = null;
   let handRipples = [];
+  let handSplashes = [];
+  let foodPellets = [];
   let pondFishes = [];
   let pondW = 0;
   let pondH = 0;
   let lastLoopNow = 0;
+
+  // 長按 1.5 秒撒飼料狀態
+  let feedHoldTimer = 0;
+  let feedHoldShowTimer = 0;
+  let feedHoldPointerId = null;
+  let feedHoldStartX = 0;
+  let feedHoldStartY = 0;
+  let feedHoldTracking = false;
+  let feedHoldIndicator = null;
+
+  // 任務牆荷葉青蛙狀態（同時間最多 2 隻）
+  let frogJumpLayerEl = null;
+  let pondFrogs = [];
+  let frogSpawnCooldown = 3.2;
   let bgCanvas = null;
   let fgCanvas = null;
   let bgGL = null;
@@ -159,6 +173,66 @@
         50% { transform: translate3d(0, -1.5px, 0) rotate(5deg); }
       }
       /* 左下角漣漪風格切換小按鈕 */
+      /* 荷葉任務泡泡上的手繪小青蛙（隨任務牆同步捲動） */
+      html[data-theme="${THEME_ID}"] .sm-task-frog {
+        position: absolute;
+        width: 28px;
+        height: 26px;
+        margin-left: -14px;
+        margin-top: -13px;
+        pointer-events: none;
+        z-index: 6;
+        transform-origin: center center;
+        will-change: transform;
+      }
+      html[data-theme="${THEME_ID}"] .sm-frog-jump-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      html[data-theme="${THEME_ID}"] .sm-jumping-frog {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 32px;
+        height: 30px;
+        margin-left: -16px;
+        margin-top: -15px;
+        pointer-events: none;
+        will-change: transform;
+      }
+      /* 長按 1.5 秒撒飼料手繪蓄力圈 */
+      html[data-theme="${THEME_ID}"] .sm-feed-hold-ring {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 54px;
+        height: 54px;
+        margin-left: -27px;
+        margin-top: -27px;
+        pointer-events: none;
+        z-index: 16;
+        opacity: 0;
+        transition: opacity 0.16s ease;
+      }
+      html[data-theme="${THEME_ID}"] .sm-feed-hold-ring.is-visible {
+        opacity: 1;
+      }
+      html[data-theme="${THEME_ID}"] .sm-feed-hold-ring circle.sm-hold-progress {
+        stroke-dasharray: 138.2;
+        stroke-dashoffset: 138.2;
+        transform: rotate(-90deg);
+        transform-origin: 27px 27px;
+      }
+      html[data-theme="${THEME_ID}"] .sm-feed-hold-ring.is-visible circle.sm-hold-progress {
+        animation: sm-feed-charge 1.18s linear forwards;
+      }
+      @keyframes sm-feed-charge {
+        from { stroke-dashoffset: 138.2; }
+        to { stroke-dashoffset: 0; }
+      }
       html[data-theme="${THEME_ID}"] .sm-ripple-toggle-btn {
         position: fixed;
         left: 12px;
@@ -674,19 +748,19 @@
     const isRose = Boolean(info && (info.isSimpleGoal || (info.ach && info.ach.isSimpleGoal)));
 
     ctx.save();
-    ctx.shadowColor = isRose ? "rgba(242, 106, 75, 0.32)" : "rgba(6, 28, 32, 0.48)";
+    ctx.shadowColor = isRose ? "rgba(180, 83, 9, 0.34)" : "rgba(159, 18, 57, 0.32)";
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 6;
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     const baseGrad = ctx.createLinearGradient(x, y, x + width, y + height);
     if (isRose) {
-      baseGrad.addColorStop(0, "rgba(116, 62, 58, 0.86)");
-      baseGrad.addColorStop(0.55, "rgba(56, 86, 68, 0.84)");
-      baseGrad.addColorStop(1, "rgba(32, 74, 58, 0.88)");
+      baseGrad.addColorStop(0, "rgba(245, 158, 56, 0.94)");
+      baseGrad.addColorStop(0.55, "rgba(224, 114, 52, 0.92)");
+      baseGrad.addColorStop(1, "rgba(190, 84, 46, 0.94)");
     } else {
-      baseGrad.addColorStop(0, "rgba(74, 138, 78, 0.88)");
-      baseGrad.addColorStop(0.5, "rgba(44, 104, 68, 0.88)");
-      baseGrad.addColorStop(1, "rgba(26, 72, 54, 0.90)");
+      baseGrad.addColorStop(0, "rgba(244, 128, 102, 0.92)");
+      baseGrad.addColorStop(0.52, "rgba(224, 84, 100, 0.92)");
+      baseGrad.addColorStop(1, "rgba(188, 64, 86, 0.94)");
     }
     ctx.fillStyle = baseGrad;
     ctx.fill();
@@ -695,9 +769,9 @@
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-    const cx = idx % 2 === 0 ? x + width * 0.82 : x + width * 0.18;
-    const cy = idx % 2 === 0 ? y + height * 0.16 : y + height * 0.84;
-    ctx.strokeStyle = isRose ? "rgba(255, 214, 178, 0.24)" : "rgba(217, 249, 157, 0.24)";
+    const cx = idx % 2 === 0 ? x + width * 0.84 : x + width * 0.16;
+    const cy = idx % 2 === 0 ? y + height * 0.24 : y + height * 0.78;
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.38)";
     ctx.lineWidth = 1.4;
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
@@ -711,25 +785,42 @@
       );
       ctx.stroke();
     }
+    // 角落盛開蓮花紋飾
+    for (let p = 0; p < 6; p++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((p * Math.PI) / 3);
+      ctx.fillStyle = "rgba(255, 241, 242, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(6, -10, 0, -20);
+      ctx.quadraticCurveTo(-6, -10, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = "rgba(253, 224, 71, 0.72)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
 
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
-    ctx.strokeStyle = isRose ? "rgba(254, 202, 164, 0.65)" : "rgba(190, 238, 148, 0.62)";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = isRose ? "rgba(254, 249, 195, 0.9)" : "rgba(254, 240, 138, 0.84)";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.restore();
 
     return {
-      titleColor: "#f7fee7",
-      metaColor: "#d9f99d",
-      textShadowColor: "rgba(6, 26, 22, 0.78)",
-      tagBg: isRose ? "rgba(251, 146, 60, 0.26)" : "rgba(163, 230, 53, 0.22)",
-      tagBorder: isRose ? "rgba(253, 186, 116, 0.56)" : "rgba(217, 249, 157, 0.48)",
-      tagColor: "#fefce8",
-      badgeBg: "rgba(16, 54, 42, 0.88)",
-      badgeBorder: isRose ? "#fdba74" : "#bef264",
-      badgeShadow: "rgba(16, 64, 52, 0.4)"
+      titleColor: "#ffffff",
+      metaColor: "#fef9c3",
+      textShadowColor: "rgba(108, 24, 28, 0.86)",
+      tagBg: "rgba(124, 28, 34, 0.34)",
+      tagBorder: "rgba(254, 240, 138, 0.76)",
+      tagColor: "#fffbeb",
+      badgeBg: "rgba(136, 32, 36, 0.88)",
+      badgeBorder: "#fde047",
+      badgeShadow: "rgba(120, 24, 28, 0.36)"
     };
   }
 
@@ -1264,6 +1355,18 @@
     }
 
     const tailOffsetX = kind === "gold-koi" ? -34 : (kind === "kohaku-koi" ? -32 : -27);
+    const mouthX = kind === "gold-koi" ? 37.5 : (kind === "kohaku-koi" ? 35.5 : 27.5);
+
+    // 搶食時張開的手繪 O 型魚嘴（置於魚頭最上層確保清晰可見）
+    const mouthG = createSvgEl("g", {
+      class: "sm-fish-mouth",
+      transform: `translate(${mouthX} 0) scale(0.05)`,
+      opacity: "0"
+    });
+    mouthG.innerHTML = `
+      <ellipse cx="2.2" cy="0" rx="4.5" ry="5" fill="#9f1239" stroke="#ffe4e6" stroke-width="1.4"/>
+      <ellipse cx="2.9" cy="0" rx="2.4" ry="2.9" fill="#450a0a"/>
+    `;
 
     // 魚本體（含可擺動的尾鰭與胸鰭，以及水深暗化青色濾罩）
     const finLeftG = createSvgEl("g", { class: "sm-fish-fin-l" });
@@ -1284,11 +1387,14 @@
     bodyWrap.appendChild(finRightG);
     bodyWrap.appendChild(tailG);
     bodyWrap.appendChild(torsoG);
+    bodyWrap.appendChild(mouthG);
     root.appendChild(bodyWrap);
 
     return {
       root,
       bodyWrap,
+      mouthG,
+      mouthX,
       tailG,
       finLeftG,
       finRightG,
@@ -1394,8 +1500,12 @@
       <!-- 2. 三條俯視游魚圖層（動態依深度排序） -->
       <g class="sm-fish-layer"></g>
 
-      <!-- 2.5 手繪 2D 不規則色塊同心圓漣漪圖層 -->
+      <!-- 2.3 水面飼料顆粒圖層 -->
+      <g class="sm-food-layer"></g>
+
+      <!-- 2.5 手繪 2D 不規則色塊同心圓漣漪與水花圖層 -->
       <g class="sm-handdrawn-ripple-layer"></g>
+      <g class="sm-handdrawn-splash-layer"></g>
 
       <!-- 3. 水面飄浮花瓣 -->
       <g class="sm-floating-petals" opacity="0.82">
@@ -1411,8 +1521,12 @@
     bgWrapEl.appendChild(svg);
     pondSvgEl = svg;
     fishLayerEl = svg.querySelector(".sm-fish-layer");
+    foodLayerEl = svg.querySelector(".sm-food-layer");
+    splashLayerEl = svg.querySelector(".sm-handdrawn-splash-layer");
     rippleLayerEl = svg.querySelector(".sm-handdrawn-ripple-layer");
     handRipples = [];
+    handSplashes = [];
+    foodPellets = [];
 
     // 建立或重新掛載三條不同種游魚
     const specs = [
@@ -1475,7 +1589,8 @@
           depth: 0.35 + idx * 0.22,
           swimPhase: idx * 2.1,
           wanderAngle: s.angle,
-          wanderTimer: 1.2 + idx * 0.9
+          wanderTimer: 1.2 + idx * 0.9,
+          chompTimer: 0
         };
       });
     }
@@ -1492,41 +1607,94 @@
 
     for (let i = 0; i < pondFishes.length; i++) {
       const f = pondFishes[i];
+      if (f.chompTimer > 0) f.chompTimer = Math.max(0, f.chompTimer - dt);
 
-      // 緩慢自然變換游向
-      f.wanderTimer -= dt;
-      if (f.wanderTimer <= 0) {
-        f.wanderTimer = 1.6 + Math.random() * 2.4;
-        f.wanderAngle = f.angle + (Math.random() - 0.5) * 1.45;
+      // 尋找飼料目標（有多顆時依魚編號錯開，營造群魚搶食）
+      let targetPellet = null;
+      let targetPelletIdx = -1;
+      let targetScore = Infinity;
+      for (let pIdx = 0; pIdx < foodPellets.length; pIdx++) {
+        const pel = foodPellets[pIdx];
+        const d = Math.hypot(pel.x - f.x, pel.y - f.y);
+        const score = d + ((pIdx + f.id) % foodPellets.length) * 14;
+        if (score < targetScore) {
+          targetScore = score;
+          targetPellet = pel;
+          targetPelletIdx = pIdx;
+        }
       }
 
-      // 靠近邊界時柔和轉回池內
       let desired = f.wanderAngle;
-      if (f.x < margin || f.x > vw - margin || f.y < margin || f.y > vh - margin) {
-        desired = Math.atan2(vh * 0.5 - f.y, vw * 0.5 - f.x) + (Math.sin(tSec + f.id * 2) * 0.35);
+      let effectiveTurnRate = f.turnRate;
+      let feedingSpeedBoost = 1.0;
+
+      if (targetPellet) {
+        const realDist = Math.hypot(targetPellet.x - f.x, targetPellet.y - f.y);
+        desired = Math.atan2(targetPellet.y - f.y, targetPellet.x - f.x);
         f.wanderAngle = desired;
+        effectiveTurnRate = f.turnRate * 3.2;
+        feedingSpeedBoost = realDist > 42 ? 2.15 : 1.45;
+      } else {
+        // 緩慢自然變換游向
+        f.wanderTimer -= dt;
+        if (f.wanderTimer <= 0) {
+          f.wanderTimer = 1.6 + Math.random() * 2.4;
+          f.wanderAngle = f.angle + (Math.random() - 0.5) * 1.45;
+        }
+
+        // 靠近邊界時柔和轉回池內
+        if (f.x < margin || f.x > vw - margin || f.y < margin || f.y > vh - margin) {
+          desired = Math.atan2(vh * 0.5 - f.y, vw * 0.5 - f.x) + (Math.sin(tSec + f.id * 2) * 0.35);
+          f.wanderAngle = desired;
+        }
       }
 
       // 最短角度差平滑轉向
       let diff = desired - f.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      const turn = Math.max(-f.turnRate * dt, Math.min(f.turnRate * dt, diff * 1.4 * dt));
+      const turnGain = targetPellet ? 4.4 * dt : 1.4 * dt;
+      const turn = Math.max(-effectiveTurnRate * dt, Math.min(effectiveTurnRate * dt, diff * turnGain));
       f.angle += turn;
 
-      // 水深深度循環（0 = 靠近水面較大較亮，1 = 潛入深水較小較暗）
-      const rawDepth = 0.5 + 0.34 * Math.sin(tSec * f.depthFreq1 + f.depthPhase) + 0.16 * Math.sin(tSec * f.depthFreq2 + f.depthPhase * 1.7);
-      f.depth = Math.max(0.04, Math.min(0.96, rawDepth));
+      // 確認魚嘴朝向並接觸飼料才咬食，避免尾巴誤吞
+      if (targetPellet) {
+        const snoutX = f.x + Math.cos(f.angle) * (f.dom.mouthX * f.baseScale * 0.92);
+        const snoutY = f.y + Math.sin(f.angle) * (f.dom.mouthX * f.baseScale * 0.92);
+        const biteDist = Math.hypot(targetPellet.x - snoutX, targetPellet.y - snoutY);
+        const centerDist = Math.hypot(targetPellet.x - f.x, targetPellet.y - f.y);
 
-      // 淺水游得稍輕快，深水較沉靜悠緩
-      const speedScale = 1.08 - f.depth * 0.34;
+        if (biteDist < 42 && Math.abs(diff) < 1.05) {
+          f.chompTimer = Math.max(f.chompTimer, 0.24);
+        }
+        if (biteDist < 22 || (centerDist < 26 && Math.abs(diff) < 0.95)) {
+          const eatX = targetPellet.x;
+          const eatY = targetPellet.y;
+          if (targetPellet.el) targetPellet.el.remove();
+          foodPellets.splice(targetPelletIdx, 1);
+          f.chompTimer = 0.48;
+          spawnHanddrawnSplash(eatX, eatY, 1.15);
+          spawnHanddrawnRipple(eatX, eatY, false);
+        }
+      }
+
+      // 水深深度循環（有飼料時快速上浮至水面搶食）
+      if (targetPellet) {
+        f.depth += (0.06 - f.depth) * Math.min(1, dt * 3.6);
+      } else {
+        const rawDepth = 0.5 + 0.34 * Math.sin(tSec * f.depthFreq1 + f.depthPhase) + 0.16 * Math.sin(tSec * f.depthFreq2 + f.depthPhase * 1.7);
+        f.depth = Math.max(0.04, Math.min(0.96, rawDepth));
+      }
+
+      // 淺水與搶食時游得更快，深水較沉靜悠緩
+      const speedScale = (1.08 - f.depth * 0.34) * feedingSpeedBoost;
       const speed = f.baseSpeed * speedScale;
       f.x += Math.cos(f.angle) * speed * dt;
       f.y += Math.sin(f.angle) * speed * dt;
 
       // 游動擺尾與胸鰭律動
-      f.swimPhase += dt * (f.swimFreq + Math.abs(turn) * 18);
-      const tailDeg = Math.sin(f.swimPhase) * 18 + (turn / Math.max(0.001, dt)) * 12;
+      f.swimPhase += dt * (f.swimFreq * (targetPellet ? 1.65 : 1.0) + Math.abs(turn) * 18);
+      const tailDeg = Math.sin(f.swimPhase) * (targetPellet ? 23 : 18) + (turn / Math.max(0.001, dt)) * 12;
       const finDeg = Math.sin(f.swimPhase * 0.72 + 0.8) * 11;
 
       // 景深視覺：潛越深越縮小、越染上深水青暗色、透明度略降
@@ -1538,6 +1706,18 @@
       f.dom.root.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
       f.dom.bodyWrap.setAttribute("transform", `rotate(${deg.toFixed(1)}) scale(${depthScale.toFixed(3)})`);
       f.dom.bodyWrap.setAttribute("opacity", fishOpacity);
+
+      // 更新搶食魚嘴開合動畫
+      if (f.dom.mouthG) {
+        if (f.chompTimer > 0) {
+          const chompPulse = 0.76 + 0.38 * Math.sin(f.chompTimer * 28);
+          f.dom.mouthG.setAttribute("transform", `translate(${f.dom.mouthX} 0) scale(${chompPulse.toFixed(2)})`);
+          f.dom.mouthG.setAttribute("opacity", "0.96");
+        } else {
+          f.dom.mouthG.setAttribute("transform", `translate(${f.dom.mouthX} 0) scale(0.05)`);
+          f.dom.mouthG.setAttribute("opacity", "0");
+        }
+      }
 
       f.dom.tailG.setAttribute("transform", `translate(${f.dom.tailOffsetX} 0) rotate(${tailDeg.toFixed(1)})`);
       f.dom.finLeftG.setAttribute("transform", `rotate(${(-finDeg).toFixed(1)} 12 -10)`);
@@ -1876,19 +2056,24 @@
 
   function spawnHanddrawnRipple(clientX, clientY, isWake) {
     if (!rippleLayerEl) return;
-    // 限制同時在場節點上限，確保低耗能
-    if (handRipples.length > 26) {
+    // 限制同時在場節點上限，確保多圈漣漪流暢不卡頓
+    while (handRipples.length > 72) {
       const old = handRipples.shift();
       if (old && old.el) old.el.remove();
     }
 
     const palette = ["#e2f8ec", "#9ee3cf", "#f0fdf4"];
-    const ringCount = isWake ? 1 : 3;
+    // 點擊/水花生成 6 圈交錯同心圓，滑動水痕生成 2 圈，讓圓心持續波盪不空洞
+    const ringCount = isWake ? 2 : 6;
+    const baseOuter = isWake ? 24 : 42;
+    const sharedStartScale = isWake ? 0.18 : 0.10;
+    const sharedEndScale = isWake ? 1.55 : 2.35;
+    const sharedDuration = isWake ? 1.05 : 2.35;
+    const staggerInterval = isWake ? 0.18 : 0.27;
 
     for (let i = 0; i < ringCount; i++) {
       const seed = Math.random() * 100 + i * 17.3;
-      const baseOuter = isWake ? 18 : 26;
-      const thick = isWake ? 3.8 : (6.2 - i * 1.1);
+      const thick = isWake ? (2.4 - i * 0.4) : Math.max(1.7, 2.7 - i * 0.16);
       const d = buildOrganicRingPath(baseOuter, baseOuter - thick, seed);
       const rot = (Math.random() * 360).toFixed(1);
       const color = palette[(i + Math.floor(Math.random() * palette.length)) % palette.length];
@@ -1898,20 +2083,21 @@
         fill: color,
         "fill-rule": "evenodd",
         "fill-opacity": "0",
-        transform: `translate(${clientX.toFixed(1)} ${clientY.toFixed(1)}) rotate(${rot}) scale(0.18)`
+        transform: `translate(${clientX.toFixed(1)} ${clientY.toFixed(1)}) rotate(${rot}) scale(${sharedStartScale})`
       });
       rippleLayerEl.appendChild(path);
 
+      // 每圈採用相同起始/結束縮放與時長，確保擴散速度一致且間距清晰不重疊
       handRipples.push({
         el: path,
         x: clientX,
         y: clientY,
         rot,
-        age: -i * 0.14,
-        duration: isWake ? 0.95 : (1.55 + i * 0.24),
-        startScale: isWake ? 0.35 : 0.22,
-        endScale: isWake ? (1.8 + Math.random() * 0.5) : (3.3 + i * 1.15 + Math.random() * 0.4),
-        maxAlpha: isWake ? 0.34 : (0.54 - i * 0.08)
+        age: -i * staggerInterval,
+        duration: sharedDuration,
+        startScale: sharedStartScale,
+        endScale: sharedEndScale,
+        maxAlpha: isWake ? (0.34 - i * 0.06) : Math.max(0.24, 0.56 - i * 0.05)
       });
     }
   }
@@ -1927,12 +2113,11 @@
         handRipples.splice(i, 1);
         continue;
       }
+      // 固定等速線性擴散，後圈絕不超過前圈
       const p = r.age / r.duration;
-      const easeOut = 1 - Math.pow(1 - p, 2.4);
-      const sc = r.startScale + (r.endScale - r.startScale) * easeOut;
-      // 淡入後柔和消散
-      const fadeIn = Math.min(1, p / 0.14);
-      const fadeOut = Math.pow(1 - p, 1.55);
+      const sc = r.startScale + (r.endScale - r.startScale) * p;
+      const fadeIn = Math.min(1, p / 0.12);
+      const fadeOut = Math.pow(1 - p, 1.35);
       const alpha = r.maxAlpha * fadeIn * fadeOut;
 
       r.el.setAttribute(
@@ -1943,11 +2128,166 @@
     }
   }
 
+  function spawnHanddrawnSplash(x, y, intensity = 1) {
+    if (!splashLayerEl) return;
+    while (handSplashes.length > 20) {
+      const old = handSplashes.shift();
+      if (old && old.el) old.el.remove();
+    }
+
+    const g = createSvgEl("g", {
+      transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`
+    });
+
+    // 手繪風格飛濺水珠
+    const dropCount = 7;
+    const drops = [];
+    for (let i = 0; i < dropCount; i++) {
+      const ang = (i / dropCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+      const dist = (18 + Math.random() * 18) * intensity;
+      const rx = (2.4 + Math.random() * 1.8) * intensity;
+      const ry = (3.8 + Math.random() * 2.4) * intensity;
+      const deg = ((ang * 180) / Math.PI + 90).toFixed(1);
+      const drop = createSvgEl("ellipse", {
+        cx: "0",
+        cy: "0",
+        rx: rx.toFixed(1),
+        ry: ry.toFixed(1),
+        fill: i % 2 === 0 ? "#ecfccb" : "#a7f3d0",
+        stroke: "#0f3d3e",
+        "stroke-width": "0.9",
+        "stroke-opacity": "0.55",
+        transform: `rotate(${deg})`
+      });
+      g.appendChild(drop);
+      drops.push({ el: drop, ang, dist, deg });
+    }
+
+    // 手繪水花波冠弧線
+    const arcPath = createSvgEl("path", {
+      d: "M -14 -4 Q -8 -16 -2 -6 M 2 -7 Q 9 -18 15 -4 M -10 8 Q 0 16 11 7",
+      fill: "none",
+      stroke: "#f0fdf4",
+      "stroke-width": "2.1",
+      "stroke-linecap": "round"
+    });
+    g.appendChild(arcPath);
+
+    splashLayerEl.appendChild(g);
+    handSplashes.push({
+      el: g,
+      drops,
+      arcPath,
+      age: 0,
+      duration: 0.62
+    });
+  }
+
+  function updateHanddrawnSplashes(dt) {
+    if (handSplashes.length === 0) return;
+    for (let i = handSplashes.length - 1; i >= 0; i--) {
+      const s = handSplashes[i];
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.el.remove();
+        handSplashes.splice(i, 1);
+        continue;
+      }
+      const p = s.age / s.duration;
+      const ease = 1 - Math.pow(1 - p, 2.2);
+      const alpha = Math.pow(1 - p, 1.3);
+
+      for (let k = 0; k < s.drops.length; k++) {
+        const d = s.drops[k];
+        const r = d.dist * ease;
+        const lift = -Math.sin(p * Math.PI) * 10;
+        const dx = Math.cos(d.ang) * r;
+        const dy = Math.sin(d.ang) * r + lift;
+        const sc = 1 - p * 0.45;
+        d.el.setAttribute(
+          "transform",
+          `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${d.deg}) scale(${sc.toFixed(2)})`
+        );
+      }
+      s.arcPath.setAttribute("transform", `scale(${(0.55 + ease * 0.85).toFixed(2)})`);
+      s.el.setAttribute("opacity", alpha.toFixed(3));
+    }
+  }
+
+  function scatterFishFood(clientX, clientY) {
+    if (!foodLayerEl) return;
+    while (foodPellets.length > 12) {
+      const old = foodPellets.shift();
+      if (old && old.el) old.el.remove();
+    }
+
+    spawnHanddrawnSplash(clientX, clientY, 1.05);
+    spawnHanddrawnRipple(clientX, clientY, false);
+
+    const pelletCount = 6;
+    for (let i = 0; i < pelletCount; i++) {
+      const ang = (i / pelletCount) * Math.PI * 2 + Math.random() * 0.5;
+      const spread = 8 + Math.random() * 26;
+      const px = Math.max(24, Math.min((pondW || window.innerWidth) - 24, clientX + Math.cos(ang) * spread));
+      const py = Math.max(24, Math.min((pondH || window.innerHeight) - 24, clientY + Math.sin(ang) * spread));
+      const r = 3.2 + Math.random() * 1.4;
+
+      const g = createSvgEl("g", {
+        transform: `translate(${px.toFixed(1)} ${py.toFixed(1)})`
+      });
+      g.innerHTML = `
+        <ellipse cx="0" cy="1.5" rx="${(r * 1.25).toFixed(1)}" ry="${(r * 0.85).toFixed(1)}" fill="rgba(6, 28, 32, 0.35)"/>
+        <path d="M ${(-r).toFixed(1)} 0 C ${(-r).toFixed(1)} ${(-r * 0.9).toFixed(1)}, ${(r * 0.9).toFixed(1)} ${(-r * 1.05).toFixed(1)}, ${r.toFixed(1)} 0 C ${(r * 1.05).toFixed(1)} ${(r * 0.95).toFixed(1)}, ${(-r * 0.85).toFixed(1)} ${r.toFixed(1)}, ${(-r).toFixed(1)} 0 Z"
+              fill="${i % 2 === 0 ? "#d97706" : "#b45309"}" stroke="#451a03" stroke-width="0.9"/>
+        <circle cx="${(-r * 0.32).toFixed(1)}" cy="${(-r * 0.32).toFixed(1)}" r="${(r * 0.32).toFixed(1)}" fill="#fde68a"/>
+      `;
+      foodLayerEl.appendChild(g);
+
+      foodPellets.push({
+        el: g,
+        x: px,
+        y: py,
+        baseX: px,
+        baseY: py,
+        phase: Math.random() * Math.PI * 2,
+        age: 0,
+        maxAge: 14
+      });
+    }
+  }
+
+  function updateFoodPellets(dt, now) {
+    if (foodPellets.length === 0) return;
+    const t = now * 0.003;
+    for (let i = foodPellets.length - 1; i >= 0; i--) {
+      const p = foodPellets[i];
+      p.age += dt;
+      if (p.age >= p.maxAge) {
+        p.el.remove();
+        foodPellets.splice(i, 1);
+        continue;
+      }
+      p.x = p.baseX + Math.sin(t + p.phase) * 2.2;
+      p.y = p.baseY + Math.cos(t * 0.85 + p.phase) * 1.8;
+      const fade = p.age > p.maxAge - 1.5 ? Math.max(0, (p.maxAge - p.age) / 1.5) : 1;
+      p.el.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+      p.el.setAttribute("opacity", fade.toFixed(2));
+    }
+  }
+
   function clearHanddrawnRipples() {
     handRipples.forEach((r) => {
       if (r && r.el) r.el.remove();
     });
     handRipples = [];
+    handSplashes.forEach((s) => {
+      if (s && s.el) s.el.remove();
+    });
+    handSplashes = [];
+    foodPellets.forEach((p) => {
+      if (p && p.el) p.el.remove();
+    });
+    foodPellets = [];
   }
 
   function updateRippleToggleButton() {
@@ -1990,27 +2330,287 @@
   }
 
   function createRippleToggleButton() {
-    if (!rootLayer || rippleToggleBtn) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sm-ripple-toggle-btn";
-    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    btn.addEventListener("click", toggleRippleMode);
-    rootLayer.appendChild(btn);
-    rippleToggleBtn = btn;
-    updateRippleToggleButton();
+    // 取消切換漣漪風格按鈕，長駐手繪風格漣漪
   }
 
   /* ========================================================================
-     7. 指標互動（支援真實水波與手繪不規則色塊 2D 同心圓切換）
+     6.8 當日任務牆荷葉小青蛙（躍入、跟隨捲動、躍回池塘，同時間最多兩隻）
      ======================================================================== */
+  function createFrogMarkup() {
+    return `<svg viewBox="0 0 36 34" width="100%" height="100%" aria-hidden="true">
+      <path d="M 10 22 C 4 21 3 27 8 29 C 11 30 13 27 13 24 Z" fill="#4d9e38" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M 26 22 C 32 21 33 27 28 29 C 25 30 23 27 23 24 Z" fill="#4d9e38" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="18" cy="19" rx="9.5" ry="9" fill="#65b844" stroke="#14532d" stroke-width="1.3"/>
+      <ellipse cx="18" cy="19.5" rx="5.5" ry="5.2" fill="#a3e635" fill-opacity="0.55"/>
+      <path d="M 11 14 C 8 12 7 15 10 17 M 25 14 C 28 12 29 15 26 17" fill="none" stroke="#14532d" stroke-width="1.3" stroke-linecap="round"/>
+      <ellipse cx="11" cy="14.5" rx="2" ry="1.2" fill="#fb7185" fill-opacity="0.65"/>
+      <ellipse cx="25" cy="14.5" rx="2" ry="1.2" fill="#fb7185" fill-opacity="0.65"/>
+      <circle cx="13" cy="9.5" r="3.8" fill="#84cc16" stroke="#14532d" stroke-width="1.2"/>
+      <circle cx="23" cy="9.5" r="3.8" fill="#84cc16" stroke="#14532d" stroke-width="1.2"/>
+      <circle cx="13" cy="9.3" r="2.3" fill="#ffffff"/>
+      <circle cx="23" cy="9.3" r="2.3" fill="#ffffff"/>
+      <circle cx="13.4" cy="9.2" r="1.3" fill="#0f172a"/>
+      <circle cx="23.4" cy="9.2" r="1.3" fill="#0f172a"/>
+      <circle cx="13.8" cy="8.7" r="0.5" fill="#ffffff"/>
+      <circle cx="23.8" cy="8.7" r="0.5" fill="#ffffff"/>
+      <path d="M 14.5 14.5 Q 18 16.8 21.5 14.5" fill="none" stroke="#14532d" stroke-width="1.15" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function getTodayLotusCards() {
+    const selector =
+      "#task-wall-list > .task-item:not(.past-task):not(.achievement-task):not(.edit-mode-item):not(.dragging):not(.task-pop-out):not(.task-pop-in-prep)";
+    const list = [];
+    document.querySelectorAll(selector).forEach((card) => {
+      if (card.offsetParent === null) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) return;
+      if (rect.bottom < 70 || rect.top > window.innerHeight - 60) return;
+      list.push(card);
+    });
+    return list;
+  }
+
+  function spawnPondFrog() {
+    if (!frogJumpLayerEl || pondFrogs.length >= 2) return;
+    const candidates = getTodayLotusCards().filter(
+      (card) => !pondFrogs.some((f) => f.card === card)
+    );
+    if (candidates.length === 0) return;
+
+    const card = candidates[Math.floor(Math.random() * candidates.length)];
+    const rect = card.getBoundingClientRect();
+    const fromLeft = Math.random() < 0.5;
+    const startX = fromLeft ? -28 : window.innerWidth + 28;
+    const startY = rect.top + rect.height * (0.2 + Math.random() * 0.5);
+
+    // 落在荷葉輪廓安全內側（避免被上緣波浪 clip-path 削頂，亦避開文字與右側印章）
+    const relX = Math.max(88, Math.min(rect.width - 96, rect.width * (0.50 + (Math.random() - 0.5) * 0.12)));
+    const relY = Math.max(19, Math.min(26, rect.height * 0.06 + 14));
+
+    const el = document.createElement("div");
+    el.className = "sm-jumping-frog";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = createFrogMarkup();
+    frogJumpLayerEl.appendChild(el);
+
+    pondFrogs.push({
+      state: "jumping-in",
+      el,
+      card,
+      relX,
+      relY,
+      startX,
+      startY,
+      timer: 0,
+      jumpDur: 0.62,
+      stayDur: 8.5 + Math.random() * 6.5,
+      fromLeft
+    });
+  }
+
+  function launchFrogOut(frog) {
+    if (!frog || frog.state === "jumping-out") return;
+    const rect = frog.el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      frog.el.remove();
+      frog.state = "done";
+      return;
+    }
+    const curX = rect.left + rect.width * 0.5;
+    const curY = rect.top + rect.height * 0.5;
+
+    if (frogJumpLayerEl && frog.el.parentElement !== frogJumpLayerEl) {
+      frog.el.className = "sm-jumping-frog";
+      frog.el.style.left = "0px";
+      frog.el.style.top = "0px";
+      frogJumpLayerEl.appendChild(frog.el);
+    }
+
+    const toLeft = curX < window.innerWidth * 0.5;
+    frog.state = "jumping-out";
+    frog.startX = curX;
+    frog.startY = curY;
+    frog.targetX = toLeft ? -32 : window.innerWidth + 32;
+    frog.targetY = curY + 24;
+    frog.timer = 0;
+    frog.jumpDur = 0.58;
+    spawnHanddrawnSplash(curX, curY + 6, 0.72);
+    spawnHanddrawnRipple(curX, curY + 6, true);
+  }
+
+  function updatePondFrogs(dt) {
+    if (!frogJumpLayerEl) return;
+
+    if (pondFrogs.length < 2) {
+      frogSpawnCooldown -= dt;
+      if (frogSpawnCooldown <= 0) {
+        frogSpawnCooldown = 7.5 + Math.random() * 6.5;
+        spawnPondFrog();
+      }
+    }
+
+    for (let i = pondFrogs.length - 1; i >= 0; i--) {
+      const f = pondFrogs[i];
+      f.timer += dt;
+
+      const cardHidden = !f.card || !document.body.contains(f.card) || f.card.offsetParent === null;
+      const cardInvalid =
+        cardHidden ||
+        f.card.classList.contains("past-task") ||
+        f.card.classList.contains("edit-mode-item") ||
+        f.card.classList.contains("dragging") ||
+        f.card.classList.contains("task-pop-out");
+
+      if (f.state === "jumping-in") {
+        if (cardInvalid) {
+          f.el.remove();
+          pondFrogs.splice(i, 1);
+          continue;
+        }
+        const rect = f.card.getBoundingClientRect();
+        const destX = rect.left + f.relX;
+        const destY = rect.top + f.relY;
+        const p = Math.min(1, f.timer / f.jumpDur);
+        const arcY = -Math.sin(p * Math.PI) * 64;
+        const curX = f.startX + (destX - f.startX) * p;
+        const curY = f.startY + (destY - f.startY) * p + arcY;
+        const tilt = (f.fromLeft ? 1 : -1) * Math.cos(p * Math.PI) * 26;
+        const stretch = 1 + Math.sin(p * Math.PI) * 0.24;
+
+        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${(1 / Math.sqrt(stretch)).toFixed(2)}, ${stretch.toFixed(2)})`;
+
+        if (p >= 1) {
+          f.state = "sitting";
+          f.timer = 0;
+          f.el.className = "sm-task-frog";
+          f.el.style.left = `${f.relX.toFixed(1)}px`;
+          f.el.style.top = `${f.relY.toFixed(1)}px`;
+          f.el.style.transform = "scale(1.12, 0.88)";
+          f.card.appendChild(f.el);
+          spawnHanddrawnRipple(destX, destY + 6, true);
+        }
+      } else if (f.state === "sitting") {
+        // 切換分頁導致任務卡不可見時，直接靜默移除避免跨分頁跳出
+        if (cardHidden) {
+          f.el.remove();
+          pondFrogs.splice(i, 1);
+          continue;
+        }
+        if (cardInvalid || f.timer >= f.stayDur) {
+          launchFrogOut(f);
+          if (f.state === "done") pondFrogs.splice(i, 1);
+          continue;
+        }
+        const squashCycle = Math.sin(f.timer * 3.2);
+        const hop = f.timer < 0.22 ? (1 - f.timer / 0.22) * 0.14 : 0;
+        const sx = 1 + squashCycle * 0.035 + hop;
+        const sy = 1 - squashCycle * 0.035 - hop;
+        f.el.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      } else if (f.state === "jumping-out") {
+        const p = Math.min(1, f.timer / f.jumpDur);
+        const arcY = -Math.sin(p * Math.PI) * 58;
+        const curX = f.startX + (f.targetX - f.startX) * p;
+        const curY = f.startY + (f.targetY - f.startY) * p + arcY;
+        const dir = f.targetX >= f.startX ? 1 : -1;
+        const tilt = dir * Math.cos(p * Math.PI) * 28;
+        const stretch = 1 + Math.sin(p * Math.PI) * 0.24;
+
+        f.el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${(1 / Math.sqrt(stretch)).toFixed(2)}, ${stretch.toFixed(2)})`;
+
+        if (p >= 1) {
+          f.el.remove();
+          pondFrogs.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function clearPondFrogs() {
+    pondFrogs.forEach((f) => {
+      if (f && f.el) f.el.remove();
+    });
+    pondFrogs = [];
+  }
+
+  /* ========================================================================
+     7. 指標互動（長駐手繪漣漪 + 水面長按 1.5 秒撒飼料）
+     ======================================================================== */
+  function showFeedHoldIndicator(x, y) {
+    if (!feedHoldIndicator) {
+      const div = document.createElement("div");
+      div.className = "sm-feed-hold-ring";
+      div.setAttribute("aria-hidden", "true");
+      div.innerHTML = `<svg viewBox="0 0 54 54" width="54" height="54">
+        <circle cx="27" cy="27" r="22" fill="none" stroke="rgba(236, 252, 203, 0.28)" stroke-width="2.2" stroke-dasharray="4 4"/>
+        <circle class="sm-hold-progress" cx="27" cy="27" r="22" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+      document.body.appendChild(div);
+      feedHoldIndicator = div;
+    }
+    feedHoldIndicator.style.left = `${x.toFixed(1)}px`;
+    feedHoldIndicator.style.top = `${y.toFixed(1)}px`;
+    const prog = feedHoldIndicator.querySelector(".sm-hold-progress");
+    if (prog) {
+      prog.style.animation = "none";
+      void prog.offsetWidth;
+      prog.style.animation = "";
+    }
+    feedHoldIndicator.classList.add("is-visible");
+  }
+
+  function cancelFeedHold() {
+    feedHoldTracking = false;
+    feedHoldPointerId = null;
+    if (feedHoldTimer) {
+      clearTimeout(feedHoldTimer);
+      feedHoldTimer = 0;
+    }
+    if (feedHoldShowTimer) {
+      clearTimeout(feedHoldShowTimer);
+      feedHoldShowTimer = 0;
+    }
+    if (feedHoldIndicator) {
+      feedHoldIndicator.classList.remove("is-visible");
+    }
+  }
+
+  function isInteractiveOrCardTarget(target) {
+    if (!target || !target.closest) return false;
+    return Boolean(
+      target.closest(
+        "button, a, input, textarea, select, label, .modal-box, .stamp-box, .task-item, .main-header, .tabs, .date-bar, .bank-stats, .big-reward-card, .quick-reward-card, .achievement-card, .redeem-bar"
+      )
+    );
+  }
+
   function onPointerDown(e) {
     if (isPaused()) return;
-    if (e.target && e.target.closest && e.target.closest(".sm-ripple-toggle-btn")) return;
     pointerActive = true;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     cardsNeedRefresh = true;
+
+    cancelFeedHold();
+    if (!isInteractiveOrCardTarget(e.target)) {
+      feedHoldTracking = true;
+      feedHoldPointerId = e.pointerId;
+      feedHoldStartX = e.clientX;
+      feedHoldStartY = e.clientY;
+      const hx = e.clientX;
+      const hy = e.clientY;
+      feedHoldTimer = setTimeout(() => {
+        if (!feedHoldTracking || isPaused()) return;
+        cancelFeedHold();
+        scatterFishFood(hx, hy);
+      }, 1500);
+      feedHoldShowTimer = setTimeout(() => {
+        if (feedHoldTracking && !isPaused()) {
+          showFeedHoldIndicator(hx, hy);
+        }
+      }, 320);
+    }
+
     if (rippleMode === "handdrawn") {
       spawnHanddrawnRipple(e.clientX, e.clientY, false);
     } else {
@@ -2020,6 +2620,11 @@
 
   function onPointerMove(e) {
     if (isPaused()) return;
+    if (feedHoldTracking && e.pointerId === feedHoldPointerId) {
+      if (Math.hypot(e.clientX - feedHoldStartX, e.clientY - feedHoldStartY) > 14) {
+        cancelFeedHold();
+      }
+    }
     if (e.pointerType === "mouse" && !pointerActive && e.buttons === 0) return;
 
     const x = e.clientX;
@@ -2038,7 +2643,6 @@
 
     if (dist < 6) return;
 
-    // 沿滑動軌跡插值補點，形成滑順連續水痕
     const steps = Math.min(8, Math.max(1, Math.ceil(dist / 14)));
     for (let s = 1; s <= steps; s++) {
       const t = s / steps;
@@ -2048,12 +2652,16 @@
     lastPointerY = y;
   }
 
-  function onPointerUp() {
+  function onPointerUp(e) {
     pointerActive = false;
+    if (!e || feedHoldPointerId === null || e.pointerId === feedHoldPointerId) {
+      cancelFeedHold();
+    }
   }
 
   function onScroll() {
     cardsNeedRefresh = true;
+    cancelFeedHold();
   }
 
   function mainLoop(now) {
@@ -2065,10 +2673,13 @@
     lastLoopNow = now;
 
     if (!isPaused()) {
+      updateFoodPellets(dt, now);
       updatePondFishes(dt, now);
+      updatePondFrogs(dt);
 
       if (rippleMode === "handdrawn") {
         updateHanddrawnRipples(dt);
+        updateHanddrawnSplashes(dt);
       } else {
         // 僅在手指互動產生波紋時運轉淺水引擎，平時完全休眠省電
         if (waveEnergy > 0.00012) {
@@ -2255,8 +2866,13 @@
     fgCanvas.className = "sm-water-canvas";
     fgWrap.appendChild(fgCanvas);
 
+    frogJumpLayerEl = document.createElement("div");
+    frogJumpLayerEl.className = "sm-frog-jump-layer";
+    frogJumpLayerEl.setAttribute("aria-hidden", "true");
+
     rootLayer.appendChild(bgWrapEl);
     rootLayer.appendChild(fgWrap);
+    rootLayer.appendChild(frogJumpLayerEl);
     document.body.appendChild(rootLayer);
 
     fgGL = createWebGLPass(fgCanvas, FRAG_FG_SRC, true);
@@ -2270,7 +2886,7 @@
 
     initSimulationGrid();
     injectSettingsIcons();
-    createRippleToggleButton();
+    frogSpawnCooldown = 2.8;
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -2299,9 +2915,9 @@
     }
     syncTaskMotes();
 
-    // 開場送出一道清澈雙波歡迎漣漪
+    // 開場送出一道清澈手繪歡迎漣漪
     if (!isPaused()) {
-      injectDroplet(window.innerWidth * 0.5, window.innerHeight * 0.34, 6.2, 1.35, false);
+      spawnHanddrawnRipple(window.innerWidth * 0.5, window.innerHeight * 0.34, false);
     }
 
     if (!rafId) rafId = requestAnimationFrame(mainLoop);
@@ -2348,6 +2964,12 @@
     fallbackFgCtx = null;
     useWebGL = false;
 
+    cancelFeedHold();
+    if (feedHoldIndicator) {
+      feedHoldIndicator.remove();
+      feedHoldIndicator = null;
+    }
+    clearPondFrogs();
     clearHanddrawnRipples();
     if (rootLayer) {
       rootLayer.remove();
@@ -2356,7 +2978,10 @@
     bgWrapEl = null;
     pondSvgEl = null;
     fishLayerEl = null;
+    foodLayerEl = null;
+    splashLayerEl = null;
     rippleLayerEl = null;
+    frogJumpLayerEl = null;
     rippleToggleBtn = null;
     pondFishes = [];
     lastLoopNow = 0;
@@ -2398,9 +3023,13 @@
 
     if (document.body) {
       bodyObserver = new MutationObserver(() => {
-        if (active && document.body.classList.contains("midnight-lock") && fgGL && fgGL.gl) {
-          fgGL.gl.clearColor(0, 0, 0, 0);
-          fgGL.gl.clear(fgGL.gl.COLOR_BUFFER_BIT);
+        if (active && document.body.classList.contains("midnight-lock")) {
+          clearPondFrogs();
+          cancelFeedHold();
+          if (fgGL && fgGL.gl) {
+            fgGL.gl.clearColor(0, 0, 0, 0);
+            fgGL.gl.clear(fgGL.gl.COLOR_BUFFER_BIT);
+          }
         }
       });
       bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });

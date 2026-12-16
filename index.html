@@ -759,14 +759,20 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
+      position: relative;
     }
     .task-wall-scroll {
       flex: 1;
       min-height: 0;
+      position: relative;
+      z-index: 1;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       padding: 4px 16px 90px;
+    }
+    .task-wall-pane:has(.early-frame-btn:not(.hidden)) .task-wall-scroll {
+      padding-top: 44px;
     }
 
     /* 歷史紀錄裝框收藏：手繪歪斜木框＋淺藍漸層斜光玻璃 */
@@ -3583,11 +3589,13 @@
     .simple-stamp-box.is-next .simple-stamp-num {
       color: var(--theme-text-color, var(--theme-color));
     }
-    /* 任務牆左上角：提前裱框按鈕（支援主題 CSS 變數與選擇器覆蓋） */
+    /* 任務牆左上角：提前裱框按鈕（固定壓在任務泡泡區塊最上方，不隨捲動移動） */
     .early-frame-btn {
-      position: relative;
-      z-index: 5;
-      margin: 0 0 10px;
+      position: absolute;
+      top: 6px;
+      left: 16px;
+      z-index: 15;
+      margin: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -3831,10 +3839,10 @@
           <div class="task-wall-track" id="task-wall-track">
             <div class="task-wall-pane" id="task-wall-pane-prev"></div>
             <div class="task-wall-pane" id="task-wall-pane-curr">
+              <button type="button" id="btn-early-frame" class="early-frame-btn hidden" aria-label="提前裱框">
+                <span class="early-frame-btn-text">裱框</span>
+              </button>
               <div class="task-wall-scroll" id="task-wall-scroll">
-                <button type="button" id="btn-early-frame" class="early-frame-btn hidden" aria-label="提前裱框">
-                  <span class="early-frame-btn-text">裱框</span>
-                </button>
                 <div id="task-wall-list"></div>
                 <button type="button" class="task-add-btn" id="btn-quick-add-task" title="新增任務" aria-label="新增任務">＋</button>
               </div>
@@ -8106,12 +8114,19 @@
       const quickAddBtn = document.getElementById("btn-quick-add-task");
       if (!scrollEl || !quickAddBtn) return;
 
-      if (!taskWallSpaceObserver && typeof ResizeObserver === "function") {
-        taskWallSpaceObserver = new ResizeObserver(() => {
-          updateTaskWallBottomSpace();
-        });
-        taskWallSpaceObserver.observe(scrollEl);
-        taskWallSpaceObserver.observe(quickAddBtn);
+      if (!taskWallSpaceObserver) {
+        if (typeof ResizeObserver === "function") {
+          taskWallSpaceObserver = new ResizeObserver(() => {
+            updateTaskWallBottomSpace();
+          });
+          taskWallSpaceObserver.observe(scrollEl);
+          taskWallSpaceObserver.observe(quickAddBtn);
+        }
+        const earlyBtn = document.getElementById("btn-early-frame");
+        if (earlyBtn && typeof MutationObserver === "function") {
+          const btnObs = new MutationObserver(() => updateTaskWallBottomSpace());
+          btnObs.observe(earlyBtn, { attributes: true, attributeFilter: ["class"] });
+        }
       }
 
       const today = getTodayStr();
