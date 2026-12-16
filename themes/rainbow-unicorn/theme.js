@@ -1506,27 +1506,77 @@
     const paletteIdx = MORANDI_RAINBOW_CYCLE[cardIdx % MORANDI_RAINBOW_CYCLE.length];
     const swatch = MORANDI_RAINBOW_PALETTE[paletteIdx];
 
-    // 卡片陰影與莫蘭迪色塊底層
+    // 卡片陰影與彩虹色塊底層
     ctx.save();
-    ctx.shadowColor = isSimpleGoal ? "rgba(169, 130, 224, 0.22)" : "rgba(169, 130, 224, 0.14)";
+    ctx.shadowColor = isSimpleGoal ? "rgba(154, 114, 214, 0.28)" : "rgba(126, 88, 178, 0.2)";
     ctx.shadowBlur = isSimpleGoal ? 18 : 14;
-    ctx.shadowOffsetY = isSimpleGoal ? 6 : 4;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = isSimpleGoal ? 7 : 5;
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.fillStyle = swatch.bg;
     ctx.fill();
     ctx.restore();
 
-    // 頂部微亮內緣光澤
+    // 裁切至圓角卡片內：左右明暗受光、左側斜向反光、周圍立體厚度
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-    ctx.fillStyle = isSimpleGoal ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.72)";
-    ctx.fillRect(x, y, width, 1.5);
+
+    // 左亮右暗方向光
+    const lightGrad = ctx.createLinearGradient(x, y, x + width, y + height * 0.26);
+    lightGrad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+    lightGrad.addColorStop(0.48, "rgba(255, 255, 255, 0.02)");
+    lightGrad.addColorStop(1, "rgba(74, 42, 108, 0.14)");
+    ctx.fillStyle = lightGrad;
+    ctx.fillRect(x, y, width, height);
+
+    // 左側斜向反光（與 CSS 115deg 對齊）
+    const sheenSpan = width * 0.36;
+    const sheenGrad = ctx.createLinearGradient(x, y, x + sheenSpan, y + sheenSpan * 0.466);
+    sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0.5)");
+    sheenGrad.addColorStop(0.38, "rgba(255, 255, 255, 0.24)");
+    sheenGrad.addColorStop(0.43, "rgba(255, 255, 255, 0.02)");
+    sheenGrad.addColorStop(0.52, "rgba(255, 255, 255, 0.36)");
+    sheenGrad.addColorStop(0.74, "rgba(255, 255, 255, 0.1)");
+    sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = sheenGrad;
+    ctx.fillRect(x, y, width, height);
+
+    // 左上受光內緣厚度
+    helpers.drawRoundRect(ctx, x + 1.8, y + 1.8, width, height, radius);
+    ctx.strokeStyle = isSimpleGoal ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.74)";
+    ctx.lineWidth = 3.6;
+    ctx.stroke();
+
+    helpers.drawRoundRect(ctx, x + 0.8, y + 0.8, width, height, radius);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 右下暗部內緣厚度
+    helpers.drawRoundRect(ctx, x - 2.2, y - 2.2, width, height, radius);
+    ctx.strokeStyle = isSimpleGoal ? "rgba(74, 42, 108, 0.24)" : "rgba(74, 42, 108, 0.22)";
+    ctx.lineWidth = 4.4;
+    ctx.stroke();
+
+    helpers.drawRoundRect(ctx, x - 1, y - 1, width, height, radius);
+    ctx.strokeStyle = "rgba(74, 42, 108, 0.18)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
 
-    // 莫蘭迪同色系外框線
+    // 同色系外框線＋左右明暗邊緣
     helpers.drawRoundRect(ctx, x + 0.75, y + 0.75, width - 1.5, height - 1.5, radius - 0.5);
     ctx.strokeStyle = swatch.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const rimGrad = ctx.createLinearGradient(x, y, x + width, y + height);
+    rimGrad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+    rimGrad.addColorStop(0.5, "rgba(255, 255, 255, 0)");
+    rimGrad.addColorStop(1, "rgba(74, 42, 108, 0.24)");
+    helpers.drawRoundRect(ctx, x + 0.75, y + 0.75, width - 1.5, height - 1.5, radius - 0.5);
+    ctx.strokeStyle = rimGrad;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 

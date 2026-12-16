@@ -361,10 +361,31 @@ body.main-page-active {
    ========================================================= */
 
 .achievement-card {
-  background-image: none;
   background-color: #ffa8c2;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.24) 13%,
+      rgba(255, 255, 255, 0.02) 14.5%,
+      rgba(255, 255, 255, 0.36) 17.5%,
+      rgba(255, 255, 255, 0.1) 25%,
+      rgba(255, 255, 255, 0) 34%
+    ),
+    linear-gradient(
+      105deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.02) 48%,
+      rgba(74, 42, 108, 0.14) 100%
+    );
   border: 1.5px solid #f27aa0;
-  box-shadow: var(--ru-shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow:
+    3px 5px 14px rgba(126, 88, 178, 0.2),
+    1.5px 2px 0 rgba(74, 42, 108, 0.14),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.76),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.92),
+    inset -4px -4px 7px rgba(74, 42, 108, 0.22),
+    inset -1.5px -1.5px 0 rgba(74, 42, 108, 0.18);
 }
 
 /* 12 格來回循環：紅(1) → 橙(2) → 黃(3) → 綠(4) → 藍(5) → 靛(6) → 紫(7) → 靛(8) → 藍(9) → 綠(10) → 黃(11) → 橙(12) */
@@ -419,8 +440,13 @@ body.main-page-active {
 }
 
 .achievement-card.rose-gold {
-  background-image: none;
-  box-shadow: 0 8px 20px rgba(169, 130, 224, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow:
+    3px 7px 18px rgba(154, 114, 214, 0.28),
+    1.5px 2.5px 0 rgba(74, 42, 108, 0.16),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.82),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.95),
+    inset -4px -4px 7px rgba(74, 42, 108, 0.24),
+    inset -1.5px -1.5px 0 rgba(74, 42, 108, 0.2);
 }
 
 
