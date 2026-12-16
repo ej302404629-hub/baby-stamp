@@ -96,14 +96,14 @@
       html[data-theme="${THEME_ID}"] .sm-stage-bg {
         position: fixed;
         inset: 0;
-        z-index: -1;
+        z-index: -2;
         pointer-events: none;
         overflow: hidden;
       }
       html[data-theme="${THEME_ID}"] .sm-stage-fg {
         position: fixed;
         inset: 0;
-        z-index: 9998;
+        z-index: -1;
         pointer-events: none;
         overflow: hidden;
       }
@@ -115,22 +115,21 @@
         background: transparent;
       }
 
-      /* 任務卡邊緣露珠水光微粒 */
+      /* 任務卡邊緣露珠微粒（去影輕量化） */
       html[data-theme="${THEME_ID}"] .sm-orbit-mote {
         position: absolute;
         left: 0;
         top: 0;
-        width: 12px;
-        height: 12px;
-        margin-left: -6px;
-        margin-top: -6px;
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        margin-top: -5px;
         pointer-events: none;
         z-index: 3;
-        filter: drop-shadow(0 0 5px rgba(217, 249, 157, 0.9));
         will-change: transform, opacity;
       }
 
-      /* 自訂設定按鈕：水滴稜鏡星月羅盤 */
+      /* 自訂設定按鈕：手繪蓮花 */
       html[data-theme="${THEME_ID}"] #btn-open-settings > svg:not(.sm-custom-gear),
       html[data-theme="${THEME_ID}"] .inline-gear-icon > svg:not(.sm-custom-gear) {
         display: none !important;
@@ -139,16 +138,15 @@
         width: 40px;
         height: 40px;
         display: block;
-        filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.78));
-        animation: sm-compass-float 4.8s ease-in-out infinite;
+        animation: sm-lotus-sway 5.2s ease-in-out infinite;
       }
       html[data-theme="${THEME_ID}"] .inline-gear-icon .sm-custom-gear {
-        width: 22px;
-        height: 22px;
+        width: 24px;
+        height: 24px;
       }
-      @keyframes sm-compass-float {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        50% { transform: translateY(-2px) rotate(12deg); }
+      @keyframes sm-lotus-sway {
+        0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+        50% { transform: translate3d(0, -1.5px, 0) rotate(5deg); }
       }
 
       /* 歷史畫框星芒閃爍（匯出時停用） */
@@ -168,26 +166,21 @@
         animation: none !important;
       }
 
-      /* 深色模式對比補正 */
+      /* 深色模式對比補正（無模糊、無陰影） */
       html[data-theme="${THEME_ID}"] .simple-mode-bar {
-        background: rgba(12, 22, 54, 0.44);
-        border-color: rgba(165, 226, 255, 0.34);
-        color: #f4f9ff;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        background: rgba(8, 34, 34, 0.78);
+        border-color: rgba(190, 238, 148, 0.36);
+        color: #f7fee7;
       }
       html[data-theme="${THEME_ID}"] .simple-mode-title {
         color: #ffffff;
-        text-shadow: 0 0 10px rgba(125, 211, 252, 0.5), 0 1px 4px rgba(3, 6, 22, 0.85);
+        text-shadow: 0 1px 3px rgba(4, 20, 18, 0.85);
       }
       html[data-theme="${THEME_ID}"] .simple-goal-card {
-        background: linear-gradient(135deg, rgba(16, 28, 68, 0.44), rgba(40, 24, 80, 0.38));
-        border: 1px solid rgba(186, 230, 253, 0.38);
+        background: linear-gradient(135deg, rgba(12, 46, 38, 0.8), rgba(8, 34, 34, 0.82));
+        border: 1px solid rgba(190, 238, 148, 0.42);
         color: #ffffff;
-        text-shadow: 0 1px 4px rgba(3, 6, 22, 0.85);
-        box-shadow: 0 10px 26px rgba(4, 9, 30, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.34);
-        backdrop-filter: blur(3.5px);
-        -webkit-backdrop-filter: blur(3.5px);
+        text-shadow: 0 1px 3px rgba(4, 20, 18, 0.85);
       }
       html[data-theme="${THEME_ID}"] .simple-stamp-grid {
         background: rgba(9, 16, 40, 0.36);
@@ -534,45 +527,6 @@
       });
     }
 
-    // 角落荷葉裝飾
-    const pads = [
-      { x: width * 0.08, y: height * 0.1, r: Math.min(width, height) * 0.16, notch: 0.4 },
-      { x: width * 0.92, y: height * 0.22, r: Math.min(width, height) * 0.17, notch: 2.6 },
-      { x: width * 0.88, y: height * 0.86, r: Math.min(width, height) * 0.18, notch: 3.6 },
-      { x: width * 0.12, y: height * 0.84, r: Math.min(width, height) * 0.14, notch: -0.6 }
-    ];
-    pads.forEach((p) => {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.notch);
-      ctx.fillStyle = "rgba(6, 26, 32, 0.38)";
-      ctx.beginPath();
-      ctx.arc(4, 7, p.r, 0.18, Math.PI * 2 - 0.18);
-      ctx.lineTo(4, 7);
-      ctx.closePath();
-      ctx.fill();
-
-      const pg = ctx.createRadialGradient(-p.r * 0.25, -p.r * 0.25, p.r * 0.1, 0, 0, p.r);
-      pg.addColorStop(0, "#9bd06c");
-      pg.addColorStop(0.55, "#4c9655");
-      pg.addColorStop(1, "#225a41");
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0.18, Math.PI * 2 - 0.18);
-      ctx.lineTo(0, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "rgba(218, 246, 175, 0.35)";
-      ctx.lineWidth = 1.2;
-      for (let v = 0; v < 9; v++) {
-        const ang = 0.45 + (v / 8) * (Math.PI * 2 - 0.9);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(ang) * p.r * 0.86, Math.sin(ang) * p.r * 0.86);
-        ctx.stroke();
-      }
-      ctx.restore();
-    });
   }
 
   async function drawExportBackground(ctx, width, height, helpers) {
@@ -1115,65 +1069,9 @@
     return el;
   }
 
-  function buildLilyPadMarkup(cx, cy, r, notchAngleDeg, tintVariant) {
-    const fillId = tintVariant === 0 ? "sm_pad_bright" : (tintVariant === 1 ? "sm_pad_mid" : "sm_pad_deep");
-    // 不規則手繪荷葉輪廓（局部座標，缺口朝右側 0 度）
-    const d = `
-      M 0 0
-      L ${(r * 0.96).toFixed(1)} ${(r * 0.19).toFixed(1)}
-      C ${(r * 0.92).toFixed(1)} ${(r * 0.62).toFixed(1)}, ${(r * 0.56).toFixed(1)} ${(r * 0.99).toFixed(1)}, ${(r * 0.06).toFixed(1)} ${(r * 1.01).toFixed(1)}
-      C ${(-r * 0.46).toFixed(1)} ${(r * 1.03).toFixed(1)}, ${(-r * 0.96).toFixed(1)} ${(r * 0.68).toFixed(1)}, ${(-r * 1.02).toFixed(1)} ${(r * 0.12).toFixed(1)}
-      C ${(-r * 1.06).toFixed(1)} ${(-r * 0.44).toFixed(1)}, ${(-r * 0.66).toFixed(1)} ${(-r * 0.98).toFixed(1)}, ${(-r * 0.08).toFixed(1)} ${(-r * 1.01).toFixed(1)}
-      C ${(r * 0.46).toFixed(1)} ${(-r * 1.03).toFixed(1)}, ${(r * 0.90).toFixed(1)} ${(-r * 0.66).toFixed(1)}, ${(r * 0.97).toFixed(1)} ${(-r * 0.16).toFixed(1)}
-      Z
-    `;
-    let veins = "";
-    const veinAngles = [0.42, 0.92, 1.45, 2.02, 2.58, 3.16, 3.74, 4.32, 4.90, 5.48, 5.88];
-    veinAngles.forEach((a, idx) => {
-      const len = r * (0.82 + (idx % 3) * 0.04);
-      const cpx = Math.cos(a + 0.09) * len * 0.55;
-      const cpy = Math.sin(a + 0.09) * len * 0.55;
-      const ex = Math.cos(a) * len;
-      const ey = Math.sin(a) * len;
-      veins += `<path d="M 0 0 Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#dff6b2" stroke-opacity="0.34" stroke-width="1.35" stroke-linecap="round"/>`;
-    });
-    return `
-      <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${notchAngleDeg})">
-        <path d="${d}" transform="translate(6 10)" fill="#06222b" fill-opacity="0.44" filter="url(#sm_soft_blur)"/>
-        <path d="${d}" fill="url(#${fillId})" stroke="#20523c" stroke-opacity="0.55" stroke-width="1.4"/>
-        <path d="${d}" fill="none" stroke="#d9f99d" stroke-opacity="0.36" stroke-width="1.2" transform="scale(0.955)"/>
-        ${veins}
-        <circle cx="-2" cy="0" r="${(r * 0.055).toFixed(1)}" fill="#d9f99d" fill-opacity="0.55"/>
-      </g>
-    `;
-  }
-
-  function buildLotusFlowerMarkup(cx, cy, scale, rotDeg) {
-    let outerPetals = "";
-    let innerPetals = "";
-    for (let i = 0; i < 10; i++) {
-      const a = i * 36;
-      outerPetals += `<path d="M 0 0 C -11 -16 -9 -40 0 -52 C 9 -40 11 -16 0 0 Z" transform="rotate(${a})" fill="url(#sm_lotus_outer)" stroke="#9a3412" stroke-opacity="0.32" stroke-width="0.9"/>`;
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = i * 45 + 18;
-      innerPetals += `<path d="M 0 0 C -9 -12 -7 -30 0 -39 C 7 -30 9 -12 0 0 Z" transform="rotate(${a})" fill="url(#sm_lotus_inner)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.8"/>`;
-    }
-    return `
-      <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rotDeg}) scale(${scale.toFixed(2)})">
-        <circle cx="4" cy="7" r="46" fill="#07242c" fill-opacity="0.38" filter="url(#sm_soft_blur)"/>
-        ${outerPetals}
-        ${innerPetals}
-        <circle cx="0" cy="0" r="11" fill="url(#sm_lotus_core)"/>
-        <circle cx="0" cy="0" r="5.5" fill="#fde047" fill-opacity="0.85"/>
-      </g>
-    `;
-  }
-
   function createFishElement(kind) {
-    // 局部座標：魚頭朝 +X，身體中軸沿 X（頭 +38，尾 -58）
+    // 局部座標：魚頭朝 +X，身體中軸沿 X（頭 +38，尾 -58），零陰影零濾鏡
     const root = createSvgEl("g", { class: `sm-pond-fish sm-fish-${kind}` });
-    const shadow = createSvgEl("g", { class: "sm-fish-shadow" });
     const bodyWrap = createSvgEl("g", { class: "sm-fish-body-wrap" });
 
     let bodyMarkup = "";
@@ -1184,13 +1082,13 @@
     let depthTintTailPath = "";
 
     if (kind === "gold-koi") {
-      // 1. 金白錦鯉（優雅長尾、暖金斑塊與魚鬚）
+      // 1. 金白錦鯉（優雅長尾、暖金斑塊與向身後飄曳的魚鬚）
       bodyMarkup = `
-        <path d="M 38 0 C 34 -12 16 -15 -6 -12 C -22 -10 -32 -6 -38 0 C -32 6 -22 10 -6 12 C 16 15 34 12 38 0 Z" fill="url(#sm_koi_gold_base)" stroke="#334155" stroke-opacity="0.32" stroke-width="1"/>
+        <path d="M 38 0 C 34 -12 16 -15 -6 -12 C -22 -10 -32 -6 -38 0 C -32 6 -22 10 -6 12 C 16 15 34 12 38 0 Z" fill="url(#sm_koi_gold_base)" stroke="#334155" stroke-opacity="0.3" stroke-width="1"/>
         <path d="M 32 -2 C 26 -11 10 -12 -2 -8 C -6 -2 -2 6 8 10 C 20 12 30 7 32 -2 Z" fill="url(#sm_koi_gold_patch)" fill-opacity="0.92"/>
         <path d="M -10 -7 C -18 -9 -26 -5 -30 0 C -25 5 -18 7 -11 5 C -7 2 -7 -4 -10 -7 Z" fill="#f59e0b" fill-opacity="0.82"/>
         <path d="M 16 -1 Q -6 -1 -28 0" fill="none" stroke="#ffffff" stroke-opacity="0.62" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M 35 -4 Q 42 -9 46 -7 M 35 4 Q 42 9 46 7" fill="none" stroke="#fde68a" stroke-opacity="0.8" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M 34 -4.5 Q 29 -10.5 21 -12.5 M 34 4.5 Q 29 10.5 21 12.5" fill="none" stroke="#fde68a" stroke-opacity="0.82" stroke-width="1.2" stroke-linecap="round"/>
         <circle cx="30" cy="-6.2" r="1.9" fill="#0f172a"/><circle cx="30" cy="6.2" r="1.9" fill="#0f172a"/>
         <circle cx="30.6" cy="-6.6" r="0.6" fill="#ffffff"/><circle cx="30.6" cy="5.8" r="0.6" fill="#ffffff"/>
       `;
@@ -1203,15 +1101,15 @@
       depthTintBodyPath = "M 38 0 C 34 -12 16 -15 -6 -12 C -22 -10 -32 -6 -38 0 C -32 6 -22 10 -6 12 C 16 15 34 12 38 0 Z";
       depthTintTailPath = "M 0 0 C -12 -4 -26 -15 -42 -20 C -34 -7 -32 0 -30 0 C -32 0 -34 7 -42 20 C -26 15 -12 4 0 0 Z";
     } else if (kind === "kohaku-koi") {
-      // 2. 紅白丹頂錦鯉（雪白魚身配水墨朱紅斑）
+      // 2. 紅白丹頂錦鯉（雪白魚身配朱紅斑、向身後飄曳的魚鬚）
       bodyMarkup = `
-        <path d="M 36 0 C 32 -13 14 -16 -6 -13 C -22 -10 -32 -6 -36 0 C -32 6 -22 10 -6 13 C 14 16 32 13 36 0 Z" fill="url(#sm_koi_white_base)" stroke="#334155" stroke-opacity="0.34" stroke-width="1"/>
+        <path d="M 36 0 C 32 -13 14 -16 -6 -13 C -22 -10 -32 -6 -36 0 C -32 6 -22 10 -6 13 C 14 16 32 13 36 0 Z" fill="url(#sm_koi_white_base)" stroke="#334155" stroke-opacity="0.32" stroke-width="1"/>
         <ellipse cx="22" cy="0" rx="7.5" ry="6.2" fill="#e11d48" fill-opacity="0.9"/>
         <path d="M 10 -10 C 0 -13 -12 -10 -15 -2 C -12 5 -2 8 6 4 C 11 1 13 -5 10 -10 Z" fill="url(#sm_koi_red_patch)" fill-opacity="0.92"/>
         <path d="M -18 -5 C -24 -7 -30 -3 -33 1 C -28 6 -21 6 -16 3 Z" fill="#dc2626" fill-opacity="0.86"/>
         <circle cx="4" cy="7" r="2.2" fill="#1e293b" fill-opacity="0.62"/>
         <path d="M 14 0 Q -8 0 -28 0" fill="none" stroke="#ffffff" stroke-opacity="0.68" stroke-width="2" stroke-linecap="round"/>
-        <path d="M 33 -4 Q 40 -8 43 -6 M 33 4 Q 40 8 43 6" fill="none" stroke="#f8fafc" stroke-opacity="0.75" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M 32 -4.5 Q 27 -10 20 -12 M 32 4.5 Q 27 10 20 12" fill="none" stroke="#f8fafc" stroke-opacity="0.78" stroke-width="1.1" stroke-linecap="round"/>
         <circle cx="28" cy="-6.4" r="1.9" fill="#0f172a"/><circle cx="28" cy="6.4" r="1.9" fill="#0f172a"/>
         <circle cx="28.6" cy="-6.8" r="0.6" fill="#ffffff"/><circle cx="28.6" cy="6" r="0.6" fill="#ffffff"/>
       `;
@@ -1244,16 +1142,6 @@
 
     const tailOffsetX = kind === "gold-koi" ? -34 : (kind === "kohaku-koi" ? -32 : -27);
 
-    // 水底投影（深度越淺離魚身越遠、越模糊；潛越深越貼近魚身）
-    shadow.innerHTML = `
-      <g filter="url(#sm_soft_blur)">
-        <path d="${depthTintBodyPath}" fill="#041922" fill-opacity="0.5"/>
-        <g transform="translate(${tailOffsetX} 0)" class="sm-fish-shadow-tail">
-          <path d="${depthTintTailPath}" fill="#041922" fill-opacity="0.44"/>
-        </g>
-      </g>
-    `;
-
     // 魚本體（含可擺動的尾鰭與胸鰭，以及水深暗化青色濾罩）
     const finLeftG = createSvgEl("g", { class: "sm-fish-fin-l" });
     finLeftG.innerHTML = finLeftMarkup;
@@ -1273,14 +1161,10 @@
     bodyWrap.appendChild(finRightG);
     bodyWrap.appendChild(tailG);
     bodyWrap.appendChild(torsoG);
-
-    root.appendChild(shadow);
     root.appendChild(bodyWrap);
 
     return {
       root,
-      shadow,
-      shadowTail: shadow.querySelector(".sm-fish-shadow-tail"),
       bodyWrap,
       tailG,
       finLeftG,
@@ -1306,7 +1190,7 @@
       "aria-hidden": "true"
     });
 
-    // 荷花池手繪水彩漸層、濾鏡與靜態池水光斑
+    // 純漸層輕量化荷塘底圖（無 SVG 濾鏡、無水裡荷葉、無影子）
     svg.innerHTML = `
       <defs>
         <linearGradient id="sm_water_base" x1="0%" y1="0%" x2="35%" y2="100%">
@@ -1316,51 +1200,19 @@
           <stop offset="100%" stop-color="#092935"/>
         </linearGradient>
         <radialGradient id="sm_sky_dapple_1" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#c4e0be" stop-opacity="0.44"/>
-          <stop offset="52%" stop-color="#5ca79d" stop-opacity="0.22"/>
+          <stop offset="0%" stop-color="#c4e0be" stop-opacity="0.38"/>
+          <stop offset="52%" stop-color="#5ca79d" stop-opacity="0.18"/>
           <stop offset="100%" stop-color="#1a5b62" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="sm_sky_dapple_2" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#9ad0bc" stop-opacity="0.34"/>
-          <stop offset="60%" stop-color="#2c7b7e" stop-opacity="0.16"/>
+          <stop offset="0%" stop-color="#9ad0bc" stop-opacity="0.30"/>
+          <stop offset="60%" stop-color="#2c7b7e" stop-opacity="0.14"/>
           <stop offset="100%" stop-color="#0f3c48" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="sm_deep_pool" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#061d28" stop-opacity="0.62"/>
-          <stop offset="65%" stop-color="#0a2b38" stop-opacity="0.28"/>
+          <stop offset="0%" stop-color="#061d28" stop-opacity="0.58"/>
+          <stop offset="65%" stop-color="#0a2b38" stop-opacity="0.24"/>
           <stop offset="100%" stop-color="#0a2b38" stop-opacity="0"/>
-        </radialGradient>
-
-        <radialGradient id="sm_pad_bright" cx="34%" cy="32%" r="72%">
-          <stop offset="0%" stop-color="#b4df79"/>
-          <stop offset="48%" stop-color="#60a85b"/>
-          <stop offset="100%" stop-color="#276346"/>
-        </radialGradient>
-        <radialGradient id="sm_pad_mid" cx="38%" cy="34%" r="72%">
-          <stop offset="0%" stop-color="#8ec768"/>
-          <stop offset="52%" stop-color="#458e54"/>
-          <stop offset="100%" stop-color="#1e533e"/>
-        </radialGradient>
-        <radialGradient id="sm_pad_deep" cx="40%" cy="38%" r="74%">
-          <stop offset="0%" stop-color="#6eb060"/>
-          <stop offset="55%" stop-color="#33764b"/>
-          <stop offset="100%" stop-color="#174435"/>
-        </radialGradient>
-
-        <linearGradient id="sm_lotus_outer" x1="0%" y1="100%" x2="0%" y2="0%">
-          <stop offset="0%" stop-color="#ea580c"/>
-          <stop offset="52%" stop-color="#fb7185"/>
-          <stop offset="100%" stop-color="#fed7aa"/>
-        </linearGradient>
-        <linearGradient id="sm_lotus_inner" x1="0%" y1="100%" x2="0%" y2="0%">
-          <stop offset="0%" stop-color="#f97316"/>
-          <stop offset="58%" stop-color="#fda4af"/>
-          <stop offset="100%" stop-color="#fff7ed"/>
-        </linearGradient>
-        <radialGradient id="sm_lotus_core" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="65%" stop-color="#f59e0b"/>
-          <stop offset="100%" stop-color="#b45309"/>
         </radialGradient>
 
         <linearGradient id="sm_koi_gold_base" x1="100%" y1="0%" x2="0%" y2="100%">
@@ -1404,19 +1256,11 @@
           <stop offset="55%" stop-color="#fb7185" stop-opacity="0.7"/>
           <stop offset="100%" stop-color="#fed7aa" stop-opacity="0.42"/>
         </linearGradient>
-
-        <filter id="sm_soft_blur" x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="4"/>
-        </filter>
-        <filter id="sm_painterly" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="noise"/>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
       </defs>
 
-      <!-- 1. 荷塘深淺水色與手繪雲影倒影 -->
+      <!-- 1. 荷塘深淺水色與柔和天光倒影 -->
       <rect x="0" y="0" width="${vw}" height="${vh}" fill="url(#sm_water_base)"/>
-      <g filter="url(#sm_painterly)">
+      <g>
         <ellipse cx="${(vw * 0.48).toFixed(1)}" cy="${(vh * 0.14).toFixed(1)}" rx="${(vw * 0.46).toFixed(1)}" ry="${(vh * 0.24).toFixed(1)}" fill="url(#sm_sky_dapple_1)"/>
         <ellipse cx="${(vw * 0.22).toFixed(1)}" cy="${(vh * 0.52).toFixed(1)}" rx="${(vw * 0.38).toFixed(1)}" ry="${(vh * 0.28).toFixed(1)}" fill="url(#sm_sky_dapple_2)"/>
         <ellipse cx="${(vw * 0.78).toFixed(1)}" cy="${(vh * 0.42).toFixed(1)}" rx="${(vw * 0.34).toFixed(1)}" ry="${(vh * 0.22).toFixed(1)}" fill="url(#sm_sky_dapple_2)"/>
@@ -1428,32 +1272,12 @@
       <g class="sm-fish-layer"></g>
 
       <!-- 3. 水面飄浮花瓣 -->
-      <g class="sm-floating-petals" opacity="0.86">
+      <g class="sm-floating-petals" opacity="0.82">
         <ellipse cx="${(vw * 0.36).toFixed(1)}" cy="${(vh * 0.12).toFixed(1)}" rx="6.5" ry="4" transform="rotate(-24 ${(vw * 0.36).toFixed(1)} ${(vh * 0.12).toFixed(1)})" fill="#fb7185"/>
         <ellipse cx="${(vw * 0.58).toFixed(1)}" cy="${(vh * 0.22).toFixed(1)}" rx="5" ry="3.4" transform="rotate(35 ${(vw * 0.58).toFixed(1)} ${(vh * 0.22).toFixed(1)})" fill="#fda4af"/>
         <ellipse cx="${(vw * 0.26).toFixed(1)}" cy="${(vh * 0.64).toFixed(1)}" rx="6" ry="3.8" transform="rotate(18 ${(vw * 0.26).toFixed(1)} ${(vh * 0.64).toFixed(1)})" fill="#f43f5e"/>
         <ellipse cx="${(vw * 0.72).toFixed(1)}" cy="${(vh * 0.56).toFixed(1)}" rx="5.5" ry="3.5" transform="rotate(-40 ${(vw * 0.72).toFixed(1)} ${(vh * 0.56).toFixed(1)})" fill="#fb7185"/>
         <ellipse cx="${(vw * 0.42).toFixed(1)}" cy="${(vh * 0.88).toFixed(1)}" rx="7" ry="4.2" transform="rotate(12 ${(vw * 0.42).toFixed(1)} ${(vh * 0.88).toFixed(1)})" fill="#fda4af"/>
-      </g>
-
-      <!-- 4. 四周手繪荷葉與荷花（魚可從荷葉下方穿梭增加景深） -->
-      <g class="sm-pond-flora">
-        ${buildLilyPadMarkup(vw * 0.06, vh * 0.07, minDim * 0.17, 26, 0)}
-        ${buildLilyPadMarkup(vw * 0.21, vh * 0.22, minDim * 0.12, 118, 1)}
-        ${buildLilyPadMarkup(vw * 0.03, vh * 0.36, minDim * 0.11, -34, 2)}
-        ${buildLotusFlowerMarkup(vw * 0.09, vh * 0.05, Math.max(0.68, minDim / 560), 14)}
-
-        ${buildLilyPadMarkup(vw * 0.86, vh * 0.08, minDim * 0.14, 155, 1)}
-        ${buildLilyPadMarkup(vw * 0.96, vh * 0.29, minDim * 0.18, 210, 0)}
-        ${buildLilyPadMarkup(vw * 0.91, vh * 0.52, minDim * 0.13, 170, 2)}
-        ${buildLotusFlowerMarkup(vw * 0.91, vh * 0.27, Math.max(0.76, minDim / 500), -22)}
-
-        ${buildLilyPadMarkup(vw * 0.85, vh * 0.86, minDim * 0.19, 232, 0)}
-        ${buildLilyPadMarkup(vw * 0.97, vh * 0.72, minDim * 0.12, 188, 1)}
-        ${buildLotusFlowerMarkup(vw * 0.81, vh * 0.84, Math.max(0.74, minDim / 520), 32)}
-
-        ${buildLilyPadMarkup(vw * 0.08, vh * 0.76, minDim * 0.11, -48, 2)}
-        ${buildLilyPadMarkup(vw * 0.19, vh * 0.92, minDim * 0.15, -18, 1)}
       </g>
     `;
 
@@ -1523,8 +1347,7 @@
           depth: 0.35 + idx * 0.22,
           swimPhase: idx * 2.1,
           wanderAngle: s.angle,
-          wanderTimer: 1.2 + idx * 0.9,
-          rippleCooldown: 0.4 + idx * 0.3
+          wanderTimer: 1.2 + idx * 0.9
         };
       });
     }
@@ -1583,26 +1406,12 @@
       const depthTintAlpha = Math.max(0, Math.min(0.64, f.depth * 0.66));
       const fishOpacity = (1.0 - f.depth * 0.24).toFixed(3);
 
-      // 投影視差：淺水時魚離池底遠、影子偏移較大；深水時影子貼近魚身
-      const shadowDx = (1.0 - f.depth) * 18 + 3;
-      const shadowDy = (1.0 - f.depth) * 24 + 5;
-      const shadowOpacity = (0.48 - f.depth * 0.16).toFixed(3);
-
       const deg = (f.angle * 180) / Math.PI;
       f.dom.root.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
       f.dom.bodyWrap.setAttribute("transform", `rotate(${deg.toFixed(1)}) scale(${depthScale.toFixed(3)})`);
       f.dom.bodyWrap.setAttribute("opacity", fishOpacity);
 
-      f.dom.shadow.setAttribute(
-        "transform",
-        `translate(${shadowDx.toFixed(1)} ${shadowDy.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${(depthScale * 0.96).toFixed(3)})`
-      );
-      f.dom.shadow.setAttribute("opacity", shadowOpacity);
-
       f.dom.tailG.setAttribute("transform", `translate(${f.dom.tailOffsetX} 0) rotate(${tailDeg.toFixed(1)})`);
-      if (f.dom.shadowTail) {
-        f.dom.shadowTail.setAttribute("transform", `translate(${f.dom.tailOffsetX} 0) rotate(${tailDeg.toFixed(1)})`);
-      }
       f.dom.finLeftG.setAttribute("transform", `rotate(${(-finDeg).toFixed(1)} 12 -10)`);
       f.dom.finRightG.setAttribute("transform", `rotate(${finDeg.toFixed(1)} 12 10)`);
 
@@ -1610,13 +1419,6 @@
         if (f.dom.depthTints[k]) {
           f.dom.depthTints[k].setAttribute("fill-opacity", depthTintAlpha.toFixed(3));
         }
-      }
-
-      // 游到淺水處時輕輕擾動真實水面漣漪
-      f.rippleCooldown -= dt;
-      if (f.depth < 0.28 && f.rippleCooldown <= 0) {
-        f.rippleCooldown = 0.28;
-        injectDroplet(f.x, f.y, 2.6, 0.26, true);
       }
     }
 
@@ -1955,23 +1757,19 @@
     if (!isPaused()) {
       updatePondFishes(dt, now);
 
-      // 閒置自動降落微幅荷露水滴，維持池面生氣
-      if (now - ambientTimer > 4200 && waveEnergy < 0.012) {
-        ambientTimer = now;
-        const ax = window.innerWidth * (0.16 + Math.random() * 0.68);
-        const ay = window.innerHeight * (0.16 + Math.random() * 0.68);
-        injectDroplet(ax, ay, 4.4, 0.78, false);
-      }
-
+      // 僅在手指互動產生波紋時運轉淺水引擎，平時完全休眠省電
       if (waveEnergy > 0.00012) {
         stepShallowWater(2);
+        if (useWebGL && fgGL) {
+          renderWebGL();
+        }
+      } else if (waveEnergy > 0) {
+        waveEnergy = 0;
+        if (useWebGL && fgGL) {
+          renderWebGL();
+        }
       }
 
-      if (useWebGL && fgGL) {
-        renderWebGL();
-      }
-
-      updateCardBuoyancy(now);
       updateTaskMotes(now);
     }
     rafId = requestAnimationFrame(mainLoop);
@@ -1982,18 +1780,46 @@
      ======================================================================== */
   function injectSettingsIcons() {
     const svgMarkup = `
-      <svg class="sm-custom-gear" viewBox="0 0 36 36" aria-hidden="true">
+      <svg class="sm-custom-gear" viewBox="0 0 40 40" aria-hidden="true">
         <defs>
-          <linearGradient id="sm_gear_g" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="50%" stop-color="#7dd3fc"/>
-            <stop offset="100%" stop-color="#e879f9"/>
+          <linearGradient id="sm_btn_lotus_out" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#ea580c"/>
+            <stop offset="55%" stop-color="#fb7185"/>
+            <stop offset="100%" stop-color="#fed7aa"/>
           </linearGradient>
+          <linearGradient id="sm_btn_lotus_in" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#f97316"/>
+            <stop offset="58%" stop-color="#fda4af"/>
+            <stop offset="100%" stop-color="#fff7ed"/>
+          </linearGradient>
+          <radialGradient id="sm_btn_lotus_core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="70%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </radialGradient>
         </defs>
-        <circle cx="18" cy="18" r="14" fill="rgba(12,20,52,0.56)" stroke="url(#sm_gear_g)" stroke-width="1.8"/>
-        <circle cx="18" cy="18" r="9.5" fill="none" stroke="#bae6fd" stroke-opacity="0.52" stroke-width="1" stroke-dasharray="2.5 2.5"/>
-        <path d="M18 4 L20.6 15.4 L32 18 L20.6 20.6 L18 32 L15.4 20.6 L4 18 L15.4 15.4 Z" fill="url(#sm_gear_g)"/>
-        <circle cx="18" cy="18" r="3.2" fill="#0b1230" stroke="#ffffff" stroke-width="1.2"/>
+        <g transform="translate(20 20)">
+          <path d="M 0 0 C -5 -7 -4 -16 0 -19 C 4 -16 5 -7 0 0 Z" transform="rotate(22)" fill="#4d7c0f" fill-opacity="0.72"/>
+          <path d="M 0 0 C -5 -7 -4 -16 0 -19 C 4 -16 5 -7 0 0 Z" transform="rotate(142)" fill="#4d7c0f" fill-opacity="0.72"/>
+          <path d="M 0 0 C -5 -7 -4 -16 0 -19 C 4 -16 5 -7 0 0 Z" transform="rotate(262)" fill="#4d7c0f" fill-opacity="0.72"/>
+
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(0)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(51.4)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(102.8)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(154.2)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(205.6)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(257)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+          <path d="M 0 0 C -5.5 -7 -4.5 -14.5 0 -18.5 C 4.5 -14.5 5.5 -7 0 0 Z" transform="rotate(308.4)" fill="url(#sm_btn_lotus_out)" stroke="#9a3412" stroke-opacity="0.35" stroke-width="0.7"/>
+
+          <path d="M 0 0 C -4.2 -5 -3.5 -11 0 -14 C 3.5 -11 4.2 -5 0 0 Z" transform="rotate(26)" fill="url(#sm_btn_lotus_in)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.6"/>
+          <path d="M 0 0 C -4.2 -5 -3.5 -11 0 -14 C 3.5 -11 4.2 -5 0 0 Z" transform="rotate(98)" fill="url(#sm_btn_lotus_in)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.6"/>
+          <path d="M 0 0 C -4.2 -5 -3.5 -11 0 -14 C 3.5 -11 4.2 -5 0 0 Z" transform="rotate(170)" fill="url(#sm_btn_lotus_in)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.6"/>
+          <path d="M 0 0 C -4.2 -5 -3.5 -11 0 -14 C 3.5 -11 4.2 -5 0 0 Z" transform="rotate(242)" fill="url(#sm_btn_lotus_in)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.6"/>
+          <path d="M 0 0 C -4.2 -5 -3.5 -11 0 -14 C 3.5 -11 4.2 -5 0 0 Z" transform="rotate(314)" fill="url(#sm_btn_lotus_in)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.6"/>
+
+          <circle cx="0" cy="0" r="4.6" fill="url(#sm_btn_lotus_core)"/>
+          <circle cx="0" cy="0" r="2.1" fill="#fef9c3"/>
+        </g>
       </svg>`;
 
     const targets = [

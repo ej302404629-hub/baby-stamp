@@ -33,23 +33,16 @@ body.main-page-active {
 }
 
 .sync-bar {
-  background: rgba(10, 42, 46, 0.52);
+  background: rgba(7, 30, 34, 0.78);
   color: #ecfccb;
-  border-bottom: 1px solid rgba(190, 238, 148, 0.28);
-  backdrop-filter: blur(4px) saturate(125%);
-  -webkit-backdrop-filter: blur(4px) saturate(125%);
+  border-bottom: 1px solid rgba(190, 238, 148, 0.26);
 }
 
 /* ---------- 頂部標題列與分頁 ---------- */
 .main-header {
-  background: linear-gradient(135deg, rgba(12, 22, 54, 0.42), rgba(28, 20, 64, 0.36));
-  border: 1px solid rgba(186, 230, 253, 0.36);
-  box-shadow:
-    0 8px 26px rgba(2, 6, 22, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(165, 226, 255, 0.18);
-  backdrop-filter: blur(4px) saturate(140%);
-  -webkit-backdrop-filter: blur(4px) saturate(140%);
+  background: rgba(8, 34, 36, 0.76);
+  border: 1px solid rgba(190, 238, 148, 0.34);
+  box-shadow: none;
 }
 
 .header-kid-name {
@@ -87,39 +80,31 @@ body.main-page-active {
 }
 
 .tabs {
-  background: rgba(8, 15, 38, 0.38);
-  border: 1px solid rgba(165, 226, 255, 0.26);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(4px) saturate(135%);
-  -webkit-backdrop-filter: blur(4px) saturate(135%);
+  background: rgba(7, 30, 34, 0.74);
+  border: 1px solid rgba(190, 238, 148, 0.28);
+  box-shadow: none;
 }
 
 .tab-btn {
-  color: #c2d6f6;
+  color: #cde8d6;
   background: transparent;
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.8);
-  transition: color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.8);
+  transition: color 0.22s ease, background 0.22s ease;
 }
 
 .tab-btn.active {
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(168, 85, 247, 0.44));
-  border: 1px solid rgba(224, 242, 254, 0.5);
-  box-shadow:
-    0 4px 16px rgba(56, 189, 248, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.46);
-  text-shadow: 0 0 10px rgba(125, 211, 252, 0.6), 0 1px 3px rgba(3, 6, 22, 0.75);
+  background: linear-gradient(135deg, rgba(42, 114, 72, 0.88), rgba(24, 84, 62, 0.9));
+  border: 1px solid rgba(196, 240, 148, 0.52);
+  box-shadow: none;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.85);
 }
 
 /* ---------- 日期列與當日統計 ---------- */
 .date-bar {
-  background: linear-gradient(135deg, rgba(12, 22, 54, 0.36), rgba(26, 20, 62, 0.32));
-  border: 1px solid rgba(173, 224, 255, 0.32);
-  box-shadow:
-    0 8px 22px rgba(3, 7, 24, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(3px) saturate(140%);
-  -webkit-backdrop-filter: blur(3px) saturate(140%);
+  background: rgba(8, 34, 36, 0.74);
+  border: 1px solid rgba(190, 238, 148, 0.32);
+  box-shadow: none;
 }
 
 .date-text {
@@ -146,13 +131,11 @@ body.main-page-active {
 }
 
 .daily-stamp-summary {
-  background: linear-gradient(135deg, rgba(14, 26, 62, 0.38), rgba(36, 22, 74, 0.34));
-  border: 1px solid rgba(186, 230, 253, 0.34);
-  color: #e4f1ff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.82);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(8, 34, 36, 0.74);
+  border: 1px solid rgba(190, 238, 148, 0.32);
+  color: #ecfccb;
+  box-shadow: none;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.85);
 }
 
 .daily-stamp-count {
@@ -160,134 +143,156 @@ body.main-page-active {
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.72), 0 1px 4px rgba(3, 6, 22, 0.85);
 }
 
-/* ---------- 任務牆（荷葉造型泡泡框：貼近方形的不規則荷葉輪廓與葉脈紋理） ---------- */
+/* ---------- 任務牆（荷葉造型泡泡框：誇張波浪荷葉輪廓、深色半透明無模糊、純 CSS 漂浮） ---------- */
+@keyframes sm-leaf-float-a {
+  0%, 100% { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+  25% { transform: translate3d(3.5px, -2.5px, 0) rotate(0.45deg); }
+  50% { transform: translate3d(-2px, -4px, 0) rotate(-0.35deg); }
+  75% { transform: translate3d(-3.5px, -1.5px, 0) rotate(0.25deg); }
+}
+
+@keyframes sm-leaf-float-b {
+  0%, 100% { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+  25% { transform: translate3d(-3.5px, -2px, 0) rotate(-0.45deg); }
+  50% { transform: translate3d(2.5px, -3.8px, 0) rotate(0.35deg); }
+  75% { transform: translate3d(3px, -1px, 0) rotate(-0.25deg); }
+}
+
 .task-item {
   position: relative;
-  background-color: rgba(42, 102, 64, 0.84);
+  background-color: rgba(12, 46, 36, 0.78);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.26' stroke-width='1.5'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q296 68 278 108' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M292 16 Q326 48 358 84' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q328 24 358 34' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M292 16 Q215 10 88 2' stroke-opacity='0.20' stroke-width='1.2'/%3E%3Cpath d='M188 24 Q160 12 132 14' stroke-opacity='0.16' stroke-width='1'/%3E%3Cpath d='M162 66 Q128 62 96 76' stroke-opacity='0.16' stroke-width='1'/%3E%3C/g%3E%3Ccircle cx='292' cy='16' r='3.5' fill='%23ecfccb' fill-opacity='0.34'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 18% 16%, rgba(180, 232, 118, 0.36), transparent 56%),
-    linear-gradient(142deg, rgba(84, 152, 82, 0.84) 0%, rgba(44, 108, 68, 0.86) 54%, rgba(24, 72, 54, 0.88) 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23d9f99d' stroke-linecap='round'%3E%3Cpath d='M296 28 Q210 26 4 44' stroke-opacity='0.28' stroke-width='1.6'/%3E%3Cpath d='M296 28 Q226 64 26 104' stroke-opacity='0.25' stroke-width='1.5'/%3E%3Cpath d='M296 28 Q254 78 148 108' stroke-opacity='0.23' stroke-width='1.4'/%3E%3Cpath d='M296 28 Q298 72 280 108' stroke-opacity='0.23' stroke-width='1.3'/%3E%3Cpath d='M296 28 Q328 56 358 88' stroke-opacity='0.25' stroke-width='1.4'/%3E%3Cpath d='M296 28 Q332 32 358 44' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M296 28 Q212 12 86 2' stroke-opacity='0.21' stroke-width='1.2'/%3E%3Cpath d='M186 30 Q158 16 130 18' stroke-opacity='0.16' stroke-width='1'/%3E%3Cpath d='M160 72 Q126 68 94 82' stroke-opacity='0.16' stroke-width='1'/%3E%3C/g%3E%3Ccircle cx='296' cy='28' r='3.6' fill='%23ecfccb' fill-opacity='0.36'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 18% 18%, rgba(132, 204, 82, 0.28), transparent 56%),
+    linear-gradient(142deg, rgba(22, 74, 48, 0.78) 0%, rgba(13, 52, 40, 0.80) 54%, rgba(8, 36, 32, 0.82) 100%);
   background-size: 100% 100%, 100% 100%, 100% 100%;
-  border: 1.5px solid rgba(196, 238, 142, 0.56);
-  border-radius: 24px 28px 25px 22px / 20px 24px 22px 26px;
+  border: 1.5px solid rgba(180, 232, 134, 0.48);
+  border-radius: 34px 40px 36px 32px / 28px 34px 30px 36px;
   clip-path: polygon(
-    2.4% 4%, 15% 1.1%, 36% 0.4%, 58% 1.4%, 76% 0.7%, 80.6% 1.8%, 82.6% 10.5%, 84.8% 1.8%,
-    94% 1.5%, 98.4% 6.5%, 99.6% 28%, 98.9% 56%, 99.6% 80%, 98.1% 94.5%, 92.5% 98.8%,
-    70% 99.6%, 46% 98.6%, 22% 99.5%, 6.2% 98.2%, 1.4% 92%, 0.4% 68%, 1.1% 36%, 0.5% 14%
+    4% 9%, 13% 2%, 25% 4.5%, 39% 0.8%, 54% 4%, 68% 1%, 77.5% 3.5%, 82.2% 26%, 87.2% 3.5%,
+    94.5% 6%, 98.8% 18%, 97.6% 38%, 99.6% 58%, 97.8% 79%, 95.5% 93%, 87% 98.5%, 73% 96%,
+    57% 99.5%, 41% 96.2%, 25% 99.2%, 11% 95.8%, 3.5% 88%, 0.8% 72%, 2.4% 50%, 0.6% 28%
   );
-  filter: drop-shadow(0 8px 14px rgba(5, 26, 32, 0.46));
-  box-shadow:
-    inset 0 2px 0 rgba(226, 250, 178, 0.46),
-    inset 0 -3px 8px rgba(11, 44, 34, 0.42);
+  box-shadow: none;
+  filter: none;
   color: var(--sm-text-main);
-  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.task-item:not(.past-task):not(.dragging):not(.edit-mode-item):not(.task-pop-out):not(.task-pop-in-prep) {
+  animation: sm-leaf-float-a 7.2s ease-in-out infinite;
+}
+
+.task-item:not(.past-task):not(.dragging):not(.edit-mode-item):not(.task-pop-out):not(.task-pop-in-prep):nth-child(even) {
+  animation-name: sm-leaf-float-b;
+  animation-duration: 8.1s;
+  animation-delay: -2.4s;
+}
+
+.task-item:not(.past-task):not(.dragging):not(.edit-mode-item):not(.task-pop-out):not(.task-pop-in-prep):nth-child(3n) {
+  animation-duration: 6.6s;
+  animation-delay: -4.2s;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M296 14 Q212 24 6 42' stroke-opacity='0.28' stroke-width='1.5'/%3E%3Cpath d='M296 14 Q228 58 28 104' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M296 14 Q256 72 152 108' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M296 14 Q300 68 280 108' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M296 14 Q328 48 358 86' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M296 14 Q210 8 86 2' stroke-opacity='0.20' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='296' cy='14' r='3.5' fill='%23ecfccb' fill-opacity='0.36'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 16% 18%, rgba(190, 238, 126, 0.38), transparent 56%),
-    linear-gradient(138deg, rgba(92, 160, 84, 0.84) 0%, rgba(48, 114, 70, 0.86) 54%, rgba(26, 76, 56, 0.88) 100%);
-  border-color: rgba(206, 244, 148, 0.6);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23d9f99d' stroke-linecap='round'%3E%3Cpath d='M296 28 Q210 26 4 44' stroke-opacity='0.28' stroke-width='1.6'/%3E%3Cpath d='M296 28 Q226 64 26 104' stroke-opacity='0.25' stroke-width='1.5'/%3E%3Cpath d='M296 28 Q254 78 148 108' stroke-opacity='0.23' stroke-width='1.4'/%3E%3Cpath d='M296 28 Q298 72 280 108' stroke-opacity='0.23' stroke-width='1.3'/%3E%3Cpath d='M296 28 Q328 56 358 88' stroke-opacity='0.25' stroke-width='1.4'/%3E%3Cpath d='M296 28 Q212 12 86 2' stroke-opacity='0.21' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='296' cy='28' r='3.6' fill='%23ecfccb' fill-opacity='0.36'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 16% 18%, rgba(140, 212, 88, 0.28), transparent 56%),
+    linear-gradient(138deg, rgba(24, 78, 50, 0.78) 0%, rgba(14, 54, 42, 0.80) 54%, rgba(8, 38, 34, 0.82) 100%);
+  border-color: rgba(188, 236, 138, 0.52);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23d9f99d' stroke-linecap='round'%3E%3Cpath d='M66 94 Q150 86 356 68' stroke-opacity='0.26' stroke-width='1.5'/%3E%3Cpath d='M66 94 Q134 48 332 6' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M66 94 Q104 38 206 2' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M66 94 Q62 44 82 2' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M66 94 Q34 62 4 24' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M66 94 Q152 102 276 108' stroke-opacity='0.20' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='66' cy='94' r='3.5' fill='%23d9f99d' fill-opacity='0.34'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 82% 80%, rgba(154, 224, 134, 0.34), transparent 58%),
-    linear-gradient(148deg, rgba(64, 136, 80, 0.84) 0%, rgba(36, 98, 68, 0.86) 54%, rgba(20, 68, 56, 0.88) 100%);
-  border-color: rgba(178, 232, 152, 0.54);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23bef264' stroke-linecap='round'%3E%3Cpath d='M66 82 Q152 84 356 66' stroke-opacity='0.26' stroke-width='1.6'/%3E%3Cpath d='M66 82 Q136 46 334 6' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M66 82 Q106 34 210 2' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M66 82 Q62 38 82 2' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M66 82 Q34 54 4 22' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M66 82 Q154 96 276 108' stroke-opacity='0.20' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='66' cy='82' r='3.6' fill='%23d9f99d' fill-opacity='0.34'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 82% 80%, rgba(110, 192, 114, 0.24), transparent 58%),
+    linear-gradient(148deg, rgba(16, 66, 48, 0.78) 0%, rgba(10, 48, 40, 0.80) 54%, rgba(7, 34, 34, 0.82) 100%);
+  border-color: rgba(164, 224, 144, 0.46);
   clip-path: polygon(
-    2.8% 2%, 22% 0.6%, 48% 1.5%, 74% 0.6%, 93.8% 2%, 98.5% 8%, 99.5% 32%, 98.8% 64%,
-    99.4% 88%, 96.5% 97%, 84% 99.2%, 58% 98.5%, 32% 99.4%, 20.4% 98.2%, 18.2% 89.5%, 16% 98.2%,
-    6% 98.2%, 1.6% 92%, 0.5% 66%, 1.2% 36%, 0.6% 12%
+    4.5% 7%, 15% 1.2%, 30% 4.2%, 47% 0.8%, 64% 4%, 80% 1%, 92.5% 4.5%, 98.4% 16%,
+    97.4% 38%, 99.5% 60%, 97.6% 82%, 94% 94%, 84% 98.8%, 68% 96%, 51% 99.4%, 34% 96.2%,
+    23.5% 97.5%, 18.4% 74%, 13.5% 97%, 5.5% 93%, 1.2% 80%, 2.5% 58%, 0.6% 36%, 2.2% 18%
   );
 }
 
 .task-item:not(.past-task):not(.achievement-task)::after {
   content: "";
   position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 7px;
-  height: 7px;
+  top: 12px;
+  right: 16px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(217, 249, 157, 0.72) 55%, rgba(134, 239, 172, 0.15) 100%);
-  box-shadow: 0 1px 3px rgba(6, 30, 24, 0.45);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(217, 249, 157, 0.72) 60%, rgba(134, 239, 172, 0.15) 100%);
   pointer-events: none;
 }
 
 .task-title {
   color: #ffffff;
-  text-shadow: 0 1px 5px rgba(6, 28, 22, 0.92), 0 0 8px rgba(10, 42, 34, 0.65);
+  text-shadow: 0 1px 3px rgba(4, 20, 16, 0.9);
 }
 
 .task-meta {
   color: #e4f8c8;
-  text-shadow: 0 1px 4px rgba(6, 28, 22, 0.88);
+  text-shadow: 0 1px 3px rgba(4, 20, 16, 0.85);
 }
 
 .task-item.achievement-task {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fed7aa' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.20' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(135deg, rgba(140, 74, 62, 0.84), rgba(54, 102, 72, 0.86));
-  border: 1.5px solid rgba(253, 186, 116, 0.66);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 237, 213, 0.44),
-    inset 0 -3px 8px rgba(40, 20, 18, 0.36);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fed7aa' stroke-linecap='round'%3E%3Cpath d='M296 28 Q210 26 4 44' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M296 28 Q226 64 26 104' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M296 28 Q254 78 148 108' stroke-opacity='0.20' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(86, 40, 36, 0.8), rgba(22, 58, 44, 0.82));
+  border: 1.5px solid rgba(253, 186, 116, 0.58);
+  box-shadow: none;
 }
 
 .task-item.past-task {
-  background: rgba(18, 56, 52, 0.54);
-  border: 1px solid rgba(163, 214, 172, 0.28);
+  background: rgba(10, 36, 36, 0.68);
+  border: 1px solid rgba(163, 214, 172, 0.24);
   color: #b7d9c4;
 }
 
 .stamp-box:not(.stamped) {
-  background: radial-gradient(circle at 30% 26%, rgba(236, 252, 203, 0.26), rgba(12, 46, 38, 0.34) 72%);
-  border: 1.5px dashed rgba(217, 249, 157, 0.64);
-  box-shadow: inset 0 2px 8px rgba(6, 28, 22, 0.42), 0 0 8px rgba(190, 242, 100, 0.16);
+  background: rgba(8, 34, 30, 0.56);
+  border: 1.5px dashed rgba(217, 249, 157, 0.58);
+  box-shadow: none;
 }
 
 .task-add-btn {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.34));
-  color: #ffffff;
-  border: 1px dashed rgba(186, 230, 253, 0.58);
-  box-shadow: 0 8px 22px rgba(4, 10, 32, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.36);
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.85);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(12, 52, 42, 0.74);
+  color: #f7fee7;
+  border: 1.5px dashed rgba(190, 238, 148, 0.56);
+  box-shadow: none;
+  text-shadow: 0 1px 3px rgba(4, 20, 16, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-item {
+    animation: none !important;
+  }
 }
 
 /* ---------- 存摺、獎勵與兌換 ---------- */
 .bank-stats {
-  background: linear-gradient(135deg, rgba(12, 24, 58, 0.4), rgba(34, 22, 74, 0.36));
-  border: 1px solid rgba(165, 226, 255, 0.36);
-  box-shadow: 0 10px 26px rgba(4, 8, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.34);
-  backdrop-filter: blur(3.5px) saturate(140%);
-  -webkit-backdrop-filter: blur(3.5px) saturate(140%);
-  color: #e4f1ff;
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.85);
+  background: rgba(8, 34, 36, 0.76);
+  border: 1px solid rgba(190, 238, 148, 0.34);
+  box-shadow: none;
+  color: #ecfccb;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.85);
 }
 
 .stat-main-num {
-  color: #a5f3fc;
-  text-shadow: 0 0 16px rgba(125, 211, 252, 0.72), 0 1px 4px rgba(3, 6, 22, 0.85);
+  color: #bef264;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.85);
 }
 
 .stamp-bank-grid {
-  background: rgba(10, 18, 46, 0.34);
-  border: 1px solid rgba(165, 226, 255, 0.26);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(7, 30, 34, 0.72);
+  border: 1px solid rgba(190, 238, 148, 0.26);
 }
 
 .bank-subtabs {
-  background: rgba(9, 16, 40, 0.4);
-  border: 1px solid rgba(165, 226, 255, 0.26);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(7, 30, 34, 0.76);
+  border: 1px solid rgba(190, 238, 148, 0.26);
 }
 
 .bank-subtab-btn {
@@ -310,29 +315,25 @@ body.main-page-active {
 }
 
 .big-reward-card {
-  background: linear-gradient(135deg, rgba(18, 30, 72, 0.42), rgba(46, 24, 86, 0.38));
-  border: 1px solid rgba(216, 180, 254, 0.48);
-  box-shadow: 0 12px 28px rgba(4, 9, 30, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: rgba(10, 42, 38, 0.78);
+  border: 1px solid rgba(190, 238, 148, 0.42);
+  box-shadow: none;
   color: #ffffff;
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.85);
-  backdrop-filter: blur(3.5px) saturate(140%);
-  -webkit-backdrop-filter: blur(3.5px) saturate(140%);
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.85);
 }
 
 .big-reward-badge {
-  background: linear-gradient(135deg, rgba(125, 211, 252, 0.34), rgba(232, 121, 249, 0.38));
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.65), rgba(244, 63, 94, 0.65));
   color: #ffffff;
-  border: 1px solid rgba(224, 242, 254, 0.56);
+  border: 1px solid rgba(254, 215, 170, 0.56);
 }
 
 .quick-reward-card {
-  background: linear-gradient(135deg, rgba(14, 26, 62, 0.38), rgba(30, 22, 68, 0.34));
-  border: 1px solid rgba(165, 226, 255, 0.36);
+  background: rgba(10, 40, 38, 0.76);
+  border: 1px solid rgba(190, 238, 148, 0.34);
   color: #ffffff;
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.88);
-  box-shadow: 0 8px 20px rgba(4, 9, 28, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.88);
+  box-shadow: none;
 }
 
 .quick-reward-card.empty {
@@ -364,33 +365,26 @@ body.main-page-active {
 }
 
 .redemption-item {
-  background: rgba(12, 22, 54, 0.38);
-  border: 1px solid rgba(165, 226, 255, 0.28);
-  color: #edf5ff;
-  text-shadow: 0 1px 3px rgba(3, 6, 22, 0.82);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(8, 34, 36, 0.76);
+  border: 1px solid rgba(190, 238, 148, 0.28);
+  color: #ecfccb;
+  text-shadow: 0 1px 3px rgba(3, 18, 16, 0.82);
 }
 
 .redeem-bar {
-  background: linear-gradient(135deg, rgba(10, 18, 48, 0.68), rgba(28, 20, 68, 0.64));
-  border-top: 1px solid rgba(165, 226, 255, 0.38);
-  box-shadow: 0 -8px 24px rgba(2, 6, 22, 0.5);
-  backdrop-filter: blur(8px) saturate(145%);
-  -webkit-backdrop-filter: blur(8px) saturate(145%);
+  background: rgba(7, 30, 34, 0.9);
+  border-top: 1px solid rgba(190, 238, 148, 0.36);
+  box-shadow: none;
 }
 
-/* ---------- 成就牆（荷葉脈絡清透卡片） ---------- */
+/* ---------- 成就牆（荷葉脈絡暗綠半透明卡片，無陰影無模糊） ---------- */
 .achievement-card {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.20' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.18' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 16% 18%, rgba(190, 238, 126, 0.28), transparent 48%),
-    linear-gradient(138deg, rgba(74, 138, 78, 0.82), rgba(30, 84, 60, 0.86));
-  border: 1.5px solid rgba(196, 238, 142, 0.52);
-  border-radius: 22px 26px 24px 20px / 18px 24px 20px 26px;
-  box-shadow:
-    0 10px 22px rgba(6, 28, 32, 0.44),
-    inset 0 1px 0 rgba(236, 252, 203, 0.42);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23d9f99d' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.20' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.18' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(138deg, rgba(18, 66, 46, 0.78), rgba(9, 40, 34, 0.82));
+  border: 1.5px solid rgba(180, 232, 134, 0.48);
+  border-radius: 26px 32px 28px 24px / 22px 28px 24px 30px;
+  box-shadow: none;
 }
 
 .achievement-card:nth-child(3n + 1) {
@@ -440,21 +434,21 @@ body.main-page-active {
 
 /* ---------- 歷史紀錄水鏡銀框與獎章 ---------- */
 .history-frame-box:not(.anim-frame-staging) {
-  background: linear-gradient(145deg, rgba(12, 22, 54, 0.42), rgba(30, 20, 68, 0.38));
-  box-shadow: 0 14px 36px rgba(3, 7, 26, 0.5), 0 0 22px rgba(125, 211, 252, 0.18);
+  background: rgba(8, 34, 36, 0.76);
+  box-shadow: none;
 }
 
 .history-frame-content {
-  color: #f5f9ff;
+  color: #f7fee7;
 }
 
 .history-glass-layer {
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, rgba(125, 211, 252, 0.08) 28%, rgba(255, 255, 255, 0) 56%, rgba(240, 171, 252, 0.14) 100%);
-  box-shadow: inset 0 0 22px rgba(186, 230, 253, 0.18);
+  background: linear-gradient(125deg, rgba(236, 252, 203, 0.12) 0%, rgba(163, 230, 53, 0.04) 32%, rgba(255, 255, 255, 0) 64%);
+  box-shadow: none;
 }
 
 .history-medal-badge {
-  filter: drop-shadow(0 8px 16px rgba(4, 10, 34, 0.58)) drop-shadow(0 0 12px rgba(125, 211, 252, 0.4));
+  filter: none;
 }
 
 .zero-wind-main {
@@ -471,14 +465,10 @@ body.main-page-active {
 
 /* ---------- 彈窗與按鈕 ---------- */
 .modal-box {
-  background: linear-gradient(155deg, rgba(12, 20, 50, 0.88), rgba(28, 20, 64, 0.86));
-  border: 1px solid rgba(186, 230, 253, 0.4);
-  color: #f4f9ff;
-  box-shadow:
-    0 20px 52px rgba(2, 6, 22, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  background: rgba(8, 32, 34, 0.94);
+  border: 1px solid rgba(190, 238, 148, 0.42);
+  color: #f7fee7;
+  box-shadow: none;
 }
 
 .modal-title {
