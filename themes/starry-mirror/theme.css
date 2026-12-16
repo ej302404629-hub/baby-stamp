@@ -4,20 +4,20 @@
    ========================================================================== */
 
 :root {
-  --sm-bg-deep: #050819;
-  --sm-bg-mid: #0d173d;
-  --sm-bg-twilight: #21174d;
-  --sm-glass-border: rgba(178, 232, 255, 0.36);
-  --sm-text-main: #f5f9ff;
-  --sm-text-sub: #c4d7f5;
+  --sm-bg-deep: #0b2d39;
+  --sm-bg-mid: #1a5c62;
+  --sm-bg-twilight: #134752;
+  --sm-glass-border: rgba(203, 242, 165, 0.46);
+  --sm-text-main: #f7fee7;
+  --sm-text-sub: #d9f99d;
 
   /* 必要冷卻進度條變數 */
-  --cd-card-bg: rgba(12, 20, 48, 0.48);
-  --cd-card-border: rgba(125, 211, 252, 0.42);
-  --cd-fill-bg: linear-gradient(90deg, rgba(56, 189, 248, 0.46), rgba(168, 85, 247, 0.54), rgba(244, 114, 182, 0.5));
-  --cd-fill-edge: rgba(224, 242, 254, 0.95);
-  --cd-text-color: #f4f9ff;
-  --cd-time-color: #bae6fd;
+  --cd-card-bg: rgba(16, 54, 48, 0.62);
+  --cd-card-border: rgba(163, 230, 53, 0.45);
+  --cd-fill-bg: linear-gradient(90deg, rgba(101, 163, 13, 0.55), rgba(52, 211, 153, 0.52), rgba(251, 146, 60, 0.5));
+  --cd-fill-edge: rgba(236, 252, 203, 0.95);
+  --cd-text-color: #f7fee7;
+  --cd-time-color: #d9f99d;
 }
 
 /* ---------- 頁面底層與同步列 ---------- */
@@ -26,18 +26,18 @@ body.main-page-active {
   color: var(--sm-text-main);
   background-color: var(--sm-bg-deep);
   background-image:
-    radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.16), transparent 46%),
-    radial-gradient(circle at 80% 24%, rgba(192, 132, 252, 0.16), transparent 48%),
-    linear-gradient(175deg, #050819 0%, #0d173d 48%, #20164a 80%, #0b112c 100%);
+    radial-gradient(circle at 46% 18%, rgba(180, 224, 186, 0.22), transparent 48%),
+    radial-gradient(circle at 22% 56%, rgba(74, 168, 154, 0.18), transparent 46%),
+    linear-gradient(175deg, #103a45 0%, #1d6368 46%, #144954 78%, #092935 100%);
   background-attachment: scroll, fixed, fixed;
 }
 
 .sync-bar {
-  background: rgba(8, 14, 36, 0.46);
-  color: #d6e9ff;
-  border-bottom: 1px solid rgba(165, 226, 255, 0.24);
-  backdrop-filter: blur(4px) saturate(135%);
-  -webkit-backdrop-filter: blur(4px) saturate(135%);
+  background: rgba(10, 42, 46, 0.52);
+  color: #ecfccb;
+  border-bottom: 1px solid rgba(190, 238, 148, 0.28);
+  backdrop-filter: blur(4px) saturate(125%);
+  -webkit-backdrop-filter: blur(4px) saturate(125%);
 }
 
 /* ---------- 頂部標題列與分頁 ---------- */
@@ -160,71 +160,94 @@ body.main-page-active {
   text-shadow: 0 0 12px rgba(125, 211, 252, 0.72), 0 1px 4px rgba(3, 6, 22, 0.85);
 }
 
-/* ---------- 任務牆（清透水膜玻璃卡片，讓底層折射清晰透出） ---------- */
+/* ---------- 任務牆（荷葉造型泡泡框：貼近方形的不規則荷葉輪廓與葉脈紋理） ---------- */
 .task-item {
   position: relative;
-  background: linear-gradient(135deg, rgba(12, 24, 58, 0.32), rgba(24, 19, 60, 0.28));
-  border: 1px solid rgba(178, 228, 255, 0.36);
+  background-color: rgba(42, 102, 64, 0.84);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.26' stroke-width='1.5'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q296 68 278 108' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M292 16 Q326 48 358 84' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q328 24 358 34' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M292 16 Q215 10 88 2' stroke-opacity='0.20' stroke-width='1.2'/%3E%3Cpath d='M188 24 Q160 12 132 14' stroke-opacity='0.16' stroke-width='1'/%3E%3Cpath d='M162 66 Q128 62 96 76' stroke-opacity='0.16' stroke-width='1'/%3E%3C/g%3E%3Ccircle cx='292' cy='16' r='3.5' fill='%23ecfccb' fill-opacity='0.34'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 18% 16%, rgba(180, 232, 118, 0.36), transparent 56%),
+    linear-gradient(142deg, rgba(84, 152, 82, 0.84) 0%, rgba(44, 108, 68, 0.86) 54%, rgba(24, 72, 54, 0.88) 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+  border: 1.5px solid rgba(196, 238, 142, 0.56);
+  border-radius: 24px 28px 25px 22px / 20px 24px 22px 26px;
+  clip-path: polygon(
+    2.4% 4%, 15% 1.1%, 36% 0.4%, 58% 1.4%, 76% 0.7%, 80.6% 1.8%, 82.6% 10.5%, 84.8% 1.8%,
+    94% 1.5%, 98.4% 6.5%, 99.6% 28%, 98.9% 56%, 99.6% 80%, 98.1% 94.5%, 92.5% 98.8%,
+    70% 99.6%, 46% 98.6%, 22% 99.5%, 6.2% 98.2%, 1.4% 92%, 0.4% 68%, 1.1% 36%, 0.5% 14%
+  );
+  filter: drop-shadow(0 8px 14px rgba(5, 26, 32, 0.46));
   box-shadow:
-    0 8px 22px rgba(2, 6, 24, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(125, 211, 252, 0.18);
-  backdrop-filter: blur(2.5px) saturate(135%);
-  -webkit-backdrop-filter: blur(2.5px) saturate(135%);
+    inset 0 2px 0 rgba(226, 250, 178, 0.46),
+    inset 0 -3px 8px rgba(11, 44, 34, 0.42);
   color: var(--sm-text-main);
   transform-style: preserve-3d;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
-  background: linear-gradient(135deg, rgba(12, 29, 68, 0.34), rgba(18, 24, 62, 0.26));
-  border-color: rgba(125, 211, 252, 0.42);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M296 14 Q212 24 6 42' stroke-opacity='0.28' stroke-width='1.5'/%3E%3Cpath d='M296 14 Q228 58 28 104' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M296 14 Q256 72 152 108' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M296 14 Q300 68 280 108' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M296 14 Q328 48 358 86' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M296 14 Q210 8 86 2' stroke-opacity='0.20' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='296' cy='14' r='3.5' fill='%23ecfccb' fill-opacity='0.36'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 16% 18%, rgba(190, 238, 126, 0.38), transparent 56%),
+    linear-gradient(138deg, rgba(92, 160, 84, 0.84) 0%, rgba(48, 114, 70, 0.86) 54%, rgba(26, 76, 56, 0.88) 100%);
+  border-color: rgba(206, 244, 148, 0.6);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
-  background: linear-gradient(135deg, rgba(26, 20, 68, 0.34), rgba(14, 26, 64, 0.26));
-  border-color: rgba(216, 180, 254, 0.42);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23d9f99d' stroke-linecap='round'%3E%3Cpath d='M66 94 Q150 86 356 68' stroke-opacity='0.26' stroke-width='1.5'/%3E%3Cpath d='M66 94 Q134 48 332 6' stroke-opacity='0.24' stroke-width='1.5'/%3E%3Cpath d='M66 94 Q104 38 206 2' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M66 94 Q62 44 82 2' stroke-opacity='0.22' stroke-width='1.3'/%3E%3Cpath d='M66 94 Q34 62 4 24' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M66 94 Q152 102 276 108' stroke-opacity='0.20' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='66' cy='94' r='3.5' fill='%23d9f99d' fill-opacity='0.34'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 82% 80%, rgba(154, 224, 134, 0.34), transparent 58%),
+    linear-gradient(148deg, rgba(64, 136, 80, 0.84) 0%, rgba(36, 98, 68, 0.86) 54%, rgba(20, 68, 56, 0.88) 100%);
+  border-color: rgba(178, 232, 152, 0.54);
+  clip-path: polygon(
+    2.8% 2%, 22% 0.6%, 48% 1.5%, 74% 0.6%, 93.8% 2%, 98.5% 8%, 99.5% 32%, 98.8% 64%,
+    99.4% 88%, 96.5% 97%, 84% 99.2%, 58% 98.5%, 32% 99.4%, 20.4% 98.2%, 18.2% 89.5%, 16% 98.2%,
+    6% 98.2%, 1.6% 92%, 0.5% 66%, 1.2% 36%, 0.6% 12%
+  );
 }
 
 .task-item:not(.past-task):not(.achievement-task)::after {
-  content: "✦";
+  content: "";
   position: absolute;
-  top: 7px;
-  right: 10px;
-  font-size: 11px;
-  line-height: 1;
-  color: rgba(224, 242, 254, 0.64);
-  text-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
+  top: 10px;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(217, 249, 157, 0.72) 55%, rgba(134, 239, 172, 0.15) 100%);
+  box-shadow: 0 1px 3px rgba(6, 30, 24, 0.45);
   pointer-events: none;
 }
 
 .task-title {
   color: #ffffff;
-  text-shadow: 0 1px 5px rgba(3, 6, 22, 0.92), 0 0 10px rgba(8, 16, 48, 0.72);
+  text-shadow: 0 1px 5px rgba(6, 28, 22, 0.92), 0 0 8px rgba(10, 42, 34, 0.65);
 }
 
 .task-meta {
-  color: #c8dcfa;
-  text-shadow: 0 1px 4px rgba(3, 6, 22, 0.9);
+  color: #e4f8c8;
+  text-shadow: 0 1px 4px rgba(6, 28, 22, 0.88);
 }
 
 .task-item.achievement-task {
-  background: linear-gradient(135deg, rgba(44, 22, 82, 0.44), rgba(20, 34, 78, 0.38));
-  border: 1px solid rgba(240, 171, 252, 0.56);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fed7aa' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.24' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.20' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgba(140, 74, 62, 0.84), rgba(54, 102, 72, 0.86));
+  border: 1.5px solid rgba(253, 186, 116, 0.66);
   box-shadow:
-    0 10px 26px rgba(168, 85, 247, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.44);
+    inset 0 2px 0 rgba(255, 237, 213, 0.44),
+    inset 0 -3px 8px rgba(40, 20, 18, 0.36);
 }
 
 .task-item.past-task {
-  background: rgba(10, 17, 42, 0.32);
-  border: 1px solid rgba(148, 176, 224, 0.22);
-  color: #a9bee4;
+  background: rgba(18, 56, 52, 0.54);
+  border: 1px solid rgba(163, 214, 172, 0.28);
+  color: #b7d9c4;
 }
 
 .stamp-box:not(.stamped) {
-  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.24), rgba(10, 18, 48, 0.28) 72%);
-  border: 1.5px dashed rgba(173, 228, 255, 0.58);
-  box-shadow: inset 0 2px 8px rgba(2, 6, 24, 0.42), 0 0 10px rgba(125, 211, 252, 0.16);
+  background: radial-gradient(circle at 30% 26%, rgba(236, 252, 203, 0.26), rgba(12, 46, 38, 0.34) 72%);
+  border: 1.5px dashed rgba(217, 249, 157, 0.64);
+  box-shadow: inset 0 2px 8px rgba(6, 28, 22, 0.42), 0 0 8px rgba(190, 242, 100, 0.16);
 }
 
 .task-add-btn {
@@ -357,18 +380,17 @@ body.main-page-active {
   -webkit-backdrop-filter: blur(8px) saturate(145%);
 }
 
-/* ---------- 成就牆（珍珠母貝微光清透卡片） ---------- */
+/* ---------- 成就牆（荷葉脈絡清透卡片） ---------- */
 .achievement-card {
   background:
-    radial-gradient(circle at 14% 16%, rgba(125, 211, 252, 0.26), transparent 44%),
-    radial-gradient(circle at 86% 84%, rgba(232, 121, 249, 0.24), transparent 48%),
-    linear-gradient(135deg, rgba(16, 28, 66, 0.46), rgba(34, 24, 76, 0.42));
-  border: 1px solid rgba(186, 230, 253, 0.44);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 110' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e7f9bd' stroke-linecap='round'%3E%3Cpath d='M292 16 Q210 22 4 38' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q230 56 32 104' stroke-opacity='0.20' stroke-width='1.4'/%3E%3Cpath d='M292 16 Q256 72 150 108' stroke-opacity='0.18' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 16% 18%, rgba(190, 238, 126, 0.28), transparent 48%),
+    linear-gradient(138deg, rgba(74, 138, 78, 0.82), rgba(30, 84, 60, 0.86));
+  border: 1.5px solid rgba(196, 238, 142, 0.52);
+  border-radius: 22px 26px 24px 20px / 18px 24px 20px 26px;
   box-shadow:
-    0 10px 24px rgba(4, 8, 28, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(3.5px) saturate(140%);
-  -webkit-backdrop-filter: blur(3.5px) saturate(140%);
+    0 10px 22px rgba(6, 28, 32, 0.44),
+    inset 0 1px 0 rgba(236, 252, 203, 0.42);
 }
 
 .achievement-card:nth-child(3n + 1) {

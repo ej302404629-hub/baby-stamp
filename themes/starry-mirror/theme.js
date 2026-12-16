@@ -4,7 +4,7 @@
   const THEME_ID = "starry-mirror";
 
   const BG_MEDIA = {
-    enabled: true,
+    enabled: false,
     video: `themes/${THEME_ID}/bg.mp4`,
     poster: `themes/${THEME_ID}/bg.png`,
     hideSvgSceneOnVideo: false
@@ -18,6 +18,13 @@
 
   // DOM & 渲染狀態
   let rootLayer = null;
+  let bgWrapEl = null;
+  let pondSvgEl = null;
+  let fishLayerEl = null;
+  let pondFishes = [];
+  let pondW = 0;
+  let pondH = 0;
+  let lastLoopNow = 0;
   let bgCanvas = null;
   let fgCanvas = null;
   let bgGL = null;
@@ -100,25 +107,26 @@
         pointer-events: none;
         overflow: hidden;
       }
-      html[data-theme="${THEME_ID}"] .sm-water-canvas {
+      html[data-theme="${THEME_ID}"] .sm-water-canvas,
+      html[data-theme="${THEME_ID}"] .sm-pond-svg {
         width: 100%;
         height: 100%;
         display: block;
         background: transparent;
       }
 
-      /* 任務卡邊緣水光星芒微粒 */
+      /* 任務卡邊緣露珠水光微粒 */
       html[data-theme="${THEME_ID}"] .sm-orbit-mote {
         position: absolute;
         left: 0;
         top: 0;
-        width: 14px;
-        height: 14px;
-        margin-left: -7px;
-        margin-top: -7px;
+        width: 12px;
+        height: 12px;
+        margin-left: -6px;
+        margin-top: -6px;
         pointer-events: none;
         z-index: 3;
-        filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.95));
+        filter: drop-shadow(0 0 5px rgba(217, 249, 157, 0.9));
         will-change: transform, opacity;
       }
 
@@ -486,92 +494,85 @@
      3. 匯出背景、成就卡與畫框（靜態 Canvas）
      ======================================================================== */
   function paintStaticStarryMirror(ctx, width, height, withFrozenRipples) {
-    const bgGrad = ctx.createLinearGradient(0, 0, width * 0.25, height);
-    bgGrad.addColorStop(0, "#050819");
-    bgGrad.addColorStop(0.34, "#0d173d");
-    bgGrad.addColorStop(0.62, "#22184e");
-    bgGrad.addColorStop(1, "#070c22");
+    // 手繪荷花池青碧水面底層
+    const bgGrad = ctx.createLinearGradient(0, 0, width * 0.35, height);
+    bgGrad.addColorStop(0, "#103a45");
+    bgGrad.addColorStop(0.35, "#1d6368");
+    bgGrad.addColorStop(0.68, "#144954");
+    bgGrad.addColorStop(1, "#0b2c38");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    const nebulae = [
-      { x: width * 0.22, y: height * 0.24, r: Math.max(width, height) * 0.45, c0: "rgba(56, 189, 248, 0.28)", c1: "rgba(56, 189, 248, 0)" },
-      { x: width * 0.78, y: height * 0.34, r: Math.max(width, height) * 0.48, c0: "rgba(192, 132, 252, 0.28)", c1: "rgba(192, 132, 252, 0)" },
-      { x: width * 0.52, y: height * 0.72, r: Math.max(width, height) * 0.5, c0: "rgba(244, 114, 182, 0.22)", c1: "rgba(244, 114, 182, 0)" }
+    // 水面天光與深淺水影
+    const dapples = [
+      { x: width * 0.45, y: height * 0.16, r: Math.max(width, height) * 0.42, c0: "rgba(180, 224, 186, 0.34)", c1: "rgba(180, 224, 186, 0)" },
+      { x: width * 0.24, y: height * 0.48, r: Math.max(width, height) * 0.38, c0: "rgba(94, 176, 165, 0.28)", c1: "rgba(94, 176, 165, 0)" },
+      { x: width * 0.72, y: height * 0.62, r: Math.max(width, height) * 0.44, c0: "rgba(8, 35, 48, 0.48)", c1: "rgba(8, 35, 48, 0)" }
     ];
-    nebulae.forEach((n) => {
-      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
-      g.addColorStop(0, n.c0);
-      g.addColorStop(1, n.c1);
+    dapples.forEach((d) => {
+      const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+      g.addColorStop(0, d.c0);
+      g.addColorStop(1, d.c1);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, width, height);
     });
 
-    // 右上彎月與垂直月光倒影柱
-    const mx = width * 0.8;
-    const my = height * 0.16;
-    const mr = Math.min(width, height) * 0.05;
-    const colGrad = ctx.createLinearGradient(mx, my + mr, mx, height);
-    colGrad.addColorStop(0, "rgba(224, 242, 254, 0.34)");
-    colGrad.addColorStop(0.5, "rgba(125, 211, 252, 0.14)");
-    colGrad.addColorStop(1, "rgba(192, 132, 252, 0)");
-    ctx.fillStyle = colGrad;
-    ctx.fillRect(mx - mr * 1.1, my + mr, mr * 2.2, height - my);
-
-    const moonGlow = ctx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.2);
-    moonGlow.addColorStop(0, "rgba(240, 249, 255, 0.55)");
-    moonGlow.addColorStop(0.45, "rgba(125, 211, 252, 0.18)");
-    moonGlow.addColorStop(1, "rgba(125, 211, 252, 0)");
-    ctx.fillStyle = moonGlow;
-    ctx.beginPath();
-    ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#f4faff";
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#0e1942";
-    ctx.beginPath();
-    ctx.arc(mx + mr * 0.38, my - mr * 0.22, mr * 0.88, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 確定性星點
-    let seed = 20261211;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const starCount = Math.min(180, Math.max(70, Math.round((width * height) / 4800)));
-    for (let i = 0; i < starCount; i++) {
-      const sx = rand() * width;
-      const sy = rand() * height;
-      const sr = (0.5 + rand() * 1.4) * Math.max(0.8, Math.min(1.5, width / 320));
-      ctx.globalAlpha = 0.4 + rand() * 0.6;
-      ctx.fillStyle = i % 3 === 0 ? "#bae6fd" : (i % 5 === 0 ? "#f5d0fe" : "#ffffff");
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
+    // 靜態水波圈與飄浮花瓣
     if (withFrozenRipples) {
       const centers = [
-        { x: width * 0.24, y: height * 0.28, base: width * 0.065 },
-        { x: width * 0.78, y: height * 0.72, base: width * 0.08 }
+        { x: width * 0.52, y: height * 0.44, base: width * 0.05 },
+        { x: width * 0.28, y: height * 0.68, base: width * 0.04 }
       ];
       centers.forEach((c) => {
-        for (let k = 1; k <= 5; k++) {
+        for (let k = 1; k <= 3; k++) {
           ctx.beginPath();
-          ctx.ellipse(c.x, c.y, c.base * k, c.base * k * 0.9, 0, 0, Math.PI * 2);
-          ctx.strokeStyle = k % 2 === 0
-            ? `rgba(240, 171, 252, ${0.24 - k * 0.036})`
-            : `rgba(186, 230, 253, ${0.3 - k * 0.044})`;
+          ctx.ellipse(c.x, c.y, c.base * k, c.base * k * 0.88, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(218, 245, 228, ${0.28 - k * 0.07})`;
           ctx.lineWidth = Math.max(1.2, width * 0.0022);
           ctx.stroke();
         }
       });
     }
+
+    // 角落荷葉裝飾
+    const pads = [
+      { x: width * 0.08, y: height * 0.1, r: Math.min(width, height) * 0.16, notch: 0.4 },
+      { x: width * 0.92, y: height * 0.22, r: Math.min(width, height) * 0.17, notch: 2.6 },
+      { x: width * 0.88, y: height * 0.86, r: Math.min(width, height) * 0.18, notch: 3.6 },
+      { x: width * 0.12, y: height * 0.84, r: Math.min(width, height) * 0.14, notch: -0.6 }
+    ];
+    pads.forEach((p) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.notch);
+      ctx.fillStyle = "rgba(6, 26, 32, 0.38)";
+      ctx.beginPath();
+      ctx.arc(4, 7, p.r, 0.18, Math.PI * 2 - 0.18);
+      ctx.lineTo(4, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      const pg = ctx.createRadialGradient(-p.r * 0.25, -p.r * 0.25, p.r * 0.1, 0, 0, p.r);
+      pg.addColorStop(0, "#9bd06c");
+      pg.addColorStop(0.55, "#4c9655");
+      pg.addColorStop(1, "#225a41");
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0.18, Math.PI * 2 - 0.18);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(218, 246, 175, 0.35)";
+      ctx.lineWidth = 1.2;
+      for (let v = 0; v < 9; v++) {
+        const ang = 0.45 + (v / 8) * (Math.PI * 2 - 0.9);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * p.r * 0.86, Math.sin(ang) * p.r * 0.86);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
   }
 
   async function drawExportBackground(ctx, width, height, helpers) {
@@ -596,19 +597,19 @@
     const isRose = Boolean(info && (info.isSimpleGoal || (info.ach && info.ach.isSimpleGoal)));
 
     ctx.save();
-    ctx.shadowColor = isRose ? "rgba(192, 132, 252, 0.34)" : "rgba(3, 8, 30, 0.5)";
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = isRose ? "rgba(242, 106, 75, 0.32)" : "rgba(6, 28, 32, 0.48)";
+    ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 6;
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     const baseGrad = ctx.createLinearGradient(x, y, x + width, y + height);
     if (isRose) {
-      baseGrad.addColorStop(0, "rgba(62, 30, 96, 0.80)");
-      baseGrad.addColorStop(0.55, "rgba(38, 30, 90, 0.76)");
-      baseGrad.addColorStop(1, "rgba(28, 36, 84, 0.80)");
+      baseGrad.addColorStop(0, "rgba(116, 62, 58, 0.86)");
+      baseGrad.addColorStop(0.55, "rgba(56, 86, 68, 0.84)");
+      baseGrad.addColorStop(1, "rgba(32, 74, 58, 0.88)");
     } else {
-      baseGrad.addColorStop(0, "rgba(18, 32, 74, 0.78)");
-      baseGrad.addColorStop(0.5, "rgba(30, 26, 78, 0.74)");
-      baseGrad.addColorStop(1, "rgba(42, 26, 86, 0.78)");
+      baseGrad.addColorStop(0, "rgba(74, 138, 78, 0.88)");
+      baseGrad.addColorStop(0.5, "rgba(44, 104, 68, 0.88)");
+      baseGrad.addColorStop(1, "rgba(26, 72, 54, 0.90)");
     }
     ctx.fillStyle = baseGrad;
     ctx.fill();
@@ -617,53 +618,41 @@
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
     ctx.clip();
-    const shift = (idx % 3) * 0.28;
-    const g1 = ctx.createRadialGradient(
-      x + width * (0.16 + shift), y + height * 0.18, 4,
-      x + width * (0.16 + shift), y + height * 0.18, width * 0.56
-    );
-    g1.addColorStop(0, isRose ? "rgba(249, 168, 212, 0.36)" : "rgba(125, 211, 252, 0.32)");
-    g1.addColorStop(1, "rgba(125, 211, 252, 0)");
-    ctx.fillStyle = g1;
-    ctx.fillRect(x, y, width, height);
-
-    const g2 = ctx.createRadialGradient(
-      x + width * (0.86 - shift * 0.7), y + height * 0.84, 4,
-      x + width * (0.86 - shift * 0.7), y + height * 0.84, width * 0.54
-    );
-    g2.addColorStop(0, "rgba(216, 180, 254, 0.32)");
-    g2.addColorStop(1, "rgba(216, 180, 254, 0)");
-    ctx.fillStyle = g2;
-    ctx.fillRect(x, y, width, height);
-
-    const sheen = ctx.createLinearGradient(x, y, x, y + height * 0.45);
-    sheen.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-    sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = sheen;
-    ctx.fillRect(x, y, width, height * 0.45);
+    const cx = idx % 2 === 0 ? x + width * 0.82 : x + width * 0.18;
+    const cy = idx % 2 === 0 ? y + height * 0.16 : y + height * 0.84;
+    ctx.strokeStyle = isRose ? "rgba(255, 214, 178, 0.24)" : "rgba(217, 249, 157, 0.24)";
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo(
+        cx + Math.cos(ang + 0.12) * width * 0.42,
+        cy + Math.sin(ang + 0.12) * height * 0.6,
+        cx + Math.cos(ang) * width * 0.95,
+        cy + Math.sin(ang) * width * 0.95
+      );
+      ctx.stroke();
+    }
     ctx.restore();
 
     ctx.save();
     helpers.drawRoundRect(ctx, x, y, width, height, radius);
-    const borderGrad = ctx.createLinearGradient(x, y, x + width, y + height);
-    borderGrad.addColorStop(0, "rgba(224, 242, 254, 0.72)");
-    borderGrad.addColorStop(0.5, isRose ? "rgba(249, 168, 212, 0.68)" : "rgba(125, 211, 252, 0.58)");
-    borderGrad.addColorStop(1, "rgba(192, 132, 252, 0.72)");
-    ctx.strokeStyle = borderGrad;
+    ctx.strokeStyle = isRose ? "rgba(254, 202, 164, 0.65)" : "rgba(190, 238, 148, 0.62)";
     ctx.lineWidth = 1.6;
     ctx.stroke();
     ctx.restore();
 
     return {
-      titleColor: "#ffffff",
-      metaColor: "#cfe2ff",
-      textShadowColor: "rgba(6, 10, 32, 0.72)",
-      tagBg: isRose ? "rgba(249, 168, 212, 0.24)" : "rgba(125, 211, 252, 0.22)",
-      tagBorder: isRose ? "rgba(249, 168, 212, 0.56)" : "rgba(186, 230, 253, 0.48)",
-      tagColor: "#f0f9ff",
-      badgeBg: "rgba(15, 25, 62, 0.85)",
-      badgeBorder: isRose ? "#f9a8d4" : "#7dd3fc",
-      badgeShadow: "rgba(56, 189, 248, 0.35)"
+      titleColor: "#f7fee7",
+      metaColor: "#d9f99d",
+      textShadowColor: "rgba(6, 26, 22, 0.78)",
+      tagBg: isRose ? "rgba(251, 146, 60, 0.26)" : "rgba(163, 230, 53, 0.22)",
+      tagBorder: isRose ? "rgba(253, 186, 116, 0.56)" : "rgba(217, 249, 157, 0.48)",
+      tagColor: "#fefce8",
+      badgeBg: "rgba(16, 54, 42, 0.88)",
+      badgeBorder: isRose ? "#fdba74" : "#bef264",
+      badgeShadow: "rgba(16, 64, 52, 0.4)"
     };
   }
 
@@ -960,17 +949,17 @@
       float shadow = clamp((0.66 - dot(N, L1)) * 1.05, 0.0, 1.0);
 
       vec3 rawHi =
-        vec3(0.95, 0.99, 1.0) * spec1 +
-        vec3(0.90, 0.64, 1.0) * spec2 +
-        vec3(0.55, 0.88, 1.0) * (caustic * 0.26 + rim);
+        vec3(0.96, 1.0, 0.95) * spec1 +
+        vec3(0.76, 0.96, 0.84) * spec2 +
+        vec3(0.56, 0.88, 0.82) * (caustic * 0.28 + rim);
 
       float hiMax = max(rawHi.r, max(rawHi.g, rawHi.b));
       vec3 hiCol = hiMax > 0.001 ? (rawHi / max(hiMax, 1.0)) : vec3(0.0);
-      float hiA = clamp(spec1 * 0.56 + spec2 * 0.24 + caustic * 0.15 + rim * 0.28, 0.0, 0.50) * mask;
-      float shA = clamp(shadow * 0.12, 0.0, 0.12) * mask;
+      float hiA = clamp(spec1 * 0.52 + spec2 * 0.22 + caustic * 0.16 + rim * 0.26, 0.0, 0.46) * mask;
+      float shA = clamp(shadow * 0.13, 0.0, 0.13) * mask;
 
       // 合法預乘 Alpha 合成（RGB 永不大於 A，全瀏覽器零色偏）
-      vec3 shCol = vec3(0.02, 0.04, 0.14);
+      vec3 shCol = vec3(0.02, 0.10, 0.13);
       vec3 pmRGB = hiCol * hiA + shCol * shA * (1.0 - hiA);
       float pmA = hiA + shA * (1.0 - hiA);
       gl_FragColor = vec4(pmRGB, pmA);
@@ -1115,6 +1104,536 @@
   /* ========================================================================
      5. 淺水物理核心（9 點等向性波動 + 墨西哥帽水滴 + 連續手指水痕）
      ======================================================================== */
+  /* ========================================================================
+     4.5 手繪 SVG 荷花池與三種俯視游魚（具水深縮放、暗化與陰影視差）
+     ======================================================================== */
+  function createSvgEl(tag, attrs) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => el.setAttribute(k, String(attrs[k])));
+    }
+    return el;
+  }
+
+  function buildLilyPadMarkup(cx, cy, r, notchAngleDeg, tintVariant) {
+    const fillId = tintVariant === 0 ? "sm_pad_bright" : (tintVariant === 1 ? "sm_pad_mid" : "sm_pad_deep");
+    // 不規則手繪荷葉輪廓（局部座標，缺口朝右側 0 度）
+    const d = `
+      M 0 0
+      L ${(r * 0.96).toFixed(1)} ${(r * 0.19).toFixed(1)}
+      C ${(r * 0.92).toFixed(1)} ${(r * 0.62).toFixed(1)}, ${(r * 0.56).toFixed(1)} ${(r * 0.99).toFixed(1)}, ${(r * 0.06).toFixed(1)} ${(r * 1.01).toFixed(1)}
+      C ${(-r * 0.46).toFixed(1)} ${(r * 1.03).toFixed(1)}, ${(-r * 0.96).toFixed(1)} ${(r * 0.68).toFixed(1)}, ${(-r * 1.02).toFixed(1)} ${(r * 0.12).toFixed(1)}
+      C ${(-r * 1.06).toFixed(1)} ${(-r * 0.44).toFixed(1)}, ${(-r * 0.66).toFixed(1)} ${(-r * 0.98).toFixed(1)}, ${(-r * 0.08).toFixed(1)} ${(-r * 1.01).toFixed(1)}
+      C ${(r * 0.46).toFixed(1)} ${(-r * 1.03).toFixed(1)}, ${(r * 0.90).toFixed(1)} ${(-r * 0.66).toFixed(1)}, ${(r * 0.97).toFixed(1)} ${(-r * 0.16).toFixed(1)}
+      Z
+    `;
+    let veins = "";
+    const veinAngles = [0.42, 0.92, 1.45, 2.02, 2.58, 3.16, 3.74, 4.32, 4.90, 5.48, 5.88];
+    veinAngles.forEach((a, idx) => {
+      const len = r * (0.82 + (idx % 3) * 0.04);
+      const cpx = Math.cos(a + 0.09) * len * 0.55;
+      const cpy = Math.sin(a + 0.09) * len * 0.55;
+      const ex = Math.cos(a) * len;
+      const ey = Math.sin(a) * len;
+      veins += `<path d="M 0 0 Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#dff6b2" stroke-opacity="0.34" stroke-width="1.35" stroke-linecap="round"/>`;
+    });
+    return `
+      <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${notchAngleDeg})">
+        <path d="${d}" transform="translate(6 10)" fill="#06222b" fill-opacity="0.44" filter="url(#sm_soft_blur)"/>
+        <path d="${d}" fill="url(#${fillId})" stroke="#20523c" stroke-opacity="0.55" stroke-width="1.4"/>
+        <path d="${d}" fill="none" stroke="#d9f99d" stroke-opacity="0.36" stroke-width="1.2" transform="scale(0.955)"/>
+        ${veins}
+        <circle cx="-2" cy="0" r="${(r * 0.055).toFixed(1)}" fill="#d9f99d" fill-opacity="0.55"/>
+      </g>
+    `;
+  }
+
+  function buildLotusFlowerMarkup(cx, cy, scale, rotDeg) {
+    let outerPetals = "";
+    let innerPetals = "";
+    for (let i = 0; i < 10; i++) {
+      const a = i * 36;
+      outerPetals += `<path d="M 0 0 C -11 -16 -9 -40 0 -52 C 9 -40 11 -16 0 0 Z" transform="rotate(${a})" fill="url(#sm_lotus_outer)" stroke="#9a3412" stroke-opacity="0.32" stroke-width="0.9"/>`;
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i * 45 + 18;
+      innerPetals += `<path d="M 0 0 C -9 -12 -7 -30 0 -39 C 7 -30 9 -12 0 0 Z" transform="rotate(${a})" fill="url(#sm_lotus_inner)" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.8"/>`;
+    }
+    return `
+      <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rotDeg}) scale(${scale.toFixed(2)})">
+        <circle cx="4" cy="7" r="46" fill="#07242c" fill-opacity="0.38" filter="url(#sm_soft_blur)"/>
+        ${outerPetals}
+        ${innerPetals}
+        <circle cx="0" cy="0" r="11" fill="url(#sm_lotus_core)"/>
+        <circle cx="0" cy="0" r="5.5" fill="#fde047" fill-opacity="0.85"/>
+      </g>
+    `;
+  }
+
+  function createFishElement(kind) {
+    // 局部座標：魚頭朝 +X，身體中軸沿 X（頭 +38，尾 -58）
+    const root = createSvgEl("g", { class: `sm-pond-fish sm-fish-${kind}` });
+    const shadow = createSvgEl("g", { class: "sm-fish-shadow" });
+    const bodyWrap = createSvgEl("g", { class: "sm-fish-body-wrap" });
+
+    let bodyMarkup = "";
+    let tailMarkup = "";
+    let finLeftMarkup = "";
+    let finRightMarkup = "";
+    let depthTintBodyPath = "";
+    let depthTintTailPath = "";
+
+    if (kind === "gold-koi") {
+      // 1. 金白錦鯉（優雅長尾、暖金斑塊與魚鬚）
+      bodyMarkup = `
+        <path d="M 38 0 C 34 -12 16 -15 -6 -12 C -22 -10 -32 -6 -38 0 C -32 6 -22 10 -6 12 C 16 15 34 12 38 0 Z" fill="url(#sm_koi_gold_base)" stroke="#334155" stroke-opacity="0.32" stroke-width="1"/>
+        <path d="M 32 -2 C 26 -11 10 -12 -2 -8 C -6 -2 -2 6 8 10 C 20 12 30 7 32 -2 Z" fill="url(#sm_koi_gold_patch)" fill-opacity="0.92"/>
+        <path d="M -10 -7 C -18 -9 -26 -5 -30 0 C -25 5 -18 7 -11 5 C -7 2 -7 -4 -10 -7 Z" fill="#f59e0b" fill-opacity="0.82"/>
+        <path d="M 16 -1 Q -6 -1 -28 0" fill="none" stroke="#ffffff" stroke-opacity="0.62" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M 35 -4 Q 42 -9 46 -7 M 35 4 Q 42 9 46 7" fill="none" stroke="#fde68a" stroke-opacity="0.8" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="30" cy="-6.2" r="1.9" fill="#0f172a"/><circle cx="30" cy="6.2" r="1.9" fill="#0f172a"/>
+        <circle cx="30.6" cy="-6.6" r="0.6" fill="#ffffff"/><circle cx="30.6" cy="5.8" r="0.6" fill="#ffffff"/>
+      `;
+      tailMarkup = `
+        <path d="M 0 0 C -12 -4 -26 -15 -42 -20 C -34 -7 -32 0 -30 0 C -32 0 -34 7 -42 20 C -26 15 -12 4 0 0 Z" fill="url(#sm_koi_gold_tail)" stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.9"/>
+        <path d="M -4 0 C -14 -4 -26 -10 -36 -14 M -4 0 C -14 4 -26 10 -36 14" fill="none" stroke="#f59e0b" stroke-opacity="0.42" stroke-width="1.1"/>
+      `;
+      finLeftMarkup = `<path d="M 16 -10 C 12 -24 -2 -28 -10 -22 C -4 -14 4 -10 12 -9 Z" fill="#ffffff" fill-opacity="0.72" stroke="#fde68a" stroke-width="0.8"/>`;
+      finRightMarkup = `<path d="M 16 10 C 12 24 -2 28 -10 22 C -4 14 4 10 12 9 Z" fill="#ffffff" fill-opacity="0.72" stroke="#fde68a" stroke-width="0.8"/>`;
+      depthTintBodyPath = "M 38 0 C 34 -12 16 -15 -6 -12 C -22 -10 -32 -6 -38 0 C -32 6 -22 10 -6 12 C 16 15 34 12 38 0 Z";
+      depthTintTailPath = "M 0 0 C -12 -4 -26 -15 -42 -20 C -34 -7 -32 0 -30 0 C -32 0 -34 7 -42 20 C -26 15 -12 4 0 0 Z";
+    } else if (kind === "kohaku-koi") {
+      // 2. 紅白丹頂錦鯉（雪白魚身配水墨朱紅斑）
+      bodyMarkup = `
+        <path d="M 36 0 C 32 -13 14 -16 -6 -13 C -22 -10 -32 -6 -36 0 C -32 6 -22 10 -6 13 C 14 16 32 13 36 0 Z" fill="url(#sm_koi_white_base)" stroke="#334155" stroke-opacity="0.34" stroke-width="1"/>
+        <ellipse cx="22" cy="0" rx="7.5" ry="6.2" fill="#e11d48" fill-opacity="0.9"/>
+        <path d="M 10 -10 C 0 -13 -12 -10 -15 -2 C -12 5 -2 8 6 4 C 11 1 13 -5 10 -10 Z" fill="url(#sm_koi_red_patch)" fill-opacity="0.92"/>
+        <path d="M -18 -5 C -24 -7 -30 -3 -33 1 C -28 6 -21 6 -16 3 Z" fill="#dc2626" fill-opacity="0.86"/>
+        <circle cx="4" cy="7" r="2.2" fill="#1e293b" fill-opacity="0.62"/>
+        <path d="M 14 0 Q -8 0 -28 0" fill="none" stroke="#ffffff" stroke-opacity="0.68" stroke-width="2" stroke-linecap="round"/>
+        <path d="M 33 -4 Q 40 -8 43 -6 M 33 4 Q 40 8 43 6" fill="none" stroke="#f8fafc" stroke-opacity="0.75" stroke-width="1.1" stroke-linecap="round"/>
+        <circle cx="28" cy="-6.4" r="1.9" fill="#0f172a"/><circle cx="28" cy="6.4" r="1.9" fill="#0f172a"/>
+        <circle cx="28.6" cy="-6.8" r="0.6" fill="#ffffff"/><circle cx="28.6" cy="6" r="0.6" fill="#ffffff"/>
+      `;
+      tailMarkup = `
+        <path d="M 0 0 C -11 -5 -24 -14 -38 -18 C -30 -6 -28 0 -27 0 C -28 0 -30 6 -38 18 C -24 14 -11 5 0 0 Z" fill="url(#sm_koi_white_tail)" stroke="#e2e8f0" stroke-opacity="0.52" stroke-width="0.9"/>
+        <path d="M -3 0 C -12 -3 -22 -8 -31 -12 M -3 0 C -12 3 -22 8 -31 12" fill="none" stroke="#f43f5e" stroke-opacity="0.34" stroke-width="1"/>
+      `;
+      finLeftMarkup = `<path d="M 15 -11 C 10 -24 -4 -27 -11 -20 C -5 -13 4 -10 11 -10 Z" fill="#f8fafc" fill-opacity="0.78" stroke="#cbd5e1" stroke-width="0.8"/>`;
+      finRightMarkup = `<path d="M 15 11 C 10 24 -4 27 -11 20 C -5 13 4 10 11 10 Z" fill="#f8fafc" fill-opacity="0.78" stroke="#cbd5e1" stroke-width="0.8"/>`;
+      depthTintBodyPath = "M 36 0 C 32 -13 14 -16 -6 -13 C -22 -10 -32 -6 -36 0 C -32 6 -22 10 -6 13 C 14 16 32 13 36 0 Z";
+      depthTintTailPath = "M 0 0 C -11 -5 -24 -14 -38 -18 C -30 -6 -28 0 -27 0 C -28 0 -30 6 -38 18 C -24 14 -11 5 0 0 Z";
+    } else {
+      // 3. 朱紅流金金魚（圓潤體態、深朱紅鱗光與飄逸紗尾）
+      bodyMarkup = `
+        <path d="M 28 0 C 25 -13 10 -16 -7 -12 C -20 -9 -27 -5 -30 0 C -27 5 -20 9 -7 12 C 10 16 25 13 28 0 Z" fill="url(#sm_goldfish_body)" stroke="#7f1d1d" stroke-opacity="0.45" stroke-width="1"/>
+        <path d="M 14 -7 C 4 -10 -8 -7 -18 -2 C -8 2 4 4 14 0 Z" fill="#fb923c" fill-opacity="0.52"/>
+        <path d="M 12 0 Q -4 0 -22 0" fill="none" stroke="#fef08a" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="21" cy="-6.2" r="2.1" fill="#0f172a"/><circle cx="21" cy="6.2" r="2.1" fill="#0f172a"/>
+        <circle cx="21.7" cy="-6.7" r="0.65" fill="#ffffff"/><circle cx="21.7" cy="5.7" r="0.65" fill="#ffffff"/>
+      `;
+      tailMarkup = `
+        <path d="M 0 0 C -10 -6 -22 -22 -40 -23 C -33 -11 -29 -4 -24 0 C -29 4 -33 11 -40 23 C -22 22 -10 6 0 0 Z" fill="url(#sm_goldfish_tail)" stroke="#fed7aa" stroke-opacity="0.45" stroke-width="0.9"/>
+        <path d="M -2 0 C -14 -5 -24 -13 -34 -16 M -2 0 C -14 5 -24 13 -34 16" fill="none" stroke="#fef08a" stroke-opacity="0.4" stroke-width="1"/>
+      `;
+      finLeftMarkup = `<path d="M 11 -10 C 6 -23 -6 -25 -12 -18 C -6 -12 2 -9 8 -9 Z" fill="#fb7185" fill-opacity="0.7" stroke="#fed7aa" stroke-width="0.8"/>`;
+      finRightMarkup = `<path d="M 11 10 C 6 23 -6 25 -12 18 C -6 12 2 9 8 9 Z" fill="#fb7185" fill-opacity="0.7" stroke="#fed7aa" stroke-width="0.8"/>`;
+      depthTintBodyPath = "M 28 0 C 25 -13 10 -16 -7 -12 C -20 -9 -27 -5 -30 0 C -27 5 -20 9 -7 12 C 10 16 25 13 28 0 Z";
+      depthTintTailPath = "M 0 0 C -10 -6 -22 -22 -40 -23 C -33 -11 -29 -4 -24 0 C -29 4 -33 11 -40 23 C -22 22 -10 6 0 0 Z";
+    }
+
+    const tailOffsetX = kind === "gold-koi" ? -34 : (kind === "kohaku-koi" ? -32 : -27);
+
+    // 水底投影（深度越淺離魚身越遠、越模糊；潛越深越貼近魚身）
+    shadow.innerHTML = `
+      <g filter="url(#sm_soft_blur)">
+        <path d="${depthTintBodyPath}" fill="#041922" fill-opacity="0.5"/>
+        <g transform="translate(${tailOffsetX} 0)" class="sm-fish-shadow-tail">
+          <path d="${depthTintTailPath}" fill="#041922" fill-opacity="0.44"/>
+        </g>
+      </g>
+    `;
+
+    // 魚本體（含可擺動的尾鰭與胸鰭，以及水深暗化青色濾罩）
+    const finLeftG = createSvgEl("g", { class: "sm-fish-fin-l" });
+    finLeftG.innerHTML = finLeftMarkup;
+    const finRightG = createSvgEl("g", { class: "sm-fish-fin-r" });
+    finRightG.innerHTML = finRightMarkup;
+
+    const tailG = createSvgEl("g", {
+      class: "sm-fish-tail",
+      transform: `translate(${tailOffsetX} 0)`
+    });
+    tailG.innerHTML = `${tailMarkup}<path class="sm-fish-depth-tint" d="${depthTintTailPath}" fill="#0a2e3c" fill-opacity="0"/>`;
+
+    const torsoG = createSvgEl("g", { class: "sm-fish-torso" });
+    torsoG.innerHTML = `${bodyMarkup}<path class="sm-fish-depth-tint" d="${depthTintBodyPath}" fill="#0a2e3c" fill-opacity="0"/>`;
+
+    bodyWrap.appendChild(finLeftG);
+    bodyWrap.appendChild(finRightG);
+    bodyWrap.appendChild(tailG);
+    bodyWrap.appendChild(torsoG);
+
+    root.appendChild(shadow);
+    root.appendChild(bodyWrap);
+
+    return {
+      root,
+      shadow,
+      shadowTail: shadow.querySelector(".sm-fish-shadow-tail"),
+      bodyWrap,
+      tailG,
+      finLeftG,
+      finRightG,
+      depthTints: [
+        tailG.querySelector(".sm-fish-depth-tint"),
+        torsoG.querySelector(".sm-fish-depth-tint")
+      ],
+      tailOffsetX
+    };
+  }
+
+  function buildPondSvg(vw, vh) {
+    if (!bgWrapEl) return;
+    pondW = vw;
+    pondH = vh;
+
+    const minDim = Math.min(vw, vh);
+    const svg = createSvgEl("svg", {
+      class: "sm-pond-svg",
+      viewBox: `0 0 ${vw} ${vh}`,
+      preserveAspectRatio: "xMidYMid slice",
+      "aria-hidden": "true"
+    });
+
+    // 荷花池手繪水彩漸層、濾鏡與靜態池水光斑
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="sm_water_base" x1="0%" y1="0%" x2="35%" y2="100%">
+          <stop offset="0%" stop-color="#113f4b"/>
+          <stop offset="32%" stop-color="#1d656a"/>
+          <stop offset="68%" stop-color="#144a56"/>
+          <stop offset="100%" stop-color="#092935"/>
+        </linearGradient>
+        <radialGradient id="sm_sky_dapple_1" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#c4e0be" stop-opacity="0.44"/>
+          <stop offset="52%" stop-color="#5ca79d" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#1a5b62" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sm_sky_dapple_2" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#9ad0bc" stop-opacity="0.34"/>
+          <stop offset="60%" stop-color="#2c7b7e" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#0f3c48" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sm_deep_pool" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#061d28" stop-opacity="0.62"/>
+          <stop offset="65%" stop-color="#0a2b38" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#0a2b38" stop-opacity="0"/>
+        </radialGradient>
+
+        <radialGradient id="sm_pad_bright" cx="34%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#b4df79"/>
+          <stop offset="48%" stop-color="#60a85b"/>
+          <stop offset="100%" stop-color="#276346"/>
+        </radialGradient>
+        <radialGradient id="sm_pad_mid" cx="38%" cy="34%" r="72%">
+          <stop offset="0%" stop-color="#8ec768"/>
+          <stop offset="52%" stop-color="#458e54"/>
+          <stop offset="100%" stop-color="#1e533e"/>
+        </radialGradient>
+        <radialGradient id="sm_pad_deep" cx="40%" cy="38%" r="74%">
+          <stop offset="0%" stop-color="#6eb060"/>
+          <stop offset="55%" stop-color="#33764b"/>
+          <stop offset="100%" stop-color="#174435"/>
+        </radialGradient>
+
+        <linearGradient id="sm_lotus_outer" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#ea580c"/>
+          <stop offset="52%" stop-color="#fb7185"/>
+          <stop offset="100%" stop-color="#fed7aa"/>
+        </linearGradient>
+        <linearGradient id="sm_lotus_inner" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#f97316"/>
+          <stop offset="58%" stop-color="#fda4af"/>
+          <stop offset="100%" stop-color="#fff7ed"/>
+        </linearGradient>
+        <radialGradient id="sm_lotus_core" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="65%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </radialGradient>
+
+        <linearGradient id="sm_koi_gold_base" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#f8fafc"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="sm_koi_gold_patch" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#facc15"/>
+          <stop offset="55%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#ea580c"/>
+        </linearGradient>
+        <linearGradient id="sm_koi_gold_tail" x1="100%" y1="50%" x2="0%" y2="50%">
+          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.9"/>
+          <stop offset="45%" stop-color="#fffbeb" stop-opacity="0.82"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.52"/>
+        </linearGradient>
+
+        <linearGradient id="sm_koi_white_base" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="62%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+        <linearGradient id="sm_koi_red_patch" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f43f5e"/>
+          <stop offset="55%" stop-color="#dc2626"/>
+          <stop offset="100%" stop-color="#991b1b"/>
+        </linearGradient>
+        <linearGradient id="sm_koi_white_tail" x1="100%" y1="50%" x2="0%" y2="50%">
+          <stop offset="0%" stop-color="#f1f5f9" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.46"/>
+        </linearGradient>
+
+        <linearGradient id="sm_goldfish_body" x1="100%" y1="20%" x2="0%" y2="80%">
+          <stop offset="0%" stop-color="#fb923c"/>
+          <stop offset="42%" stop-color="#ef4444"/>
+          <stop offset="100%" stop-color="#991b1b"/>
+        </linearGradient>
+        <linearGradient id="sm_goldfish_tail" x1="100%" y1="50%" x2="0%" y2="50%">
+          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.88"/>
+          <stop offset="55%" stop-color="#fb7185" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#fed7aa" stop-opacity="0.42"/>
+        </linearGradient>
+
+        <filter id="sm_soft_blur" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="4"/>
+        </filter>
+        <filter id="sm_painterly" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+
+      <!-- 1. 荷塘深淺水色與手繪雲影倒影 -->
+      <rect x="0" y="0" width="${vw}" height="${vh}" fill="url(#sm_water_base)"/>
+      <g filter="url(#sm_painterly)">
+        <ellipse cx="${(vw * 0.48).toFixed(1)}" cy="${(vh * 0.14).toFixed(1)}" rx="${(vw * 0.46).toFixed(1)}" ry="${(vh * 0.24).toFixed(1)}" fill="url(#sm_sky_dapple_1)"/>
+        <ellipse cx="${(vw * 0.22).toFixed(1)}" cy="${(vh * 0.52).toFixed(1)}" rx="${(vw * 0.38).toFixed(1)}" ry="${(vh * 0.28).toFixed(1)}" fill="url(#sm_sky_dapple_2)"/>
+        <ellipse cx="${(vw * 0.78).toFixed(1)}" cy="${(vh * 0.42).toFixed(1)}" rx="${(vw * 0.34).toFixed(1)}" ry="${(vh * 0.22).toFixed(1)}" fill="url(#sm_sky_dapple_2)"/>
+        <ellipse cx="${(vw * 0.62).toFixed(1)}" cy="${(vh * 0.80).toFixed(1)}" rx="${(vw * 0.48).toFixed(1)}" ry="${(vh * 0.28).toFixed(1)}" fill="url(#sm_deep_pool)"/>
+        <ellipse cx="${(vw * 0.14).toFixed(1)}" cy="${(vh * 0.88).toFixed(1)}" rx="${(vw * 0.36).toFixed(1)}" ry="${(vh * 0.22).toFixed(1)}" fill="url(#sm_deep_pool)"/>
+      </g>
+
+      <!-- 2. 三條俯視游魚圖層（動態依深度排序） -->
+      <g class="sm-fish-layer"></g>
+
+      <!-- 3. 水面飄浮花瓣 -->
+      <g class="sm-floating-petals" opacity="0.86">
+        <ellipse cx="${(vw * 0.36).toFixed(1)}" cy="${(vh * 0.12).toFixed(1)}" rx="6.5" ry="4" transform="rotate(-24 ${(vw * 0.36).toFixed(1)} ${(vh * 0.12).toFixed(1)})" fill="#fb7185"/>
+        <ellipse cx="${(vw * 0.58).toFixed(1)}" cy="${(vh * 0.22).toFixed(1)}" rx="5" ry="3.4" transform="rotate(35 ${(vw * 0.58).toFixed(1)} ${(vh * 0.22).toFixed(1)})" fill="#fda4af"/>
+        <ellipse cx="${(vw * 0.26).toFixed(1)}" cy="${(vh * 0.64).toFixed(1)}" rx="6" ry="3.8" transform="rotate(18 ${(vw * 0.26).toFixed(1)} ${(vh * 0.64).toFixed(1)})" fill="#f43f5e"/>
+        <ellipse cx="${(vw * 0.72).toFixed(1)}" cy="${(vh * 0.56).toFixed(1)}" rx="5.5" ry="3.5" transform="rotate(-40 ${(vw * 0.72).toFixed(1)} ${(vh * 0.56).toFixed(1)})" fill="#fb7185"/>
+        <ellipse cx="${(vw * 0.42).toFixed(1)}" cy="${(vh * 0.88).toFixed(1)}" rx="7" ry="4.2" transform="rotate(12 ${(vw * 0.42).toFixed(1)} ${(vh * 0.88).toFixed(1)})" fill="#fda4af"/>
+      </g>
+
+      <!-- 4. 四周手繪荷葉與荷花（魚可從荷葉下方穿梭增加景深） -->
+      <g class="sm-pond-flora">
+        ${buildLilyPadMarkup(vw * 0.06, vh * 0.07, minDim * 0.17, 26, 0)}
+        ${buildLilyPadMarkup(vw * 0.21, vh * 0.22, minDim * 0.12, 118, 1)}
+        ${buildLilyPadMarkup(vw * 0.03, vh * 0.36, minDim * 0.11, -34, 2)}
+        ${buildLotusFlowerMarkup(vw * 0.09, vh * 0.05, Math.max(0.68, minDim / 560), 14)}
+
+        ${buildLilyPadMarkup(vw * 0.86, vh * 0.08, minDim * 0.14, 155, 1)}
+        ${buildLilyPadMarkup(vw * 0.96, vh * 0.29, minDim * 0.18, 210, 0)}
+        ${buildLilyPadMarkup(vw * 0.91, vh * 0.52, minDim * 0.13, 170, 2)}
+        ${buildLotusFlowerMarkup(vw * 0.91, vh * 0.27, Math.max(0.76, minDim / 500), -22)}
+
+        ${buildLilyPadMarkup(vw * 0.85, vh * 0.86, minDim * 0.19, 232, 0)}
+        ${buildLilyPadMarkup(vw * 0.97, vh * 0.72, minDim * 0.12, 188, 1)}
+        ${buildLotusFlowerMarkup(vw * 0.81, vh * 0.84, Math.max(0.74, minDim / 520), 32)}
+
+        ${buildLilyPadMarkup(vw * 0.08, vh * 0.76, minDim * 0.11, -48, 2)}
+        ${buildLilyPadMarkup(vw * 0.19, vh * 0.92, minDim * 0.15, -18, 1)}
+      </g>
+    `;
+
+    bgWrapEl.innerHTML = "";
+    bgWrapEl.appendChild(svg);
+    pondSvgEl = svg;
+    fishLayerEl = svg.querySelector(".sm-fish-layer");
+
+    // 建立或重新掛載三條不同種游魚
+    const specs = [
+      {
+        kind: "gold-koi",
+        baseScale: Math.max(0.95, Math.min(1.45, minDim / 340)),
+        baseSpeed: 42,
+        turnRate: 0.95,
+        depthFreq1: 0.24,
+        depthFreq2: 0.11,
+        depthPhase: 0.2,
+        swimFreq: 4.8,
+        x: vw * 0.62,
+        y: vh * 0.34,
+        angle: 2.15
+      },
+      {
+        kind: "kohaku-koi",
+        baseScale: Math.max(0.88, Math.min(1.32, minDim / 370)),
+        baseSpeed: 36,
+        turnRate: 0.85,
+        depthFreq1: 0.19,
+        depthFreq2: 0.09,
+        depthPhase: 2.35,
+        swimFreq: 4.3,
+        x: vw * 0.44,
+        y: vh * 0.68,
+        angle: -1.45
+      },
+      {
+        kind: "vermilion-goldfish",
+        baseScale: Math.max(0.78, Math.min(1.16, minDim / 410)),
+        baseSpeed: 48,
+        turnRate: 1.25,
+        depthFreq1: 0.29,
+        depthFreq2: 0.14,
+        depthPhase: 4.4,
+        swimFreq: 6.0,
+        x: vw * 0.26,
+        y: vh * 0.52,
+        angle: 0.55
+      }
+    ];
+
+    if (pondFishes.length === 3) {
+      pondFishes.forEach((f, idx) => {
+        f.baseScale = specs[idx].baseScale;
+        f.x = Math.max(40, Math.min(vw - 40, f.x));
+        f.y = Math.max(40, Math.min(vh - 40, f.y));
+        fishLayerEl.appendChild(f.dom.root);
+      });
+    } else {
+      pondFishes = specs.map((s, idx) => {
+        const dom = createFishElement(s.kind);
+        fishLayerEl.appendChild(dom.root);
+        return {
+          ...s,
+          id: idx,
+          dom,
+          depth: 0.35 + idx * 0.22,
+          swimPhase: idx * 2.1,
+          wanderAngle: s.angle,
+          wanderTimer: 1.2 + idx * 0.9,
+          rippleCooldown: 0.4 + idx * 0.3
+        };
+      });
+    }
+
+    updatePondFishes(0.016, performance.now());
+  }
+
+  function updatePondFishes(dt, now) {
+    if (!fishLayerEl || pondFishes.length === 0) return;
+    const tSec = (now - startTime) * 0.001;
+    const vw = Math.max(200, pondW || window.innerWidth);
+    const vh = Math.max(200, pondH || window.innerHeight);
+    const margin = Math.min(vw, vh) * 0.12;
+
+    for (let i = 0; i < pondFishes.length; i++) {
+      const f = pondFishes[i];
+
+      // 緩慢自然變換游向
+      f.wanderTimer -= dt;
+      if (f.wanderTimer <= 0) {
+        f.wanderTimer = 1.6 + Math.random() * 2.4;
+        f.wanderAngle = f.angle + (Math.random() - 0.5) * 1.45;
+      }
+
+      // 靠近邊界時柔和轉回池內
+      let desired = f.wanderAngle;
+      if (f.x < margin || f.x > vw - margin || f.y < margin || f.y > vh - margin) {
+        desired = Math.atan2(vh * 0.5 - f.y, vw * 0.5 - f.x) + (Math.sin(tSec + f.id * 2) * 0.35);
+        f.wanderAngle = desired;
+      }
+
+      // 最短角度差平滑轉向
+      let diff = desired - f.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const turn = Math.max(-f.turnRate * dt, Math.min(f.turnRate * dt, diff * 1.4 * dt));
+      f.angle += turn;
+
+      // 水深深度循環（0 = 靠近水面較大較亮，1 = 潛入深水較小較暗）
+      const rawDepth = 0.5 + 0.34 * Math.sin(tSec * f.depthFreq1 + f.depthPhase) + 0.16 * Math.sin(tSec * f.depthFreq2 + f.depthPhase * 1.7);
+      f.depth = Math.max(0.04, Math.min(0.96, rawDepth));
+
+      // 淺水游得稍輕快，深水較沉靜悠緩
+      const speedScale = 1.08 - f.depth * 0.34;
+      const speed = f.baseSpeed * speedScale;
+      f.x += Math.cos(f.angle) * speed * dt;
+      f.y += Math.sin(f.angle) * speed * dt;
+
+      // 游動擺尾與胸鰭律動
+      f.swimPhase += dt * (f.swimFreq + Math.abs(turn) * 18);
+      const tailDeg = Math.sin(f.swimPhase) * 18 + (turn / Math.max(0.001, dt)) * 12;
+      const finDeg = Math.sin(f.swimPhase * 0.72 + 0.8) * 11;
+
+      // 景深視覺：潛越深越縮小、越染上深水青暗色、透明度略降
+      const depthScale = f.baseScale * (1.06 - f.depth * 0.46);
+      const depthTintAlpha = Math.max(0, Math.min(0.64, f.depth * 0.66));
+      const fishOpacity = (1.0 - f.depth * 0.24).toFixed(3);
+
+      // 投影視差：淺水時魚離池底遠、影子偏移較大；深水時影子貼近魚身
+      const shadowDx = (1.0 - f.depth) * 18 + 3;
+      const shadowDy = (1.0 - f.depth) * 24 + 5;
+      const shadowOpacity = (0.48 - f.depth * 0.16).toFixed(3);
+
+      const deg = (f.angle * 180) / Math.PI;
+      f.dom.root.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
+      f.dom.bodyWrap.setAttribute("transform", `rotate(${deg.toFixed(1)}) scale(${depthScale.toFixed(3)})`);
+      f.dom.bodyWrap.setAttribute("opacity", fishOpacity);
+
+      f.dom.shadow.setAttribute(
+        "transform",
+        `translate(${shadowDx.toFixed(1)} ${shadowDy.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${(depthScale * 0.96).toFixed(3)})`
+      );
+      f.dom.shadow.setAttribute("opacity", shadowOpacity);
+
+      f.dom.tailG.setAttribute("transform", `translate(${f.dom.tailOffsetX} 0) rotate(${tailDeg.toFixed(1)})`);
+      if (f.dom.shadowTail) {
+        f.dom.shadowTail.setAttribute("transform", `translate(${f.dom.tailOffsetX} 0) rotate(${tailDeg.toFixed(1)})`);
+      }
+      f.dom.finLeftG.setAttribute("transform", `rotate(${(-finDeg).toFixed(1)} 12 -10)`);
+      f.dom.finRightG.setAttribute("transform", `rotate(${finDeg.toFixed(1)} 12 10)`);
+
+      for (let k = 0; k < f.dom.depthTints.length; k++) {
+        if (f.dom.depthTints[k]) {
+          f.dom.depthTints[k].setAttribute("fill-opacity", depthTintAlpha.toFixed(3));
+        }
+      }
+
+      // 游到淺水處時輕輕擾動真實水面漣漪
+      f.rippleCooldown -= dt;
+      if (f.depth < 0.28 && f.rippleCooldown <= 0) {
+        f.rippleCooldown = 0.28;
+        injectDroplet(f.x, f.y, 2.6, 0.26, true);
+      }
+    }
+
+    // 依水深由深到淺排列（淺水魚游在深水魚上方）
+    const ordered = pondFishes.slice().sort((a, b) => b.depth - a.depth);
+    let needReorder = false;
+    for (let i = 0; i < ordered.length; i++) {
+      if (fishLayerEl.children[i] !== ordered[i].dom.root) {
+        needReorder = true;
+        break;
+      }
+    }
+    if (needReorder) {
+      ordered.forEach((f) => fishLayerEl.appendChild(f.dom.root));
+    }
+  }
+
   function initSimulationGrid() {
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
@@ -1135,22 +1654,20 @@
     const cw = Math.max(1, Math.round(vw * dpr));
     const ch = Math.max(1, Math.round(vh * dpr));
 
-    bgCanvas.width = cw;
-    bgCanvas.height = ch;
-    fgCanvas.width = cw;
-    fgCanvas.height = ch;
+    if (fgCanvas) {
+      fgCanvas.width = cw;
+      fgCanvas.height = ch;
+    }
 
-    if (useWebGL && bgGL && fgGL) {
-      [bgGL, fgGL].forEach((pass) => {
-        const gl = pass.gl;
-        gl.viewport(0, 0, cw, ch);
-        gl.bindTexture(gl.TEXTURE_2D, pass.tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simW, simH, 0, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
-      });
-    } else if (fallbackBgCtx && fallbackFgCtx) {
-      fallbackBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildPondSvg(vw, vh);
+
+    if (useWebGL && fgGL) {
+      const gl = fgGL.gl;
+      gl.viewport(0, 0, cw, ch);
+      gl.bindTexture(gl.TEXTURE_2D, fgGL.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, simW, simH, 0, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
+    } else if (fallbackFgCtx) {
       fallbackFgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintStaticStarryMirror(fallbackBgCtx, vw, vh, false);
     }
 
     cardsNeedRefresh = true;
@@ -1286,55 +1803,25 @@
     waveTexDirty = true;
   }
 
-  function renderWebGL(elapsedSec) {
-    const vw = bgCanvas.width;
-    const vh = bgCanvas.height;
+  function renderWebGL() {
+    if (!fgGL) return;
     const uploadTex = waveTexDirty;
     waveTexDirty = false;
 
-    // 1. 背景天空鏡面反射層
-    {
-      const gl = bgGL.gl;
-      gl.useProgram(bgGL.prog);
+    // 前景透明 3D 液態波紋光影層（靜止時免繪製）
+    const gl = fgGL.gl;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (waveEnergy > 0.00018) {
+      gl.useProgram(fgGL.prog);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, bgGL.tex);
+      gl.bindTexture(gl.TEXTURE_2D, fgGL.tex);
       if (uploadTex) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
       }
-      gl.uniform1i(bgGL.uWave, 0);
-      if (bgGL.bgTex && bgGL.uBgTex) {
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, bgGL.bgTex);
-        gl.uniform1i(bgGL.uBgTex, 1);
-        gl.uniform1f(bgGL.uHasBgTex, bgImageReady ? 1.0 : 0.0);
-        gl.uniform2f(
-          bgGL.uBgSize,
-          bgImageEl && bgImageEl.naturalWidth ? bgImageEl.naturalWidth : vw,
-          bgImageEl && bgImageEl.naturalHeight ? bgImageEl.naturalHeight : vh
-        );
-      }
-      gl.uniform2f(bgGL.uRes, vw, vh);
-      gl.uniform2f(bgGL.uTexel, 1.0 / simW, 1.0 / simH);
-      gl.uniform1f(bgGL.uTime, elapsedSec);
+      gl.uniform1i(fgGL.uWave, 0);
+      gl.uniform2f(fgGL.uTexel, 1.0 / simW, 1.0 / simH);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-
-    // 2. 前景透明 3D 液態波紋光影層（靜止時免繪製）
-    {
-      const gl = fgGL.gl;
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      if (waveEnergy > 0.00018) {
-        gl.useProgram(fgGL.prog);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, fgGL.tex);
-        if (uploadTex) {
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, simW, simH, gl.RGBA, gl.UNSIGNED_BYTE, waveTexData);
-        }
-        gl.uniform1i(fgGL.uWave, 0);
-        gl.uniform2f(fgGL.uTexel, 1.0 / simW, 1.0 / simH);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
     }
   }
 
@@ -1462,23 +1949,26 @@
       rafId = 0;
       return;
     }
-    if (!isPaused()) {
-      const elapsedSec = (now - startTime) * 0.001;
+    const dt = lastLoopNow ? Math.min(0.05, Math.max(0.001, (now - lastLoopNow) * 0.001)) : 0.016;
+    lastLoopNow = now;
 
-      // 閒置自動降落微幅星露水滴，維持湖面生氣
-      if (now - ambientTimer > 3800 && waveEnergy < 0.012) {
+    if (!isPaused()) {
+      updatePondFishes(dt, now);
+
+      // 閒置自動降落微幅荷露水滴，維持池面生氣
+      if (now - ambientTimer > 4200 && waveEnergy < 0.012) {
         ambientTimer = now;
-        const ax = window.innerWidth * (0.14 + Math.random() * 0.72);
-        const ay = window.innerHeight * (0.14 + Math.random() * 0.72);
-        injectDroplet(ax, ay, 4.6, 0.85, false);
+        const ax = window.innerWidth * (0.16 + Math.random() * 0.68);
+        const ay = window.innerHeight * (0.16 + Math.random() * 0.68);
+        injectDroplet(ax, ay, 4.4, 0.78, false);
       }
 
       if (waveEnergy > 0.00012) {
         stepShallowWater(2);
       }
 
-      if (useWebGL && bgGL && fgGL) {
-        renderWebGL(elapsedSec);
+      if (useWebGL && fgGL) {
+        renderWebGL();
       }
 
       updateCardBuoyancy(now);
@@ -1545,7 +2035,7 @@
       const mote = document.createElement("div");
       mote.className = "sm-orbit-mote";
       mote.setAttribute("aria-hidden", "true");
-      mote.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 0 L9.8 6.2 L16 8 L9.8 9.8 L8 16 L6.2 9.8 L0 8 L6.2 6.2 Z" fill="#e0f2fe"/></svg>`;
+      mote.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12"><circle cx="8" cy="8" r="4.8" fill="#ecfccb" fill-opacity="0.88"/><circle cx="6.6" cy="6.4" r="1.6" fill="#ffffff"/></svg>`;
       card.appendChild(mote);
       if (taskResizeObserver) taskResizeObserver.observe(card);
       taskMotes.set(card, {
@@ -1607,18 +2097,16 @@
     if (active) return;
     active = true;
     startTime = performance.now();
+    lastLoopNow = startTime;
     ambientTimer = startTime;
     ensureThemeStyle();
 
     rootLayer = document.createElement("div");
     rootLayer.id = `${THEME_ID}-runtime-root`;
 
-    const bgWrap = document.createElement("div");
-    bgWrap.className = "sm-stage-bg";
-    bgWrap.setAttribute("aria-hidden", "true");
-    bgCanvas = document.createElement("canvas");
-    bgCanvas.className = "sm-water-canvas";
-    bgWrap.appendChild(bgCanvas);
+    bgWrapEl = document.createElement("div");
+    bgWrapEl.className = "sm-stage-bg";
+    bgWrapEl.setAttribute("aria-hidden", "true");
 
     const fgWrap = document.createElement("div");
     fgWrap.className = "sm-stage-fg";
@@ -1627,26 +2115,21 @@
     fgCanvas.className = "sm-water-canvas";
     fgWrap.appendChild(fgCanvas);
 
-    rootLayer.appendChild(bgWrap);
+    rootLayer.appendChild(bgWrapEl);
     rootLayer.appendChild(fgWrap);
     document.body.appendChild(rootLayer);
 
-    bgGL = createWebGLPass(bgCanvas, FRAG_BG_SRC, false);
     fgGL = createWebGLPass(fgCanvas, FRAG_FG_SRC, true);
-    useWebGL = Boolean(bgGL && fgGL);
+    useWebGL = Boolean(fgGL);
 
     if (!useWebGL) {
-      destroyWebGLPass(bgGL);
       destroyWebGLPass(fgGL);
-      bgGL = null;
       fgGL = null;
-      fallbackBgCtx = bgCanvas.getContext("2d");
       fallbackFgCtx = fgCanvas.getContext("2d");
     }
 
     initSimulationGrid();
     injectSettingsIcons();
-    loadCustomBgImage();
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -1728,6 +2211,11 @@
       rootLayer.remove();
       rootLayer = null;
     }
+    bgWrapEl = null;
+    pondSvgEl = null;
+    fishLayerEl = null;
+    pondFishes = [];
+    lastLoopNow = 0;
     bgCanvas = null;
     fgCanvas = null;
     bufCurr = null;
