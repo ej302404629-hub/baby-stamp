@@ -1530,15 +1530,26 @@
     ctx.fillStyle = lightGrad;
     ctx.fillRect(x, y, width, height);
 
-    // 左側斜向反光（與 CSS 115deg 對齊）
-    const sheenSpan = width * 0.36;
-    const sheenGrad = ctx.createLinearGradient(x, y, x + sheenSpan, y + sheenSpan * 0.466);
-    sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0.5)");
-    sheenGrad.addColorStop(0.38, "rgba(255, 255, 255, 0.24)");
-    sheenGrad.addColorStop(0.43, "rgba(255, 255, 255, 0.02)");
-    sheenGrad.addColorStop(0.52, "rgba(255, 255, 255, 0.36)");
-    sheenGrad.addColorStop(0.74, "rgba(255, 255, 255, 0.1)");
-    sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    // 左側斜向銳利反光（與 CSS 132deg 對齊）
+    const sheenRad = (132 * Math.PI) / 180;
+    const sheenDx = Math.sin(sheenRad);
+    const sheenDy = -Math.cos(sheenRad);
+    const sheenHalf = (width * Math.abs(sheenDx) + height * Math.abs(sheenDy)) / 2;
+    const sheenCx = x + width / 2;
+    const sheenCy = y + height / 2;
+    const sheenGrad = ctx.createLinearGradient(
+      sheenCx - sheenDx * sheenHalf,
+      sheenCy - sheenDy * sheenHalf,
+      sheenCx + sheenDx * sheenHalf,
+      sheenCy + sheenDy * sheenHalf
+    );
+    sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0.44)");
+    sheenGrad.addColorStop(0.26, "rgba(255, 255, 255, 0.34)");
+    sheenGrad.addColorStop(0.264, "rgba(255, 255, 255, 0)");
+    sheenGrad.addColorStop(0.305, "rgba(255, 255, 255, 0)");
+    sheenGrad.addColorStop(0.309, "rgba(255, 255, 255, 0.3)");
+    sheenGrad.addColorStop(0.43, "rgba(255, 255, 255, 0.2)");
+    sheenGrad.addColorStop(0.434, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = sheenGrad;
     ctx.fillRect(x, y, width, height);
 
