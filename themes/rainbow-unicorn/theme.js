@@ -11,8 +11,6 @@
   };
   const BIG_REWARD_MEDIA = {
     src: "themes/rainbow-unicorn/redeem.mp4?v=20261216",
-    loopStart: 1.85,
-    loopEnd: 2.8,
     revealTime: 7.75
   };
   const MORANDI_RAINBOW_PALETTE = [
@@ -774,61 +772,6 @@
         57% { opacity: 0.9; transform: scale(1) translateY(-8px); }
         64%, 100% { opacity: 0; transform: scale(0.5) translateY(-14px); }
       }
-      /* 大獎勵兌換影片：全螢幕點擊熱區與提示 */
-      html[data-theme="${THEME_ID}"] .ru-bigreward-hit {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        background: transparent;
-        border: none;
-        padding: 0 0 max(12vh, 84px);
-        cursor: pointer;
-        pointer-events: auto;
-        -webkit-tap-highlight-color: transparent;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        z-index: 12;
-      }
-      html[data-theme="${THEME_ID}"] .ru-bigreward-pulse {
-        position: absolute;
-        left: 50%;
-        top: 48%;
-        width: min(56vw, 240px);
-        height: min(56vw, 240px);
-        transform: translate(-50%, -50%);
-        border-radius: 50%;
-        border: 3px solid rgba(255, 255, 255, 0.85);
-        box-shadow: 0 0 24px rgba(255, 134, 200, 0.55), inset 0 0 18px rgba(179, 140, 255, 0.35);
-        animation: ruBigRewardPulse 1.6s ease-out infinite;
-        pointer-events: none;
-      }
-      html[data-theme="${THEME_ID}"] .ru-bigreward-hint {
-        position: relative;
-        margin-bottom: -14px;
-        padding: 10px 20px;
-        border-radius: 999px;
-        background: linear-gradient(135deg, rgba(255, 134, 200, 0.94) 0%, rgba(179, 140, 255, 0.94) 55%, rgba(115, 210, 255, 0.94) 100%);
-        color: #ffffff;
-        font-size: 16px;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        border: 2px solid rgba(255, 255, 255, 0.92);
-        box-shadow: 0 6px 20px rgba(140, 92, 214, 0.42);
-        animation: ruBigRewardHintBob 1.4s ease-in-out infinite;
-        pointer-events: none;
-        white-space: nowrap;
-      }
-      @keyframes ruBigRewardPulse {
-        0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.76); }
-        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.24); }
-      }
-      @keyframes ruBigRewardHintBob {
-        0%, 100% { transform: translateY(0px) scale(1); }
-        50% { transform: translateY(-6px) scale(1.04); }
-      }
-
       @media (prefers-reduced-motion: reduce) {
         #${THEME_ID}-bg-layer .ru-cloud-drift-a,
         #${THEME_ID}-bg-layer .ru-cloud-drift-b,
@@ -2722,9 +2665,7 @@
     ensureThemeStyle();
 
     const { video, stage } = ctx;
-    let phase = "intro";
-    let loopDir = 1;
-    let lastSeekTs = 0;
+    let revealed = false;
     let cleaned = false;
     let rafId = 0;
 
@@ -2746,88 +2687,35 @@
     };
 
     const triggerReveal = () => {
-      if (cleaned || phase === "revealed") return;
-      phase = "revealed";
+      if (cleaned || revealed) return;
+      revealed = true;
       stopLoop();
       stage.innerHTML = "";
       if (typeof ctx.triggerFlash === "function") ctx.triggerFlash();
       if (typeof ctx.defaultReveal === "function") ctx.defaultReveal();
     };
 
-    const showUnicornTapPrompt = () => {
-      if (cleaned || phase !== "waiting") return;
-      stage.innerHTML = `
-        <button type="button" class="ru-bigreward-hit" aria-label="點擊螢幕繼續播放">
-          <span class="ru-bigreward-pulse" aria-hidden="true"></span>
-          <span class="ru-bigreward-hint">✨ 點一下螢幕施展魔法 ✨</span>
-        </button>`;
-      const hitBtn = stage.querySelector(".ru-bigreward-hit");
-      if (hitBtn) {
-        hitBtn.addEventListener("click", () => {
-          if (cleaned || phase !== "waiting") return;
-          phase = "playing";
-          loopDir = 1;
-          stage.innerHTML = "";
-          safePlay();
-          if (!rafId) rafId = requestAnimationFrame(tick);
-        }, { once: true });
-      }
-    };
-
     const checkTimeline = () => {
-      if (cleaned) return;
+      if (cleaned || revealed) return;
       const t = video.currentTime || 0;
-      if (phase === "intro" && t >= BIG_REWARD_MEDIA.loopStart) {
-        phase = "waiting";
-        loopDir = 1;
-        showUnicornTapPrompt();
-      } else if (phase === "waiting" && loopDir === 1 && t >= BIG_REWARD_MEDIA.loopEnd) {
-        loopDir = -1;
-        lastSeekTs = performance.now();
-        video.pause();
-        try {
-          video.currentTime = BIG_REWARD_MEDIA.loopEnd;
-        } catch (_) {}
-      } else if (phase === "playing" && t >= BIG_REWARD_MEDIA.revealTime) {
+      if (t >= BIG_REWARD_MEDIA.revealTime) {
         triggerReveal();
       }
     };
 
-    const tick = (now) => {
-      if (cleaned || phase === "revealed") {
+    const tick = () => {
+      if (cleaned || revealed) {
         rafId = 0;
         return;
       }
-      if (phase === "waiting" && loopDir === -1) {
-        const ts = typeof now === "number" ? now : performance.now();
-        const elapsed = ts - lastSeekTs;
-        if (elapsed >= 40 && !video.seeking) {
-          const stepSec = Math.min(0.08, elapsed / 1000);
-          const nextTime = Math.max(
-            BIG_REWARD_MEDIA.loopStart,
-            (video.currentTime || BIG_REWARD_MEDIA.loopEnd) - stepSec
-          );
-          lastSeekTs = ts;
-          try {
-            video.currentTime = nextTime;
-          } catch (_) {}
-          if (nextTime <= BIG_REWARD_MEDIA.loopStart + 0.02) {
-            loopDir = 1;
-            safePlay();
-          }
-        }
-      } else {
-        checkTimeline();
-      }
-      if (!cleaned && phase !== "revealed") {
+      checkTimeline();
+      if (!cleaned && !revealed) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
     const onEnded = () => {
-      if (phase === "playing") {
-        triggerReveal();
-      }
+      triggerReveal();
     };
 
     const cleanup = () => {
