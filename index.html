@@ -3591,18 +3591,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      min-width: 92px;
-      height: 42px;
-      padding: 0 22px;
-      border-radius: var(--early-frame-radius, 14px);
+      gap: 4px;
+      min-width: 0;
+      height: auto;
+      padding: 4px 10px;
+      border-radius: var(--early-frame-radius, 10px);
       border: var(--early-frame-border, 2px solid rgba(255, 255, 255, 0.88));
-      background: var(--early-frame-bg, var(--theme-color));
-      color: var(--early-frame-color, var(--theme-btn-text, #ffffff));
+      background: #ef4444;
+      color: #ffffff;
       font-size: 15px;
       font-weight: 800;
+      line-height: 1.25;
       letter-spacing: 1px;
-      box-shadow: var(--early-frame-shadow, 0 6px 18px rgba(0, 0, 0, 0.18));
+      box-shadow: var(--early-frame-shadow, 0 4px 12px rgba(0, 0, 0, 0.16));
       cursor: pointer;
       overflow: visible;
       touch-action: none;
@@ -3617,15 +3618,15 @@
       transform: scale(0.96);
     }
     .early-frame-btn.is-sim-exit {
-      background: var(--early-frame-exit-bg, #ef4444);
+      background: var(--early-frame-exit-bg, #dc2626);
       color: var(--early-frame-exit-color, #ffffff);
       border: var(--early-frame-exit-border, 2px solid rgba(255, 255, 255, 0.92));
     }
     .early-frame-progress-svg {
       position: absolute;
-      inset: -3px;
-      width: calc(100% + 6px);
-      height: calc(100% + 6px);
+      inset: -4px;
+      width: calc(100% + 8px);
+      height: calc(100% + 8px);
       pointer-events: none;
       overflow: visible;
       opacity: 0;
@@ -3636,17 +3637,17 @@
     }
     .early-frame-progress-track {
       fill: none;
-      stroke: rgba(255, 255, 255, 0.35);
-      stroke-width: 3.5;
+      stroke: rgba(125, 211, 252, 0.35);
+      stroke-width: 6;
     }
     .early-frame-progress-bar {
       fill: none;
-      stroke: var(--early-frame-progress-color, #fde047);
-      stroke-width: 4;
+      stroke: var(--early-frame-progress-color, #7dd3fc);
+      stroke-width: 6.5;
       stroke-linecap: round;
       stroke-dasharray: 100 100;
       stroke-dashoffset: 100;
-      filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.8));
+      filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));
     }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
@@ -15278,17 +15279,17 @@
       if (!svg) return null;
       const w = Math.max(20, Math.round(btn.offsetWidth));
       const h = Math.max(20, Math.round(btn.offsetHeight));
-      const pad = 3;
+      const pad = 4;
       const vw = w + pad * 2;
       const vh = h + pad * 2;
-      const rawRadius = parseFloat(window.getComputedStyle(btn).borderRadius) || 14;
-      const rx = Math.min((vh - 4) / 2, rawRadius + 1);
+      const rawRadius = parseFloat(window.getComputedStyle(btn).borderRadius) || 10;
+      const rx = Math.min((vh - 6) / 2, rawRadius + 1.5);
       svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
       svg.querySelectorAll("rect").forEach((rect) => {
-        rect.setAttribute("x", "2");
-        rect.setAttribute("y", "2");
-        rect.setAttribute("width", String(vw - 4));
-        rect.setAttribute("height", String(vh - 4));
+        rect.setAttribute("x", "3");
+        rect.setAttribute("y", "3");
+        rect.setAttribute("width", String(vw - 6));
+        rect.setAttribute("height", String(vh - 6));
         rect.setAttribute("rx", String(rx));
         rect.setAttribute("ry", String(rx));
       });
