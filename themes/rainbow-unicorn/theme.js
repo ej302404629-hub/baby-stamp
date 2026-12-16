@@ -10,7 +10,7 @@
     hideSvgSceneOnVideo: true
   };
   const BIG_REWARD_MEDIA = {
-    src: "themes/rainbow-unicorn/redeem.mp4?v=20261216_2",
+    src: "themes/rainbow-unicorn/redeem.mp4?v=20261216_3",
     revealTime: 7.75
   };
   const MORANDI_RAINBOW_PALETTE = [
