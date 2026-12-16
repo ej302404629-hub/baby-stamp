@@ -15,13 +15,13 @@
     revealTime: 7.55
   };
   const MORANDI_RAINBOW_PALETTE = [
-    { bg: "#fad3d6", border: "#e8a5ab" }, // 柔彩紅
-    { bg: "#fde0c8", border: "#f0be96" }, // 柔彩橙
-    { bg: "#fbf0c2", border: "#e8d589" }, // 柔彩黃
-    { bg: "#d3f0dc", border: "#a2d8b4" }, // 柔彩綠
-    { bg: "#cee9f8", border: "#98cbe8" }, // 柔彩藍
-    { bg: "#d5dcf8", border: "#a4b3ea" }, // 柔彩靛
-    { bg: "#e8d5f7", border: "#caa7e6" }  // 柔彩紫
+    { bg: "#ffa8c2", border: "#f27aa0" }, // 彩虹紅
+    { bg: "#ffc48c", border: "#f09d54" }, // 彩虹橙
+    { bg: "#ffe885", border: "#e8c448" }, // 彩虹黃
+    { bg: "#98ebb8", border: "#5ec98c" }, // 彩虹綠
+    { bg: "#92d9ff", border: "#59b5eb" }, // 彩虹藍
+    { bg: "#a6b8ff", border: "#758ce8" }, // 彩虹靛
+    { bg: "#cca8ff", border: "#a478eb" }  // 彩虹紫
   ];
   const MORANDI_RAINBOW_CYCLE = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
 
