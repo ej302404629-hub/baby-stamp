@@ -10,9 +10,10 @@
     hideSvgSceneOnVideo: true
   };
   const BIG_REWARD_MEDIA = {
-    src: "themes/rainbow-unicorn/redeem.mp4",
-    pauseTime: 1.8,
-    revealTime: 7.55
+    src: "themes/rainbow-unicorn/redeem.mp4?v=20261216",
+    loopStart: 1.85,
+    loopEnd: 2.8,
+    revealTime: 7.75
   };
   const MORANDI_RAINBOW_PALETTE = [
     { bg: "#ffa8c2", border: "#f27aa0" }, // 彩虹紅
@@ -773,17 +774,15 @@
         57% { opacity: 0.9; transform: scale(1) translateY(-8px); }
         64%, 100% { opacity: 0; transform: scale(0.5) translateY(-14px); }
       }
-      /* 大獎勵兌換影片：點擊彩虹獨角獸熱區與提示 */
+      /* 大獎勵兌換影片：全螢幕點擊熱區與提示 */
       html[data-theme="${THEME_ID}"] .ru-bigreward-hit {
         position: absolute;
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%);
-        width: min(86vw, 420px);
-        height: min(46vh, 420px);
+        inset: 0;
+        width: 100%;
+        height: 100%;
         background: transparent;
         border: none;
-        padding: 0;
+        padding: 0 0 max(12vh, 84px);
         cursor: pointer;
         pointer-events: auto;
         -webkit-tap-highlight-color: transparent;
@@ -2724,6 +2723,8 @@
 
     const { video, stage } = ctx;
     let phase = "intro";
+    let loopDir = 1;
+    let lastSeekTs = 0;
     let cleaned = false;
     let rafId = 0;
 
@@ -2756,18 +2757,19 @@
     const showUnicornTapPrompt = () => {
       if (cleaned || phase !== "waiting") return;
       stage.innerHTML = `
-        <button type="button" class="ru-bigreward-hit" aria-label="點擊彩虹獨角獸繼續播放">
+        <button type="button" class="ru-bigreward-hit" aria-label="點擊螢幕繼續播放">
           <span class="ru-bigreward-pulse" aria-hidden="true"></span>
-          <span class="ru-bigreward-hint">✨ 點一下彩虹獨角獸 ✨</span>
+          <span class="ru-bigreward-hint">✨ 點一下螢幕施展魔法 ✨</span>
         </button>`;
       const hitBtn = stage.querySelector(".ru-bigreward-hit");
       if (hitBtn) {
         hitBtn.addEventListener("click", () => {
           if (cleaned || phase !== "waiting") return;
           phase = "playing";
+          loopDir = 1;
           stage.innerHTML = "";
           safePlay();
-          rafId = requestAnimationFrame(tick);
+          if (!rafId) rafId = requestAnimationFrame(tick);
         }, { once: true });
       }
     };
@@ -2775,26 +2777,49 @@
     const checkTimeline = () => {
       if (cleaned) return;
       const t = video.currentTime || 0;
-      if (phase === "intro" && t >= BIG_REWARD_MEDIA.pauseTime) {
+      if (phase === "intro" && t >= BIG_REWARD_MEDIA.loopStart) {
         phase = "waiting";
-        stopLoop();
+        loopDir = 1;
+        showUnicornTapPrompt();
+      } else if (phase === "waiting" && loopDir === 1 && t >= BIG_REWARD_MEDIA.loopEnd) {
+        loopDir = -1;
+        lastSeekTs = performance.now();
         video.pause();
         try {
-          video.currentTime = BIG_REWARD_MEDIA.pauseTime;
+          video.currentTime = BIG_REWARD_MEDIA.loopEnd;
         } catch (_) {}
-        showUnicornTapPrompt();
       } else if (phase === "playing" && t >= BIG_REWARD_MEDIA.revealTime) {
         triggerReveal();
       }
     };
 
-    const tick = () => {
-      if (cleaned || phase === "waiting" || phase === "revealed") {
+    const tick = (now) => {
+      if (cleaned || phase === "revealed") {
         rafId = 0;
         return;
       }
-      checkTimeline();
-      if (!cleaned && (phase === "intro" || phase === "playing")) {
+      if (phase === "waiting" && loopDir === -1) {
+        const ts = typeof now === "number" ? now : performance.now();
+        const elapsed = ts - lastSeekTs;
+        if (elapsed >= 40 && !video.seeking) {
+          const stepSec = Math.min(0.08, elapsed / 1000);
+          const nextTime = Math.max(
+            BIG_REWARD_MEDIA.loopStart,
+            (video.currentTime || BIG_REWARD_MEDIA.loopEnd) - stepSec
+          );
+          lastSeekTs = ts;
+          try {
+            video.currentTime = nextTime;
+          } catch (_) {}
+          if (nextTime <= BIG_REWARD_MEDIA.loopStart + 0.02) {
+            loopDir = 1;
+            safePlay();
+          }
+        }
+      } else {
+        checkTimeline();
+      }
+      if (!cleaned && phase !== "revealed") {
         rafId = requestAnimationFrame(tick);
       }
     };
