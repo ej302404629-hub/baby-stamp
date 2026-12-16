@@ -17,10 +17,20 @@
   let active = false;
 
   // DOM & 渲染狀態
+  const RIPPLE_MODE_KEY = `${THEME_ID}-ripple-mode`;
+  let rippleMode = "realistic"; // "realistic" | "handdrawn"
+  try {
+    const savedMode = localStorage.getItem(RIPPLE_MODE_KEY);
+    if (savedMode === "handdrawn" || savedMode === "realistic") rippleMode = savedMode;
+  } catch (_) {}
+
   let rootLayer = null;
   let bgWrapEl = null;
   let pondSvgEl = null;
   let fishLayerEl = null;
+  let rippleLayerEl = null;
+  let rippleToggleBtn = null;
+  let handRipples = [];
   let pondFishes = [];
   let pondW = 0;
   let pondH = 0;
@@ -148,6 +158,44 @@
         0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
         50% { transform: translate3d(0, -1.5px, 0) rotate(5deg); }
       }
+      /* 左下角漣漪風格切換小按鈕 */
+      html[data-theme="${THEME_ID}"] .sm-ripple-toggle-btn {
+        position: fixed;
+        left: 12px;
+        bottom: 14px;
+        z-index: 30;
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(217, 249, 157, 0.65);
+        background: rgba(14, 62, 46, 0.84);
+        color: #f7fee7;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease;
+      }
+      html[data-theme="${THEME_ID}"] .sm-ripple-toggle-btn:active {
+        transform: scale(0.94);
+      }
+      html[data-theme="${THEME_ID}"] .sm-ripple-toggle-btn[data-mode="handdrawn"] {
+        background: rgba(44, 134, 68, 0.88);
+        border-color: rgba(254, 240, 138, 0.82);
+        color: #fefce8;
+      }
+      html[data-theme="${THEME_ID}"] .sm-ripple-toggle-btn svg {
+        width: 14px;
+        height: 14px;
+        display: block;
+        flex-shrink: 0;
+      }
 
       /* 歷史畫框星芒閃爍（匯出時停用） */
       html[data-theme="${THEME_ID}"] .sm-frame-twinkle {
@@ -258,7 +306,7 @@
   }
 
   /* ========================================================================
-     1. 畫框：流動水銀與水晶切面「水鏡銀框」
+     1. 畫框：手繪荷塘「青竹荷韻框」（竹節邊框 + 四角荷葉小蓮花）
      ======================================================================== */
   function getFrameHTML(context = "history") {
     ensureThemeStyle();
@@ -272,90 +320,98 @@
       <div class="history-wood-frame" aria-hidden="true">
         <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none" overflow="hidden">
           <defs>
-            <linearGradient id="sm_rt_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="22%" stop-color="#e0f2fe"/>
-              <stop offset="50%" stop-color="#c084fc"/>
-              <stop offset="78%" stop-color="#bae6fd"/>
-              <stop offset="100%" stop-color="#94a3b8"/>
-            </linearGradient>
-            <linearGradient id="sm_rt_v_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
-              <stop offset="48%" stop-color="#7dd3fc" stop-opacity="0.22"/>
-              <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.65"/>
+            <linearGradient id="sm_rt_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#bef264"/>
+              <stop offset="28%" stop-color="#65a30d"/>
+              <stop offset="68%" stop-color="#2f7d44"/>
+              <stop offset="100%" stop-color="#14452f"/>
             </linearGradient>
           </defs>
-          <rect x="0" y="1" width="300" height="16" rx="2" fill="url(#sm_rt_${seq})"/>
-          <rect x="0" y="1" width="300" height="16" fill="url(#sm_rt_v_${seq})"/>
-          <path d="M0 9 Q 38 4 75 9 T 150 9 T 225 9 T 300 9" fill="none" stroke="#ffffff" stroke-opacity="0.62" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-          <line x1="0" y1="2.2" x2="300" y2="2.2" stroke="#f8fafc" stroke-opacity="0.85" stroke-width="1" vector-effect="non-scaling-stroke"/>
-          <line x1="0" y1="15.8" x2="300" y2="15.8" stroke="#312e81" stroke-opacity="0.75" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect x="0" y="1.5" width="300" height="15" rx="3" fill="url(#sm_rt_${seq})"/>
+          <line x1="0" y1="4.2" x2="300" y2="4.2" stroke="#ecfccb" stroke-opacity="0.65" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+          <line x1="0" y1="15.5" x2="300" y2="15.5" stroke="#0c2e22" stroke-opacity="0.75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+          <g stroke="#14452f" stroke-opacity="0.7" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <line x1="76" y1="1.5" x2="76" y2="16.5"/>
+            <line x1="150" y1="1.5" x2="150" y2="16.5"/>
+            <line x1="224" y1="1.5" x2="224" y2="16.5"/>
+          </g>
+          <g stroke="#d9f99d" stroke-opacity="0.72" stroke-width="1.1" vector-effect="non-scaling-stroke">
+            <line x1="78.5" y1="2.2" x2="78.5" y2="15.8"/>
+            <line x1="152.5" y1="2.2" x2="152.5" y2="15.8"/>
+            <line x1="226.5" y1="2.2" x2="226.5" y2="15.8"/>
+          </g>
         </svg>
 
         <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none" overflow="hidden">
           <defs>
-            <linearGradient id="sm_rb_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="25%" stop-color="#bae6fd"/>
-              <stop offset="50%" stop-color="#f0abfc"/>
-              <stop offset="75%" stop-color="#e0f2fe"/>
-              <stop offset="100%" stop-color="#94a3b8"/>
-            </linearGradient>
-            <linearGradient id="sm_rb_v_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#312e81" stop-opacity="0.58"/>
-              <stop offset="52%" stop-color="#7dd3fc" stop-opacity="0.25"/>
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.68"/>
+            <linearGradient id="sm_rb_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#14452f"/>
+              <stop offset="32%" stop-color="#2f7d44"/>
+              <stop offset="72%" stop-color="#65a30d"/>
+              <stop offset="100%" stop-color="#bef264"/>
             </linearGradient>
           </defs>
-          <rect x="0" y="1" width="300" height="16" rx="2" fill="url(#sm_rb_${seq})"/>
-          <rect x="0" y="1" width="300" height="16" fill="url(#sm_rb_v_${seq})"/>
-          <path d="M0 9 Q 38 14 75 9 T 150 9 T 225 9 T 300 9" fill="none" stroke="#e0f2fe" stroke-opacity="0.58" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-          <line x1="0" y1="2.2" x2="300" y2="2.2" stroke="#312e81" stroke-opacity="0.7" stroke-width="1" vector-effect="non-scaling-stroke"/>
-          <line x1="0" y1="15.8" x2="300" y2="15.8" stroke="#f8fafc" stroke-opacity="0.82" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect x="0" y="1.5" width="300" height="15" rx="3" fill="url(#sm_rb_${seq})"/>
+          <line x1="0" y1="2.5" x2="300" y2="2.5" stroke="#0c2e22" stroke-opacity="0.75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+          <line x1="0" y1="13.8" x2="300" y2="13.8" stroke="#ecfccb" stroke-opacity="0.62" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+          <g stroke="#14452f" stroke-opacity="0.7" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <line x1="76" y1="1.5" x2="76" y2="16.5"/>
+            <line x1="150" y1="1.5" x2="150" y2="16.5"/>
+            <line x1="224" y1="1.5" x2="224" y2="16.5"/>
+          </g>
+          <g stroke="#d9f99d" stroke-opacity="0.72" stroke-width="1.1" vector-effect="non-scaling-stroke">
+            <line x1="78.5" y1="2.2" x2="78.5" y2="15.8"/>
+            <line x1="152.5" y1="2.2" x2="152.5" y2="15.8"/>
+            <line x1="226.5" y1="2.2" x2="226.5" y2="15.8"/>
+          </g>
         </svg>
 
         <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none" overflow="hidden">
           <defs>
-            <linearGradient id="sm_rl_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="28%" stop-color="#e0f2fe"/>
-              <stop offset="56%" stop-color="#c084fc"/>
-              <stop offset="84%" stop-color="#bae6fd"/>
-              <stop offset="100%" stop-color="#94a3b8"/>
-            </linearGradient>
-            <linearGradient id="sm_rl_h_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7"/>
-              <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.2"/>
-              <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.62"/>
+            <linearGradient id="sm_rl_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#bef264"/>
+              <stop offset="28%" stop-color="#65a30d"/>
+              <stop offset="68%" stop-color="#2f7d44"/>
+              <stop offset="100%" stop-color="#14452f"/>
             </linearGradient>
           </defs>
-          <rect x="1" y="0" width="16" height="300" rx="2" fill="url(#sm_rl_${seq})"/>
-          <rect x="1" y="0" width="16" height="300" fill="url(#sm_rl_h_${seq})"/>
-          <path d="M9 0 Q 4 38 9 75 T 9 150 T 9 225 T 9 300" fill="none" stroke="#ffffff" stroke-opacity="0.56" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-          <line x1="2.2" y1="0" x2="2.2" y2="300" stroke="#f8fafc" stroke-opacity="0.82" stroke-width="1" vector-effect="non-scaling-stroke"/>
-          <line x1="15.8" y1="0" x2="15.8" y2="300" stroke="#312e81" stroke-opacity="0.72" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect x="1.5" y="0" width="15" height="300" rx="3" fill="url(#sm_rl_${seq})"/>
+          <line x1="4.2" y1="0" x2="4.2" y2="300" stroke="#ecfccb" stroke-opacity="0.62" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+          <line x1="15.5" y1="0" x2="15.5" y2="300" stroke="#0c2e22" stroke-opacity="0.75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+          <g stroke="#14452f" stroke-opacity="0.7" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <line x1="1.5" y1="78" x2="16.5" y2="78"/>
+            <line x1="1.5" y1="150" x2="16.5" y2="150"/>
+            <line x1="1.5" y1="222" x2="16.5" y2="222"/>
+          </g>
+          <g stroke="#d9f99d" stroke-opacity="0.72" stroke-width="1.1" vector-effect="non-scaling-stroke">
+            <line x1="2.2" y1="80.5" x2="15.8" y2="80.5"/>
+            <line x1="2.2" y1="152.5" x2="15.8" y2="152.5"/>
+            <line x1="2.2" y1="224.5" x2="15.8" y2="224.5"/>
+          </g>
         </svg>
 
         <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none" overflow="hidden">
           <defs>
-            <linearGradient id="sm_rr_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="28%" stop-color="#bae6fd"/>
-              <stop offset="56%" stop-color="#f0abfc"/>
-              <stop offset="84%" stop-color="#e0f2fe"/>
-              <stop offset="100%" stop-color="#94a3b8"/>
-            </linearGradient>
-            <linearGradient id="sm_rr_h_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#1e1b4b" stop-opacity="0.6"/>
-              <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.22"/>
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.7"/>
+            <linearGradient id="sm_rr_${seq}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#14452f"/>
+              <stop offset="32%" stop-color="#2f7d44"/>
+              <stop offset="72%" stop-color="#65a30d"/>
+              <stop offset="100%" stop-color="#bef264"/>
             </linearGradient>
           </defs>
-          <rect x="1" y="0" width="16" height="300" rx="2" fill="url(#sm_rr_${seq})"/>
-          <rect x="1" y="0" width="16" height="300" fill="url(#sm_rr_h_${seq})"/>
-          <path d="M9 0 Q 14 38 9 75 T 9 150 T 9 225 T 9 300" fill="none" stroke="#e0f2fe" stroke-opacity="0.56" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-          <line x1="2.2" y1="0" x2="2.2" y2="300" stroke="#312e81" stroke-opacity="0.7" stroke-width="1" vector-effect="non-scaling-stroke"/>
-          <line x1="15.8" y1="0" x2="15.8" y2="300" stroke="#f8fafc" stroke-opacity="0.82" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect x="1.5" y="0" width="15" height="300" rx="3" fill="url(#sm_rr_${seq})"/>
+          <line x1="2.5" y1="0" x2="2.5" y2="300" stroke="#0c2e22" stroke-opacity="0.75" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+          <line x1="13.8" y1="0" x2="13.8" y2="300" stroke="#ecfccb" stroke-opacity="0.62" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+          <g stroke="#14452f" stroke-opacity="0.7" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <line x1="1.5" y1="78" x2="16.5" y2="78"/>
+            <line x1="1.5" y1="150" x2="16.5" y2="150"/>
+            <line x1="1.5" y1="222" x2="16.5" y2="222"/>
+          </g>
+          <g stroke="#d9f99d" stroke-opacity="0.72" stroke-width="1.1" vector-effect="non-scaling-stroke">
+            <line x1="2.2" y1="80.5" x2="15.8" y2="80.5"/>
+            <line x1="2.2" y1="152.5" x2="15.8" y2="152.5"/>
+            <line x1="2.2" y1="224.5" x2="15.8" y2="224.5"/>
+          </g>
         </svg>
 
         ${renderCornerSVG("wood-corner-tl", seq, "tl", tw)}
@@ -367,76 +423,125 @@
 
   function renderCornerSVG(cls, seq, pos, twinkleClass) {
     const rotMap = { tl: "", tr: "translate(44 0) scale(-1 1)", bl: "translate(0 44) scale(1 -1)", br: "translate(44 44) scale(-1 -1)" };
-    const gid = `sm_c_${pos}_${seq}`;
+    const leafGid = `sm_cl_${pos}_${seq}`;
+    const lotusGid = `sm_cf_${pos}_${seq}`;
     return `
       <svg class="wood-corner ${cls}" viewBox="0 0 44 44" overflow="visible">
         <defs>
-          <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="45%" stop-color="#bae6fd"/>
-            <stop offset="100%" stop-color="#a855f7"/>
+          <radialGradient id="${leafGid}" cx="35%" cy="35%" r="72%">
+            <stop offset="0%" stop-color="#bef264"/>
+            <stop offset="55%" stop-color="#4d9e48"/>
+            <stop offset="100%" stop-color="#1b5e3a"/>
+          </radialGradient>
+          <linearGradient id="${lotusGid}" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#f97316"/>
+            <stop offset="56%" stop-color="#fb7185"/>
+            <stop offset="100%" stop-color="#ffedd5"/>
           </linearGradient>
         </defs>
         <g transform="${rotMap[pos]}">
-          <path d="M2 2 L24 2 L18 10 L10 10 L10 18 L2 24 Z" fill="url(#${gid})" stroke="#e0f2fe" stroke-width="1.2"/>
-          <path d="M12 12 C 18 12 22 16 24 21" fill="none" stroke="#7dd3fc" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
-          <circle cx="10" cy="10" r="6.5" fill="none" stroke="#e0f2fe" stroke-opacity="0.45" stroke-width="0.9"/>
-          <path class="${twinkleClass}" d="M10 1 L12 8 L19 10 L12 12 L10 19 L8 12 L1 10 L8 8 Z" fill="#ffffff" stroke="#7dd3fc" stroke-width="0.7"/>
-          <circle cx="23" cy="8" r="1.7" fill="#f0abfc"/>
-          <circle cx="8" cy="23" r="1.5" fill="#7dd3fc"/>
+          <!-- 角落小荷葉托底 -->
+          <path d="M12 12 L25 9 C27 17 22 25 14 26 C6 27 0 21 0 13 C0 5 6 0 14 0 C20 0 24 3 25 7 Z"
+                fill="url(#${leafGid})" stroke="#14452f" stroke-width="1.1"/>
+          <path d="M12 12 Q6 8 2 12 M12 12 Q8 18 6 23 M12 12 Q18 18 21 21" fill="none" stroke="#ecfccb" stroke-opacity="0.52" stroke-width="0.9" stroke-linecap="round"/>
+          <!-- 角落綻放小蓮花 -->
+          <g class="${twinkleClass}" transform="translate(11 11)">
+            <path d="M0 0 C-4 -5 -3 -11 0 -13 C3 -11 4 -5 0 0 Z" transform="rotate(-35)" fill="url(#${lotusGid})"/>
+            <path d="M0 0 C-4 -5 -3 -11 0 -13 C3 -11 4 -5 0 0 Z" transform="rotate(35)" fill="url(#${lotusGid})"/>
+            <path d="M0 0 C-4 -5 -3 -11 0 -13 C3 -11 4 -5 0 0 Z" transform="rotate(105)" fill="url(#${lotusGid})"/>
+            <path d="M0 0 C-4 -5 -3 -11 0 -13 C3 -11 4 -5 0 0 Z" transform="rotate(175)" fill="url(#${lotusGid})"/>
+            <path d="M0 0 C-4 -5 -3 -11 0 -13 C3 -11 4 -5 0 0 Z" transform="rotate(245)" fill="url(#${lotusGid})"/>
+            <circle cx="0" cy="0" r="3.4" fill="#fde047" stroke="#ea580c" stroke-width="0.8"/>
+          </g>
+          <!-- 葉尖露珠 -->
+          <circle cx="24" cy="18" r="2" fill="#ecfccb"/>
+          <circle cx="23.4" cy="17.4" r="0.7" fill="#ffffff"/>
         </g>
       </svg>`;
   }
 
   /* ========================================================================
-     2. 當日獎章 / 零章獎章 / 角落閃光
+     2. 當日獎章（盛開荷花荷葉獎章）/ 零章獎章（靜謐荷葉花苞）/ 角落閃光
      ======================================================================== */
   function getMedalHTML(count) {
     const seq = ++medalSeq;
     const textStr = String(count ?? 0);
-    const fontSize = textStr.length >= 3 ? 20 : (textStr.length === 2 ? 25 : 30);
+    const fontSize = textStr.length >= 3 ? 20 : (textStr.length === 2 ? 26 : 31);
 
     return `<div class="history-medal-badge" aria-label="當日獲得 ${escapeHTML(textStr)} 章"><svg viewBox="0 0 96 112" aria-hidden="true">
       <defs>
-        <linearGradient id="sm_m_rib_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#38bdf8"/>
-          <stop offset="50%" stop-color="#818cf8"/>
-          <stop offset="100%" stop-color="#d946ef"/>
-        </linearGradient>
-        <radialGradient id="sm_m_drop_${seq}" cx="36%" cy="30%" r="72%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="22%" stop-color="#bae6fd"/>
-          <stop offset="56%" stop-color="#6366f1"/>
-          <stop offset="86%" stop-color="#311068"/>
-          <stop offset="100%" stop-color="#170c3b"/>
+        <radialGradient id="sm_m_pad_${seq}" cx="35%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#bef264"/>
+          <stop offset="54%" stop-color="#4ea846"/>
+          <stop offset="100%" stop-color="#1b5e3a"/>
         </radialGradient>
-        <linearGradient id="sm_m_rim_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="35%" stop-color="#7dd3fc"/>
-          <stop offset="70%" stop-color="#f0abfc"/>
-          <stop offset="100%" stop-color="#e0f2fe"/>
+        <linearGradient id="sm_m_po_${seq}" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#ea580c"/>
+          <stop offset="52%" stop-color="#fb7185"/>
+          <stop offset="100%" stop-color="#fed7aa"/>
         </linearGradient>
-        <linearGradient id="sm_m_num_${seq}" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="55%" stop-color="#e0f2fe"/>
-          <stop offset="100%" stop-color="#f5d0fe"/>
+        <linearGradient id="sm_m_pi_${seq}" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#f97316"/>
+          <stop offset="56%" stop-color="#fda4af"/>
+          <stop offset="100%" stop-color="#fff7ed"/>
         </linearGradient>
+        <radialGradient id="sm_m_core_${seq}" cx="42%" cy="34%" r="68%">
+          <stop offset="0%" stop-color="#fef9c3"/>
+          <stop offset="52%" stop-color="#facc15"/>
+          <stop offset="100%" stop-color="#d97706"/>
+        </radialGradient>
       </defs>
-      <ellipse cx="48" cy="101" rx="34" ry="7" fill="none" stroke="#7dd3fc" stroke-opacity="0.55" stroke-width="1.4"/>
-      <ellipse cx="48" cy="101" rx="22" ry="4" fill="none" stroke="#f0abfc" stroke-opacity="0.5" stroke-width="1.1"/>
-      <circle cx="48" cy="14" r="6" fill="none" stroke="url(#sm_m_rim_${seq})" stroke-width="2.6"/>
-      <path d="M48 3 L50 9 L56 11 L50 13 L48 19 L46 13 L40 11 L46 9 Z" fill="#ffffff"/>
-      <path d="M48 18 C 63 36 80 54 80 71 C 80 89 66 100 48 100 C 30 100 16 89 16 71 C 16 54 33 36 48 18 Z"
-            fill="url(#sm_m_drop_${seq})" stroke="url(#sm_m_rim_${seq})" stroke-width="3.2"/>
-      <path d="M48 25 C 60 40 73 56 73 70 C 73 84 62 93 48 93 C 34 93 23 84 23 70 C 23 56 36 40 48 25 Z"
-            fill="none" stroke="#e0f2fe" stroke-opacity="0.45" stroke-width="1.2"/>
-      <path d="M26 68 Q 48 56 70 72" fill="none" stroke="url(#sm_m_rib_${seq})" stroke-opacity="0.48" stroke-width="8" stroke-linecap="round"/>
-      <path d="M31 58 C 33 48 39 39 45 31" fill="none" stroke="#ffffff" stroke-opacity="0.82" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="29" cy="66" r="2.2" fill="#ffffff" fill-opacity="0.85"/>
-      <circle cx="66" cy="59" r="1.8" fill="#f0abfc"/>
-      <circle cx="61" cy="84" r="1.4" fill="#7dd3fc"/>
-      <text x="48" y="76" text-anchor="middle" font-size="${fontSize}" font-weight="900"
-            fill="url(#sm_m_num_${seq})" stroke="#1e1b4b" stroke-width="2.4" paint-order="stroke"
+      <!-- 水面手繪同心圈 -->
+      <ellipse cx="48" cy="100" rx="34" ry="7" fill="none" stroke="#d9f99d" stroke-opacity="0.55" stroke-width="1.6"/>
+      <ellipse cx="48" cy="100" rx="22" ry="4" fill="none" stroke="#fed7aa" stroke-opacity="0.5" stroke-width="1.2"/>
+
+      <!-- 頂部嫩綠葉蒂環 -->
+      <circle cx="48" cy="14" r="6" fill="none" stroke="#bef264" stroke-width="2.6"/>
+      <path d="M48 6 C51 2 57 3 56 8 C54 10 50 10 48 8 Z" fill="#84cc16"/>
+
+      <!-- 底層亮綠荷葉托盤（帶缺口與葉脈） -->
+      <path d="M48 60 L82 48 C86 64 78 86 60 93 C40 100 18 90 13 70 C8 50 19 29 39 24 C56 20 74 28 81 42 Z"
+            fill="url(#sm_m_pad_${seq})" stroke="#14532d" stroke-width="2.2"/>
+      <g stroke="#ecfccb" stroke-opacity="0.44" stroke-width="1.3" stroke-linecap="round">
+        <line x1="48" y1="60" x2="22" y2="48"/>
+        <line x1="48" y1="60" x2="21" y2="73"/>
+        <line x1="48" y1="60" x2="42" y2="91"/>
+        <line x1="48" y1="60" x2="67" y2="85"/>
+        <line x1="48" y1="60" x2="44" y2="28"/>
+        <line x1="48" y1="60" x2="67" y2="34"/>
+      </g>
+
+      <!-- 盛開粉橘蓮花外瓣 -->
+      <g transform="translate(48 60)">
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(0)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(45)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(90)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(135)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(180)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(225)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(270)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+        <path d="M0 0 C-11 -12 -10 -28 0 -35 C10 -28 11 -12 0 0 Z" transform="rotate(315)" fill="url(#sm_m_po_${seq})" stroke="#9a3412" stroke-opacity="0.35" stroke-width="1"/>
+
+        <!-- 蓮花內瓣 -->
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(22.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(82.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(142.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(202.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(262.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+        <path d="M0 0 C-9 -10 -8 -22 0 -28 C8 -22 9 -10 0 0 Z" transform="rotate(322.5)" fill="url(#sm_m_pi_${seq})" stroke="#c2410c" stroke-opacity="0.28" stroke-width="0.9"/>
+
+        <!-- 金黃花心底座 -->
+        <circle cx="0" cy="0" r="20" fill="url(#sm_m_core_${seq})" stroke="#fff7ed" stroke-width="2.2"/>
+        <circle cx="0" cy="0" r="16.5" fill="none" stroke="#b45309" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 2.5"/>
+      </g>
+
+      <!-- 荷葉露珠 -->
+      <circle cx="24" cy="40" r="2.6" fill="#ecfccb"/>
+      <circle cx="23.2" cy="39.2" r="0.9" fill="#ffffff"/>
+
+      <!-- 獎章數字 -->
+      <text x="48" y="69" text-anchor="middle" font-size="${fontSize}" font-weight="900"
+            fill="#ffffff" stroke="#7c2d12" stroke-width="3" paint-order="stroke"
             font-family="system-ui, -apple-system, sans-serif">${escapeHTML(textStr)}</text>
     </svg></div>`;
   }
@@ -445,24 +550,42 @@
     const seq = ++medalSeq;
     return `<div class="history-medal-badge history-medal-zero" aria-label="當日獲得 0 章"><svg viewBox="0 0 96 112" aria-hidden="true">
       <defs>
-        <radialGradient id="sm_z_pool_${seq}" cx="50%" cy="46%" r="54%">
-          <stop offset="0%" stop-color="#312e81" stop-opacity="0.85"/>
-          <stop offset="68%" stop-color="#172554" stop-opacity="0.88"/>
-          <stop offset="100%" stop-color="#0b1128" stop-opacity="0.92"/>
+        <radialGradient id="sm_z_pad_${seq}" cx="40%" cy="36%" r="68%">
+          <stop offset="0%" stop-color="#6da672"/>
+          <stop offset="60%" stop-color="#2e6b54"/>
+          <stop offset="100%" stop-color="#153e38"/>
         </radialGradient>
-        <linearGradient id="sm_z_moon_${seq}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="60%" stop-color="#bae6fd"/>
-          <stop offset="100%" stop-color="#c4b5fd"/>
+        <linearGradient id="sm_z_bud_${seq}" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#fb7185"/>
+          <stop offset="55%" stop-color="#fecdd3"/>
+          <stop offset="100%" stop-color="#fff1f2"/>
         </linearGradient>
       </defs>
-      <circle cx="48" cy="58" r="35" fill="url(#sm_z_pool_${seq})" stroke="#93c5fd" stroke-opacity="0.58" stroke-width="2.2"/>
-      <circle cx="48" cy="58" r="28" fill="none" stroke="#e0f2fe" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="4 4"/>
-      <ellipse cx="48" cy="78" rx="22" ry="4.5" fill="none" stroke="#7dd3fc" stroke-opacity="0.4" stroke-width="1.1"/>
-      <ellipse cx="48" cy="83" rx="13" ry="2.6" fill="none" stroke="#f0abfc" stroke-opacity="0.35" stroke-width="1"/>
-      <path d="M55 37 A 18 18 0 1 0 65 69 A 14 14 0 1 1 55 37 Z" fill="url(#sm_z_moon_${seq})"/>
-      <path d="M62 43 L63.6 47 L67.6 48.6 L63.6 50.2 L62 54.2 L60.4 50.2 L56.4 48.6 L60.4 47 Z" fill="#ffffff" fill-opacity="0.88"/>
-      <circle cx="33" cy="43" r="1.4" fill="#bae6fd"/>
+      <!-- 靜謐水圈 -->
+      <ellipse cx="48" cy="88" rx="28" ry="6" fill="none" stroke="#99f6e4" stroke-opacity="0.42" stroke-width="1.3"/>
+      <ellipse cx="48" cy="92" rx="16" ry="3.2" fill="none" stroke="#d9f99d" stroke-opacity="0.34" stroke-width="1"/>
+
+      <!-- 靜謐青綠小荷葉 -->
+      <path d="M48 60 L77 51 C80 65 73 83 57 88 C40 94 21 85 17 68 C13 50 23 33 40 29 C55 25 70 33 76 45 Z"
+            fill="url(#sm_z_pad_${seq})" stroke="#a7f3d0" stroke-opacity="0.45" stroke-width="1.8"/>
+      <g stroke="#d1fae5" stroke-opacity="0.3" stroke-width="1.1" stroke-linecap="round">
+        <line x1="48" y1="60" x2="25" y2="54"/>
+        <line x1="48" y1="60" x2="28" y2="75"/>
+        <line x1="48" y1="60" x2="50" y2="85"/>
+        <line x1="48" y1="60" x2="66" y2="77"/>
+        <line x1="48" y1="60" x2="45" y2="34"/>
+      </g>
+
+      <!-- 含苞未放的小蓮花苞 -->
+      <g transform="translate(48 61)">
+        <path d="M0 10 C-11 7 -13 -6 0 -18 C13 -6 11 7 0 10 Z" fill="url(#sm_z_bud_${seq})" stroke="#9f1239" stroke-opacity="0.35" stroke-width="1.1"/>
+        <path d="M0 10 C-6 6 -6 -6 0 -17 C6 -6 6 6 0 10 Z" fill="#fff1f2" fill-opacity="0.65"/>
+        <path d="M-8 6 C-4 12 4 12 8 6 C4 9 -4 9 -8 6 Z" fill="#4d7c0f"/>
+      </g>
+
+      <!-- 小露珠 -->
+      <circle cx="31" cy="46" r="2.1" fill="#ecfccb" fill-opacity="0.82"/>
+      <circle cx="30.4" cy="45.4" r="0.7" fill="#ffffff"/>
     </svg></div>`;
   }
 
@@ -471,15 +594,15 @@
     return `<svg viewBox="0 0 60 60" aria-hidden="true">
       <defs>
         <radialGradient id="${gid}" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="42%" stop-color="#7dd3fc"/>
-          <stop offset="78%" stop-color="#e879f9" stop-opacity="0.6"/>
-          <stop offset="100%" stop-color="#e879f9" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#fef9c3"/>
+          <stop offset="44%" stop-color="#bef264"/>
+          <stop offset="78%" stop-color="#fb7185" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
         </radialGradient>
       </defs>
       <circle cx="30" cy="30" r="24" fill="url(#${gid})"/>
-      <circle cx="30" cy="30" r="16" fill="none" stroke="#bae6fd" stroke-opacity="0.72" stroke-width="1.4"/>
-      <path d="M30 4 L34 25 L56 30 L34 35 L30 56 L26 35 L4 30 L26 25 Z" fill="#ffffff"/>
+      <circle cx="30" cy="30" r="15" fill="none" stroke="#ecfccb" stroke-opacity="0.72" stroke-width="1.4"/>
+      <path d="M30 6 L34 25 L54 30 L34 35 L30 54 L26 35 L6 30 L26 25 Z" fill="#ffffff"/>
     </svg>`;
   }
 
@@ -1271,6 +1394,9 @@
       <!-- 2. 三條俯視游魚圖層（動態依深度排序） -->
       <g class="sm-fish-layer"></g>
 
+      <!-- 2.5 手繪 2D 不規則色塊同心圓漣漪圖層 -->
+      <g class="sm-handdrawn-ripple-layer"></g>
+
       <!-- 3. 水面飄浮花瓣 -->
       <g class="sm-floating-petals" opacity="0.82">
         <ellipse cx="${(vw * 0.36).toFixed(1)}" cy="${(vh * 0.12).toFixed(1)}" rx="6.5" ry="4" transform="rotate(-24 ${(vw * 0.36).toFixed(1)} ${(vh * 0.12).toFixed(1)})" fill="#fb7185"/>
@@ -1285,6 +1411,8 @@
     bgWrapEl.appendChild(svg);
     pondSvgEl = svg;
     fishLayerEl = svg.querySelector(".sm-fish-layer");
+    rippleLayerEl = svg.querySelector(".sm-handdrawn-ripple-layer");
+    handRipples = [];
 
     // 建立或重新掛載三條不同種游魚
     const specs = [
@@ -1705,16 +1833,189 @@
   }
 
   /* ========================================================================
-     7. 指標互動（點擊水滴 + 拖曳連續 V 型水痕）
+     6.5 手繪不規則色塊 2D 同心圓漣漪 & 左下角樣式切換按鈕
+     ======================================================================== */
+  function buildOrganicRingPath(rOuter, rInner, seed) {
+    const segs = 26;
+    const p1 = seed * 3.17;
+    const p2 = seed * 7.43;
+    const p3 = seed * 11.29;
+    let dOut = "";
+    let dIn = "";
+
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      // 外緣不規則手繪起伏
+      const wOut =
+        1 +
+        0.068 * Math.sin(a * 3 + p1) +
+        0.044 * Math.cos(a * 5 - p2) +
+        0.025 * Math.sin(a * 8 + p3);
+      const ox = Math.cos(a) * rOuter * wOut;
+      const oy = Math.sin(a) * rOuter * wOut;
+      dOut += (i === 0 ? "M " : " L ") + ox.toFixed(1) + " " + oy.toFixed(1);
+    }
+    dOut += " Z";
+
+    for (let i = segs; i >= 0; i--) {
+      const a = (i / segs) * Math.PI * 2;
+      // 內緣採用不同相位起伏，讓色塊環產生手繪筆觸的粗細變化
+      const wIn =
+        1 +
+        0.075 * Math.cos(a * 3 + p2) +
+        0.052 * Math.sin(a * 4 + p1 * 1.4) +
+        0.028 * Math.cos(a * 7 - p3);
+      const ix = Math.cos(a) * Math.max(1.2, rInner * wIn);
+      const iy = Math.sin(a) * Math.max(1.2, rInner * wIn);
+      dIn += (i === segs ? " M " : " L ") + ix.toFixed(1) + " " + iy.toFixed(1);
+    }
+    dIn += " Z";
+
+    return dOut + dIn;
+  }
+
+  function spawnHanddrawnRipple(clientX, clientY, isWake) {
+    if (!rippleLayerEl) return;
+    // 限制同時在場節點上限，確保低耗能
+    if (handRipples.length > 26) {
+      const old = handRipples.shift();
+      if (old && old.el) old.el.remove();
+    }
+
+    const palette = ["#e2f8ec", "#9ee3cf", "#f0fdf4"];
+    const ringCount = isWake ? 1 : 3;
+
+    for (let i = 0; i < ringCount; i++) {
+      const seed = Math.random() * 100 + i * 17.3;
+      const baseOuter = isWake ? 18 : 26;
+      const thick = isWake ? 3.8 : (6.2 - i * 1.1);
+      const d = buildOrganicRingPath(baseOuter, baseOuter - thick, seed);
+      const rot = (Math.random() * 360).toFixed(1);
+      const color = palette[(i + Math.floor(Math.random() * palette.length)) % palette.length];
+
+      const path = createSvgEl("path", {
+        d,
+        fill: color,
+        "fill-rule": "evenodd",
+        "fill-opacity": "0",
+        transform: `translate(${clientX.toFixed(1)} ${clientY.toFixed(1)}) rotate(${rot}) scale(0.18)`
+      });
+      rippleLayerEl.appendChild(path);
+
+      handRipples.push({
+        el: path,
+        x: clientX,
+        y: clientY,
+        rot,
+        age: -i * 0.14,
+        duration: isWake ? 0.95 : (1.55 + i * 0.24),
+        startScale: isWake ? 0.35 : 0.22,
+        endScale: isWake ? (1.8 + Math.random() * 0.5) : (3.3 + i * 1.15 + Math.random() * 0.4),
+        maxAlpha: isWake ? 0.34 : (0.54 - i * 0.08)
+      });
+    }
+  }
+
+  function updateHanddrawnRipples(dt) {
+    if (handRipples.length === 0) return;
+    for (let i = handRipples.length - 1; i >= 0; i--) {
+      const r = handRipples[i];
+      r.age += dt;
+      if (r.age < 0) continue;
+      if (r.age >= r.duration) {
+        r.el.remove();
+        handRipples.splice(i, 1);
+        continue;
+      }
+      const p = r.age / r.duration;
+      const easeOut = 1 - Math.pow(1 - p, 2.4);
+      const sc = r.startScale + (r.endScale - r.startScale) * easeOut;
+      // 淡入後柔和消散
+      const fadeIn = Math.min(1, p / 0.14);
+      const fadeOut = Math.pow(1 - p, 1.55);
+      const alpha = r.maxAlpha * fadeIn * fadeOut;
+
+      r.el.setAttribute(
+        "transform",
+        `translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.rot}) scale(${sc.toFixed(3)})`
+      );
+      r.el.setAttribute("fill-opacity", alpha.toFixed(3));
+    }
+  }
+
+  function clearHanddrawnRipples() {
+    handRipples.forEach((r) => {
+      if (r && r.el) r.el.remove();
+    });
+    handRipples = [];
+  }
+
+  function updateRippleToggleButton() {
+    if (!rippleToggleBtn) return;
+    const isHand = rippleMode === "handdrawn";
+    rippleToggleBtn.setAttribute("data-mode", rippleMode);
+    rippleToggleBtn.setAttribute("aria-label", isHand ? "切換為真實水波漣漪" : "切換為手繪色塊漣漪");
+    rippleToggleBtn.innerHTML = isHand
+      ? `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 C14.6 2 18 5.8 17.8 10.2 C17.6 14.8 13.8 18 9.6 17.8 C5.2 17.6 2 14.2 2.2 9.8 C2.4 5.4 5.8 2.4 10 2.2 Z M10 5.4 C7.2 5.6 5.2 7.6 5.4 10.2 C5.6 12.8 7.6 14.8 10.2 14.6 C12.8 14.4 14.6 12.4 14.6 9.8 C14.6 7.4 12.6 5.2 10 5.4 Z" fill="currentColor" fill-rule="evenodd"/></svg><span>手繪漣漪</span>`
+      : `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.55"/><circle cx="10" cy="10" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg><span>真實水波</span>`;
+  }
+
+  function toggleRippleMode(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    rippleMode = rippleMode === "realistic" ? "handdrawn" : "realistic";
+    try {
+      localStorage.setItem(RIPPLE_MODE_KEY, rippleMode);
+    } catch (_) {}
+
+    if (rippleMode === "handdrawn") {
+      // 清除 WebGL 水波殘留並休眠
+      waveEnergy = 0;
+      if (bufCurr && bufPrev) {
+        bufCurr.fill(0);
+        bufPrev.fill(0);
+      }
+      if (useWebGL && fgGL && fgGL.gl) {
+        fgGL.gl.clearColor(0, 0, 0, 0);
+        fgGL.gl.clear(fgGL.gl.COLOR_BUFFER_BIT);
+      }
+      spawnHanddrawnRipple(window.innerWidth * 0.28, window.innerHeight * 0.78, false);
+    } else {
+      clearHanddrawnRipples();
+      injectDroplet(window.innerWidth * 0.28, window.innerHeight * 0.78, 5.6, 1.35, false);
+    }
+    updateRippleToggleButton();
+  }
+
+  function createRippleToggleButton() {
+    if (!rootLayer || rippleToggleBtn) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sm-ripple-toggle-btn";
+    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    btn.addEventListener("click", toggleRippleMode);
+    rootLayer.appendChild(btn);
+    rippleToggleBtn = btn;
+    updateRippleToggleButton();
+  }
+
+  /* ========================================================================
+     7. 指標互動（支援真實水波與手繪不規則色塊 2D 同心圓切換）
      ======================================================================== */
   function onPointerDown(e) {
     if (isPaused()) return;
+    if (e.target && e.target.closest && e.target.closest(".sm-ripple-toggle-btn")) return;
     pointerActive = true;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     cardsNeedRefresh = true;
-    // 主水滴衝擊（清晰多層波紋）
-    injectDroplet(e.clientX, e.clientY, 5.4, 1.38, false);
+    if (rippleMode === "handdrawn") {
+      spawnHanddrawnRipple(e.clientX, e.clientY, false);
+    } else {
+      injectDroplet(e.clientX, e.clientY, 5.4, 1.38, false);
+    }
   }
 
   function onPointerMove(e) {
@@ -1726,6 +2027,15 @@
     const dx = x - lastPointerX;
     const dy = y - lastPointerY;
     const dist = Math.hypot(dx, dy);
+
+    if (rippleMode === "handdrawn") {
+      if (dist < 28) return;
+      spawnHanddrawnRipple(x, y, true);
+      lastPointerX = x;
+      lastPointerY = y;
+      return;
+    }
+
     if (dist < 6) return;
 
     // 沿滑動軌跡插值補點，形成滑順連續水痕
@@ -1757,16 +2067,20 @@
     if (!isPaused()) {
       updatePondFishes(dt, now);
 
-      // 僅在手指互動產生波紋時運轉淺水引擎，平時完全休眠省電
-      if (waveEnergy > 0.00012) {
-        stepShallowWater(2);
-        if (useWebGL && fgGL) {
-          renderWebGL();
-        }
-      } else if (waveEnergy > 0) {
-        waveEnergy = 0;
-        if (useWebGL && fgGL) {
-          renderWebGL();
+      if (rippleMode === "handdrawn") {
+        updateHanddrawnRipples(dt);
+      } else {
+        // 僅在手指互動產生波紋時運轉淺水引擎，平時完全休眠省電
+        if (waveEnergy > 0.00012) {
+          stepShallowWater(2);
+          if (useWebGL && fgGL) {
+            renderWebGL();
+          }
+        } else if (waveEnergy > 0) {
+          waveEnergy = 0;
+          if (useWebGL && fgGL) {
+            renderWebGL();
+          }
         }
       }
 
@@ -1956,6 +2270,7 @@
 
     initSimulationGrid();
     injectSettingsIcons();
+    createRippleToggleButton();
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -2033,6 +2348,7 @@
     fallbackFgCtx = null;
     useWebGL = false;
 
+    clearHanddrawnRipples();
     if (rootLayer) {
       rootLayer.remove();
       rootLayer = null;
@@ -2040,6 +2356,8 @@
     bgWrapEl = null;
     pondSvgEl = null;
     fishLayerEl = null;
+    rippleLayerEl = null;
+    rippleToggleBtn = null;
     pondFishes = [];
     lastLoopNow = 0;
     bgCanvas = null;
