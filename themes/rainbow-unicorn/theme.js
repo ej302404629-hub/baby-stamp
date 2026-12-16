@@ -5,12 +5,12 @@
 
   const BG_MEDIA = {
     enabled: true,
-    video: "themes/rainbow-unicorn/bg.mp4",
+    video: "themes/rainbow-unicorn/bg.mp4?v=20261216",
     poster: "themes/rainbow-unicorn/bg-poster.jpg",
     hideSvgSceneOnVideo: true
   };
   const BIG_REWARD_MEDIA = {
-    src: "themes/rainbow-unicorn/redeem.mp4?v=20261216",
+    src: "themes/rainbow-unicorn/redeem.mp4?v=20261216_2",
     revealTime: 7.75
   };
   const MORANDI_RAINBOW_PALETTE = [
