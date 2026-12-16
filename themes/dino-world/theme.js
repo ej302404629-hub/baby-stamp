@@ -12,6 +12,28 @@
   let wasMidnightLocked = false;
 
   const DN_BONE_THICKNESS = 32; // 原邊條約 16px 的兩倍寬
+  const DN_DIG_CELL = 2; // 空白區考古深度圖取樣步長（2px 兼顧細膩度與效能）
+  const dnDigState = {
+    zone: null,
+    canvas: null,
+    ctx: null,
+    terrainCanvas: null,
+    terrainCtx: null,
+    shadowCanvas: null,
+    shadowCtx: null,
+    maskCanvas: null,
+    maskCtx: null,
+    compCanvas: null,
+    compCtx: null,
+    cssW: 0,
+    cssH: 0,
+    gw: 0,
+    gh: 0,
+    depth: null,
+    slot: -1,
+    fossilImg: null,
+    fossilSlot: -1
+  };
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -223,11 +245,11 @@
       .dn-pit-bg { z-index: 0; }
       .dn-pit-fossil-mask {
         position: absolute;
-        inset: 14px 16px;
+        inset: 5px 6px;
         z-index: 1;
         overflow: hidden;
-        -webkit-mask-image: radial-gradient(ellipse 34% 31% at 50% 54%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.95) calc(100% - 10px), rgba(0, 0, 0, 0) 100%);
-        mask-image: radial-gradient(ellipse 34% 31% at 50% 54%, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.95) calc(100% - 10px), rgba(0, 0, 0, 0) 100%);
+        -webkit-mask-image: radial-gradient(ellipse 49% 48% at 50% 51%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.96) calc(100% - 7px), rgba(0, 0, 0, 0) 100%);
+        mask-image: radial-gradient(ellipse 49% 48% at 50% 51%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.96) calc(100% - 7px), rgba(0, 0, 0, 0) 100%);
       }
       .dn-pit-fossil-svg {
         width: 100%;
@@ -235,6 +257,54 @@
         display: block;
       }
       .dn-pit-fg { z-index: 2; }
+
+      /* === 任務牆下方空白區域：可點擊越挖越深的互動考古區 === */
+      .dn-dig-zone {
+        display: none;
+        position: relative;
+        width: 100%;
+        min-height: 220px;
+        margin-top: 8px;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: pan-y;
+      }
+      html[data-theme="dino-world"] #tab-tasks .dn-dig-zone {
+        display: block;
+      }
+      body.midnight-lock .dn-dig-zone {
+        pointer-events: none;
+      }
+      .dn-dig-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .dn-dig-crumb {
+        position: absolute;
+        width: var(--crumb-sz, 7px);
+        height: var(--crumb-sz, 7px);
+        border-radius: 42% 58% 52% 48%;
+        background: var(--crumb-bg, #8f4f1f);
+        box-shadow: 0 1px 2px rgba(52, 24, 7, 0.45);
+        pointer-events: none;
+        z-index: 3;
+        will-change: transform, opacity;
+        animation: dnDigCrumbPop 0.44s cubic-bezier(0.18, 0.82, 0.32, 1) forwards;
+      }
+      @keyframes dnDigCrumbPop {
+        0% {
+          opacity: 1;
+          transform: translate(-50%, -50%) translate3d(0px, 0px, 0) scale(1) rotate(0deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) translate3d(var(--dx, 0px), var(--dy, -26px), 0) scale(0.35) rotate(var(--rot, 90deg));
+        }
+      }
 
       /* === 跨日裱框動畫 1：鏟子往左邊螢幕旋轉一圈拋物線丟出 === */
       .dn-shovel-toss-x {
@@ -330,6 +400,9 @@
         html[data-theme="dino-world"] .history-frame-box.anim-frame-staging .dn-corner-flash {
           animation: none;
           opacity: 0;
+        }
+        .dn-dig-crumb {
+          display: none;
         }
       }
     `;
@@ -628,6 +701,318 @@
     `;
     return wrap;
   }
+  /* === 任務牆下方空白區：3 層深度圖考古挖掘（重疊會越挖越深並即時改寫坑緣） === */
+  function loadDigFossilImage(slot) {
+    const species = Math.floor(slot / 3) % 3;
+    const part = slot % 3;
+    const sliceY = part * 140;
+    const boneGradId = `dnDigBone_${slot}`;
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${sliceY} 320 140" width="640" height="280"><defs><linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d2a559"/><stop offset="55%" stop-color="#ba8940"/><stop offset="100%" stop-color="#9e6e2c"/></linearGradient></defs>${getFullDinoSkeletonSVG(species, boneGradId)}</svg>`;
+    const img = new Image();
+    img.onload = () => {
+      if (dnDigState.slot === slot) {
+        dnDigState.fossilImg = img;
+        dnDigState.fossilSlot = slot;
+        renderDigCanvas();
+      }
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+  }
+
+  function ensureDigOffscreenCanvases() {
+    if (!dnDigState.terrainCanvas) {
+      dnDigState.terrainCanvas = document.createElement("canvas");
+      dnDigState.terrainCtx = dnDigState.terrainCanvas.getContext("2d");
+      dnDigState.shadowCanvas = document.createElement("canvas");
+      dnDigState.shadowCtx = dnDigState.shadowCanvas.getContext("2d");
+      dnDigState.maskCanvas = document.createElement("canvas");
+      dnDigState.maskCtx = dnDigState.maskCanvas.getContext("2d");
+      dnDigState.compCanvas = document.createElement("canvas");
+      dnDigState.compCtx = dnDigState.compCanvas.getContext("2d");
+    }
+  }
+
+  function renderDigCanvas() {
+    const {
+      canvas, ctx, terrainCanvas, terrainCtx, shadowCanvas, shadowCtx,
+      maskCanvas, maskCtx, compCanvas, compCtx, gw, gh, depth,
+      fossilImg, fossilSlot, slot
+    } = dnDigState;
+    if (!canvas || !ctx || !depth || gw < 1 || gh < 1) return;
+
+    const cw = canvas.width;
+    const ch = canvas.height;
+    ctx.clearRect(0, 0, cw, ch);
+
+    const terrainImg = terrainCtx.createImageData(gw, gh);
+    const shadowImg = shadowCtx.createImageData(gw, gh);
+    const maskImg = maskCtx.createImageData(gw, gh);
+    const tData = terrainImg.data;
+    const sData = shadowImg.data;
+    const mData = maskImg.data;
+
+    let hasAnyDig = false;
+    let hasDepth3 = false;
+
+    for (let y = 0; y < gh; y++) {
+      const rowOff = y * gw;
+      for (let x = 0; x < gw; x++) {
+        const idx = rowOff + x;
+        const d = depth[idx];
+        if (d === 0) continue;
+
+        hasAnyDig = true;
+        const p = idx * 4;
+        const grain = (((x * 374761393 + y * 668265263) ^ (x * y)) & 15) - 8;
+
+        if (d === 1) {
+          tData[p] = 158 + grain;
+          tData[p + 1] = 90 + Math.round(grain * 0.6);
+          tData[p + 2] = 38 + Math.round(grain * 0.4);
+          tData[p + 3] = 255;
+        } else if (d === 2) {
+          tData[p] = 122 + grain;
+          tData[p + 1] = 65 + Math.round(grain * 0.6);
+          tData[p + 2] = 23 + Math.round(grain * 0.4);
+          tData[p + 3] = 255;
+        } else {
+          hasDepth3 = true;
+          tData[p] = 144 + Math.round(grain * 0.7);
+          tData[p + 1] = 92 + Math.round(grain * 0.5);
+          tData[p + 2] = 22 + Math.round(grain * 0.3);
+          tData[p + 3] = 255;
+          mData[p + 3] = 255;
+        }
+
+        const dUp1 = y > 0 ? depth[idx - gw] : 0;
+        const dUp2 = y > 1 ? depth[idx - gw * 2] : 0;
+        const dLeft1 = x > 0 ? depth[idx - 1] : 0;
+        const dDiag = (x > 0 && y > 0) ? depth[idx - gw - 1] : 0;
+
+        if (d > dUp1 || d > dLeft1 || d > dDiag) {
+          sData[p] = d === 3 ? 34 : (d === 2 ? 44 : 58);
+          sData[p + 1] = d === 3 ? 14 : (d === 2 ? 19 : 26);
+          sData[p + 2] = d === 3 ? 3 : (d === 2 ? 5 : 7);
+          sData[p + 3] = d === 3 ? 218 : (d === 2 ? 202 : 182);
+        } else if (d > dUp2) {
+          sData[p] = 52;
+          sData[p + 1] = 23;
+          sData[p + 2] = 6;
+          sData[p + 3] = 88;
+        } else {
+          const dDown1 = y < gh - 1 ? depth[idx + gw] : 0;
+          const dRight1 = x < gw - 1 ? depth[idx + 1] : 0;
+          if (d > dDown1 || d > dRight1) {
+            sData[p] = d === 3 ? 196 : (d === 2 ? 186 : 218);
+            sData[p + 1] = d === 3 ? 142 : (d === 2 ? 122 : 152);
+            sData[p + 2] = d === 3 ? 68 : (d === 2 ? 66 : 92);
+            sData[p + 3] = d === 3 ? 62 : (d === 2 ? 72 : 86);
+          }
+        }
+      }
+    }
+
+    if (!hasAnyDig) return;
+
+    terrainCtx.putImageData(terrainImg, 0, 0);
+    shadowCtx.putImageData(shadowImg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(terrainCanvas, 0, 0, cw, ch);
+
+    if (hasDepth3 && fossilImg && fossilSlot === slot) {
+      maskCtx.putImageData(maskImg, 0, 0);
+      compCtx.clearRect(0, 0, cw, ch);
+      compCtx.globalCompositeOperation = "source-over";
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const drawW = cw;
+      const drawH = Math.round(cw * (140 / 320));
+      const drawY = Math.max(0, Math.min(Math.round((ch - drawH) * 0.42), Math.round(64 * dpr)));
+      compCtx.drawImage(fossilImg, 0, drawY, drawW, drawH);
+      compCtx.globalCompositeOperation = "destination-in";
+      compCtx.imageSmoothingEnabled = true;
+      compCtx.drawImage(maskCanvas, 0, 0, cw, ch);
+      compCtx.globalCompositeOperation = "source-over";
+      ctx.drawImage(compCanvas, 0, 0);
+    }
+
+    ctx.drawImage(shadowCanvas, 0, 0, cw, ch);
+  }
+
+  function resizeDigCanvas(preserveDepth) {
+    const zone = dnDigState.zone;
+    const canvas = dnDigState.canvas;
+    if (!zone || !canvas) return;
+
+    const w = Math.round(zone.clientWidth);
+    const h = Math.round(zone.clientHeight);
+    if (w < 40 || h < 40) return;
+
+    const gw = Math.max(1, Math.ceil(w / DN_DIG_CELL));
+    const gh = Math.max(1, Math.ceil(h / DN_DIG_CELL));
+    if (dnDigState.cssW === w && dnDigState.cssH === h && dnDigState.depth) return;
+
+    ensureDigOffscreenCanvases();
+    const nextDepth = new Uint8Array(gw * gh);
+    if (preserveDepth && dnDigState.depth && dnDigState.gw > 0 && dnDigState.gh > 0) {
+      const copyW = Math.min(gw, dnDigState.gw);
+      const copyH = Math.min(gh, dnDigState.gh);
+      for (let y = 0; y < copyH; y++) {
+        nextDepth.set(dnDigState.depth.subarray(y * dnDigState.gw, y * dnDigState.gw + copyW), y * gw);
+      }
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    dnDigState.terrainCanvas.width = gw;
+    dnDigState.terrainCanvas.height = gh;
+    dnDigState.shadowCanvas.width = gw;
+    dnDigState.shadowCanvas.height = gh;
+    dnDigState.maskCanvas.width = gw;
+    dnDigState.maskCanvas.height = gh;
+    dnDigState.compCanvas.width = canvas.width;
+    dnDigState.compCanvas.height = canvas.height;
+
+    dnDigState.cssW = w;
+    dnDigState.cssH = h;
+    dnDigState.gw = gw;
+    dnDigState.gh = gh;
+    dnDigState.depth = nextDepth;
+    renderDigCanvas();
+  }
+
+  function spawnDigCrumbs(x, y, maxDepthHit) {
+    const zone = dnDigState.zone;
+    if (!zone) return;
+    const colors = maxDepthHit >= 3
+      ? ["#c3954c", "#8f5b15", "#7c4318", "#d2a559"]
+      : (maxDepthHit === 2 ? ["#7c4318", "#9e5a26", "#633312"] : ["#b36a30", "#9e5a26", "#c07639"]);
+    const count = 7;
+    for (let i = 0; i < count; i++) {
+      const crumb = document.createElement("span");
+      crumb.className = "dn-dig-crumb";
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+      const dist = 16 + Math.random() * 26;
+      crumb.style.left = `${x}px`;
+      crumb.style.top = `${y}px`;
+      crumb.style.setProperty("--dx", `${(Math.cos(ang) * dist).toFixed(1)}px`);
+      crumb.style.setProperty("--dy", `${(Math.sin(ang) * dist - 14).toFixed(1)}px`);
+      crumb.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 240)}deg`);
+      crumb.style.setProperty("--crumb-sz", `${(5 + Math.random() * 5).toFixed(1)}px`);
+      crumb.style.setProperty("--crumb-bg", colors[i % colors.length]);
+      zone.appendChild(crumb);
+      setTimeout(() => crumb.remove(), 460);
+    }
+  }
+
+  function carveIrregularHole(cssX, cssY) {
+    if (!dnDigState.depth) resizeDigCanvas(false);
+    const { depth, gw, gh } = dnDigState;
+    if (!depth || gw < 1 || gh < 1) return;
+
+    const cx = cssX / DN_DIG_CELL;
+    const cy = cssY / DN_DIG_CELL;
+    const rGrid = (34 + Math.random() * 10) / DN_DIG_CELL;
+    const a1 = 0.08 + Math.random() * 0.08;
+    const a2 = 0.06 + Math.random() * 0.07;
+    const a3 = 0.03 + Math.random() * 0.05;
+    const p1 = Math.random() * Math.PI * 2;
+    const p2 = Math.random() * Math.PI * 2;
+    const p3 = Math.random() * Math.PI * 2;
+    const maxR = rGrid * (1 + a1 + a2 + a3) + 1;
+    const maxRSq = maxR * maxR;
+
+    const minX = Math.max(0, Math.floor(cx - maxR));
+    const maxX = Math.min(gw - 1, Math.ceil(cx + maxR));
+    const minY = Math.max(0, Math.floor(cy - maxR));
+    const maxY = Math.min(gh - 1, Math.ceil(cy + maxR));
+
+    let maxHit = 1;
+    for (let y = minY; y <= maxY; y++) {
+      const dy = y - cy;
+      const rowOff = y * gw;
+      for (let x = minX; x <= maxX; x++) {
+        const dx = x - cx;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > maxRSq) continue;
+        const ang = Math.atan2(dy, dx);
+        const lim = rGrid * (
+          1 +
+          a1 * Math.sin(2 * ang + p1) +
+          a2 * Math.cos(3 * ang + p2) +
+          a3 * Math.sin(5 * ang + p3)
+        );
+        if (distSq <= lim * lim) {
+          const idx = rowOff + x;
+          if (depth[idx] < 3) depth[idx] += 1;
+          if (depth[idx] > maxHit) maxHit = depth[idx];
+        }
+      }
+    }
+
+    renderDigCanvas();
+    spawnDigCrumbs(cssX, cssY, maxHit);
+  }
+
+  function syncDigZone(nextSlot) {
+    const tabTasks = document.getElementById("tab-tasks");
+    if (!tabTasks) return;
+
+    let zone = dnDigState.zone;
+    if (!zone || !zone.isConnected) {
+      zone = tabTasks.querySelector(".dn-dig-zone");
+      if (!zone) {
+        zone = document.createElement("div");
+        zone.className = "dn-dig-zone";
+        zone.setAttribute("aria-label", "點擊空白土層挖掘恐龍化石");
+        const canvas = document.createElement("canvas");
+        canvas.className = "dn-dig-canvas";
+        zone.appendChild(canvas);
+        const anchor = tabTasks.querySelector(".task-add-btn") || document.getElementById("task-wall-list");
+        if (anchor && anchor.parentElement) {
+          anchor.insertAdjacentElement("afterend", zone);
+        } else {
+          tabTasks.appendChild(zone);
+        }
+      }
+      dnDigState.zone = zone;
+      dnDigState.canvas = zone.querySelector(".dn-dig-canvas");
+      dnDigState.ctx = dnDigState.canvas ? dnDigState.canvas.getContext("2d") : null;
+      if (!zone.dataset.dnDigBound) {
+        zone.dataset.dnDigBound = "1";
+        zone.addEventListener("click", (e) => {
+          if (document.documentElement.dataset.theme !== "dino-world") return;
+          if (document.body.classList.contains("midnight-lock")) return;
+          const rect = zone.getBoundingClientRect();
+          if (rect.width < 40 || rect.height < 40) return;
+          carveIrregularHole(e.clientX - rect.left, e.clientY - rect.top);
+        });
+      }
+    }
+
+    if (!tabTasks.classList.contains("hidden")) {
+      const top = zone.getBoundingClientRect().top;
+      if (top > 0) {
+        const targetH = Math.max(220, Math.floor(window.innerHeight - top - 16));
+        const targetHStr = `${targetH}px`;
+        if (zone.style.height !== targetHStr) {
+          zone.style.height = targetHStr;
+        }
+      }
+    }
+
+    if (dnDigState.slot !== nextSlot) {
+      dnDigState.slot = nextSlot;
+      dnDigState.fossilImg = null;
+      dnDigState.fossilSlot = -1;
+      if (dnDigState.depth) dnDigState.depth.fill(0);
+      loadDigFossilImage(nextSlot);
+      resizeDigCanvas(false);
+      renderDigCanvas();
+    } else {
+      resizeDigCanvas(true);
+    }
+  }
 
   /* 取得單根骨頭的固定長度：以最小任務泡泡的高度為基準 */
   function getReferenceBoneLength(frameBox) {
@@ -835,13 +1220,15 @@
         item.appendChild(createTaskShovelSVG());
       }
     });
+    return dinoSlot;
   }
 
   function syncAllTaskFossilPitsAndFrames() {
     if (document.documentElement.dataset.theme !== "dino-world") return;
 
     const listEl = document.getElementById("task-wall-list");
-    if (listEl) syncContainerFossilPits(listEl, true);
+    const nextSlot = listEl ? syncContainerFossilPits(listEl, true) : 0;
+    syncDigZone(nextSlot);
 
     const historyContainers = new Set();
     document.querySelectorAll(".history-frame-content .task-item").forEach((item) => {
@@ -892,6 +1279,7 @@
     }
 
     syncAllTaskFossilPitsAndFrames();
+    window.addEventListener("resize", scheduleSyncAll);
 
     if (typeof MutationObserver === "function") {
       const domObserver = new MutationObserver(() => {
