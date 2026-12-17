@@ -266,13 +266,21 @@
       }
       .dn-pit-fg { z-index: 2; }
 
-      /* === 任務牆下方：土堆圍起的固定範圍互動挖掘區（約 5 個一章任務框高） === */
+      /* === 任務牆下方：連續土堆圍起的固定範圍互動挖掘區（約 5 個一章任務框高） === */
+      html[data-theme="dino-world"] #tab-tasks {
+        padding-bottom: 4px !important;
+        margin-bottom: 0 !important;
+      }
+      html[data-theme="dino-world"] .dn-dig-bottom-flush:has(#tab-tasks:not(.hidden)) {
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+      }
       .dn-dig-zone {
         display: none;
         position: relative;
         width: 100%;
-        margin: 14px 0 18px;
-        padding: 18px 16px;
+        margin: 12px 0 0;
+        padding: 14px 12px;
         box-sizing: border-box;
         overflow: visible;
       }
@@ -286,11 +294,15 @@
         position: relative;
         width: 100%;
         height: 100%;
-        border-radius: 18px;
+        border-radius: 20px;
         overflow: hidden;
         cursor: pointer;
-        background: rgba(138, 76, 26, 0.14);
-        box-shadow: inset 0 3px 10px rgba(72, 34, 9, 0.28);
+        background-color: #aa6227;
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg%3E%3Ccircle cx='14' cy='18' r='1.7' fill='%23814516' opacity='0.58'/%3E%3Ccircle cx='46' cy='11' r='1.2' fill='%23723b12' opacity='0.52'/%3E%3Ccircle cx='88' cy='22' r='2.1' fill='%23874919' opacity='0.55'/%3E%3Ccircle cx='106' cy='40' r='1.3' fill='%23c0773b' opacity='0.45'/%3E%3Ccircle cx='28' cy='46' r='1.4' fill='%23be7539' opacity='0.42'/%3E%3Ccircle cx='64' cy='38' r='1.9' fill='%237a4014' opacity='0.54'/%3E%3Ccircle cx='16' cy='76' r='2.2' fill='%23854718' opacity='0.52'/%3E%3Ccircle cx='52' cy='68' r='1.3' fill='%23723b12' opacity='0.56'/%3E%3Ccircle cx='82' cy='62' r='1.5' fill='%23c1783c' opacity='0.4'/%3E%3Ccircle cx='104' cy='82' r='1.8' fill='%237e4315' opacity='0.55'/%3E%3Ccircle cx='34' cy='98' r='1.6' fill='%23783f13' opacity='0.56'/%3E%3Ccircle cx='70' cy='92' r='2.0' fill='%23894b1a' opacity='0.52'/%3E%3Ccircle cx='96' cy='108' r='1.3' fill='%23be7539' opacity='0.44'/%3E%3Ccircle cx='12' cy='110' r='1.2' fill='%23723b12' opacity='0.5'/%3E%3C/g%3E%3C/svg%3E"),
+          linear-gradient(180deg, #b0672b 0%, #a86025 54%, #9f5920 100%);
+        background-size: 120px 120px, 100% 100%;
+        box-shadow: inset 0 3px 10px rgba(68, 32, 8, 0.32);
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
@@ -298,9 +310,9 @@
       }
       .dn-dig-mound-svg {
         position: absolute;
-        inset: -5px -4px;
-        width: calc(100% + 8px);
-        height: calc(100% + 10px);
+        inset: 0;
+        width: 100%;
+        height: 100%;
         pointer-events: none;
         z-index: 4;
         overflow: visible;
@@ -858,40 +870,23 @@
     svg.setAttribute("viewBox", "0 0 360 440");
     svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("aria-hidden", "true");
+    const outerRing = "M 24 6 Q 48 1, 74 7 Q 104 0, 134 6 Q 166 1, 198 7 Q 230 0, 262 6 Q 294 1, 326 7 Q 344 4, 352 16 Q 359 38, 353 68 Q 360 102, 354 136 Q 359 172, 353 208 Q 360 244, 354 280 Q 359 316, 353 352 Q 359 386, 352 418 Q 348 434, 330 434 Q 302 439, 272 433 Q 240 440, 208 434 Q 176 439, 144 433 Q 112 440, 80 434 Q 50 439, 24 433 Q 8 432, 6 414 Q 0 382, 7 348 Q 1 312, 6 276 Q 0 240, 7 204 Q 1 168, 6 132 Q 0 96, 7 60 Q 1 32, 8 16 Q 12 7, 24 6 Z";
+    const innerHole = "M 30 26 Q 22 52, 29 82 Q 21 118, 28 154 Q 20 192, 29 228 Q 22 266, 28 304 Q 21 342, 29 378 Q 24 402, 34 412 Q 62 418, 94 411 Q 128 419, 162 412 Q 198 418, 232 411 Q 266 419, 298 412 Q 320 417, 331 408 Q 339 380, 332 346 Q 340 310, 333 272 Q 341 234, 332 196 Q 339 158, 333 120 Q 340 82, 332 48 Q 337 30, 326 25 Q 296 19, 264 26 Q 230 18, 196 25 Q 160 19, 126 26 Q 92 18, 60 25 Q 40 20, 30 26 Z";
     svg.innerHTML = `
       <defs>
-        <linearGradient id="dnDigMoundTop" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#d88f50" />
-          <stop offset="52%" stop-color="#b4672b" />
-          <stop offset="100%" stop-color="#7c4217" />
-        </linearGradient>
-        <linearGradient id="dnDigMoundSide" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#d28849" />
-          <stop offset="52%" stop-color="#b06328" />
-          <stop offset="100%" stop-color="#7a4016" />
+        <linearGradient id="dnDigMoundRing" x1="12%" y1="0%" x2="88%" y2="100%">
+          <stop offset="0%" stop-color="#b8692c" />
+          <stop offset="48%" stop-color="#984f1c" />
+          <stop offset="100%" stop-color="#7c3e14" />
         </linearGradient>
       </defs>
-      <!-- 四周圍欄土堆 -->
-      <path d="M 14 14 L 22 22 C 19 68, 25 116, 20 166 C 24 218, 18 270, 22 322 C 19 364, 24 396, 22 420 L 14 426 Q 0 404, 8 368 Q -2 326, 9 282 Q -1 236, 8 190 Q -2 144, 9 98 Q 0 54, 14 14 Z"
-        fill="url(#dnDigMoundSide)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
-      <path d="M 346 14 Q 360 54, 351 98 Q 362 144, 352 190 Q 361 236, 351 282 Q 362 326, 352 368 Q 360 404, 346 426 L 338 420 C 336 396, 341 364, 338 322 C 342 270, 336 218, 340 166 C 335 116, 341 68, 338 22 Z"
-        fill="url(#dnDigMoundSide)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
-      <path d="M 0 18 Q 22 0, 50 11 Q 82 -2, 118 12 Q 154 0, 192 11 Q 228 -2, 266 12 Q 302 1, 332 10 Q 348 4, 360 18 L 360 24 C 330 22, 294 27, 256 23 C 218 27, 178 21, 140 25 C 102 21, 62 27, 24 23 L 0 24 Z"
-        fill="url(#dnDigMoundTop)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
-      <path d="M 0 422 L 24 417 C 62 414, 102 419, 140 415 C 178 419, 218 414, 256 418 C 294 414, 330 418, 360 416 L 360 424 Q 342 440, 314 430 Q 278 442, 242 429 Q 204 441, 166 430 Q 128 442, 92 429 Q 54 441, 22 431 Q 8 437, 0 422 Z"
-        fill="url(#dnDigMoundTop)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
-      <!-- 土堆頂緣受光線與點綴小石子 -->
-      <path d="M 18 12 Q 52 5, 86 12 M 132 11 Q 170 4, 208 11 M 248 12 Q 288 5, 326 12"
-        fill="none" stroke="#e6a96e" stroke-width="2" stroke-linecap="round" opacity="0.72" />
-      <path d="M 28 424 Q 68 419, 108 424 M 156 424 Q 198 419, 240 424 M 278 424 Q 312 419, 340 424"
-        fill="none" stroke="#e6a96e" stroke-width="1.8" stroke-linecap="round" opacity="0.6" />
-      <ellipse cx="32" cy="15" rx="6" ry="3.2" transform="rotate(-12 32 15)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
-      <ellipse cx="184" cy="13" rx="5.5" ry="3" transform="rotate(8 184 13)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.1" />
-      <ellipse cx="328" cy="15" rx="5.8" ry="3.2" transform="rotate(14 328 15)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
-      <ellipse cx="11" cy="148" rx="4.2" ry="4.6" transform="rotate(-18 11 148)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.1" />
-      <ellipse cx="349" cy="276" rx="4.2" ry="4.8" transform="rotate(16 349 276)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.1" />
-      <ellipse cx="74" cy="427" rx="5.8" ry="3.2" transform="rotate(-10 74 427)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
-      <ellipse cx="272" cy="428" rx="6.2" ry="3.2" transform="rotate(12 272 428)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.2" />
+      <!-- 內緣柔和落影 -->
+      <path d="${innerHole}" fill="none" stroke="#5a2b0c" stroke-width="5.5" stroke-linejoin="round" opacity="0.34" />
+      <!-- 連續不斷角、內外皆不規則的圍欄土堆（無石頭） -->
+      <path d="${outerRing} ${innerHole}" fill="url(#dnDigMoundRing)" fill-rule="evenodd" stroke="#5c2d0e" stroke-width="2.2" stroke-linejoin="round" />
+      <!-- 連續土脊受光線 -->
+      <path d="M 28 14 Q 68 9, 112 15 Q 162 9, 214 15 Q 266 9, 322 15 Q 342 18, 344 42 Q 348 118, 344 198 Q 348 286, 343 386 Q 341 420, 316 423 Q 254 428, 184 423 Q 112 428, 38 422 Q 16 419, 15 384 Q 11 294, 15 204 Q 11 114, 16 38 Q 17 17, 28 14 Z"
+        fill="none" stroke="#cf8446" stroke-width="2.4" stroke-linecap="round" opacity="0.52" />
     `;
     return svg;
   }
@@ -1210,6 +1205,10 @@
           carveIrregularHole(x, y);
         });
       }
+    }
+
+    for (let p = tabTasks.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      p.classList.add("dn-dig-bottom-flush");
     }
 
     if (!dnDigState.scrollBound) {
