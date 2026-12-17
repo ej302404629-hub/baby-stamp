@@ -5,6 +5,9 @@
   let prFrameSeq = 0;
   let prMedalSeq = 0;
   let prFlashSeq = 0;
+  let prBottomPrincessSeq = 0;
+  let runtimeInitialized = false;
+  let bottomPrincessCleanupFn = null;
 
   function escapeHTML(str) {
     return String(str ?? "")
@@ -38,9 +41,52 @@
         0%, 100% { transform: rotate(10deg); }
         50% { transform: rotate(-18deg); }
       }
+      html[data-theme="magic-princess"] .pr-bottom-princess-host {
+        position: relative;
+        width: 100%;
+        height: 0;
+        overflow: visible;
+        pointer-events: none;
+        z-index: 2;
+      }
+      html[data-theme="magic-princess"] .pr-bottom-princess-stage {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 180px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.24s ease;
+        perspective: 600px;
+        pointer-events: none;
+      }
+      html[data-theme="magic-princess"] .pr-bottom-princess-stage.is-visible {
+        opacity: 1;
+      }
+      html[data-theme="magic-princess"] .pr-bottom-princess-svg {
+        width: 150px;
+        height: 176px;
+        max-height: 100%;
+        display: block;
+        overflow: visible;
+        transform-origin: 50% 62%;
+        filter: drop-shadow(0 6px 12px rgba(90, 46, 62, 0.16));
+      }
+      html[data-theme="magic-princess"] .pr-bottom-princess-svg.is-spinning {
+        animation: prPrincessSpinOnce 0.95s cubic-bezier(0.22, 1, 0.36, 1) 1;
+      }
+      @keyframes prPrincessSpinOnce {
+        0% { transform: translateY(6px) rotateY(0deg) scale(0.92); }
+        48% { transform: translateY(-10px) rotateY(180deg) scale(1.05); }
+        100% { transform: translateY(0) rotateY(360deg) scale(1); }
+      }
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .pr-wings-animated .pr-wing-left,
-        .history-frame-box .pr-wings-animated .pr-wing-right {
+        .history-frame-box .pr-wings-animated .pr-wing-right,
+        html[data-theme="magic-princess"] .pr-bottom-princess-svg.is-spinning {
           animation: none;
         }
       }
@@ -399,4 +445,322 @@
     drawExportBackground: drawPrincessExportBackground,
     drawExportFrame: drawPrincessExportFrame
   });
+  function getPrincessBottomSpinSVG() {
+    const gid = `prBottomSpin_${++prBottomPrincessSeq}`;
+    return `
+      <svg class="pr-bottom-princess-svg" viewBox="0 0 200 235" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gid}_hair" x1="20%" y1="12%" x2="80%" y2="96%">
+            <stop offset="0%" stop-color="#f9a8c9" />
+            <stop offset="30%" stop-color="#fde19c" />
+            <stop offset="56%" stop-color="#b9f0cb" />
+            <stop offset="78%" stop-color="#a5d8ff" />
+            <stop offset="100%" stop-color="#d6b4fc" />
+          </linearGradient>
+          <linearGradient id="${gid}_dress" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffc9dd" />
+            <stop offset="100%" stop-color="#f99ec0" />
+          </linearGradient>
+          <linearGradient id="${gid}_hat" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#c99af9" />
+            <stop offset="100%" stop-color="#a46ce8" />
+          </linearGradient>
+          <linearGradient id="${gid}_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff8c4" />
+            <stop offset="50%" stop-color="#fcd34d" />
+            <stop offset="100%" stop-color="#e59a24" />
+          </linearGradient>
+        </defs>
+
+        <!-- 地面柔紫陰影 -->
+        <ellipse cx="96" cy="218" rx="34" ry="7.5" fill="#e9d5ff" opacity="0.72" />
+
+        <!-- 背景小星芒 -->
+        <path d="M 38 42 L 40 46 L 44 47.5 L 40 49 L 38 53 L 36 49 L 32 47.5 L 36 46 Z" fill="#f9a8d4" opacity="0.85" />
+        <path d="M 176 88 L 177.8 91.5 L 181.5 92.8 L 177.8 94.2 L 176 97.6 L 174.2 94.2 L 170.5 92.8 L 174.2 91.5 Z" fill="#d8b4fe" opacity="0.85" />
+        <path d="M 180 144 L 181.5 147 L 184.5 148.2 L 181.5 149.4 L 180 152.4 L 178.5 149.4 L 175.5 148.2 L 178.5 147 Z" fill="#fde68a" opacity="0.9" />
+
+        <!-- 背後彩虹波浪長捲髮 -->
+        <path d="M 60 66
+          C 44 82, 46 106, 38 122 C 30 134, 40 150, 52 146
+          C 46 154, 54 164, 66 156 L 130 156
+          C 142 164, 156 158, 160 146 C 170 144, 174 128, 162 120
+          C 170 108, 164 90, 150 92 C 156 76, 142 56, 126 52 Z"
+          fill="url(#${gid}_hair)" stroke="#6a3b47" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+        <!-- 捲髮層次捲曲筆觸 -->
+        <path d="M 52 104 C 44 108, 44 118, 52 120 M 148 96 C 158 94, 162 104, 154 108 M 144 122 C 158 124, 160 138, 146 142 M 136 140 C 144 148, 138 156, 128 152"
+          fill="none" stroke="#6a3b47" stroke-width="2.1" stroke-linecap="round" opacity="0.72" />
+
+        <!-- 雙腿、蕾絲白短襪與紫色蝴蝶結鞋 -->
+        <g>
+          <!-- 左腳（畫面右腳微抬） -->
+          <path d="M 100 174 L 106 195 L 116 193 L 110 172 Z" fill="#fff0e5" stroke="#6a3b47" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M 103 185 Q 110 189 116 183 L 119 195 Q 112 199 105 196 Z" fill="#ffffff" stroke="#6a3b47" stroke-width="2.2" stroke-linejoin="round" />
+          <ellipse cx="114" cy="201" rx="11.5" ry="9.5" transform="rotate(-14 114 201)" fill="#a875e8" stroke="#6a3b47" stroke-width="2.5" />
+          <path d="M 106 197 L 113 200 L 107 204 Z M 120 195 L 113 200 L 119 203 Z" fill="#d8b4fe" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+          <polygon points="113,195 114.6,198.4 118.2,198.8 115.5,201.2 116.2,204.8 113,203 109.8,204.8 110.5,201.2 107.8,198.8 111.4,198.4"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.3" stroke-linejoin="round" />
+
+          <!-- 右腳（畫面左腳著地） -->
+          <path d="M 80 176 L 78 202 L 90 202 L 92 176 Z" fill="#fff0e5" stroke="#6a3b47" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M 76 190 Q 84 195 92 190 L 92 204 Q 84 207 76 204 Z" fill="#ffffff" stroke="#6a3b47" stroke-width="2.2" stroke-linejoin="round" />
+          <ellipse cx="82" cy="210" rx="13.5" ry="9.5" transform="rotate(6 82 210)" fill="#a875e8" stroke="#6a3b47" stroke-width="2.5" />
+          <path d="M 72 204 L 80 208 L 73 212 Z M 88 204 L 80 208 L 87 212 Z" fill="#d8b4fe" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+          <polygon points="80,202 81.6,205.5 85.4,206 82.6,208.4 83.4,212 80,210.2 76.6,212 77.4,208.4 74.6,206 78.4,205.5"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.3" stroke-linejoin="round" />
+        </g>
+
+        <!-- 粉紅澎澎公主裙與白色蕾絲裙襬 -->
+        <path d="M 78 122 C 52 134, 38 156, 40 174 C 68 188, 128 188, 158 166 C 154 148, 134 132, 114 122 Z"
+          fill="url(#${gid}_dress)" stroke="#6a3b47" stroke-width="2.8" stroke-linejoin="round" />
+        <!-- 白色蓬鬆荷葉裙襬 -->
+        <path d="M 39 170 Q 48 180 60 176 Q 72 186 86 180 Q 100 189 116 180 Q 130 185 144 174 Q 154 176 160 164
+          Q 154 158 144 166 Q 128 176 112 173 Q 96 180 80 173 Q 64 177 52 169 Q 44 168 39 170 Z"
+          fill="#fffafd" stroke="#6a3b47" stroke-width="2.2" stroke-linejoin="round" />
+
+        <!-- 上衣、方領白邊、頸鍊與胸前紫蝴蝶結 -->
+        <path d="M 78 106 L 114 106 L 112 126 Q 96 132 80 126 Z"
+          fill="#ffb7d2" stroke="#6a3b47" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M 83 106 L 83 114 Q 96 117 109 114 L 109 106"
+          fill="#fff0e5" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M 86 105 Q 96 109 106 105" fill="none" stroke="#a875e8" stroke-width="3.2" stroke-linecap="round" />
+        <polygon points="96,104 97.3,107 100.5,107.4 98,109.4 98.7,112.5 96,111 93.3,112.5 94,109.4 91.5,107.4 94.7,107"
+          fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.2" stroke-linejoin="round" />
+        <!-- 胸前紫蝴蝶結與星星寶石 -->
+        <path d="M 96 118 L 80 111 L 82 125 Z M 96 118 L 112 111 L 110 125 Z"
+          fill="#d8b4fe" stroke="#6a3b47" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M 92 121 L 86 130 M 100 121 L 106 130" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round" />
+        <polygon points="96,109 98.6,114.6 104.8,115.2 100.2,119.2 101.6,125.2 96,122 90.4,125.2 91.8,119.2 87.2,115.2 93.4,114.6"
+          fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+        <polygon points="96,113 97.3,116 100.5,116.4 98.1,118.4 98.8,121.6 96,120 93.2,121.6 93.9,118.4 91.5,116.4 94.7,116"
+          fill="#f472b6" />
+
+        <!-- 泡泡袖與雙手（左手持魔杖、右手微提裙襬） -->
+        <ellipse cx="73" cy="115" rx="9" ry="8" fill="#ffc2d9" stroke="#6a3b47" stroke-width="2.4" />
+        <ellipse cx="119" cy="116" rx="9" ry="8" fill="#ffc2d9" stroke="#6a3b47" stroke-width="2.4" />
+        <!-- 畫面左側手臂（舉魔杖） -->
+        <path d="M 68 120 C 61 124, 57 121, 54 114" fill="none" stroke="#fff0e5" stroke-width="8.5" stroke-linecap="round" />
+        <path d="M 68 120 C 61 124, 57 121, 54 114" fill="none" stroke="#6a3b47" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="53" cy="112" r="5.2" fill="#fff0e5" stroke="#6a3b47" stroke-width="2.2" />
+        <ellipse cx="64" cy="122" rx="4.5" ry="6" transform="rotate(24 64 122)" fill="#ffffff" stroke="#6a3b47" stroke-width="2" />
+        <!-- 畫面右側手臂（輕提裙襬） -->
+        <path d="M 124 121 C 130 128, 134 134, 137 140" fill="none" stroke="#fff0e5" stroke-width="8.5" stroke-linecap="round" />
+        <path d="M 124 121 C 130 128, 134 134, 137 140" fill="none" stroke="#6a3b47" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="138" cy="142" r="5" fill="#fff0e5" stroke="#6a3b47" stroke-width="2.2" />
+        <ellipse cx="128" cy="126" rx="5.8" ry="4" transform="rotate(-32 128 126)" fill="#ffffff" stroke="#6a3b47" stroke-width="2" />
+
+        <!-- 臉部與五官 -->
+        <ellipse cx="96" cy="79" rx="34" ry="29" fill="#fff0e5" stroke="#6a3b47" stroke-width="2.8" />
+        <!-- 柔嫩瀏海 -->
+        <path d="M 62 76 C 62 46, 130 46, 130 76
+          C 122 65, 114 64, 110 74 C 106 60, 99 58, 95 72
+          C 90 58, 82 62, 78 74 C 72 64, 66 66, 62 76 Z"
+          fill="url(#${gid}_hair)" stroke="#6a3b47" stroke-width="2.6" stroke-linejoin="round" />
+        <!-- 側邊粉色蝴蝶結髮飾 -->
+        <path d="M 134 74 L 146 82 L 138 89 Z M 134 74 L 143 68 L 146 77 Z" fill="#f9a8c9" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+        <polygon points="134,69 135.6,72.4 139.2,72.8 136.5,75.2 137.2,78.8 134,77 130.8,78.8 131.5,75.2 128.8,72.8 132.4,72.4"
+          fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.3" stroke-linejoin="round" />
+        <!-- 大眼睛、腮紅與甜笑 -->
+        <ellipse cx="81" cy="83" rx="5.8" ry="7" fill="#2b1a22" />
+        <circle cx="79" cy="80.2" r="2.2" fill="#ffffff" />
+        <circle cx="83" cy="86" r="1.1" fill="#ffffff" opacity="0.8" />
+        <ellipse cx="111" cy="84" rx="5.8" ry="7" fill="#2b1a22" />
+        <circle cx="109" cy="81.2" r="2.2" fill="#ffffff" />
+        <circle cx="113" cy="87" r="1.1" fill="#ffffff" opacity="0.8" />
+        <ellipse cx="72" cy="91" rx="6" ry="3.2" fill="#f9a8c9" opacity="0.65" />
+        <ellipse cx="120" cy="92" rx="6" ry="3.2" fill="#f9a8c9" opacity="0.65" />
+        <path d="M 90 93 Q 96 102 102 93 Z" fill="#f48fb1" stroke="#6a3b47" stroke-width="2" stroke-linejoin="round" />
+
+        <!-- 歪斜紫色魔法尖帽、金色皇冠與垂墜小星星 -->
+        <g transform="translate(115, 39) rotate(16)">
+          <!-- 帽簷 -->
+          <ellipse cx="0" cy="14" rx="33" ry="9" fill="url(#${gid}_hat)" stroke="#6a3b47" stroke-width="2.6" />
+          <!-- 尖帽主體與微彎帽尖 -->
+          <path d="M -21 12 C -18 -8, -4 -22, 12 -22 C 22 -22, 27 -13, 30 -4 C 24 -7, 18 -6, 17 12 Z"
+            fill="url(#${gid}_hat)" stroke="#6a3b47" stroke-width="2.6" stroke-linejoin="round" />
+          <!-- 帽尖垂墜小金星 -->
+          <polygon points="32,-5 34,-0.8 38.6,-0.3 35.2,2.6 36.1,7.2 32,4.9 27.9,7.2 28.8,2.6 25.4,-0.3 30,-0.8"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.6" stroke-linejoin="round" />
+          <!-- 帽前金色三尖皇冠＋粉紅愛心寶石 -->
+          <path d="M -14 11 L -15 -5 L -6 3 L 0 -9 L 6 3 L 15 -5 L 14 11 Q 0 14 -14 11 Z"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M 0 8 C 0 8 -5 4.6 -5 2 C -5 0.4 -3.6 -0.6 -2.2 -0.6 C -1 -0.6 -0.3 0.1 0 0.8 C 0.3 0.1 1 -0.6 2.2 -0.6 C 3.6 -0.6 5 0.4 5 2 C 5 4.6 0 8 0 8 Z"
+            fill="#f472b6" stroke="#6a3b47" stroke-width="1.2" />
+          <!-- 帽簷右側紫蝴蝶結與小星 -->
+          <path d="M 16 12 L 8 7 L 9 17 Z M 16 12 L 24 7 L 23 17 Z" fill="#d8b4fe" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+          <circle cx="16" cy="12" r="2.6" fill="#fde047" stroke="#6a3b47" stroke-width="1.3" />
+        </g>
+
+        <!-- 左側星星魔法棒與垂掛雙絲帶 -->
+        <g>
+          <path d="M 59 132 L 42 84" stroke="#c084fc" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M 59 132 L 42 84" stroke="#6a3b47" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="60" cy="134" r="3.4" fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.8" />
+          <!-- 絲帶與小金星 -->
+          <path d="M 44 90 C 34 102, 31 114, 29 124" fill="none" stroke="#c084fc" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M 45 90 C 40 105, 39 118, 40 128" fill="none" stroke="#d8b4fe" stroke-width="3.4" stroke-linecap="round" />
+          <polygon points="29,122 30.6,125.4 34.2,125.8 31.5,128.2 32.2,131.6 29,129.8 25.8,131.6 26.5,128.2 23.8,125.8 27.4,125.4"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.3" stroke-linejoin="round" />
+          <polygon points="40,126 41.6,129.4 45.2,129.8 42.5,132.2 43.2,135.6 40,133.8 36.8,135.6 37.5,132.2 34.8,129.8 38.4,129.4"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="1.3" stroke-linejoin="round" />
+          <!-- 魔杖頂端蝴蝶結 -->
+          <path d="M 44 88 L 35 84 L 37 93 Z M 44 88 L 53 84 L 51 93 Z" fill="#c084fc" stroke="#6a3b47" stroke-width="1.8" stroke-linejoin="round" />
+          <!-- 魔杖金色大五芒星＋粉紅內星 -->
+          <polygon points="37,54 42.8,67 56.8,68.2 46,77.2 49.4,91 37,83.4 24.6,91 28,77.2 17.2,68.2 31.2,67"
+            fill="url(#${gid}_gold)" stroke="#6a3b47" stroke-width="2.6" stroke-linejoin="round" />
+          <polygon points="37,63 39.8,69.2 46.5,69.8 41.4,74.1 43,80.6 37,77 31,80.6 32.6,74.1 27.5,69.8 34.2,69.2"
+            fill="#f472b6" stroke="#6a3b47" stroke-width="1.5" stroke-linejoin="round" />
+        </g>
+      </svg>`;
+  }
+
+  function teardownBottomPrincess() {
+    if (typeof bottomPrincessCleanupFn === "function") {
+      const fn = bottomPrincessCleanupFn;
+      bottomPrincessCleanupFn = null;
+      try { fn(); } catch (e) {}
+    }
+    const host = document.getElementById("pr-bottom-princess-host");
+    if (host) host.remove();
+  }
+
+  function setupBottomPrincessTrigger() {
+    teardownBottomPrincess();
+
+    let hasSpunThisTop = false;
+    let spinTimer = null;
+    let rafId = 0;
+
+    const isActiveTheme = () => document.documentElement.dataset.theme === "magic-princess";
+
+    const getScrollAndAddBtn = () => {
+      if (!isActiveTheme()) return null;
+      if (document.body.classList.contains("midnight-lock")) return null;
+      const tabTasks = document.getElementById("tab-tasks");
+      const scrollEl = document.getElementById("task-wall-scroll");
+      const addBtn = document.getElementById("btn-quick-add-task");
+      if (!tabTasks || tabTasks.classList.contains("hidden")) return null;
+      if (!scrollEl || !addBtn || addBtn.classList.contains("hidden")) return null;
+      return { scrollEl, addBtn };
+    };
+
+    const ensureHost = (scrollEl, addBtn) => {
+      let host = document.getElementById("pr-bottom-princess-host");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "pr-bottom-princess-host";
+        host.className = "pr-bottom-princess-host";
+        host.setAttribute("aria-hidden", "true");
+        host.innerHTML = `<div class="pr-bottom-princess-stage">${getPrincessBottomSpinSVG()}</div>`;
+      }
+      if (addBtn.nextElementSibling !== host || host.parentElement !== scrollEl) {
+        addBtn.insertAdjacentElement("afterend", host);
+      }
+      return host;
+    };
+
+    const triggerSpinOnce = (svgEl) => {
+      if (!svgEl) return;
+      svgEl.classList.remove("is-spinning");
+      void svgEl.offsetWidth;
+      svgEl.classList.add("is-spinning");
+      clearTimeout(spinTimer);
+      spinTimer = setTimeout(() => {
+        svgEl.classList.remove("is-spinning");
+      }, 980);
+    };
+
+    const evaluatePosition = () => {
+      rafId = 0;
+      const ctx = getScrollAndAddBtn();
+      if (!ctx) {
+        hasSpunThisTop = false;
+        const oldHost = document.getElementById("pr-bottom-princess-host");
+        if (oldHost) oldHost.remove();
+        return;
+      }
+
+      const { scrollEl, addBtn } = ctx;
+      const scrollRect = scrollEl.getBoundingClientRect();
+      const btnRect = addBtn.getBoundingClientRect();
+      const inHorizontalView = btnRect.width > 0 && btnRect.right > 0 && btnRect.left < window.innerWidth;
+      if (!inHorizontalView) {
+        hasSpunThisTop = false;
+        const stageEl = document.querySelector("#pr-bottom-princess-host .pr-bottom-princess-stage");
+        if (stageEl) stageEl.classList.remove("is-visible");
+        return;
+      }
+
+      const padTop = parseFloat(window.getComputedStyle(scrollEl).paddingTop) || 4;
+      const topThreshold = scrollRect.top + padTop + 12;
+      const isAtTop = btnRect.height > 0 && btnRect.top <= topThreshold;
+
+      const host = ensureHost(scrollEl, addBtn);
+      const stageEl = host.querySelector(".pr-bottom-princess-stage");
+      const blankH = Math.max(0, Math.round(scrollRect.bottom - btnRect.bottom - 8));
+      if (stageEl) {
+        stageEl.style.height = `${blankH}px`;
+        stageEl.classList.toggle("is-visible", isAtTop && blankH >= 96);
+      }
+
+      if (isAtTop && blankH >= 96) {
+        if (!hasSpunThisTop) {
+          hasSpunThisTop = true;
+          triggerSpinOnce(host.querySelector(".pr-bottom-princess-svg"));
+        }
+      } else {
+        hasSpunThisTop = false;
+      }
+    };
+
+    const scheduleEval = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(evaluatePosition);
+    };
+
+    const scrollEl = document.getElementById("task-wall-scroll");
+    const taskWallList = document.getElementById("task-wall-list");
+    const addBtn = document.getElementById("btn-quick-add-task");
+    const modeTrack = document.getElementById("mode-track");
+
+    if (scrollEl) scrollEl.addEventListener("scroll", scheduleEval, { passive: true });
+    window.addEventListener("resize", scheduleEval, { passive: true });
+
+    const domObs = new MutationObserver(scheduleEval);
+    if (taskWallList) domObs.observe(taskWallList, { childList: true });
+    if (addBtn) domObs.observe(addBtn, { attributes: true, attributeFilter: ["class"] });
+    if (modeTrack) domObs.observe(modeTrack, { attributes: true, attributeFilter: ["style"] });
+    const htmlObs = new MutationObserver(scheduleEval);
+    htmlObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const bodyObs = new MutationObserver(scheduleEval);
+    bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    let resizeObs = null;
+    if (typeof ResizeObserver === "function" && scrollEl) {
+      resizeObs = new ResizeObserver(scheduleEval);
+      resizeObs.observe(scrollEl);
+    }
+
+    scheduleEval();
+
+    bottomPrincessCleanupFn = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(spinTimer);
+      if (scrollEl) scrollEl.removeEventListener("scroll", scheduleEval);
+      window.removeEventListener("resize", scheduleEval);
+      domObs.disconnect();
+      htmlObs.disconnect();
+      bodyObs.disconnect();
+      if (resizeObs) resizeObs.disconnect();
+    };
+  }
+
+  function initRuntime() {
+    if (runtimeInitialized) return;
+    runtimeInitialized = true;
+    ensurePrincessAnimStyle();
+    setupBottomPrincessTrigger();
+  }
+
+  initRuntime();
 })();
