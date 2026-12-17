@@ -651,7 +651,7 @@
       extractParts(imgCh);
       imgLoaded = true;
     };
-    imgCh.src = "themes/magic-princess/ch.png";
+    imgCh.src = "themes/magic-princess/ch.png?v=2";
 
     const layer = document.createElement("div");
     layer.id = "pr-flying-princess-layer";
