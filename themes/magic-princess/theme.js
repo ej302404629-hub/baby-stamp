@@ -1015,8 +1015,8 @@
       ctx.scale(fly.facing * bouncePop * (Math.abs(twirlScale) < 0.18 ? 0.18 * Math.sign(twirlScale || 1) : twirlScale), bouncePop);
 
       // 1. 精靈翅膀（背後拍動）
-      drawPart("wingL", -9, -6, 62, null, { rot: -0.08 - wingAngle, scaleX: wingScaleX, ax: 0.92, ay: 0.56 });
-      drawPart("wingR", 9, -6, 62, null, { rot: 0.08 + wingAngle, scaleX: wingScaleX, ax: 0.08, ay: 0.56 });
+      drawPart("wingL", -8, -10, 78, null, { rot: -0.08 - wingAngle, scaleX: wingScaleX, ax: 0.92, ay: 0.56 });
+      drawPart("wingR", 8, -10, 78, null, { rot: 0.08 + wingAngle, scaleX: wingScaleX, ax: 0.08, ay: 0.56 });
 
       // 2. 雙腿（懸空輕踢擺動）
       drawPart("legL", -12, 20, null, 82, { rot: 0.06 + legKickL, ax: 0.5, ay: 0.08 });
@@ -1029,34 +1029,34 @@
       // 4. 上半身
       drawPart("torso", 0, -2, 56, null, { ax: 0.5, ay: 0.5 });
 
-      // 5. 右手（畫面右側，揮手／自由動作）
+      // 5. 右手（畫面右側，前臂壓在上臂下方）
       ctx.save();
       ctx.translate(20, -13);
       ctx.rotate(freeArmRot);
-      drawPart("armUpperR", 0, 0, 24, null, { ax: 0.28, ay: 0.22 });
       ctx.save();
       ctx.translate(10, 13);
       ctx.rotate(fly.action === "wave" ? -0.45 + Math.sin(t * 14) * 0.25 : 0.12);
       drawPart("armForeR", 0, 0, 34, null, { ax: 0.18, ay: 0.16 });
       ctx.restore();
+      drawPart("armUpperR", 0, 0, 24, null, { ax: 0.28, ay: 0.22 });
       ctx.restore();
 
-      // 6. 左手（畫面左側，手持星星魔法棒）
+      // 6. 左手（畫面左側，前臂壓在上臂下方，掌心握住魔法棒）
       ctx.save();
       ctx.translate(-20, -13);
       ctx.rotate(wandArmRot);
-      drawPart("armUpperL", 0, 0, 24, null, { ax: 0.72, ay: 0.22 });
       ctx.save();
       ctx.translate(-10, 13);
       ctx.rotate(fly.action === "cast" ? -0.35 : -0.08);
-      drawPart("wand", -22, 18, 46, null, { rot: -0.48, ax: 0.24, ay: 0.84 });
+      drawPart("wand", -17, 13, 46, null, { rot: -0.35, ax: 0.34, ay: 0.68 });
       drawPart("armForeL", 0, 0, 34, null, { ax: 0.82, ay: 0.16 });
       ctx.restore();
+      drawPart("armUpperL", 0, 0, 24, null, { ax: 0.72, ay: 0.22 });
       ctx.restore();
 
       // 7. 頭部與五種動態表情
       const headKey = partCanvases[fly.expr] ? fly.expr : "headSmile";
-      drawPart(headKey, 0, -23, 94, null, { rot: headTilt, ax: 0.5, ay: 0.88 });
+      drawPart(headKey, 0, -20, 78, null, { rot: headTilt, ax: 0.5, ay: 0.91 });
 
       ctx.restore();
 
