@@ -31,8 +31,8 @@
     gh: 0,
     depth: null,
     slot: -1,
-    fossilImg: null,
-    fossilSlot: -1
+    speciesImgs: [null, null, null],
+    speciesLoading: false
   };
 
   function escapeHTML(str) {
@@ -252,8 +252,12 @@
         mask-image: radial-gradient(ellipse 49% 48% at 50% 51%, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.96) calc(100% - 7px), rgba(0, 0, 0, 0) 100%);
       }
       .dn-pit-fossil-svg {
-        width: 100%;
-        height: 100%;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 320px;
+        height: 140px;
+        transform: translate(-50%, -50%);
         display: block;
       }
       .dn-pit-fg { z-index: 2; }
@@ -263,7 +267,7 @@
         display: none;
         position: relative;
         width: 100%;
-        min-height: 220px;
+        min-height: 180px;
         margin-top: 8px;
         overflow: hidden;
         cursor: pointer;
@@ -521,122 +525,223 @@
     });
   }
 
+  /* 解剖學長骨生成器：兩端關節球狀膨大、中間骨幹收細 */
+  function makeDinoBone(x1, y1, x2, y2, r1, rm, r2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+    const t1 = Math.min(0.26, (r1 * 1.18) / len);
+    const t2 = Math.max(0.74, 1 - (r2 * 1.18) / len);
+    const pt = (t, n) => `${(x1 + ux * len * t + nx * n).toFixed(1)} ${(y1 + uy * len * t + ny * n).toFixed(1)}`;
+    const d = [
+      `M ${pt(0.03, 0)}`,
+      `C ${pt(-0.02, r1 * 0.68)}, ${pt(t1 * 0.34, r1 * 1.14)}, ${pt(t1, r1 * 0.96)}`,
+      `C ${pt(t1 + (0.5 - t1) * 0.44, rm * 1.04)}, ${pt(0.5 - (0.5 - t1) * 0.36, rm)}, ${pt(0.5, rm)}`,
+      `C ${pt(0.5 + (t2 - 0.5) * 0.36, rm)}, ${pt(t2 - (t2 - 0.5) * 0.44, rm * 1.04)}, ${pt(t2, r2 * 0.96)}`,
+      `C ${pt(1 - (1 - t2) * 0.34, r2 * 1.14)}, ${pt(1.02, r2 * 0.68)}, ${pt(0.97, 0)}`,
+      `C ${pt(1.02, -r2 * 0.68)}, ${pt(1 - (1 - t2) * 0.34, -r2 * 1.14)}, ${pt(t2, -r2 * 0.96)}`,
+      `C ${pt(t2 - (t2 - 0.5) * 0.44, -rm * 1.04)}, ${pt(0.5 + (t2 - 0.5) * 0.36, -rm)}, ${pt(0.5, -rm)}`,
+      `C ${pt(0.5 - (0.5 - t1) * 0.36, -rm)}, ${pt(t1 + (0.5 - t1) * 0.44, -rm * 1.04)}, ${pt(t1, -r1 * 0.96)}`,
+      `C ${pt(t1 * 0.34, -r1 * 1.14)}, ${pt(-0.02, -r1 * 0.68)}, ${pt(0.03, 0)} Z`
+    ].join(" ");
+    const groove = len >= 22
+      ? `<path d="M ${pt(t1 + 0.06, 0)} L ${pt(t2 - 0.06, 0)}" fill="none" stroke="#8a5a22" stroke-width="1.15" opacity="0.45" />`
+      : "";
+    return `<path d="${d}" />${groove}`;
+  }
+
+  /* 沙漏狀脊椎骨（兩端微寬、中段收細，附背側棘突） */
+  function makeVertebra(cx, cy, h, endW, midW, rotDeg, spineLen) {
+    const hh = h / 2;
+    const ew = endW / 2;
+    const mw = midW / 2;
+    const spine = spineLen
+      ? `<path d="M ${(mw * 0.7).toFixed(1)} ${(-hh * 0.45).toFixed(1)} L ${(ew + spineLen).toFixed(1)} ${(-hh * 0.25).toFixed(1)} L ${(ew + spineLen * 0.85).toFixed(1)} ${(hh * 0.32).toFixed(1)} L ${(mw * 0.7).toFixed(1)} ${(hh * 0.45).toFixed(1)} Z" />`
+      : "";
+    return `
+      <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rotDeg})">
+        ${spine}
+        <path d="M ${(-ew).toFixed(1)} ${(-hh).toFixed(1)} Q 0 ${(-hh * 0.72).toFixed(1)}, ${ew.toFixed(1)} ${(-hh).toFixed(1)} Q ${mw.toFixed(1)} 0, ${ew.toFixed(1)} ${hh.toFixed(1)} Q 0 ${(hh * 0.72).toFixed(1)}, ${(-ew).toFixed(1)} ${hh.toFixed(1)} Q ${(-mw).toFixed(1)} 0, ${(-ew).toFixed(1)} ${(-hh).toFixed(1)} Z" />
+      </g>`;
+  }
+
   /* 三款完整直向大恐龍骨骼（320×420 原始畫布，上中下各 140 高，連續 3 個泡泡拼成一隻完整恐龍） */
   function getFullDinoSkeletonSVG(species, boneGradId) {
     if (species === 0) {
+      const spine = [
+        [198, 126, 12, 13, 8.5, 16, 6],
+        [194, 141, 13, 14, 9, 12, 7],
+        [191, 157, 14, 15, 9.5, 8, 9],
+        [189, 174, 15, 16, 10, 4, 10],
+        [188, 192, 15, 16, 10, 0, 10],
+        [187, 210, 15, 16, 10, -2, 10],
+        [186, 228, 15, 16, 10, -5, 9],
+        [184, 246, 15, 16, 10, -8, 8]
+      ].map((v) => makeVertebra(...v)).join("");
+      const tail = [
+        [194, 288, 13, 14, 8.5, -24, 7],
+        [204, 303, 13, 13, 8, -28, 6],
+        [215, 318, 12, 12, 7.2, -26, 5],
+        [226, 333, 12, 11, 6.6, -16, 4],
+        [233, 349, 11, 10, 6, -4, 3],
+        [235, 365, 10, 9, 5.4, 8, 2.5],
+        [233, 380, 9, 8, 4.8, 16, 2],
+        [228, 394, 8, 7, 4.2, 22, 0]
+      ].map((v) => makeVertebra(...v)).join("");
       return `
-        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 164 20 C 190 18, 224 46, 232 92 C 236 116, 224 134, 202 136 C 184 138, 174 124, 172 104 L 154 44 C 150 30, 154 21, 164 20 Z" />
-          <path d="M 136 46 L 166 114 C 172 128, 184 134, 198 134 L 168 136 C 154 134, 142 118, 134 94 L 128 54 Z" />
-          <path d="M 154 46 L 145 51 L 157 55 M 158 58 L 149 63 L 161 67 M 162 70 L 153 75 L 165 79 M 166 82 L 157 87 L 169 91 M 170 94 L 162 98 L 172 102" fill="#c3954c" />
-          <ellipse cx="204" cy="100" rx="14" ry="17" transform="rotate(-12 204 100)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
-          <ellipse cx="192" cy="64" rx="9" ry="12" transform="rotate(-18 192 64)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.6" />
-          <ellipse cx="176" cy="36" rx="5" ry="7" transform="rotate(-24 176 36)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.4" />
-          <rect x="196" y="136" width="14" height="12" rx="4" transform="rotate(14 203 142)" />
-          <rect x="192" y="151" width="15" height="13" rx="4" transform="rotate(10 199 157)" />
-          <rect x="188" y="167" width="16" height="13" rx="4" transform="rotate(6 196 173)" />
-          <rect x="185" y="183" width="16" height="14" rx="4" transform="rotate(2 193 190)" />
-          <rect x="184" y="200" width="16" height="14" rx="4" />
-          <rect x="183" y="217" width="16" height="14" rx="4" transform="rotate(-2 191 224)" />
-          <rect x="182" y="234" width="16" height="14" rx="4" transform="rotate(-6 190 241)" />
-          <rect x="179" y="251" width="16" height="14" rx="4" transform="rotate(-10 187 258)" />
-          <path d="M 188 168 C 166 164, 146 166, 132 174 L 136 181 C 148 174, 167 172, 187 176 Z" />
-          <path d="M 185 184 C 160 180, 138 184, 122 194 L 126 202 C 141 193, 161 189, 184 193 Z" />
-          <path d="M 184 201 C 158 198, 136 203, 120 214 L 125 222 C 140 212, 160 207, 184 210 Z" />
-          <path d="M 183 218 C 158 216, 138 221, 124 232 L 129 239 C 142 230, 160 225, 183 227 Z" />
-          <path d="M 182 235 C 160 234, 143 239, 132 248 L 137 255 C 147 247, 162 243, 181 244 Z" />
-          <path d="M 182 172 L 146 166 L 144 174 L 180 180 Z" />
-          <path d="M 146 168 L 124 156 L 120 163 L 143 175 Z" />
-          <path d="M 122 158 L 106 146 L 118 162 Z M 120 162 L 102 158 L 119 166 Z" />
-          <path d="M 164 268 C 176 266, 192 274, 190 288 C 188 302, 170 308, 156 300 C 146 294, 146 272, 164 268 Z" />
-          <ellipse cx="170" cy="288" rx="6" ry="8" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
-          <path d="M 156 276 L 122 214 L 112 220 L 146 282 Z" />
-          <path d="M 122 216 L 94 246 L 102 254 L 130 224 Z" />
-          <path d="M 96 244 L 84 206 L 92 204 L 104 242 Z" />
-          <path d="M 86 206 L 76 184 L 90 202 Z M 90 205 L 88 180 L 95 204 Z M 94 206 L 102 186 L 99 208 Z" />
-          <rect x="150" y="298" width="15" height="13" rx="4" transform="rotate(24 157 304)" />
-          <rect x="140" y="312" width="14" height="12" rx="4" transform="rotate(20 147 318)" />
-          <rect x="132" y="326" width="13" height="11" rx="3" transform="rotate(14 138 331)" />
-          <rect x="126" y="340" width="13" height="10" rx="3" transform="rotate(8 132 345)" />
-          <rect x="123" y="353" width="12" height="9" rx="3" transform="rotate(2 129 357)" />
-          <rect x="122" y="366" width="11" height="8" rx="3" transform="rotate(-6 127 370)" />
-          <rect x="124" y="378" width="10" height="7" rx="3" transform="rotate(-12 129 381)" />
-          <path d="M 128 388 L 136 408 L 135 388 Z" />
+        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 暴龍遠側後腿（比例合宜：大腿骨、脛骨、蹠骨與三爪） -->
+          <g opacity="0.82">
+            ${makeDinoBone(182, 276, 152, 316, 8.4, 3.8, 7.6)}
+            ${makeDinoBone(152, 316, 174, 364, 6.8, 3.0, 6.0)}
+            ${makeDinoBone(174, 364, 156, 392, 5.2, 2.2, 4.8)}
+            <path d="M 155 391 L 136 398 L 154 396 Z M 157 392 L 146 408 L 160 396 Z M 160 391 L 166 405 L 164 391 Z" />
+          </g>
+          <!-- 暴龍頭骨與上下顎利齒 -->
+          <path d="M 162 18 C 190 16, 224 44, 232 90 C 236 114, 222 132, 200 134 C 184 136, 174 122, 170 102 L 152 42 C 148 28, 152 19, 162 18 Z" />
+          <path d="M 134 46 L 164 112 C 170 126, 182 132, 196 132 L 166 134 C 152 132, 140 116, 132 92 L 126 54 Z" />
+          <path d="M 152 46 L 143 51 L 155 55 M 156 58 L 147 63 L 159 67 M 160 70 L 151 75 L 163 79 M 164 82 L 155 87 L 167 91 M 168 94 L 160 98 L 170 102" fill="#d2a559" />
+          <ellipse cx="204" cy="98" rx="13.5" ry="16" transform="rotate(-12 204 98)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.65" />
+          <ellipse cx="190" cy="62" rx="8.5" ry="11.5" transform="rotate(-18 190 62)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.55" />
+          <ellipse cx="174" cy="34" rx="4.6" ry="6.6" transform="rotate(-24 174 34)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.4" />
+          <!-- 脊椎與肋骨 -->
+          ${spine}
+          <path d="M 185 162 C 164 158, 146 162, 134 171 L 138 176 C 149 169, 165 166, 184 169 Z" />
+          <path d="M 184 177 C 159 173, 138 179, 123 190 L 127 196 C 141 186, 160 181, 183 184 Z" />
+          <path d="M 183 194 C 157 191, 135 198, 120 210 L 125 216 C 139 205, 159 199, 183 201 Z" />
+          <path d="M 182 212 C 158 210, 138 216, 125 228 L 130 234 C 142 223, 160 218, 182 219 Z" />
+          <path d="M 181 230 C 160 229, 143 235, 132 245 L 137 250 C 147 241, 162 236, 180 237 Z" />
+          <!-- 肩胛骨與比例迷你的暴龍前肢 -->
+          ${makeDinoBone(184, 156, 154, 174, 5.4, 2.5, 6.2)}
+          ${makeDinoBone(154, 174, 134, 164, 4.6, 2.0, 4.2)}
+          ${makeDinoBone(134, 164, 120, 172, 3.6, 1.6, 3.2)}
+          <path d="M 120 170 L 108 164 L 118 173 Z M 120 173 L 108 176 L 119 176 Z" />
+          <!-- 骨盆（腸骨、恥骨、坐骨） -->
+          <path d="M 164 252 C 180 250, 198 260, 198 278 C 196 292, 180 296, 166 288 C 156 282, 154 258, 164 252 Z" />
+          ${makeDinoBone(166, 282, 144, 304, 5.0, 2.4, 6.0)}
+          ${makeDinoBone(184, 282, 206, 300, 4.6, 2.1, 4.2)}
+          <ellipse cx="174" cy="272" rx="5.5" ry="6.5" fill="#8e5a16" stroke="#6b4214" stroke-width="1.4" />
+          <!-- 暴龍近側粗壯後腿（大腿骨 > 脛骨/腓骨 > 蹠骨 + 三爪） -->
+          ${makeDinoBone(172, 272, 122, 308, 9.6, 4.3, 8.8)}
+          ${makeDinoBone(125, 310, 149, 358, 4.2, 1.8, 3.8)}
+          ${makeDinoBone(122, 308, 146, 360, 8.0, 3.4, 7.0)}
+          ${makeDinoBone(146, 360, 120, 388, 6.0, 2.5, 5.4)}
+          <path d="M 119 387 L 95 393 L 118 392 Z M 121 388 L 106 408 L 124 393 Z M 124 387 L 135 404 L 128 387 Z" />
+          <!-- 尾椎 -->
+          ${tail}
+          <path d="M 225 400 L 218 414 L 230 403 Z" />
         </g>`;
     }
     if (species === 1) {
+      const spine = [
+        [188, 148, 14, 15, 9.5, -6, 8],
+        [191, 165, 15, 16, 10, -3, 10],
+        [193, 183, 15, 16, 10.5, 0, 11],
+        [193, 201, 15, 16, 10.5, 2, 11],
+        [191, 219, 15, 16, 10, 5, 10],
+        [188, 237, 15, 16, 10, 8, 9]
+      ].map((v) => makeVertebra(...v)).join("");
+      const tail = [
+        [194, 290, 13, 14, 8.5, -22, 6],
+        [204, 305, 13, 13, 8, -24, 5],
+        [214, 320, 12, 12, 7.2, -18, 4],
+        [222, 336, 11, 11, 6.6, -8, 3],
+        [226, 352, 10, 10, 6, 4, 2.5],
+        [225, 368, 9.5, 9, 5.2, 14, 2],
+        [220, 383, 8.5, 8, 4.6, 20, 0]
+      ].map((v) => makeVertebra(...v)).join("");
       return `
-        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 142 54 C 174 42, 224 62, 232 104 C 238 134, 212 152, 184 148 L 146 130 C 128 118, 120 92, 128 70 Z" />
-          <path d="M 186 58 L 222 22 L 198 66 Z" />
-          <path d="M 200 72 L 234 46 L 208 82 Z" />
-          <path d="M 146 60 L 140 38 L 158 56 Z" />
-          <path d="M 226 94 L 242 92 L 232 108 Z M 230 112 L 246 118 L 228 126 Z M 220 132 L 234 144 L 212 144 Z M 202 144 L 210 158 L 192 150 Z" />
-          <ellipse cx="174" cy="96" rx="11" ry="13" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
+        <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側前肢與遠側後肢 -->
+          <g opacity="0.82">
+            ${makeDinoBone(156, 164, 130, 186, 7.0, 3.2, 6.4)}
+            ${makeDinoBone(130, 186, 104, 192, 5.8, 2.6, 5.2)}
+            <path d="M 102 187 L 90 185 L 92 198 L 104 196 Z" />
+            ${makeDinoBone(182, 280, 150, 316, 8.2, 3.8, 7.4)}
+            ${makeDinoBone(150, 316, 160, 358, 6.6, 3.0, 6.0)}
+            ${makeDinoBone(160, 358, 144, 382, 5.4, 2.5, 5.0)}
+            <path d="M 142 378 L 128 382 L 136 392 L 148 386 Z" />
+          </g>
+          <!-- 三角龍頸盾、三角與喙嘴頭骨 -->
+          <path d="M 142 54 C 174 42, 224 62, 232 104 C 238 134, 212 150, 184 146 L 146 128 C 128 116, 120 92, 128 70 Z" />
+          <path d="M 182 58 L 218 20 L 195 66 Z" />
+          <path d="M 196 72 L 232 44 L 206 82 Z" />
+          <path d="M 144 60 L 136 38 L 156 56 Z" />
+          <path d="M 226 94 L 242 92 L 232 108 Z M 230 112 L 246 118 L 228 126 Z M 220 130 L 234 142 L 212 142 Z M 202 142 L 210 156 L 192 148 Z" />
+          <ellipse cx="174" cy="96" rx="11" ry="13" fill="#8e5a16" stroke="#6b4214" stroke-width="1.65" />
           <ellipse cx="152" cy="76" rx="7" ry="9" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
-          <path d="M 134 134 L 106 112 L 100 120 L 128 142 Z" />
-          <path d="M 102 114 L 88 106 L 96 122 Z" />
-          <rect x="184" y="154" width="16" height="13" rx="4" transform="rotate(-6 192 160)" />
-          <rect x="188" y="170" width="16" height="14" rx="4" transform="rotate(-2 196 177)" />
-          <rect x="190" y="187" width="16" height="14" rx="4" />
-          <rect x="190" y="204" width="16" height="14" rx="4" transform="rotate(2 198 211)" />
-          <rect x="188" y="221" width="16" height="14" rx="4" transform="rotate(5 196 228)" />
-          <rect x="185" y="238" width="16" height="14" rx="4" transform="rotate(8 193 245)" />
-          <path d="M 186 172 C 162 168, 140 174, 126 184 L 130 192 C 144 182, 163 177, 187 180 Z" />
-          <path d="M 188 189 C 162 186, 138 192, 122 204 L 127 212 C 142 201, 163 195, 189 198 Z" />
-          <path d="M 189 206 C 162 204, 140 210, 126 222 L 131 230 C 144 219, 164 213, 189 215 Z" />
-          <path d="M 187 223 C 164 222, 144 228, 132 240 L 137 247 C 148 237, 166 231, 187 232 Z" />
-          <path d="M 164 166 L 134 184 L 126 174 L 156 156 Z" />
-          <path d="M 132 182 L 94 166 L 88 176 L 126 192 Z" />
-          <path d="M 92 162 L 80 158 L 84 180 L 96 178 Z" />
-          <path d="M 176 254 C 192 254, 204 268, 198 286 C 194 298, 178 302, 166 292 L 160 272 Z" />
-          <path d="M 168 274 L 134 260 L 128 270 L 162 284 Z" />
-          <path d="M 132 262 L 102 276 L 108 286 L 138 272 Z" />
-          <path d="M 100 264 L 88 260 L 92 288 L 106 286 Z" />
-          <rect x="164" y="298" width="15" height="12" rx="4" transform="rotate(18 171 304)" />
-          <rect x="155" y="313" width="14" height="11" rx="4" transform="rotate(16 162 318)" />
-          <rect x="148" y="327" width="13" height="10" rx="3" transform="rotate(12 154 332)" />
-          <rect x="143" y="341" width="12" height="9" rx="3" transform="rotate(8 149 345)" />
-          <rect x="140" y="354" width="11" height="8" rx="3" transform="rotate(2 145 358)" />
-          <rect x="139" y="366" width="10" height="7" rx="3" transform="rotate(-4 144 369)" />
-          <path d="M 142 376 L 146 402 L 148 376 Z" />
+          <path d="M 134 130 L 108 110 L 102 118 L 128 138 Z" />
+          <path d="M 104 112 L 88 104 L 96 120 Z" />
+          <!-- 脊椎與寬厚肋骨 -->
+          ${spine}
+          <path d="M 188 164 C 164 160, 142 166, 128 178 L 132 184 C 145 174, 165 169, 188 171 Z" />
+          <path d="M 190 181 C 163 178, 139 185, 123 198 L 128 205 C 143 193, 164 187, 190 189 Z" />
+          <path d="M 190 199 C 163 197, 140 204, 126 217 L 131 224 C 144 212, 165 206, 190 207 Z" />
+          <path d="M 188 217 C 165 216, 145 223, 133 235 L 138 242 C 149 231, 167 224, 188 225 Z" />
+          <!-- 肩胛骨與比例粗壯的前肢 -->
+          ${makeDinoBone(188, 158, 152, 178, 6.6, 3.1, 7.2)}
+          ${makeDinoBone(152, 178, 124, 210, 8.0, 3.6, 7.2)}
+          ${makeDinoBone(124, 210, 98, 226, 6.6, 3.0, 6.0)}
+          <path d="M 96 220 L 82 222 L 86 236 L 99 232 Z" />
+          <!-- 骨盆與比例合宜的粗壯後肢（大腿骨 > 脛骨 > 粗短腳掌） -->
+          <path d="M 172 248 C 190 248, 204 264, 198 284 C 194 296, 178 300, 166 290 L 160 268 Z" />
+          ${makeDinoBone(172, 274, 124, 304, 9.4, 4.3, 8.6)}
+          ${makeDinoBone(124, 304, 132, 352, 7.8, 3.5, 6.8)}
+          ${makeDinoBone(132, 352, 112, 378, 6.2, 2.9, 5.8)}
+          <path d="M 110 374 L 94 380 L 104 392 L 118 384 Z" />
+          <!-- 尾椎 -->
+          ${tail}
+          <path d="M 218 390 L 210 408 L 222 393 Z" />
         </g>`;
     }
+    const spine = [
+      [182, 126, 12, 11, 6.5, 22, 3],
+      [175, 140, 12, 11, 6.5, 18, 3],
+      [170, 155, 12, 12, 7, 10, 4],
+      [168, 171, 13, 13, 7.5, 4, 4],
+      [168, 188, 13, 13, 7.5, 0, 4],
+      [169, 205, 13, 13, 7.5, -4, 4],
+      [171, 222, 12, 12, 7, -8, 3]
+    ].map((v) => makeVertebra(...v)).join("");
     return `
-      <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M 166 18 L 222 106 L 244 166 L 198 118 L 182 96 L 166 18 Z" />
-        <path d="M 148 40 L 182 100 L 170 106 L 140 46 Z" />
-        <ellipse cx="204" cy="108" rx="11" ry="13" fill="#8e5a16" stroke="#6b4214" stroke-width="1.7" />
-        <ellipse cx="188" cy="76" rx="6" ry="11" transform="rotate(-24 188 76)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.5" />
-        <path d="M 156 166 L 122 132 L 114 140 L 148 174 Z" />
-        <path d="M 118 134 L 106 42 L 116 42 L 128 134 Z" />
-        <path d="M 108 44 L 146 116 L 138 122 L 102 48 Z" />
-        <path d="M 144 118 L 162 162 L 154 166 L 136 122 Z" />
-        <circle cx="122" cy="136" r="6" />
-        <circle cx="142" cy="120" r="5.5" />
-        <rect x="184" y="124" width="11" height="12" rx="3" transform="rotate(24 189 130)" />
-        <rect x="176" y="139" width="12" height="12" rx="3" transform="rotate(22 182 145)" />
-        <rect x="168" y="155" width="13" height="12" rx="3" transform="rotate(14 174 161)" />
-        <rect x="164" y="172" width="14" height="13" rx="4" transform="rotate(4 171 178)" />
-        <rect x="164" y="190" width="14" height="13" rx="4" />
-        <rect x="166" y="208" width="14" height="13" rx="4" transform="rotate(-6 173 214)" />
-        <path d="M 164 176 C 146 174, 134 182, 130 194 L 137 196 C 141 187, 150 182, 164 183 Z" />
-        <path d="M 164 192 C 146 191, 134 199, 130 212 L 137 214 C 141 204, 150 198, 165 199 Z" />
-        <path d="M 166 208 C 150 208, 138 216, 135 226 L 142 228 C 145 220, 154 215, 167 215 Z" />
-        <path d="M 148 214 L 116 208 L 114 215 L 146 221 Z" />
-        <path d="M 114 210 L 96 202 M 114 212 L 94 214 M 115 214 L 100 224" stroke="#c3954c" stroke-width="2.8" />
-        <path d="M 152 246 L 118 282 L 124 288 L 158 252 Z" />
-        <path d="M 120 284 L 98 284 M 120 286 L 100 296 M 122 288 L 108 306" stroke="#c3954c" stroke-width="2.8" />
-        <path d="M 176 228 L 216 268 L 208 276 L 168 236 Z" />
-        <path d="M 212 272 L 198 346 L 188 344 L 202 270 Z" />
-        <path d="M 194 346 L 150 404 L 144 398 L 186 340 Z" />
-        <path d="M 208 272 L 160 282 L 158 272 L 206 262 Z" />
-        <path d="M 158 276 L 156 346 L 166 346 L 168 276 Z" />
-        <path d="M 160 344 L 194 344 L 194 352 L 160 352 Z" />
-        <path d="M 160 348 L 148 402 L 156 402 L 168 348 Z" />
-        <circle cx="210" cy="272" r="7" />
-        <circle cx="162" cy="276" r="6" />
-        <circle cx="192" cy="346" r="6.5" />
+      <g fill="url(#${boneGradId})" stroke="#6b4214" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <!-- 翼手龍尖喙與後掠頭冠 -->
+        <path d="M 134 20 L 216 102 L 240 156 L 194 114 L 178 92 L 134 20 Z" />
+        <path d="M 128 38 L 176 96 L 166 102 L 122 44 Z" />
+        <ellipse cx="200" cy="106" rx="10" ry="12" fill="#8e5a16" stroke="#6b4214" stroke-width="1.6" />
+        <ellipse cx="182" cy="76" rx="5.5" ry="10.5" transform="rotate(-28 182 76)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.45" />
+        <!-- 脊椎、胸骨與輕巧肋骨 -->
+        ${spine}
+        <path d="M 164 174 C 148 172, 136 180, 132 192 L 138 194 C 142 185, 150 180, 164 181 Z" />
+        <path d="M 164 190 C 148 189, 136 197, 133 209 L 139 211 C 143 202, 151 196, 165 197 Z" />
+        <path d="M 166 206 C 151 206, 141 213, 138 224 L 144 226 C 147 217, 154 212, 167 213 Z" />
+        <!-- 上側翼骨（兩端膨大、中段細長：肱骨 → 尺橈骨 → 掌骨 → 長翼指） -->
+        ${makeDinoBone(164, 166, 126, 142, 6.8, 3.0, 6.4)}
+        ${makeDinoBone(126, 142, 102, 92, 5.8, 2.5, 5.4)}
+        ${makeDinoBone(102, 92, 110, 38, 4.8, 2.0, 4.2)}
+        ${makeDinoBone(110, 38, 134, 14, 3.6, 1.5, 2.4)}
+        <path d="M 101 92 L 88 86 M 101 94 L 86 96 M 102 96 L 90 104" stroke="#c3954c" stroke-width="2.4" />
+        <!-- 骨盆、短尾與比例細長的後腳（大腿骨 + 較長脛骨 + 四趾細腳） -->
+        <path d="M 162 232 C 174 232, 182 242, 178 256 C 174 264, 162 266, 156 258 Z" />
+        <path d="M 176 256 L 184 274 L 172 260 Z" />
+        <g opacity="0.82">
+          ${makeDinoBone(168, 256, 148, 294, 5.0, 2.1, 4.5)}
+          ${makeDinoBone(148, 294, 142, 348, 4.3, 1.8, 3.8)}
+          <path d="M 141 348 L 126 356 M 142 349 L 130 364 M 143 349 L 138 368 M 144 348 L 148 365" stroke="#c3954c" stroke-width="2.2" />
+        </g>
+        ${makeDinoBone(160, 252, 126, 286, 5.4, 2.2, 4.8)}
+        ${makeDinoBone(126, 286, 112, 342, 4.6, 1.9, 4.0)}
+        <path d="M 111 342 L 94 348 M 112 343 L 98 358 M 113 343 L 106 364 M 114 342 L 118 361" stroke="#c3954c" stroke-width="2.4" />
+        <!-- 下側展開翼骨（肱骨 → 尺橈骨 → 掌骨 → 細長翼指延伸至底） -->
+        ${makeDinoBone(176, 182, 214, 224, 6.8, 3.0, 6.4)}
+        ${makeDinoBone(214, 224, 232, 284, 5.8, 2.5, 5.4)}
+        ${makeDinoBone(232, 284, 206, 354, 5.0, 2.1, 4.4)}
+        ${makeDinoBone(206, 354, 162, 408, 3.8, 1.6, 2.4)}
+        <path d="M 233 284 L 246 280 M 233 286 L 246 290 M 231 288 L 241 298" stroke="#c3954c" stroke-width="2.4" />
       </g>`;
   }
 
@@ -674,7 +779,7 @@
       </svg>
 
       <div class="dn-pit-fossil-mask">
-        <svg class="dn-pit-fossil-svg" viewBox="0 ${sliceY} 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg class="dn-pit-fossil-svg" viewBox="0 ${sliceY} 320 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <defs>
             <linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stop-color="#c3954c" />
@@ -701,22 +806,36 @@
     `;
     return wrap;
   }
-  /* === 任務牆下方空白區：3 層深度圖考古挖掘（重疊會越挖越深並即時改寫坑緣） === */
-  function loadDigFossilImage(slot) {
-    const species = Math.floor(slot / 3) % 3;
-    const part = slot % 3;
-    const sliceY = part * 140;
-    const boneGradId = `dnDigBone_${slot}`;
-    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${sliceY} 320 140" width="640" height="280"><defs><linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d2a559"/><stop offset="55%" stop-color="#ba8940"/><stop offset="100%" stop-color="#9e6e2c"/></linearGradient></defs>${getFullDinoSkeletonSVG(species, boneGradId)}</svg>`;
-    const img = new Image();
-    img.onload = () => {
-      if (dnDigState.slot === slot) {
-        dnDigState.fossilImg = img;
-        dnDigState.fossilSlot = slot;
+  /* === 任務牆下方空白區：3 層深度圖考古挖掘（依上方順序接續往下排列多組原尺寸恐龍化石） === */
+  function ensureDigSpeciesImages() {
+    if (dnDigState.speciesLoading) return;
+    dnDigState.speciesLoading = true;
+    for (let sp = 0; sp < 3; sp++) {
+      const boneGradId = `dnDigBone_sp_${sp}`;
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" width="640" height="840"><defs><linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d2a559"/><stop offset="55%" stop-color="#ba8940"/><stop offset="100%" stop-color="#9e6e2c"/></linearGradient></defs>${getFullDinoSkeletonSVG(sp, boneGradId)}</svg>`;
+      const img = new Image();
+      img.onload = () => {
+        dnDigState.speciesImgs[sp] = img;
         renderDigCanvas();
+      };
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+    }
+  }
+
+  function computeDigZoneHeight(tabTasks, zone) {
+    const header = document.querySelector(".main-header");
+    let stickyTop = 0;
+    if (header) {
+      const pos = getComputedStyle(header).position;
+      if (pos === "sticky" || pos === "fixed") {
+        stickyTop = Math.round(header.getBoundingClientRect().height || 0);
       }
-    };
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+    }
+    const addBtn = tabTasks.querySelector(".task-add-btn");
+    const addBtnH = addBtn ? Math.round(addBtn.getBoundingClientRect().height || addBtn.offsetHeight || 54) : 54;
+    const zoneMt = parseFloat(getComputedStyle(zone).marginTop) || 8;
+    const tabPb = parseFloat(getComputedStyle(tabTasks).paddingBottom) || 0;
+    return Math.max(180, Math.floor(window.innerHeight - stickyTop - addBtnH - zoneMt - tabPb - 20));
   }
 
   function ensureDigOffscreenCanvases() {
@@ -735,8 +854,8 @@
   function renderDigCanvas() {
     const {
       canvas, ctx, terrainCanvas, terrainCtx, shadowCanvas, shadowCtx,
-      maskCanvas, maskCtx, compCanvas, compCtx, gw, gh, depth,
-      fossilImg, fossilSlot, slot
+      maskCanvas, maskCtx, compCanvas, compCtx, cssH, gw, gh, depth,
+      speciesImgs, slot
     } = dnDigState;
     if (!canvas || !ctx || !depth || gw < 1 || gh < 1) return;
 
@@ -819,20 +938,35 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(terrainCanvas, 0, 0, cw, ch);
 
-    if (hasDepth3 && fossilImg && fossilSlot === slot) {
+    if (hasDepth3) {
       maskCtx.putImageData(maskImg, 0, 0);
       compCtx.clearRect(0, 0, cw, ch);
       compCtx.globalCompositeOperation = "source-over";
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const drawW = cw;
-      const drawH = Math.round(cw * (140 / 320));
-      const drawY = Math.max(0, Math.min(Math.round((ch - drawH) * 0.42), Math.round(64 * dpr)));
-      compCtx.drawImage(fossilImg, 0, drawY, drawW, drawH);
-      compCtx.globalCompositeOperation = "destination-in";
-      compCtx.imageSmoothingEnabled = true;
-      compCtx.drawImage(maskCanvas, 0, 0, cw, ch);
-      compCtx.globalCompositeOperation = "source-over";
-      ctx.drawImage(compCanvas, 0, 0);
+      const drawW = Math.round(320 * dpr);
+      const drawH = Math.round(140 * dpr);
+      const drawX = Math.round((cw - drawW) / 2);
+      let curSlot = Math.max(0, slot);
+      let curY = 8;
+      let drewAny = false;
+      while (curY < cssH) {
+        const sp = Math.floor(curSlot / 3) % 3;
+        const part = curSlot % 3;
+        const img = speciesImgs[sp];
+        if (img) {
+          compCtx.drawImage(img, 0, part * 280, 640, 280, drawX, Math.round(curY * dpr), drawW, drawH);
+          drewAny = true;
+        }
+        curY += 140 + (part === 2 ? 18 : 0);
+        curSlot += 1;
+      }
+      if (drewAny) {
+        compCtx.globalCompositeOperation = "destination-in";
+        compCtx.imageSmoothingEnabled = true;
+        compCtx.drawImage(maskCanvas, 0, 0, cw, ch);
+        compCtx.globalCompositeOperation = "source-over";
+        ctx.drawImage(compCanvas, 0, 0);
+      }
     }
 
     ctx.drawImage(shadowCanvas, 0, 0, cw, ch);
@@ -991,22 +1125,17 @@
     }
 
     if (!tabTasks.classList.contains("hidden")) {
-      const top = zone.getBoundingClientRect().top;
-      if (top > 0) {
-        const targetH = Math.max(220, Math.floor(window.innerHeight - top - 16));
-        const targetHStr = `${targetH}px`;
-        if (zone.style.height !== targetHStr) {
-          zone.style.height = targetHStr;
-        }
+      const targetHStr = `${computeDigZoneHeight(tabTasks, zone)}px`;
+      if (zone.style.height !== targetHStr) {
+        zone.style.height = targetHStr;
       }
     }
 
+    ensureDigSpeciesImages();
+
     if (dnDigState.slot !== nextSlot) {
       dnDigState.slot = nextSlot;
-      dnDigState.fossilImg = null;
-      dnDigState.fossilSlot = -1;
       if (dnDigState.depth) dnDigState.depth.fill(0);
-      loadDigFossilImage(nextSlot);
       resizeDigCanvas(false);
       renderDigCanvas();
     } else {
@@ -1282,8 +1411,12 @@
     window.addEventListener("resize", scheduleSyncAll);
 
     if (typeof MutationObserver === "function") {
-      const domObserver = new MutationObserver(() => {
-        if (document.documentElement.dataset.theme === "dino-world") {
+      const domObserver = new MutationObserver((mutations) => {
+        if (document.documentElement.dataset.theme !== "dino-world") return;
+        const hasRealChange = mutations.some((m) => (
+          [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && n.classList?.contains("dn-dig-crumb")))
+        ));
+        if (hasRealChange) {
           scheduleSyncAll();
         }
       });
