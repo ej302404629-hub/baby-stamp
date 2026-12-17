@@ -847,27 +847,28 @@
           drawPart("armFore", 2, 4, 42, null, { rot: 0.28, ax: 0.72, ay: 0.28 });
           ctx.restore();
 
-          // 7. 頭部階層（空白臉 -> 表情 -> 前髮瀏海 -> 魔法帽）
+          // 7. 頭部階層（以脖子為旋轉軸心：空白臉 -> 表情 -> 前髮瀏海 -> 魔法帽）
           ctx.save();
-          ctx.translate(0, -56);
+          ctx.translate(0, -24);
           ctx.rotate(headTilt);
+          ctx.translate(0, -32);
 
           drawPart("headBase", 0, 0, 94, null);
 
           if (currentMood === "angry") {
             // 生氣眼（原圖為畫面右眼，故左眼水平鏡射）＋ 嘟嘴
             drawPart("eyeAngry", -27, 7, 25, null, { flip: true });
-            drawPart("eyeAngry", 15, 7, 25, null, { flip: false });
+            drawPart("eyeAngry", 10, 7, 25, null, { flip: false });
             drawPart("mouthAngry", -6, 27, 15, null);
           } else if (currentMood === "happy") {
             // 瞇眼開心大笑
             drawPart("eyeHappy", -27, 9, 24, null, { flip: false });
-            drawPart("eyeHappy", 15, 9, 24, null, { flip: true });
+            drawPart("eyeHappy", 10, 9, 24, null, { flip: true });
             drawPart("mouthOpen", -6, 27, 19, null);
           } else {
             // 平常：睜眼＋微笑
             drawPart("eyeOpen", -27, 8, 24, null, { flip: false });
-            drawPart("eyeOpen", 15, 8, 24, null, { flip: true });
+            drawPart("eyeOpen", 10, 8, 24, null, { flip: true });
             drawPart("mouthSmile", -6, 28, 19, null);
           }
 
