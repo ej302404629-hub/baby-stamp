@@ -49,8 +49,8 @@ body.main-page-active {
   background-color: #131a2c;
   background-image:
     /* 1. 中段水平貫穿導線（寬螢幕時無縫銜接左右光條） */
-    linear-gradient(90deg, rgba(56, 189, 248, 0.35) 0%, rgba(168, 85, 247, 0.42) 50%, rgba(56, 189, 248, 0.35) 100%),
-    linear-gradient(90deg, rgba(168, 85, 247, 0.32) 0%, rgba(56, 189, 248, 0.4) 50%, rgba(168, 85, 247, 0.36) 100%),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 0%, rgba(168, 85, 247, 0.18) 50%, rgba(56, 189, 248, 0.14) 100%),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.12) 0%, rgba(56, 189, 248, 0.16) 50%, rgba(168, 85, 247, 0.14) 100%),
     /* 2. 低調六角蜂巢科技網格 */
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48' viewBox='0 0 56 48'%3E%3Cg fill='none' stroke='%2356d4ff' stroke-width='0.8' opacity='0.11'%3E%3Cpolygon points='14,0 28,8 28,24 14,32 0,24 0,8'/%3E%3Cpolygon points='42,16 56,24 56,40 42,48 28,40 28,24'/%3E%3C/g%3E%3C/svg%3E"),
     /* 3. 深空底層漸層 */
@@ -99,20 +99,20 @@ body.main-page-active {
 }
 
 @keyframes spHeaderHudBreatheA {
-  0%, 100% { opacity: 0.68; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 0.08; }
+  50% { opacity: 0.66; }
 }
 
 @keyframes spHeaderHudBreatheB {
-  0%, 100% { opacity: 0.96; }
-  50% { opacity: 0.64; }
+  0%, 100% { opacity: 0.64; }
+  50% { opacity: 0.08; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .main-header::before,
   .main-header::after {
     animation: none;
-    opacity: 0.88;
+    opacity: 0.45;
   }
 }
 
