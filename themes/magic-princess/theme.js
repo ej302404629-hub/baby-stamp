@@ -41,36 +41,43 @@
         0%, 100% { transform: rotate(10deg); }
         50% { transform: rotate(-18deg); }
       }
-      html[data-theme="magic-princess"] .pr-bottom-princess-host {
-        position: relative;
-        width: 100%;
-        height: 0;
-        overflow: visible;
-        pointer-events: none;
-        z-index: 2;
-      }
-      html[data-theme="magic-princess"] .pr-bottom-princess-stage {
-        position: absolute;
+      html[data-theme="magic-princess"] .pr-flying-princess-layer {
+        position: fixed;
+        top: 0;
+        bottom: 0;
         left: 50%;
-        top: 10px;
-        width: 200px;
-        height: 220px;
+        width: 100%;
+        max-width: 520px;
         transform: translateX(-50%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        overflow: hidden;
         pointer-events: none;
+        z-index: 19;
+        transition: opacity 0.24s ease;
+      }
+      html[data-theme="magic-princess"] .pr-flying-princess-layer.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+      html[data-theme="magic-princess"] .pr-flying-princess-actor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 136px;
+        height: 150px;
+        pointer-events: none;
+        will-change: transform;
       }
       html[data-theme="magic-princess"] .pr-princess-interactive-canvas {
-        width: 200px;
-        height: 220px;
+        width: 136px;
+        height: 150px;
         display: block;
         pointer-events: auto;
-        touch-action: pan-x pan-y;
+        cursor: pointer;
+        touch-action: manipulation;
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
-        filter: drop-shadow(0 5px 12px rgba(90, 46, 62, 0.15));
+        filter: drop-shadow(0 6px 12px rgba(90, 46, 62, 0.18));
       }
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .pr-wings-animated .pr-wing-left,
@@ -439,188 +446,333 @@
       bottomPrincessCleanupFn = null;
       try { fn(); } catch (e) {}
     }
-    const host = document.getElementById("pr-bottom-princess-host");
-    if (host) host.remove();
+    const oldHost = document.getElementById("pr-bottom-princess-host");
+    if (oldHost) oldHost.remove();
+    const layer = document.getElementById("pr-flying-princess-layer");
+    if (layer) layer.remove();
   }
 
   function setupBottomPrincessTrigger() {
     teardownBottomPrincess();
 
-    const CANVAS_W = 300;
-    const CANVAS_H = 330;
+    const CANVAS_W = 240;
+    const CANVAS_H = 264;
+    const ACTOR_W = 136;
+    const ACTOR_H = 150;
     const DPR = 2;
     const isActiveTheme = () => document.documentElement.dataset.theme === "magic-princess";
 
-    const getScrollAndAddBtn = () => {
-      if (!isActiveTheme()) return null;
-      if (document.body.classList.contains("midnight-lock")) return null;
-      const tabTasks = document.getElementById("tab-tasks");
-      const scrollEl = document.getElementById("task-wall-scroll");
-      const addBtn = document.getElementById("btn-quick-add-task");
-      if (!tabTasks || tabTasks.classList.contains("hidden")) return null;
-      if (!scrollEl || !addBtn || addBtn.classList.contains("hidden")) return null;
-      return { scrollEl, addBtn };
+    const shouldShowPrincess = () => {
+      if (!isActiveTheme() || document.hidden) return false;
+      if (!document.body.classList.contains("main-page-active")) return false;
+      if (document.body.classList.contains("midnight-lock") || document.body.classList.contains("theme-stage-lock")) return false;
+      const modal = document.getElementById("modal-overlay");
+      if (modal && !modal.classList.contains("hidden")) return false;
+      const levelUp = document.getElementById("levelup-overlay");
+      if (levelUp && !levelUp.classList.contains("hidden")) return false;
+      const bigReward = document.getElementById("bigreward-overlay");
+      if (bigReward && !bigReward.classList.contains("hidden")) return false;
+      return true;
     };
 
-    // 比例座標定義（0~1，不依賴固定解析度，載入後再自動緊貼非透明邊界）
+    // 新紙片娃娃大圖各零件比例座標（載入後會自動去背、過濾虛線框並裁切緊密邊界）
     const PART_REGIONS = {
-      eyeOpen:    { x: 0.038, y: 0.082, w: 0.130, h: 0.095 },
-      mouthOpen:  { x: 0.080, y: 0.180, w: 0.080, h: 0.055 },
-      eyeHappy:   { x: 0.235, y: 0.112, w: 0.130, h: 0.052 },
-      mouthSmile: { x: 0.238, y: 0.188, w: 0.092, h: 0.042 },
-      eyeAngry:   { x: 0.415, y: 0.082, w: 0.152, h: 0.096 },
-      mouthAngry: { x: 0.435, y: 0.182, w: 0.072, h: 0.050 },
-      backHair:   { x: 0.618, y: 0.132, w: 0.370, h: 0.328 },
-      hat:        { x: 0.032, y: 0.292, w: 0.268, h: 0.145 },
-      bangs:      { x: 0.302, y: 0.252, w: 0.305, h: 0.235 },
-      headBase:   { x: 0.022, y: 0.482, w: 0.200, h: 0.168 },
-      armUpper:   { x: 0.245, y: 0.508, w: 0.088, h: 0.112 },
-      armFore:    { x: 0.332, y: 0.522, w: 0.160, h: 0.128 },
-      torso:      { x: 0.674, y: 0.498, w: 0.226, h: 0.132 },
-      skirt:      { x: 0.018, y: 0.702, w: 0.350, h: 0.205 },
-      legUpper:   { x: 0.418, y: 0.718, w: 0.125, h: 0.145 },
-      legLower:   { x: 0.588, y: 0.748, w: 0.178, h: 0.185 },
-      wand:       { x: 0.762, y: 0.662, w: 0.190, h: 0.285 }
+      headSmile:     { x: 0.412, y: 0.034, w: 0.172, h: 0.138 },
+      headSurprised: { x: 0.598, y: 0.034, w: 0.178, h: 0.138 },
+      headWink:      { x: 0.786, y: 0.034, w: 0.178, h: 0.138 },
+      headShy:       { x: 0.598, y: 0.200, w: 0.178, h: 0.140 },
+      headHappy:     { x: 0.786, y: 0.200, w: 0.178, h: 0.140 },
+      torso:         { x: 0.176, y: 0.084, w: 0.204, h: 0.198 },
+      armUpperL:     { x: 0.120, y: 0.194, w: 0.082, h: 0.082 },
+      armUpperR:     { x: 0.358, y: 0.194, w: 0.084, h: 0.082 },
+      armForeL:      { x: 0.030, y: 0.270, w: 0.126, h: 0.104 },
+      armForeR:      { x: 0.414, y: 0.270, w: 0.126, h: 0.104 },
+      legL:          { x: 0.186, y: 0.270, w: 0.084, h: 0.276 },
+      legR:          { x: 0.290, y: 0.270, w: 0.084, h: 0.276 },
+      skirtMain:     { x: 0.032, y: 0.554, w: 0.448, h: 0.238 },
+      skirtOver:     { x: 0.522, y: 0.560, w: 0.440, h: 0.238 },
+      wand:          { x: 0.548, y: 0.362, w: 0.160, h: 0.212 },
+      wingL:         { x: 0.678, y: 0.820, w: 0.146, h: 0.150 },
+      wingR:         { x: 0.822, y: 0.820, w: 0.146, h: 0.150 },
+      starBuddy:     { x: 0.864, y: 0.488, w: 0.082, h: 0.066 }
     };
 
-    const trimmedParts = {};
+    const partCanvases = {};
     const imgCh = new Image();
     let imgLoaded = false;
 
-    const extractTrimmedParts = (img) => {
+    const buildCleanPartCanvas = (srcCanvas, rx, ry, rw, rh) => {
+      const c = document.createElement("canvas");
+      c.width = rw;
+      c.height = rh;
+      const cctx = c.getContext("2d", { willReadFrequently: true });
+      cctx.drawImage(srcCanvas, rx, ry, rw, rh, 0, 0, rw, rh);
+
+      let imgData;
+      try {
+        imgData = cctx.getImageData(0, 0, rw, rh);
+      } catch (e) {
+        return c;
+      }
+      const d = imgData.data;
+      const total = rw * rh;
+      const isBg = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+
+      const isNearWhiteOrClear = (idx) => {
+        const o = idx * 4;
+        const a = d[o + 3];
+        if (a < 22) return true;
+        return d[o] > 236 && d[o + 1] > 236 && d[o + 2] > 236;
+      };
+
+      const pushIfBg = (x, y) => {
+        const idx = y * rw + x;
+        if (isBg[idx] || !isNearWhiteOrClear(idx)) return;
+        isBg[idx] = 1;
+        queue[tail++] = idx;
+      };
+
+      for (let x = 0; x < rw; x++) {
+        pushIfBg(x, 0);
+        pushIfBg(x, rh - 1);
+      }
+      for (let y = 0; y < rh; y++) {
+        pushIfBg(0, y);
+        pushIfBg(rw - 1, y);
+      }
+
+      while (head < tail) {
+        const idx = queue[head++];
+        const x = idx % rw;
+        const y = (idx - x) / rw;
+        if (x > 0) pushIfBg(x - 1, y);
+        if (x + 1 < rw) pushIfBg(x + 1, y);
+        if (y > 0) pushIfBg(x, y - 1);
+        if (y + 1 < rh) pushIfBg(x, y + 1);
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (isBg[i]) d[i * 4 + 3] = 0;
+      }
+
+      // 保留最大連通區塊，自動清掉紙片娃娃外圍虛線框與殘留標記
+      const labels = new Int32Array(total);
+      let labelId = 0;
+      let bestLabel = 0;
+      let bestCount = 0;
+
+      for (let i = 0; i < total; i++) {
+        if (labels[i] !== 0 || d[i * 4 + 3] <= 24) continue;
+        labelId++;
+        let qh = 0;
+        let qt = 0;
+        queue[qt++] = i;
+        labels[i] = labelId;
+        while (qh < qt) {
+          const cur = queue[qh++];
+          const cx = cur % rw;
+          const cy = (cur - cx) / rw;
+          if (cx > 0) {
+            const n = cur - 1;
+            if (labels[n] === 0 && d[n * 4 + 3] > 24) { labels[n] = labelId; queue[qt++] = n; }
+          }
+          if (cx + 1 < rw) {
+            const n = cur + 1;
+            if (labels[n] === 0 && d[n * 4 + 3] > 24) { labels[n] = labelId; queue[qt++] = n; }
+          }
+          if (cy > 0) {
+            const n = cur - rw;
+            if (labels[n] === 0 && d[n * 4 + 3] > 24) { labels[n] = labelId; queue[qt++] = n; }
+          }
+          if (cy + 1 < rh) {
+            const n = cur + rw;
+            if (labels[n] === 0 && d[n * 4 + 3] > 24) { labels[n] = labelId; queue[qt++] = n; }
+          }
+        }
+        if (qt > bestCount) {
+          bestCount = qt;
+          bestLabel = labelId;
+        }
+      }
+
+      let minX = rw, minY = rh, maxX = -1, maxY = -1;
+      for (let i = 0; i < total; i++) {
+        if (bestLabel > 0 && labels[i] !== bestLabel) {
+          d[i * 4 + 3] = 0;
+        } else if (d[i * 4 + 3] > 24) {
+          const x = i % rw;
+          const y = (i - x) / rw;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+      cctx.putImageData(imgData, 0, 0);
+
+      if (maxX < minX || maxY < minY) return c;
+      const pad = 2;
+      const tx = Math.max(0, minX - pad);
+      const ty = Math.max(0, minY - pad);
+      const tw = Math.min(rw - tx, maxX - minX + 1 + pad * 2);
+      const th = Math.min(rh - ty, maxY - minY + 1 + pad * 2);
+
+      const trimmed = document.createElement("canvas");
+      trimmed.width = tw;
+      trimmed.height = th;
+      trimmed.getContext("2d").drawImage(c, tx, ty, tw, th, 0, 0, tw, th);
+      return trimmed;
+    };
+
+    const extractParts = (img) => {
       const iw = img.naturalWidth || img.width;
       const ih = img.naturalHeight || img.height;
       if (!iw || !ih) return;
-
-      let scanCtx = null;
-      try {
-        const off = document.createElement("canvas");
-        off.width = iw;
-        off.height = ih;
-        scanCtx = off.getContext("2d", { willReadFrequently: true });
-        scanCtx.drawImage(img, 0, 0);
-      } catch (e) {
-        scanCtx = null;
-      }
+      const off = document.createElement("canvas");
+      off.width = iw;
+      off.height = ih;
+      off.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0);
 
       Object.entries(PART_REGIONS).forEach(([key, r]) => {
         const rx = Math.max(0, Math.floor(r.x * iw));
         const ry = Math.max(0, Math.floor(r.y * ih));
         const rw = Math.min(iw - rx, Math.ceil(r.w * iw));
         const rh = Math.min(ih - ry, Math.ceil(r.h * ih));
-        if (rw <= 0 || rh <= 0) return;
-
-        let bx = rx, by = ry, bw = rw, bh = rh;
-        if (scanCtx) {
-          try {
-            const data = scanCtx.getImageData(rx, ry, rw, rh).data;
-            let minX = rw, minY = rh, maxX = -1, maxY = -1;
-            for (let y = 0; y < rh; y++) {
-              const rowOffset = y * rw * 4;
-              for (let x = 0; x < rw; x++) {
-                if (data[rowOffset + x * 4 + 3] > 18) {
-                  if (x < minX) minX = x;
-                  if (x > maxX) maxX = x;
-                  if (y < minY) minY = y;
-                  if (y > maxY) maxY = y;
-                }
-              }
-            }
-            if (maxX >= minX && maxY >= minY) {
-              const pad = 2;
-              const tx = Math.max(0, minX - pad);
-              const ty = Math.max(0, minY - pad);
-              const tx2 = Math.min(rw - 1, maxX + pad);
-              const ty2 = Math.min(rh - 1, maxY + pad);
-              bx = rx + tx;
-              by = ry + ty;
-              bw = tx2 - tx + 1;
-              bh = ty2 - ty + 1;
-            }
-          } catch (e) {}
+        if (rw > 4 && rh > 4) {
+          partCanvases[key] = buildCleanPartCanvas(off, rx, ry, rw, rh);
         }
-        trimmedParts[key] = { x: bx, y: by, w: bw, h: bh };
       });
     };
 
     imgCh.onload = () => {
-      extractTrimmedParts(imgCh);
+      extractParts(imgCh);
       imgLoaded = true;
     };
     imgCh.src = "themes/magic-princess/ch.png";
 
-    let animId = 0;
-    let evalRafId = 0;
-    let currentMood = "default"; // "default" | "angry" | "happy"
-    let angryUntil = 0;
-    let happyUntil = 0;
-    let particles = [];
-    let activeTouchId = null;
-    let activeMouseDown = false;
-    let interactStartX = 0;
-    let interactStartY = 0;
-    let lastInteractX = 0;
-    let lastInteractY = 0;
-    let totalMoveDist = 0;
-    let headRubDist = 0;
-    let lastTouchEndTime = 0;
+    const layer = document.createElement("div");
+    layer.id = "pr-flying-princess-layer";
+    layer.className = "pr-flying-princess-layer is-hidden";
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML = `
+      <div class="pr-flying-princess-actor" id="pr-flying-princess-actor">
+        <canvas class="pr-princess-interactive-canvas" width="${CANVAS_W * DPR}" height="${CANVAS_H * DPR}"></canvas>
+      </div>
+    `;
+    document.body.appendChild(layer);
 
-    const addParticles = (x, y, count = 2) => {
+    const actorEl = layer.querySelector("#pr-flying-princess-actor");
+    const canvas = layer.querySelector(".pr-princess-interactive-canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const getBounds = () => {
+      const w = layer.clientWidth || Math.min(window.innerWidth, 520);
+      const h = layer.clientHeight || window.innerHeight;
+      return {
+        minX: 4,
+        maxX: Math.max(8, w - ACTOR_W - 4),
+        minY: 132,
+        maxY: Math.max(150, h - ACTOR_H - 18)
+      };
+    };
+
+    const initBounds = getBounds();
+    const fly = {
+      x: Math.min(initBounds.maxX, Math.max(initBounds.minX, initBounds.maxX - 10)),
+      y: Math.min(initBounds.maxY, Math.max(initBounds.minY, initBounds.maxY - 24)),
+      vx: 0,
+      vy: 0,
+      targetX: 0,
+      targetY: 0,
+      facing: 1, // 1: 朝右, -1: 朝左
+      state: "idle", // "idle" | "flying" | "zip"
+      action: "hover", // "hover" | "cast" | "wave" | "twirl" | "shy"
+      actionStart: 0,
+      actionEnd: 0,
+      nextFlyAt: Date.now() + 2600,
+      nextExprAt: Date.now() + 3400,
+      expr: "headSmile",
+      tapBurstUntil: 0,
+      lastTime: performance.now()
+    };
+    fly.targetX = fly.x;
+    fly.targetY = fly.y;
+
+    let particles = [];
+    let animId = 0;
+    let isVisible = false;
+    let frameCount = 0;
+
+    const addParticles = (x, y, count = 3, burst = false) => {
+      const palette = ["#fde047", "#ff8ab5", "#d8b4fe", "#fff5fa"];
       for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = burst ? (1.4 + Math.random() * 2.6) : (0.35 + Math.random() * 1.1);
         particles.push({
-          x: x + (Math.random() - 0.5) * 44,
-          y: y + (Math.random() - 0.5) * 20,
-          vx: (Math.random() - 0.5) * 1.6,
-          vy: -0.9 - Math.random() * 1.6,
-          size: 5 + Math.random() * 6,
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 18,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (burst ? 0.8 : 0.4),
+          size: 4 + Math.random() * 5.5,
           alpha: 1,
           rot: Math.random() * Math.PI * 2,
-          rotV: (Math.random() - 0.5) * 0.08,
-          type: Math.random() > 0.45 ? "heart" : "star"
+          rotV: (Math.random() - 0.5) * 0.14,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          type: Math.random() > 0.38 ? "star" : "heart"
         });
       }
+      if (particles.length > 48) particles.splice(0, particles.length - 48);
     };
 
-    const updateParticles = () => {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.025;
-        p.rot += p.rotV;
-        p.alpha -= 0.018;
-        if (p.alpha <= 0) particles.splice(i, 1);
+    const pickNewWaypoint = (forceFar = false) => {
+      const b = getBounds();
+      const spanX = Math.max(10, b.maxX - b.minX);
+      const spanY = Math.max(10, b.maxY - b.minY);
+      const minDist = forceFar ? Math.hypot(spanX, spanY) * 0.38 : Math.hypot(spanX, spanY) * 0.22;
+      let tx = fly.x;
+      let ty = fly.y;
+      for (let i = 0; i < 12; i++) {
+        tx = b.minX + Math.random() * spanX;
+        ty = b.minY + Math.random() * spanY;
+        if (Math.hypot(tx - fly.x, ty - fly.y) >= minDist) break;
+      }
+      fly.targetX = tx;
+      fly.targetY = ty;
+      if (Math.abs(tx - fly.x) > 12) {
+        fly.facing = tx >= fly.x ? 1 : -1;
       }
     };
 
-    const drawParticles = (ctx) => {
-      particles.forEach((p) => {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        if (p.type === "heart") {
-          ctx.fillStyle = "#ff7ea8";
-          ctx.beginPath();
-          ctx.moveTo(0, p.size * 0.35);
-          ctx.bezierCurveTo(-p.size * 0.65, -p.size * 0.3, -p.size * 0.72, -p.size * 0.95, 0, -p.size * 0.52);
-          ctx.bezierCurveTo(p.size * 0.72, -p.size * 0.95, p.size * 0.65, -p.size * 0.3, 0, p.size * 0.35);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = "#fcd34d";
-          ctx.beginPath();
-          for (let k = 0; k < 5; k++) {
-            ctx.lineTo(Math.cos((18 + k * 72) * Math.PI / 180) * p.size, Math.sin((18 + k * 72) * Math.PI / 180) * p.size);
-            ctx.lineTo(Math.cos((54 + k * 72) * Math.PI / 180) * (p.size * 0.42), Math.sin((54 + k * 72) * Math.PI / 180) * (p.size * 0.42));
-          }
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-      });
+    const triggerAction = (actionName, exprName, durationMs) => {
+      const now = Date.now();
+      fly.action = actionName;
+      fly.actionStart = now;
+      fly.actionEnd = now + durationMs;
+      if (exprName) fly.expr = exprName;
     };
 
-    const clientToLogical = (canvas, clientX, clientY) => {
+    const startFlight = (isTapZip = false) => {
+      const now = Date.now();
+      pickNewWaypoint(isTapZip);
+      fly.state = isTapZip ? "zip" : "flying";
+      if (isTapZip) {
+        const tapExprs = ["headWink", "headHappy", "headSurprised"];
+        fly.expr = tapExprs[Math.floor(Math.random() * tapExprs.length)];
+        fly.tapBurstUntil = now + 720;
+        triggerAction("twirl", fly.expr, 680);
+        addParticles(120, 128, 12, true);
+      } else {
+        const flyExprs = ["headSmile", "headWink", "headHappy"];
+        fly.expr = flyExprs[Math.floor(Math.random() * flyExprs.length)];
+        fly.action = "hover";
+      }
+    };
+
+    const clientToLogical = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
       return {
         x: ((clientX - rect.left) / Math.max(1, rect.width)) * CANVAS_W,
@@ -628,12 +780,12 @@
       };
     };
 
-    const isHitCharacter = (ctx, lx, ly) => {
+    const isHitCharacter = (lx, ly) => {
       if (lx < 0 || ly < 0 || lx >= CANVAS_W || ly >= CANVAS_H) return false;
       try {
         const px = Math.round(lx * DPR);
         const py = Math.round(ly * DPR);
-        const rad = 8;
+        const rad = 10;
         const sx = Math.max(0, px - rad);
         const sy = Math.max(0, py - rad);
         const sw = Math.min(CANVAS_W * DPR - sx, rad * 2 + 1);
@@ -644,302 +796,319 @@
         }
         return false;
       } catch (e) {
-        const dx = (lx - 150) / 92;
-        const dy = (ly - 172) / 145;
-        return dx * dx + dy * dy <= 1;
+        return Math.hypot(lx - 120, ly - 134) <= 72;
       }
     };
 
-    const handleInteractMove = (lx, ly) => {
-      const dx = lx - lastInteractX;
-      const dy = ly - lastInteractY;
-      const step = Math.hypot(dx, dy);
-      totalMoveDist += step;
+    let lastTapAt = 0;
+    const onPrincessTap = (clientX, clientY, e) => {
+      const now = Date.now();
+      if (now - lastTapAt < 260) return;
+      const pt = clientToLogical(clientX, clientY);
+      if (!isHitCharacter(pt.x, pt.y)) return;
+      lastTapAt = now;
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (navigator.vibrate) navigator.vibrate(18);
+      startFlight(true);
+    };
 
-      // 頭部與帽子區域（y < 168）來回撫摸 -> 瞇眼開心大笑
-      if (ly < 168 && step > 2) {
-        headRubDist += Math.abs(dx) + Math.abs(dy) * 0.5;
-        if (Math.random() < 0.35) addParticles(lx, Math.max(24, ly - 10), 1);
-        if (headRubDist >= 16) {
-          currentMood = "happy";
-          happyUntil = Date.now() + 1600;
-          angryUntil = 0;
-          headRubDist = 0;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      onPrincessTap(e.clientX, e.clientY, e);
+    });
+
+    const drawPart = (name, x, y, targetW, targetH, { rot = 0, flip = false, ax = 0.5, ay = 0.5, scaleX = 1, scaleY = 1 } = {}) => {
+      const pc = partCanvases[name];
+      if (!pc || !imgLoaded) return;
+      const ratio = pc.width / Math.max(1, pc.height);
+      let dw = targetW;
+      let dh = targetH;
+      if (!dw && dh) dw = dh * ratio;
+      else if (dw && !dh) dh = dw / ratio;
+      ctx.save();
+      ctx.translate(x, y);
+      if (rot) ctx.rotate(rot);
+      ctx.scale((flip ? -1 : 1) * scaleX, scaleY);
+      ctx.drawImage(pc, -dw * ax, -dh * ay, dw, dh);
+      ctx.restore();
+    };
+
+    const drawParticles = () => {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.02;
+        p.rot += p.rotV;
+        p.alpha -= 0.022;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
         }
-      }
-      lastInteractX = lx;
-      lastInteractY = ly;
-    };
-
-    const handleInteractEnd = () => {
-      // 短距離點擊（戳角色）或滑動身體未達撫摸頭頂 -> 切換生氣表情
-      if (totalMoveDist < 16 || (currentMood !== "happy" && lastInteractY >= 168)) {
-        currentMood = "angry";
-        angryUntil = Date.now() + 1400;
-        happyUntil = 0;
-      }
-    };
-
-    const ensureHost = (scrollEl, addBtn) => {
-      let host = document.getElementById("pr-bottom-princess-host");
-      if (!host) {
-        host = document.createElement("div");
-        host.id = "pr-bottom-princess-host";
-        host.className = "pr-bottom-princess-host";
-        host.setAttribute("aria-hidden", "true");
-        host.innerHTML = `
-          <div class="pr-bottom-princess-stage">
-            <canvas class="pr-princess-interactive-canvas" width="${CANVAS_W * DPR}" height="${CANVAS_H * DPR}"></canvas>
-          </div>
-        `;
-
-        const canvas = host.querySelector(".pr-princess-interactive-canvas");
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-        // 觸控事件：僅在點到「角色本體」時阻擋上下捲動與左右切換分頁；角色以外區域不限制
-        canvas.addEventListener("touchstart", (e) => {
-          if (e.touches.length !== 1) return;
-          const touch = e.touches[0];
-          const pt = clientToLogical(canvas, touch.clientX, touch.clientY);
-          if (!isHitCharacter(ctx, pt.x, pt.y)) return;
-
-          e.preventDefault();
-          e.stopPropagation();
-          activeTouchId = touch.identifier;
-          interactStartX = lastInteractX = pt.x;
-          interactStartY = lastInteractY = pt.y;
-          totalMoveDist = 0;
-          headRubDist = 0;
-        }, { passive: false });
-
-        canvas.addEventListener("touchmove", (e) => {
-          if (activeTouchId === null) return;
-          const touch = [...e.touches].find((t) => t.identifier === activeTouchId);
-          if (!touch) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const pt = clientToLogical(canvas, touch.clientX, touch.clientY);
-          handleInteractMove(pt.x, pt.y);
-        }, { passive: false });
-
-        const finishTouch = (e) => {
-          if (activeTouchId === null) return;
-          const ended = [...e.changedTouches].some((t) => t.identifier === activeTouchId);
-          if (!ended) return;
-          e.stopPropagation();
-          activeTouchId = null;
-          lastTouchEndTime = Date.now();
-          handleInteractEnd();
-        };
-        canvas.addEventListener("touchend", finishTouch, { passive: true });
-        canvas.addEventListener("touchcancel", finishTouch, { passive: true });
-
-        // 滑鼠事件（桌機測試用）
-        canvas.addEventListener("mousedown", (e) => {
-          if (Date.now() - lastTouchEndTime < 500 || e.button !== 0) return;
-          const pt = clientToLogical(canvas, e.clientX, e.clientY);
-          if (!isHitCharacter(ctx, pt.x, pt.y)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          activeMouseDown = true;
-          interactStartX = lastInteractX = pt.x;
-          interactStartY = lastInteractY = pt.y;
-          totalMoveDist = 0;
-          headRubDist = 0;
-        });
-
-        canvas.addEventListener("mousemove", (e) => {
-          if (!activeMouseDown) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const pt = clientToLogical(canvas, e.clientX, e.clientY);
-          handleInteractMove(pt.x, pt.y);
-        });
-
-        const finishMouse = () => {
-          if (!activeMouseDown) return;
-          activeMouseDown = false;
-          handleInteractEnd();
-        };
-        window.addEventListener("mouseup", finishMouse);
-
-        let frameCount = 0;
-        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-        const drawPart = (name, x, y, targetW, targetH, { rot = 0, flip = false, ax = 0.5, ay = 0.5 } = {}) => {
-          const p = trimmedParts[name];
-          if (!p || !imgLoaded) return;
-          const ratio = p.w / Math.max(1, p.h);
-          let dw = targetW;
-          let dh = targetH;
-          if (!dw && dh) dw = dh * ratio;
-          else if (dw && !dh) dh = dw / ratio;
-          ctx.save();
-          ctx.translate(x, y);
-          if (rot) ctx.rotate(rot);
-          if (flip) ctx.scale(-1, 1);
-          ctx.drawImage(imgCh, p.x, p.y, p.w, p.h, -dw * ax, -dh * ay, dw, dh);
-          ctx.restore();
-        };
-
-        const renderLoop = () => {
-          if (!isActiveTheme() || !document.getElementById("pr-bottom-princess-host")) {
-            window.removeEventListener("mouseup", finishMouse);
-            return;
-          }
-          animId = requestAnimationFrame(renderLoop);
-          frameCount++;
-
-          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-          ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-
-          if (!imgLoaded) return;
-
-          const now = Date.now();
-          if (angryUntil > 0 && now > angryUntil) {
-            angryUntil = 0;
-            if (currentMood === "angry") currentMood = "default";
-          }
-          if (happyUntil > 0 && now > happyUntil) {
-            happyUntil = 0;
-            if (currentMood === "happy") currentMood = "default";
-          }
-
-          const t = reducedMotion ? 0 : frameCount * 0.05;
-          const breathY = reducedMotion ? 0 : Math.sin(t) * 1.8;
-          const headTilt = reducedMotion ? 0 : (currentMood === "happy" ? Math.sin(t * 2.2) * 0.055 : Math.sin(t * 0.65) * 0.018);
-          const wandSwing = reducedMotion ? 0 : Math.sin(t * 0.85) * 0.045;
-          const angryShakeX = (!reducedMotion && currentMood === "angry") ? Math.sin(frameCount * 0.75) * 2.4 : 0;
-          const angryShakeY = (!reducedMotion && currentMood === "angry") ? Math.cos(frameCount * 0.6) * 1.1 : 0;
-
-          // 底部柔紫陰影
-          ctx.save();
-          ctx.fillStyle = "rgba(216, 180, 254, 0.42)";
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.type === "heart") {
           ctx.beginPath();
-          ctx.ellipse(150, 314, 48, 8, 0, 0, Math.PI * 2);
+          ctx.moveTo(0, p.size * 0.35);
+          ctx.bezierCurveTo(-p.size * 0.65, -p.size * 0.3, -p.size * 0.72, -p.size * 0.95, 0, -p.size * 0.52);
+          ctx.bezierCurveTo(p.size * 0.72, -p.size * 0.95, p.size * 0.65, -p.size * 0.3, 0, p.size * 0.35);
           ctx.fill();
-          ctx.restore();
-
-          ctx.save();
-          ctx.translate(150 + angryShakeX, 172 + breathY + angryShakeY);
-
-          // 1. 後髮（彩虹波浪大捲髮）
-          drawPart("backHair", 12, -20, 178, null, { rot: headTilt * 0.6 });
-
-          // 2. 雙腳與紫鞋
-          drawPart("legLower", -16, 118, 44, null, { rot: 0.04 });
-          drawPart("legLower", 20, 111, 41, null, { rot: -0.08, flip: true });
-
-          // 3. 粉紅蓬蓬裙
-          drawPart("skirt", 0, 74, 158, null);
-
-          // 4. 右臂（輕提裙襬）
-          drawPart("armFore", 55, 23, 42, null, { rot: -0.35, flip: true, ax: 0.25, ay: 0.25 });
-
-          // 5. 上衣軀幹
-          drawPart("torso", 0, 16, 94, null);
-
-          // 6. 左臂與星星魔法棒
-          ctx.save();
-          ctx.translate(-44, 14);
-          ctx.rotate(wandSwing);
-          drawPart("wand", -14, 24, 66, null, { rot: 2.03, ax: 0.52, ay: 0.78 });
-          drawPart("armFore", 2, 4, 42, null, { rot: 0.28, ax: 0.72, ay: 0.28 });
-          ctx.restore();
-
-          // 7. 頭部階層（以脖子為旋轉軸心：空白臉 -> 表情 -> 前髮瀏海 -> 魔法帽）
-          ctx.save();
-          ctx.translate(0, -24);
-          ctx.rotate(headTilt);
-          ctx.translate(0, -32);
-
-          drawPart("headBase", 0, 0, 94, null);
-
-          if (currentMood === "angry") {
-            // 生氣眼（原圖為畫面右眼，故左眼水平鏡射）＋ 嘟嘴
-            drawPart("eyeAngry", -27, 7, 25, null, { flip: true });
-            drawPart("eyeAngry", 10, 7, 25, null, { flip: false });
-            drawPart("mouthAngry", -6, 27, 15, null);
-          } else if (currentMood === "happy") {
-            // 瞇眼開心大笑
-            drawPart("eyeHappy", -27, 9, 24, null, { flip: false });
-            drawPart("eyeHappy", 10, 9, 24, null, { flip: true });
-            drawPart("mouthOpen", -6, 27, 19, null);
-          } else {
-            // 平常：睜眼＋微笑
-            drawPart("eyeOpen", -27, 8, 24, null, { flip: false });
-            drawPart("eyeOpen", 10, 8, 24, null, { flip: true });
-            drawPart("mouthSmile", -6, 28, 19, null);
+        } else {
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const a1 = (k * Math.PI) / 2;
+            const a2 = a1 + Math.PI / 4;
+            ctx.lineTo(Math.cos(a1) * p.size, Math.sin(a1) * p.size);
+            ctx.lineTo(Math.cos(a2) * p.size * 0.34, Math.sin(a2) * p.size * 0.34);
           }
-
-          drawPart("bangs", 3, -1, 134, null);
-          drawPart("hat", 24, -60, 110, null, { rot: 0.08 + (currentMood === "happy" ? Math.sin(t * 2.2) * 0.04 : 0) });
-
-          ctx.restore();
-          ctx.restore();
-
-          updateParticles();
-          drawParticles(ctx);
-        };
-
-        animId = requestAnimationFrame(renderLoop);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      if (addBtn.nextElementSibling !== host || host.parentElement !== scrollEl) {
-        addBtn.insertAdjacentElement("afterend", host);
-      }
-      return host;
     };
 
-    const evaluatePosition = () => {
-      evalRafId = 0;
-      const ctx = getScrollAndAddBtn();
-      if (!ctx) {
-        const oldHost = document.getElementById("pr-bottom-princess-host");
-        if (oldHost) oldHost.remove();
+    const renderLoop = (nowPerf) => {
+      if (!isVisible) {
+        animId = 0;
         return;
       }
+      animId = requestAnimationFrame(renderLoop);
 
-      const { scrollEl, addBtn } = ctx;
-      ensureHost(scrollEl, addBtn);
+      const dt = Math.min(0.05, Math.max(0.008, (nowPerf - fly.lastTime) / 1000));
+      fly.lastTime = nowPerf;
+      frameCount++;
+
+      const now = Date.now();
+      const b = getBounds();
+
+      // 1. 自主飛行與狀態機更新
+      if (fly.state === "flying" || fly.state === "zip") {
+        const dx = fly.targetX - fly.x;
+        const dy = fly.targetY - fly.y;
+        const dist = Math.hypot(dx, dy);
+        const speedMax = fly.state === "zip" ? 310 : 128;
+        const accel = fly.state === "zip" ? 7.5 : 3.4;
+
+        if (dist < 10) {
+          fly.state = "idle";
+          fly.vx *= 0.3;
+          fly.vy *= 0.3;
+          fly.nextFlyAt = now + 3200 + Math.random() * 3400;
+          const arriveActs = [
+            ["cast", "headWink", 1600],
+            ["wave", "headHappy", 1500],
+            ["shy", "headShy", 1700],
+            ["hover", "headSmile", 1400]
+          ];
+          const pick = arriveActs[Math.floor(Math.random() * arriveActs.length)];
+          triggerAction(pick[0], pick[1], pick[2]);
+          if (pick[0] === "cast") addParticles(76, 108, 6, true);
+        } else {
+          const desiredSpeed = Math.min(speedMax, Math.max(46, dist * (fly.state === "zip" ? 3.2 : 1.7)));
+          const dvx = (dx / dist) * desiredSpeed;
+          const dvy = (dy / dist) * desiredSpeed;
+          fly.vx += (dvx - fly.vx) * Math.min(1, dt * accel);
+          fly.vy += (dvy - fly.vy) * Math.min(1, dt * accel);
+          fly.x = Math.max(b.minX, Math.min(b.maxX, fly.x + fly.vx * dt));
+          fly.y = Math.max(b.minY, Math.min(b.maxY, fly.y + fly.vy * dt));
+          if (Math.abs(fly.vx) > 14) {
+            fly.facing = fly.vx >= 0 ? 1 : -1;
+          }
+          if (!reducedMotion && frameCount % (fly.state === "zip" ? 3 : 7) === 0) {
+            addParticles(120 - fly.facing * 26, 148 + (Math.random() - 0.5) * 20, 1, false);
+          }
+        }
+      } else {
+        fly.vx *= 0.86;
+        fly.vy *= 0.86;
+        fly.x = Math.max(b.minX, Math.min(b.maxX, fly.x));
+        fly.y = Math.max(b.minY, Math.min(b.maxY, fly.y));
+
+        if (now > fly.actionEnd) {
+          fly.action = "hover";
+        }
+        if (now > fly.nextExprAt) {
+          fly.nextExprAt = now + 2600 + Math.random() * 2400;
+          const idleMix = [
+            ["hover", "headSmile", 1800],
+            ["cast", "headWink", 1500],
+            ["wave", "headHappy", 1500],
+            ["shy", "headShy", 1600],
+            ["twirl", "headHappy", 1000]
+          ];
+          const pick = idleMix[Math.floor(Math.random() * idleMix.length)];
+          triggerAction(pick[0], pick[1], pick[2]);
+          if (pick[0] === "cast") addParticles(78, 108, 7, true);
+        }
+        if (!reducedMotion && now > fly.nextFlyAt) {
+          startFlight(false);
+        }
+      }
+
+      const t = reducedMotion ? 0 : nowPerf * 0.001;
+      const hoverBob = reducedMotion ? 0 : Math.sin(t * 3.1) * 5.5;
+      const hoverSway = reducedMotion ? 0 : Math.cos(t * 1.7) * 2.5;
+      actorEl.style.transform = `translate3d(${(fly.x + hoverSway).toFixed(1)}px, ${(fly.y + hoverBob).toFixed(1)}px, 0)`;
+
+      // 2. 繪製多關節活靈活現魔法公主
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      if (!imgLoaded) return;
+
+      const isMoving = fly.state !== "idle";
+      const speedNorm = Math.min(1, Math.hypot(fly.vx, fly.vy) / 220);
+      const wingFreq = fly.state === "zip" ? 24 : (isMoving ? 15 : 8.5);
+      const wingFlap = reducedMotion ? 0 : Math.sin(t * wingFreq);
+      const wingScaleX = 0.72 + Math.abs(wingFlap) * 0.36;
+      const wingAngle = wingFlap * (isMoving ? 0.34 : 0.22);
+
+      const actProg = fly.actionEnd > fly.actionStart
+        ? Math.max(0, Math.min(1, (now - fly.actionStart) / (fly.actionEnd - fly.actionStart)))
+        : 0;
+      const twirlScale = (fly.action === "twirl" && !reducedMotion)
+        ? Math.cos(actProg * Math.PI * 2)
+        : 1;
+      const bouncePop = (now < fly.tapBurstUntil && !reducedMotion)
+        ? 1 + Math.sin(((fly.tapBurstUntil - now) / 720) * Math.PI) * 0.12
+        : 1;
+
+      const bankTilt = reducedMotion ? 0 : Math.max(-0.22, Math.min(0.22, fly.vx * 0.0012));
+      const headTilt = reducedMotion ? 0 : (
+        fly.action === "shy"
+          ? 0.14 + Math.sin(t * 2.5) * 0.04
+          : Math.sin(t * 2.3) * 0.06 - bankTilt * 0.45
+      );
+      const skirtSway = reducedMotion ? 0 : (-bankTilt * 0.85 + Math.sin(t * 3.4 - 0.6) * 0.055);
+      const legKickL = reducedMotion ? 0 : (Math.sin(t * (isMoving ? 8.5 : 3.2)) * (isMoving ? 0.24 : 0.10) - bankTilt * 0.7);
+      const legKickR = reducedMotion ? 0 : (Math.sin(t * (isMoving ? 8.5 : 3.2) + Math.PI) * (isMoving ? 0.24 : 0.10) - bankTilt * 0.7);
+
+      const wandArmRot = reducedMotion ? 0 : (
+        fly.action === "cast"
+          ? -0.78 + Math.sin(actProg * Math.PI * 3) * 0.42
+          : Math.sin(t * 2.8) * 0.12
+      );
+      const freeArmRot = reducedMotion ? 0 : (
+        fly.action === "wave"
+          ? -0.92 + Math.sin(actProg * Math.PI * 5) * 0.35
+          : (fly.action === "shy" ? -0.35 : -Math.sin(t * 2.6) * 0.12)
+      );
+
+      // 小星星魔法夥伴（在公主旁邊漂浮跟隨）
+      const buddyX = 120 - fly.facing * 72 + Math.cos(t * 2.4) * 7;
+      const buddyY = 82 + Math.sin(t * 3.8) * 9;
+      drawPart("starBuddy", buddyX, buddyY, 26, null, {
+        rot: Math.sin(t * 3.2) * 0.18,
+        scaleX: 0.94 + Math.sin(t * 5) * 0.06,
+        scaleY: 0.94 + Math.sin(t * 5) * 0.06
+      });
+
+      ctx.save();
+      ctx.translate(120, 134);
+      ctx.rotate(bankTilt);
+      ctx.scale(fly.facing * bouncePop * (Math.abs(twirlScale) < 0.18 ? 0.18 * Math.sign(twirlScale || 1) : twirlScale), bouncePop);
+
+      // 1. 精靈翅膀（背後拍動）
+      drawPart("wingL", -9, -6, 62, null, { rot: -0.08 - wingAngle, scaleX: wingScaleX, ax: 0.92, ay: 0.56 });
+      drawPart("wingR", 9, -6, 62, null, { rot: 0.08 + wingAngle, scaleX: wingScaleX, ax: 0.08, ay: 0.56 });
+
+      // 2. 雙腿（懸空輕踢擺動）
+      drawPart("legL", -12, 20, null, 82, { rot: 0.06 + legKickL, ax: 0.5, ay: 0.08 });
+      drawPart("legR", 12, 20, null, 82, { rot: -0.06 + legKickR, ax: 0.5, ay: 0.08 });
+
+      // 3. 雙層夢幻裙擺（具滯後擺動感）
+      drawPart("skirtMain", 0, 14, 108, null, { rot: skirtSway, ax: 0.5, ay: 0.08 });
+      drawPart("skirtOver", 0, 15, 106, null, { rot: skirtSway * 1.18 + Math.sin(t * 3.4 - 1.2) * 0.03, ax: 0.5, ay: 0.08 });
+
+      // 4. 上半身
+      drawPart("torso", 0, -2, 56, null, { ax: 0.5, ay: 0.5 });
+
+      // 5. 右手（畫面右側，揮手／自由動作）
+      ctx.save();
+      ctx.translate(20, -13);
+      ctx.rotate(freeArmRot);
+      drawPart("armUpperR", 0, 0, 24, null, { ax: 0.28, ay: 0.22 });
+      ctx.save();
+      ctx.translate(10, 13);
+      ctx.rotate(fly.action === "wave" ? -0.45 + Math.sin(t * 14) * 0.25 : 0.12);
+      drawPart("armForeR", 0, 0, 34, null, { ax: 0.18, ay: 0.16 });
+      ctx.restore();
+      ctx.restore();
+
+      // 6. 左手（畫面左側，手持星星魔法棒）
+      ctx.save();
+      ctx.translate(-20, -13);
+      ctx.rotate(wandArmRot);
+      drawPart("armUpperL", 0, 0, 24, null, { ax: 0.72, ay: 0.22 });
+      ctx.save();
+      ctx.translate(-10, 13);
+      ctx.rotate(fly.action === "cast" ? -0.35 : -0.08);
+      drawPart("wand", -22, 18, 46, null, { rot: -0.48, ax: 0.24, ay: 0.84 });
+      drawPart("armForeL", 0, 0, 34, null, { ax: 0.82, ay: 0.16 });
+      ctx.restore();
+      ctx.restore();
+
+      // 7. 頭部與五種動態表情
+      const headKey = partCanvases[fly.expr] ? fly.expr : "headSmile";
+      drawPart(headKey, 0, -23, 94, null, { rot: headTilt, ax: 0.5, ay: 0.88 });
+
+      ctx.restore();
+
+      // 8. 施法時從魔杖端點噴出星塵
+      if (fly.action === "cast" && !reducedMotion && frameCount % 5 === 0) {
+        addParticles(120 - fly.facing * 54, 108, 1, false);
+      }
+
+      drawParticles();
     };
 
-    const scheduleEval = () => {
-      if (evalRafId) return;
-      evalRafId = requestAnimationFrame(evaluatePosition);
+    const syncVisibility = () => {
+      const nextVisible = shouldShowPrincess();
+      if (nextVisible === isVisible) return;
+      isVisible = nextVisible;
+      layer.classList.toggle("is-hidden", !isVisible);
+      if (isVisible) {
+        fly.lastTime = performance.now();
+        if (!animId) animId = requestAnimationFrame(renderLoop);
+      } else if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
     };
 
-    const scrollEl = document.getElementById("task-wall-scroll");
-    const taskWallList = document.getElementById("task-wall-list");
-    const addBtn = document.getElementById("btn-quick-add-task");
+    const handleResize = () => {
+      const b = getBounds();
+      fly.x = Math.max(b.minX, Math.min(b.maxX, fly.x));
+      fly.y = Math.max(b.minY, Math.min(b.maxY, fly.y));
+      fly.targetX = Math.max(b.minX, Math.min(b.maxX, fly.targetX));
+      fly.targetY = Math.max(b.minY, Math.min(b.maxY, fly.targetY));
+    };
 
-    if (scrollEl) scrollEl.addEventListener("scroll", scheduleEval, { passive: true });
-    window.addEventListener("resize", scheduleEval, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+    document.addEventListener("visibilitychange", syncVisibility);
 
-    const domObs = new MutationObserver(scheduleEval);
-    if (taskWallList) domObs.observe(taskWallList, { childList: true });
-    if (addBtn) domObs.observe(addBtn, { attributes: true, attributeFilter: ["class"] });
-    const htmlObs = new MutationObserver(scheduleEval);
-    htmlObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const bodyObs = new MutationObserver(scheduleEval);
-    bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    const domObs = new MutationObserver(syncVisibility);
+    domObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    domObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    ["modal-overlay", "levelup-overlay", "bigreward-overlay"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) domObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
 
-    let resizeObs = null;
-    if (typeof ResizeObserver === "function" && scrollEl) {
-      resizeObs = new ResizeObserver(scheduleEval);
-      resizeObs.observe(scrollEl);
-    }
-
-    scheduleEval();
+    syncVisibility();
 
     bottomPrincessCleanupFn = () => {
-      if (evalRafId) cancelAnimationFrame(evalRafId);
+      isVisible = false;
       if (animId) cancelAnimationFrame(animId);
-      if (scrollEl) scrollEl.removeEventListener("scroll", scheduleEval);
-      window.removeEventListener("resize", scheduleEval);
+      window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", syncVisibility);
       domObs.disconnect();
-      htmlObs.disconnect();
-      bodyObs.disconnect();
-      if (resizeObs) resizeObs.disconnect();
     };
   }
 
