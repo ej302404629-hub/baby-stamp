@@ -34,6 +34,7 @@
     hasDig: false,
     slot: -1,
     taskCount: -1,
+    isFramed: false,
     scrollBound: false,
     speciesImgs: [null, null, null],
     speciesLoading: false
@@ -278,6 +279,9 @@
       }
       html[data-theme="dino-world"] #tab-tasks .dn-dig-zone {
         display: block;
+      }
+      html[data-theme="dino-world"] #tab-tasks .dn-dig-zone.dn-dig-hidden {
+        display: none;
       }
       body.midnight-lock .dn-dig-zone {
         pointer-events: none;
@@ -1160,7 +1164,7 @@
     spawnDigCrumbs(cssX, cssY, maxHit);
   }
 
-  function syncDigZone(nextSlot, taskCount) {
+  function syncDigZone(nextSlot, taskCount, isTodayWall, isFramed) {
     const tabTasks = document.getElementById("tab-tasks");
     if (!tabTasks) return;
 
@@ -1217,6 +1221,13 @@
       window.addEventListener("scroll", checkDigZoneScrollReset, { passive: true, capture: true });
     }
 
+    if (!isTodayWall) {
+      zone.classList.add("dn-dig-hidden");
+      resetDigSoil();
+      return;
+    }
+    zone.classList.remove("dn-dig-hidden");
+
     if (!tabTasks.classList.contains("hidden")) {
       const targetHStr = `${computeDigZoneHeight()}px`;
       if (zone.style.height !== targetHStr) {
@@ -1228,9 +1239,11 @@
 
     const slotChanged = dnDigState.slot !== nextSlot;
     const taskAdded = dnDigState.taskCount >= 0 && taskCount > dnDigState.taskCount;
+    const framedChanged = dnDigState.isFramed !== Boolean(isFramed);
     dnDigState.taskCount = taskCount;
+    dnDigState.isFramed = Boolean(isFramed);
 
-    if (slotChanged || taskAdded) {
+    if (slotChanged || taskAdded || framedChanged) {
       dnDigState.slot = nextSlot;
       dnDigState.hasDig = false;
       if (dnDigState.depth) dnDigState.depth.fill(0);
@@ -1453,17 +1466,29 @@
     return dinoSlot;
   }
 
+  function isViewingTodayTaskWall() {
+    const readonlyTag = document.querySelector("#display-date .readonly-tag");
+    if (readonlyTag && readonlyTag.textContent.includes("歷史唯讀")) return false;
+    const nextBtn = document.getElementById("btn-next-day");
+    if (nextBtn) return Boolean(nextBtn.disabled);
+    return true;
+  }
+
   function syncAllTaskFossilPitsAndFrames() {
     if (document.documentElement.dataset.theme !== "dino-world") return;
 
     const listEl = document.getElementById("task-wall-list");
-    const nextSlot = listEl ? syncContainerFossilPits(listEl, true) : 0;
-    const taskCount = listEl ? listEl.querySelectorAll(":scope > .task-item").length : 0;
-    syncDigZone(nextSlot, taskCount);
+    const isTodayWall = isViewingTodayTaskWall();
+    const framedContent = listEl ? listEl.querySelector(":scope > .history-frame-box > .history-frame-content") : null;
+    const isFramedToday = Boolean(isTodayWall && (framedContent || listEl?.querySelector(":scope > .zero-medal-stage")));
+    const activeTaskContainer = framedContent || listEl;
+    const nextSlot = activeTaskContainer ? syncContainerFossilPits(activeTaskContainer, !framedContent && isTodayWall) : 0;
+    const taskCount = activeTaskContainer ? activeTaskContainer.querySelectorAll(":scope > .task-item").length : 0;
+    syncDigZone(nextSlot, taskCount, isTodayWall, isFramedToday);
 
     const historyContainers = new Set();
     document.querySelectorAll(".history-frame-content .task-item").forEach((item) => {
-      if (item.parentElement && item.parentElement !== listEl) {
+      if (item.parentElement && item.parentElement !== activeTaskContainer) {
         historyContainers.add(item.parentElement);
       }
     });
