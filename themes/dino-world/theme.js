@@ -1189,6 +1189,14 @@
       dnDigState.pitArea = zone.querySelector(".dn-dig-pit-area");
       dnDigState.canvas = zone.querySelector(".dn-dig-canvas");
       dnDigState.ctx = dnDigState.canvas ? dnDigState.canvas.getContext("2d") : null;
+      if (!zone.dataset.dnSwipeBlockBound) {
+        zone.dataset.dnSwipeBlockBound = "1";
+        const stopSwipeBubble = (e) => e.stopPropagation();
+        zone.addEventListener("touchstart", stopSwipeBubble, { passive: true });
+        zone.addEventListener("touchmove", stopSwipeBubble, { passive: true });
+        zone.addEventListener("touchend", stopSwipeBubble, { passive: true });
+        zone.addEventListener("touchcancel", stopSwipeBubble, { passive: true });
+      }
       if (dnDigState.pitArea && !dnDigState.pitArea.dataset.dnDigBound) {
         dnDigState.pitArea.dataset.dnDigBound = "1";
         dnDigState.pitArea.addEventListener("click", (e) => {

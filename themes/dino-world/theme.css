@@ -139,7 +139,7 @@ body.main-page-active {
 }
 
 .task-item:not(.achievement-task):not(.edit-selected) {
-  padding: 20px 24px 22px;
+  padding: 20px 16px 22px;
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
