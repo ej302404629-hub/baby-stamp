@@ -267,23 +267,6 @@
       .dn-pit-fg { z-index: 2; }
 
       /* === 任務牆下方：連續土堆圍起的固定範圍互動挖掘區（約 5 個一章任務框高） === */
-      html[data-theme="dino-world"] #tab-tasks,
-      html[data-theme="dino-world"] .dn-dig-scroll-flush {
-        padding-bottom: 8px !important;
-        margin-bottom: 0 !important;
-      }
-      html[data-theme="dino-world"] .dn-dig-scroll-flush::after {
-        height: 0 !important;
-        min-height: 0 !important;
-        padding-bottom: 0 !important;
-      }
-      html[data-theme="dino-world"] .dn-dig-spacer-hide {
-        display: none !important;
-      }
-      html[data-theme="dino-world"] .dn-dig-bottom-flush:has(#tab-tasks:not(.hidden)) {
-        padding-bottom: 0 !important;
-        margin-bottom: 0 !important;
-      }
       .dn-dig-zone {
         display: none;
         position: relative;
@@ -910,51 +893,17 @@
     renderDigCanvas();
   }
 
-  function getDigScrollContainer(zone) {
-    for (let el = zone ? zone.parentElement : null; el && el !== document.documentElement; el = el.parentElement) {
-      const ovY = getComputedStyle(el).overflowY;
-      if ((ovY === "auto" || ovY === "scroll" || ovY === "overlay") && el.scrollHeight > el.clientHeight + 2) {
-        return el;
-      }
-    }
-    return document.scrollingElement || document.documentElement;
-  }
-
-  function clampDigZoneScroll() {
-    if (document.documentElement.dataset.theme !== "dino-world") return;
-    const zone = dnDigState.zone;
-    if (!zone || !zone.isConnected) return;
-    const tabTasks = document.getElementById("tab-tasks");
-    if (!tabTasks || tabTasks.classList.contains("hidden")) return;
-    const rect = zone.getBoundingClientRect();
-    if (rect.height <= 0) return;
-
-    const scroller = getDigScrollContainer(zone);
-    const isDoc = scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body;
-    const viewBottom = isDoc ? window.innerHeight : scroller.getBoundingClientRect().bottom;
-    const targetBottom = viewBottom - 8;
-    if (scroller.scrollTop > 0 && rect.bottom < targetBottom - 1) {
-      const maxTop = Math.max(0, Math.round(scroller.scrollTop + (rect.bottom - targetBottom)));
-      if (scroller.scrollTop > maxTop) {
-        scroller.scrollTop = maxTop;
-      }
-    }
-  }
-
   function checkDigZoneScrollReset() {
     if (document.documentElement.dataset.theme !== "dino-world") return;
+    if (!dnDigState.hasDig) return;
     const zone = dnDigState.zone;
     if (!zone || !zone.isConnected) return;
     const tabTasks = document.getElementById("tab-tasks");
     if (!tabTasks || tabTasks.classList.contains("hidden")) return;
 
-    clampDigZoneScroll();
-
-    if (!dnDigState.hasDig) return;
+    const scrollEl = document.getElementById("task-wall-scroll");
+    const viewBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
     const rect = zone.getBoundingClientRect();
-    const scroller = getDigScrollContainer(zone);
-    const isDoc = scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body;
-    const viewBottom = isDoc ? window.innerHeight : scroller.getBoundingClientRect().bottom;
     if (rect.height > 0 && rect.top >= viewBottom) {
       resetDigSoil();
     }
@@ -1255,24 +1204,10 @@
       }
     }
 
-    for (let p = zone.parentElement; p && p !== tabTasks.parentElement && p !== document.documentElement; p = p.parentElement) {
-      p.classList.add("dn-dig-scroll-flush");
-    }
-    for (let sib = zone.nextElementSibling; sib; sib = sib.nextElementSibling) {
-      const hasContent = (sib.textContent || "").trim().length > 0 || sib.querySelector("button,input,a,svg,img,canvas");
-      if (!hasContent) {
-        sib.classList.add("dn-dig-spacer-hide");
-      }
-    }
-    for (let p = tabTasks.parentElement; p && p !== document.documentElement; p = p.parentElement) {
-      p.classList.add("dn-dig-bottom-flush");
-    }
-
     if (!dnDigState.scrollBound) {
       dnDigState.scrollBound = true;
       window.addEventListener("scroll", checkDigZoneScrollReset, { passive: true, capture: true });
     }
-    clampDigZoneScroll();
 
     if (!tabTasks.classList.contains("hidden")) {
       const targetHStr = `${computeDigZoneHeight()}px`;

@@ -455,3 +455,19 @@ body.main-page-active {
   border-top: 2.5px solid #d97706;
   color: #3b1e08;
 }
+/* 恐龍主題：任務牆捲動底緣對齊互動挖掘區底部（編輯模式保留底部工具列空間） */
+html[data-theme="dino-world"] #task-wall-scroll {
+  padding-bottom: 12px !important;
+}
+html[data-theme="dino-world"] #task-wall-scroll::after {
+  content: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html[data-theme="dino-world"] #task-wall-scroll > .dn-dig-zone ~ * {
+  display: none !important;
+}
+html[data-theme="dino-world"]:has(#edit-bar:not(.hidden)) #task-wall-scroll {
+  padding-bottom: 90px !important;
+}
