@@ -332,6 +332,8 @@
       position: relative;
       user-select: none;
       -webkit-touch-callout: none;
+      min-width: 0;
+      overflow: hidden;
     }
     .kid-card:active { transform: scale(0.97); }
     .kid-card-avatar {
@@ -348,7 +350,26 @@
       overflow: hidden;
     }
     .kid-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .kid-card-name { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .kid-card-name {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .kid-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .kid-card-age { font-size: 13px; color: var(--text-sub); }
     /* 登入與家庭綁定頁 */
     .auth-card {
@@ -7037,8 +7058,11 @@
             </div>
             <div class="avatar-frame" style="width:120px; height:120px;">${getFrameSVG(lvl)}</div>
           </div>
-          <div class="kid-card-name">${escapeHTML(kid.name)} <span class="lvl-badge" style="font-size:10px; padding:1px 4px; vertical-align:middle;">LVL ${lvl}</span></div>
-          <div class="kid-card-age">${calcAge(kid.birthday)}</div>
+          <div class="kid-card-name" title="${escapeHTML(kid.name)}">${escapeHTML(kid.name)}</div>
+          <div class="kid-card-meta">
+            <span class="lvl-badge" style="font-size:10px; padding:1px 5px; cursor:default;">LVL ${lvl}</span>
+            <span class="kid-card-age">${calcAge(kid.birthday)}</span>
+          </div>
         `;
 
         attachLongPress(card, () => enterEditMode("kid", kid.id));
