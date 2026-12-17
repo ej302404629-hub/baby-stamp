@@ -53,8 +53,8 @@
         position: absolute;
         left: 50%;
         top: 10px;
-        width: 300px;
-        height: 330px;
+        width: 200px;
+        height: 220px;
         transform: translateX(-50%);
         display: flex;
         align-items: center;
@@ -62,15 +62,15 @@
         pointer-events: none;
       }
       html[data-theme="magic-princess"] .pr-princess-interactive-canvas {
-        width: 300px;
-        height: 330px;
+        width: 200px;
+        height: 220px;
         display: block;
         pointer-events: auto;
         touch-action: pan-x pan-y;
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
-        filter: drop-shadow(0 6px 14px rgba(90, 46, 62, 0.15));
+        filter: drop-shadow(0 5px 12px rgba(90, 46, 62, 0.15));
       }
       @media (prefers-reduced-motion: reduce) {
         .history-frame-box .pr-wings-animated .pr-wing-left,
@@ -834,7 +834,7 @@
           drawPart("skirt", 0, 74, 158, null);
 
           // 4. 右臂（輕提裙襬）
-          drawPart("armFore", 48, 22, 42, null, { rot: -0.35, flip: true, ax: 0.25, ay: 0.25 });
+          drawPart("armFore", 55, 23, 42, null, { rot: -0.35, flip: true, ax: 0.25, ay: 0.25 });
 
           // 5. 上衣軀幹
           drawPart("torso", 0, 16, 94, null);
@@ -843,7 +843,7 @@
           ctx.save();
           ctx.translate(-44, 14);
           ctx.rotate(wandSwing);
-          drawPart("wand", -28, -24, 66, null, { rot: -0.24, ax: 0.52, ay: 0.68 });
+          drawPart("wand", -14, 24, 66, null, { rot: 2.03, ax: 0.52, ay: 0.78 });
           drawPart("armFore", 2, 4, 42, null, { rot: 0.28, ax: 0.72, ay: 0.28 });
           ctx.restore();
 
@@ -856,19 +856,19 @@
 
           if (currentMood === "angry") {
             // 生氣眼（原圖為畫面右眼，故左眼水平鏡射）＋ 嘟嘴
-            drawPart("eyeAngry", -21, 7, 25, null, { flip: true });
-            drawPart("eyeAngry", 21, 7, 25, null, { flip: false });
-            drawPart("mouthAngry", 0, 27, 15, null);
+            drawPart("eyeAngry", -27, 7, 25, null, { flip: true });
+            drawPart("eyeAngry", 15, 7, 25, null, { flip: false });
+            drawPart("mouthAngry", -6, 27, 15, null);
           } else if (currentMood === "happy") {
             // 瞇眼開心大笑
-            drawPart("eyeHappy", -21, 9, 24, null, { flip: false });
-            drawPart("eyeHappy", 21, 9, 24, null, { flip: true });
-            drawPart("mouthOpen", 0, 27, 19, null);
+            drawPart("eyeHappy", -27, 9, 24, null, { flip: false });
+            drawPart("eyeHappy", 15, 9, 24, null, { flip: true });
+            drawPart("mouthOpen", -6, 27, 19, null);
           } else {
             // 平常：睜眼＋微笑
-            drawPart("eyeOpen", -21, 8, 24, null, { flip: false });
-            drawPart("eyeOpen", 21, 8, 24, null, { flip: true });
-            drawPart("mouthSmile", 0, 28, 19, null);
+            drawPart("eyeOpen", -27, 8, 24, null, { flip: false });
+            drawPart("eyeOpen", 15, 8, 24, null, { flip: true });
+            drawPart("mouthSmile", -6, 28, 19, null);
           }
 
           drawPart("bangs", 3, -1, 134, null);
