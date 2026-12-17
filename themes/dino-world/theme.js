@@ -15,6 +15,7 @@
   const DN_DIG_CELL = 2; // 空白區考古深度圖取樣步長（2px 兼顧細膩度與效能）
   const dnDigState = {
     zone: null,
+    pitArea: null,
     canvas: null,
     ctx: null,
     terrainCanvas: null,
@@ -30,7 +31,10 @@
     gw: 0,
     gh: 0,
     depth: null,
+    hasDig: false,
     slot: -1,
+    taskCount: -1,
+    scrollBound: false,
     speciesImgs: [null, null, null],
     speciesLoading: false
   };
@@ -262,25 +266,45 @@
       }
       .dn-pit-fg { z-index: 2; }
 
-      /* === 任務牆下方空白區域：可點擊越挖越深的互動考古區 === */
+      /* === 任務牆下方：土堆圍起的固定範圍互動挖掘區（約 5 個一章任務框高） === */
       .dn-dig-zone {
         display: none;
         position: relative;
         width: 100%;
-        min-height: 180px;
-        margin-top: 8px;
-        overflow: hidden;
-        cursor: pointer;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-tap-highlight-color: transparent;
-        touch-action: pan-y;
+        margin: 14px 0 18px;
+        padding: 18px 16px;
+        box-sizing: border-box;
+        overflow: visible;
       }
       html[data-theme="dino-world"] #tab-tasks .dn-dig-zone {
         display: block;
       }
       body.midnight-lock .dn-dig-zone {
         pointer-events: none;
+      }
+      .dn-dig-pit-area {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 18px;
+        overflow: hidden;
+        cursor: pointer;
+        background: rgba(138, 76, 26, 0.14);
+        box-shadow: inset 0 3px 10px rgba(72, 34, 9, 0.28);
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: pan-y;
+      }
+      .dn-dig-mound-svg {
+        position: absolute;
+        inset: -5px -4px;
+        width: calc(100% + 8px);
+        height: calc(100% + 10px);
+        pointer-events: none;
+        z-index: 4;
+        overflow: visible;
+        filter: drop-shadow(0 3px 4px rgba(58, 28, 8, 0.34));
       }
       .dn-dig-canvas {
         display: block;
@@ -610,11 +634,11 @@
           <ellipse cx="174" cy="34" rx="4.6" ry="6.6" transform="rotate(-24 174 34)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.4" />
           <!-- 脊椎與肋骨 -->
           ${spine}
-          <path d="M 185 162 C 164 158, 146 162, 134 171 L 138 176 C 149 169, 165 166, 184 169 Z" />
-          <path d="M 184 177 C 159 173, 138 179, 123 190 L 127 196 C 141 186, 160 181, 183 184 Z" />
-          <path d="M 183 194 C 157 191, 135 198, 120 210 L 125 216 C 139 205, 159 199, 183 201 Z" />
-          <path d="M 182 212 C 158 210, 138 216, 125 228 L 130 234 C 142 223, 160 218, 182 219 Z" />
-          <path d="M 181 230 C 160 229, 143 235, 132 245 L 137 250 C 147 241, 162 236, 180 237 Z" />
+          <path d="M 185 162 C 164 158, 146 162, 133.5 172 Q 130.5 174.8, 134.5 175.2 C 146.5 168.5, 164.5 166, 184 169 Z" />
+          <path d="M 184 177 C 159 173, 138 179, 122.5 191.5 Q 119.5 194.5, 123.8 194.8 C 138.5 186, 159.5 181, 183 184 Z" />
+          <path d="M 183 194 C 157 191, 135 198, 119.5 211.5 Q 116.5 214.5, 120.8 214.8 C 136 205, 158 199, 183 201 Z" />
+          <path d="M 182 212 C 158 210, 138 216, 124.5 229.5 Q 121.8 232.5, 125.8 232.6 C 139 223, 159 218, 182 219 Z" />
+          <path d="M 181 230 C 160 229, 143 235, 131.5 246.5 Q 129 249.2, 132.8 249.2 C 144 241, 161 236, 180 237 Z" />
           <!-- 肩胛骨與比例迷你的暴龍前肢 -->
           ${makeDinoBone(184, 156, 154, 174, 5.4, 2.5, 6.2)}
           ${makeDinoBone(154, 174, 134, 164, 4.6, 2.0, 4.2)}
@@ -678,10 +702,10 @@
           <path d="M 104 112 L 88 104 L 96 120 Z" />
           <!-- 脊椎與寬厚肋骨 -->
           ${spine}
-          <path d="M 188 164 C 164 160, 142 166, 128 178 L 132 184 C 145 174, 165 169, 188 171 Z" />
-          <path d="M 190 181 C 163 178, 139 185, 123 198 L 128 205 C 143 193, 164 187, 190 189 Z" />
-          <path d="M 190 199 C 163 197, 140 204, 126 217 L 131 224 C 144 212, 165 206, 190 207 Z" />
-          <path d="M 188 217 C 165 216, 145 223, 133 235 L 138 242 C 149 231, 167 224, 188 225 Z" />
+          <path d="M 188 164 C 164 160, 142 166, 127.5 179.5 Q 124.5 182.5, 128.8 182.8 C 143 174, 164 169, 188 171 Z" />
+          <path d="M 190 181 C 163 178, 139 185, 122.5 199.5 Q 119.5 202.8, 124 203 C 140 193, 163 187, 190 189 Z" />
+          <path d="M 190 199 C 163 197, 140 204, 125.5 218.5 Q 122.5 221.8, 127 222 C 141 212, 164 206, 190 207 Z" />
+          <path d="M 188 217 C 165 216, 145 223, 132.5 236.5 Q 129.8 239.5, 134 239.6 C 146 231, 166 224, 188 225 Z" />
           <!-- 肩胛骨與比例粗壯的前肢 -->
           ${makeDinoBone(188, 158, 152, 178, 6.6, 3.1, 7.2)}
           ${makeDinoBone(152, 178, 124, 210, 8.0, 3.6, 7.2)}
@@ -716,9 +740,9 @@
         <ellipse cx="182" cy="76" rx="5.5" ry="10.5" transform="rotate(-28 182 76)" fill="#8e5a16" stroke="#6b4214" stroke-width="1.45" />
         <!-- 脊椎、胸骨與輕巧肋骨 -->
         ${spine}
-        <path d="M 164 174 C 148 172, 136 180, 132 192 L 138 194 C 142 185, 150 180, 164 181 Z" />
-        <path d="M 164 190 C 148 189, 136 197, 133 209 L 139 211 C 143 202, 151 196, 165 197 Z" />
-        <path d="M 166 206 C 151 206, 141 213, 138 224 L 144 226 C 147 217, 154 212, 167 213 Z" />
+        <path d="M 164 174 C 148 172, 136 180, 132.2 192.5 Q 131.6 196, 135 194.2 C 139.5 185, 149.5 180, 164 181 Z" />
+        <path d="M 164 190 C 148 189, 136 197, 133.2 209.5 Q 132.6 213, 136 211.2 C 140.5 202, 150.5 196, 165 197 Z" />
+        <path d="M 166 206 C 151 206, 141 213, 138.2 224.5 Q 137.6 228, 141 226.2 C 145 217, 153.5 212, 167 213 Z" />
         <!-- 上側翼骨（兩端膨大、中段細長：肱骨 → 尺橈骨 → 掌骨 → 長翼指） -->
         ${makeDinoBone(164, 166, 126, 142, 6.8, 3.0, 6.4)}
         ${makeDinoBone(126, 142, 102, 92, 5.8, 2.5, 5.4)}
@@ -822,20 +846,75 @@
     }
   }
 
-  function computeDigZoneHeight(tabTasks, zone) {
-    const header = document.querySelector(".main-header");
-    let stickyTop = 0;
-    if (header) {
-      const pos = getComputedStyle(header).position;
-      if (pos === "sticky" || pos === "fixed") {
-        stickyTop = Math.round(header.getBoundingClientRect().height || 0);
-      }
+  function computeDigZoneHeight() {
+    const unitH = getReferenceBoneLength(null);
+    return Math.round(unitH * 5);
+  }
+
+  function createDigMoundSVG() {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "dn-dig-mound-svg");
+    svg.setAttribute("viewBox", "0 0 360 440");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="dnDigMoundTop" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#d88f50" />
+          <stop offset="52%" stop-color="#b4672b" />
+          <stop offset="100%" stop-color="#7c4217" />
+        </linearGradient>
+        <linearGradient id="dnDigMoundSide" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#d28849" />
+          <stop offset="52%" stop-color="#b06328" />
+          <stop offset="100%" stop-color="#7a4016" />
+        </linearGradient>
+      </defs>
+      <!-- 四周圍欄土堆 -->
+      <path d="M 14 14 L 22 22 C 19 68, 25 116, 20 166 C 24 218, 18 270, 22 322 C 19 364, 24 396, 22 420 L 14 426 Q 0 404, 8 368 Q -2 326, 9 282 Q -1 236, 8 190 Q -2 144, 9 98 Q 0 54, 14 14 Z"
+        fill="url(#dnDigMoundSide)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
+      <path d="M 346 14 Q 360 54, 351 98 Q 362 144, 352 190 Q 361 236, 351 282 Q 362 326, 352 368 Q 360 404, 346 426 L 338 420 C 336 396, 341 364, 338 322 C 342 270, 336 218, 340 166 C 335 116, 341 68, 338 22 Z"
+        fill="url(#dnDigMoundSide)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
+      <path d="M 0 18 Q 22 0, 50 11 Q 82 -2, 118 12 Q 154 0, 192 11 Q 228 -2, 266 12 Q 302 1, 332 10 Q 348 4, 360 18 L 360 24 C 330 22, 294 27, 256 23 C 218 27, 178 21, 140 25 C 102 21, 62 27, 24 23 L 0 24 Z"
+        fill="url(#dnDigMoundTop)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
+      <path d="M 0 422 L 24 417 C 62 414, 102 419, 140 415 C 178 419, 218 414, 256 418 C 294 414, 330 418, 360 416 L 360 424 Q 342 440, 314 430 Q 278 442, 242 429 Q 204 441, 166 430 Q 128 442, 92 429 Q 54 441, 22 431 Q 8 437, 0 422 Z"
+        fill="url(#dnDigMoundTop)" stroke="#5c2e0e" stroke-width="2.1" stroke-linejoin="round" />
+      <!-- 土堆頂緣受光線與點綴小石子 -->
+      <path d="M 18 12 Q 52 5, 86 12 M 132 11 Q 170 4, 208 11 M 248 12 Q 288 5, 326 12"
+        fill="none" stroke="#e6a96e" stroke-width="2" stroke-linecap="round" opacity="0.72" />
+      <path d="M 28 424 Q 68 419, 108 424 M 156 424 Q 198 419, 240 424 M 278 424 Q 312 419, 340 424"
+        fill="none" stroke="#e6a96e" stroke-width="1.8" stroke-linecap="round" opacity="0.6" />
+      <ellipse cx="32" cy="15" rx="6" ry="3.2" transform="rotate(-12 32 15)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
+      <ellipse cx="184" cy="13" rx="5.5" ry="3" transform="rotate(8 184 13)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.1" />
+      <ellipse cx="328" cy="15" rx="5.8" ry="3.2" transform="rotate(14 328 15)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
+      <ellipse cx="11" cy="148" rx="4.2" ry="4.6" transform="rotate(-18 11 148)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.1" />
+      <ellipse cx="349" cy="276" rx="4.2" ry="4.8" transform="rotate(16 349 276)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.1" />
+      <ellipse cx="74" cy="427" rx="5.8" ry="3.2" transform="rotate(-10 74 427)" fill="#ad8662" stroke="#5c2e0e" stroke-width="1.2" />
+      <ellipse cx="272" cy="428" rx="6.2" ry="3.2" transform="rotate(12 272 428)" fill="#a57e5a" stroke="#5c2e0e" stroke-width="1.2" />
+    `;
+    return svg;
+  }
+
+  function resetDigSoil() {
+    if (!dnDigState.hasDig) return;
+    dnDigState.hasDig = false;
+    if (dnDigState.depth) dnDigState.depth.fill(0);
+    if (dnDigState.pitArea) {
+      dnDigState.pitArea.querySelectorAll(".dn-dig-crumb").forEach((el) => el.remove());
     }
-    const addBtn = tabTasks.querySelector(".task-add-btn");
-    const addBtnH = addBtn ? Math.round(addBtn.getBoundingClientRect().height || addBtn.offsetHeight || 54) : 54;
-    const zoneMt = parseFloat(getComputedStyle(zone).marginTop) || 8;
-    const tabPb = parseFloat(getComputedStyle(tabTasks).paddingBottom) || 0;
-    return Math.max(180, Math.floor(window.innerHeight - stickyTop - addBtnH - zoneMt - tabPb - 20));
+    renderDigCanvas();
+  }
+
+  function checkDigZoneScrollReset() {
+    if (document.documentElement.dataset.theme !== "dino-world") return;
+    if (!dnDigState.hasDig || !dnDigState.zone || !dnDigState.zone.isConnected) return;
+    const tabTasks = document.getElementById("tab-tasks");
+    if (!tabTasks || tabTasks.classList.contains("hidden")) return;
+    const rect = dnDigState.zone.getBoundingClientRect();
+    if (rect.height > 0 && rect.top >= window.innerHeight) {
+      resetDigSoil();
+    }
   }
 
   function ensureDigOffscreenCanvases() {
@@ -973,12 +1052,12 @@
   }
 
   function resizeDigCanvas(preserveDepth) {
-    const zone = dnDigState.zone;
+    const pitArea = dnDigState.pitArea;
     const canvas = dnDigState.canvas;
-    if (!zone || !canvas) return;
+    if (!pitArea || !canvas) return;
 
-    const w = Math.round(zone.clientWidth);
-    const h = Math.round(zone.clientHeight);
+    const w = Math.round(pitArea.clientWidth);
+    const h = Math.round(pitArea.clientHeight);
     if (w < 40 || h < 40) return;
 
     const gw = Math.max(1, Math.ceil(w / DN_DIG_CELL));
@@ -1016,8 +1095,8 @@
   }
 
   function spawnDigCrumbs(x, y, maxDepthHit) {
-    const zone = dnDigState.zone;
-    if (!zone) return;
+    const pitArea = dnDigState.pitArea;
+    if (!pitArea) return;
     const colors = maxDepthHit >= 3
       ? ["#c3954c", "#8f5b15", "#7c4318", "#d2a559"]
       : (maxDepthHit === 2 ? ["#7c4318", "#9e5a26", "#633312"] : ["#b36a30", "#9e5a26", "#c07639"]);
@@ -1034,7 +1113,7 @@
       crumb.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 240)}deg`);
       crumb.style.setProperty("--crumb-sz", `${(5 + Math.random() * 5).toFixed(1)}px`);
       crumb.style.setProperty("--crumb-bg", colors[i % colors.length]);
-      zone.appendChild(crumb);
+      pitArea.appendChild(crumb);
       setTimeout(() => crumb.remove(), 460);
     }
   }
@@ -1084,11 +1163,12 @@
       }
     }
 
+    dnDigState.hasDig = true;
     renderDigCanvas();
     spawnDigCrumbs(cssX, cssY, maxHit);
   }
 
-  function syncDigZone(nextSlot) {
+  function syncDigZone(nextSlot, taskCount) {
     const tabTasks = document.getElementById("tab-tasks");
     if (!tabTasks) return;
 
@@ -1098,10 +1178,14 @@
       if (!zone) {
         zone = document.createElement("div");
         zone.className = "dn-dig-zone";
-        zone.setAttribute("aria-label", "點擊空白土層挖掘恐龍化石");
+        const pitArea = document.createElement("div");
+        pitArea.className = "dn-dig-pit-area";
+        pitArea.setAttribute("aria-label", "點擊土堆圍欄內挖掘恐龍化石");
         const canvas = document.createElement("canvas");
         canvas.className = "dn-dig-canvas";
-        zone.appendChild(canvas);
+        pitArea.appendChild(canvas);
+        zone.appendChild(pitArea);
+        zone.appendChild(createDigMoundSVG());
         const anchor = tabTasks.querySelector(".task-add-btn") || document.getElementById("task-wall-list");
         if (anchor && anchor.parentElement) {
           anchor.insertAdjacentElement("afterend", zone);
@@ -1110,22 +1194,31 @@
         }
       }
       dnDigState.zone = zone;
+      dnDigState.pitArea = zone.querySelector(".dn-dig-pit-area");
       dnDigState.canvas = zone.querySelector(".dn-dig-canvas");
       dnDigState.ctx = dnDigState.canvas ? dnDigState.canvas.getContext("2d") : null;
-      if (!zone.dataset.dnDigBound) {
-        zone.dataset.dnDigBound = "1";
-        zone.addEventListener("click", (e) => {
+      if (dnDigState.pitArea && !dnDigState.pitArea.dataset.dnDigBound) {
+        dnDigState.pitArea.dataset.dnDigBound = "1";
+        dnDigState.pitArea.addEventListener("click", (e) => {
           if (document.documentElement.dataset.theme !== "dino-world") return;
           if (document.body.classList.contains("midnight-lock")) return;
-          const rect = zone.getBoundingClientRect();
+          const rect = dnDigState.pitArea.getBoundingClientRect();
           if (rect.width < 40 || rect.height < 40) return;
-          carveIrregularHole(e.clientX - rect.left, e.clientY - rect.top);
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+          carveIrregularHole(x, y);
         });
       }
     }
 
+    if (!dnDigState.scrollBound) {
+      dnDigState.scrollBound = true;
+      window.addEventListener("scroll", checkDigZoneScrollReset, { passive: true, capture: true });
+    }
+
     if (!tabTasks.classList.contains("hidden")) {
-      const targetHStr = `${computeDigZoneHeight(tabTasks, zone)}px`;
+      const targetHStr = `${computeDigZoneHeight()}px`;
       if (zone.style.height !== targetHStr) {
         zone.style.height = targetHStr;
       }
@@ -1133,9 +1226,17 @@
 
     ensureDigSpeciesImages();
 
-    if (dnDigState.slot !== nextSlot) {
+    const slotChanged = dnDigState.slot !== nextSlot;
+    const taskAdded = dnDigState.taskCount >= 0 && taskCount > dnDigState.taskCount;
+    dnDigState.taskCount = taskCount;
+
+    if (slotChanged || taskAdded) {
       dnDigState.slot = nextSlot;
+      dnDigState.hasDig = false;
       if (dnDigState.depth) dnDigState.depth.fill(0);
+      if (dnDigState.pitArea) {
+        dnDigState.pitArea.querySelectorAll(".dn-dig-crumb").forEach((el) => el.remove());
+      }
       resizeDigCanvas(false);
       renderDigCanvas();
     } else {
@@ -1357,7 +1458,8 @@
 
     const listEl = document.getElementById("task-wall-list");
     const nextSlot = listEl ? syncContainerFossilPits(listEl, true) : 0;
-    syncDigZone(nextSlot);
+    const taskCount = listEl ? listEl.querySelectorAll(":scope > .task-item").length : 0;
+    syncDigZone(nextSlot, taskCount);
 
     const historyContainers = new Set();
     document.querySelectorAll(".history-frame-content .task-item").forEach((item) => {
