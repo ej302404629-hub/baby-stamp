@@ -51,6 +51,7 @@ html[data-theme="mystic-wizard"] .sync-bar {
 
 /* === Header 與頁籤列 === */
 html[data-theme="mystic-wizard"] .main-header {
+  --mw-header-circle-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cg transform='rotate(-25 120 120)' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='120' cy='120' r='112' stroke='%23f6d77a' stroke-width='1.5' stroke-opacity='0.85'/%3E%3Ccircle cx='120' cy='120' r='103' stroke='%23f6d77a' stroke-width='0.9' stroke-opacity='0.6'/%3E%3Ccircle cx='120' cy='120' r='94' stroke='%23b99ad2' stroke-width='1.8' stroke-dasharray='2.5 8' stroke-opacity='0.85'/%3E%3Cpolygon points='120,30 198,165 42,165' stroke='%23f6d77a' stroke-width='1.2' stroke-opacity='0.78'/%3E%3Cpolygon points='120,210 198,75 42,75' stroke='%23b99ad2' stroke-width='1.2' stroke-opacity='0.78'/%3E%3Ccircle cx='120' cy='120' r='54' stroke='%23f6d77a' stroke-width='1.2' stroke-opacity='0.75'/%3E%3Ccircle cx='120' cy='120' r='44' stroke='%23fff0b8' stroke-width='1' stroke-dasharray='5 5' stroke-opacity='0.65'/%3E%3Cpath d='M120 92 L126 114 L148 120 L126 126 L120 148 L114 126 L92 120 L114 114 Z' stroke='%23fff0b8' stroke-width='1.1' fill='%23f6d77a' fill-opacity='0.14'/%3E%3Ccircle cx='120' cy='30' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='198' cy='75' r='2.8' fill='%23f6d77a'/%3E%3Ccircle cx='198' cy='165' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='120' cy='210' r='2.8' fill='%23f6d77a'/%3E%3Ccircle cx='42' cy='165' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='42' cy='75' r='2.8' fill='%23f6d77a'/%3E%3C/g%3E%3C/svg%3E");
   background: linear-gradient(180deg, rgba(73, 49, 111, 0.96), rgba(45, 31, 78, 0.94));
   border-bottom: 2px solid rgba(214, 168, 79, 0.56);
   box-shadow: 0 5px 18px rgba(8, 6, 24, 0.45);
@@ -64,12 +65,40 @@ html[data-theme="mystic-wizard"] .main-header::before {
   z-index: 0;
   pointer-events: none;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='120' cy='120' r='112' stroke='%23f6d77a' stroke-width='1.5' stroke-opacity='0.85'/%3E%3Ccircle cx='120' cy='120' r='103' stroke='%23f6d77a' stroke-width='0.9' stroke-opacity='0.6'/%3E%3Ccircle cx='120' cy='120' r='94' stroke='%23b99ad2' stroke-width='1.8' stroke-dasharray='2.5 8' stroke-opacity='0.85'/%3E%3Cpolygon points='120,30 198,165 42,165' stroke='%23f6d77a' stroke-width='1.2' stroke-opacity='0.78'/%3E%3Cpolygon points='120,210 198,75 42,75' stroke='%23b99ad2' stroke-width='1.2' stroke-opacity='0.78'/%3E%3Ccircle cx='120' cy='120' r='54' stroke='%23f6d77a' stroke-width='1.2' stroke-opacity='0.75'/%3E%3Ccircle cx='120' cy='120' r='44' stroke='%23fff0b8' stroke-width='1' stroke-dasharray='5 5' stroke-opacity='0.65'/%3E%3Cpath d='M120 92 L126 114 L148 120 L126 126 L120 148 L114 126 L92 120 L114 114 Z' stroke='%23fff0b8' stroke-width='1.1' fill='%23f6d77a' fill-opacity='0.14'/%3E%3Ccircle cx='120' cy='30' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='198' cy='75' r='2.8' fill='%23f6d77a'/%3E%3Ccircle cx='198' cy='165' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='120' cy='210' r='2.8' fill='%23f6d77a'/%3E%3Ccircle cx='42' cy='165' r='2.8' fill='%23fff0b8'/%3E%3Ccircle cx='42' cy='75' r='2.8' fill='%23f6d77a'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(ellipse 56% 120% at 50% 50%, rgba(246, 215, 122, 0.22) 0%, rgba(185, 154, 210, 0.14) 48%, transparent 78%);
+    var(--mw-header-circle-svg),
+    radial-gradient(ellipse 68% 140% at 50% 50%, rgba(246, 215, 122, 0.2) 0%, rgba(185, 154, 210, 0.14) 50%, transparent 80%);
   background-repeat: no-repeat;
   background-position: center center, center center;
-  background-size: 216px 216px, 100% 100%;
+  background-size: 432px 432px, 100% 100%;
   animation: mwHeaderCircleBreath 4.8s ease-in-out infinite;
+}
+
+html[data-theme="mystic-wizard"] .main-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(246, 215, 122, 0.28) 44%,
+    rgba(255, 244, 198, 0.68) 50%,
+    rgba(246, 215, 122, 0.28) 56%,
+    transparent 66%
+  );
+  background-size: 260% 100%;
+  background-position: 140% 50%;
+  -webkit-mask-image: var(--mw-header-circle-svg);
+  mask-image: var(--mw-header-circle-svg);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  mask-position: center center;
+  -webkit-mask-size: 432px 432px;
+  mask-size: 432px 432px;
+  filter: drop-shadow(0 0 6px rgba(246, 215, 122, 0.55));
+  animation: mwHeaderCircleSheen 5.4s ease-in-out infinite;
 }
 
 html[data-theme="mystic-wizard"] .main-header > * {
@@ -85,6 +114,23 @@ html[data-theme="mystic-wizard"] .main-header > * {
   50% {
     opacity: 0.42;
     filter: drop-shadow(0 0 10px rgba(246, 215, 122, 0.52));
+  }
+}
+
+@keyframes mwHeaderCircleSheen {
+  0%, 18% {
+    background-position: 140% 50%;
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.62;
+  }
+  72% {
+    opacity: 0.62;
+  }
+  84%, 100% {
+    background-position: -40% 50%;
+    opacity: 0;
   }
 }
 
@@ -951,6 +997,7 @@ html[data-theme="mystic-wizard"] .btn-secondary {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="mystic-wizard"] .main-header::before,
+  html[data-theme="mystic-wizard"] .main-header::after,
   html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]::before,
   html[data-theme="mystic-wizard"] .task-item[data-theme-bonus="mystic-wizard"]::after {
     animation: none !important;
