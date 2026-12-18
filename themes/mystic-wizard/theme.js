@@ -2343,7 +2343,7 @@
   /* =========================================================
      8. 漂浮互動紙娃娃小魔法師（themes/mystic-wizard/ch.webp）
      ========================================================= */
-  const WIZARD_SPRITE_SRC = "themes/mystic-wizard/ch.webp";
+  const WIZARD_SPRITE_SRC = "themes/mystic-wizard/ch.webp?v=2";
   const WIZARD_SCALE = 0.62;
   const WIZARD_TURN_SEQ = ["front", "turnL45", "turnL90", "turnL135", "turnR135", "turnR90", "turnR45"];
   const WIZARD_ROIS = {
