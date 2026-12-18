@@ -2619,7 +2619,7 @@
     bindTouchBlocker(bodyHit);
     bindTouchBlocker(staffHit);
 
-    function makeImg(partKey, { left = 0, top = 0, width = 50, z = 1, origin = "50% 50%", rot = 0 } = {}) {
+    function makeImg(partKey, { left = 0, top = 0, width = 50, z = 1, origin = "50% 50%", rot = 0, scaleY = 1 } = {}) {
       const p = parts[partKey];
       const img = document.createElement("img");
       img.className = "mw-wp-img";
@@ -2627,7 +2627,7 @@
       if (p) {
         img.src = p.src;
         img.style.width = `${width}px`;
-        img.style.height = `${Math.round(width / p.ratio)}px`;
+        img.style.height = `${Math.round((width / p.ratio) * scaleY)}px`;
       }
       img.style.left = `${left}px`;
       img.style.top = `${top}px`;
@@ -2640,38 +2640,38 @@
     function buildRigDOM() {
       partsRoot.innerHTML = "";
 
-      // 1. 背後披風、帽簷後片（與頭部同步擺動）與背後長髮
-      const capeBack = makeImg("capeBack", { left: 46, top: 146, width: 128, z: 1, origin: "50% 6%" });
+      // 1. 背後披風、帽簷後片（維持原比例並與頭部同步）與背後長髮（微壓扁貼合頭身）
+      const capeBack = makeImg("capeBack", { left: 46, top: 144, width: 128, z: 1, origin: "50% 6%" });
       const hatBackGrp = document.createElement("div");
       hatBackGrp.className = "mw-wp-group";
       hatBackGrp.style.cssText = "left:110px;top:150px;z-index:2;transform-origin:0 0;";
-      const hatBack = makeImg("hatBack", { left: -88, top: -104, width: 180, z: 1, origin: "50% 50%", rot: -4 });
+      const hatBack = makeImg("hatBack", { left: -88, top: -92, width: 180, z: 1, origin: "50% 50%", rot: -4 });
       hatBackGrp.appendChild(hatBack);
-      const hairBack = makeImg("hairBack", { left: 52, top: 60, width: 116, z: 3, origin: "50% 18%" });
+      const hairBack = makeImg("hairBack", { left: 52, top: 72, width: 116, z: 3, origin: "50% 18%", scaleY: 0.86 });
 
-      // 2. 雙腿（左腿／右腿，關節在髖部）
+      // 2. 雙腿（壓扁縮短比例，上移銜接較短身體）
       const legL = document.createElement("div");
       legL.className = "mw-wp-group";
-      legL.style.cssText = "left:95px;top:198px;z-index:4;transform-origin:0 0;";
-      legL.appendChild(makeImg("thighL", { left: -14, top: -4, width: 27, z: 2 }));
-      legL.appendChild(makeImg("shinL", { left: -12, top: 16, width: 22, z: 1 }));
-      legL.appendChild(makeImg("bootL", { left: -21, top: 31, width: 32, z: 3 }));
+      legL.style.cssText = "left:95px;top:188px;z-index:4;transform-origin:0 0;";
+      legL.appendChild(makeImg("thighL", { left: -14, top: -4, width: 27, z: 2, scaleY: 0.8 }));
+      legL.appendChild(makeImg("shinL", { left: -12, top: 12, width: 22, z: 1, scaleY: 0.8 }));
+      legL.appendChild(makeImg("bootL", { left: -21, top: 24, width: 32, z: 3, scaleY: 0.84 }));
 
       const legR = document.createElement("div");
       legR.className = "mw-wp-group";
-      legR.style.cssText = "left:125px;top:198px;z-index:4;transform-origin:0 0;";
-      legR.appendChild(makeImg("thighR", { left: -13, top: -4, width: 27, z: 2 }));
-      legR.appendChild(makeImg("shinR", { left: -10, top: 16, width: 21, z: 1 }));
-      legR.appendChild(makeImg("bootR", { left: -11, top: 31, width: 32, z: 3 }));
+      legR.style.cssText = "left:125px;top:188px;z-index:4;transform-origin:0 0;";
+      legR.appendChild(makeImg("thighR", { left: -13, top: -4, width: 27, z: 2, scaleY: 0.8 }));
+      legR.appendChild(makeImg("shinR", { left: -10, top: 12, width: 21, z: 1, scaleY: 0.8 }));
+      legR.appendChild(makeImg("bootR", { left: -11, top: 24, width: 32, z: 3, scaleY: 0.84 }));
 
-      // 3. 身體與放大版前領結披風（覆蓋雙臂上緣）
-      const torso = makeImg("torso", { left: 79, top: 145, width: 62, z: 5, origin: "50% 70%" });
-      const capeFront = makeImg("capeFront", { left: 64, top: 147, width: 92, z: 9, origin: "50% 18%" });
+      // 3. 身體（壓扁縮短）與放大版前領結披風（維持原比例）
+      const torso = makeImg("torso", { left: 79, top: 145, width: 62, z: 5, origin: "50% 70%", scaleY: 0.82 });
+      const capeFront = makeImg("capeFront", { left: 64, top: 146, width: 92, z: 9, origin: "50% 18%" });
 
-      // 4. 左手（畫面左側：上臂垂直下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 漂浮星球）
+      // 4. 左手（維持原比例：上臂下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 漂浮星球）
       const armL = document.createElement("div");
       armL.className = "mw-wp-group";
-      armL.style.cssText = "left:88px;top:158px;z-index:6;transform-origin:0 0;";
+      armL.style.cssText = "left:88px;top:156px;z-index:6;transform-origin:0 0;";
       armL.appendChild(makeImg("upperArmL", { left: -11, top: 0, width: 22, z: 1, rot: -22 }));
 
       const forearmLGrp = document.createElement("div");
@@ -2683,10 +2683,10 @@
       forearmLGrp.appendChild(orb);
       armL.appendChild(forearmLGrp);
 
-      // 5. 右手（畫面右側：上臂垂直下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 魔杖）
+      // 5. 右手（維持原比例：上臂下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 魔杖）
       const armR = document.createElement("div");
       armR.className = "mw-wp-group";
-      armR.style.cssText = "left:132px;top:158px;z-index:7;transform-origin:0 0;";
+      armR.style.cssText = "left:132px;top:156px;z-index:7;transform-origin:0 0;";
       armR.appendChild(makeImg("upperArmR", { left: -11, top: 0, width: 22, z: 1, rot: 22 }));
 
       const forearmRGrp = document.createElement("div");
@@ -2704,13 +2704,13 @@
       forearmRGrp.appendChild(handOpenR);
       armR.appendChild(forearmRGrp);
 
-      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽前片，與帽簷後片邊界密合）
+      // 6. 頭部群組（臉部與前瀏海壓扁，魔法帽前片維持原比例並與帽簷後片邊界密合）
       const headGrp = document.createElement("div");
       headGrp.className = "mw-wp-group";
       headGrp.style.cssText = "left:110px;top:150px;z-index:10;transform-origin:0 0;";
-      const faceImg = makeImg("faceSmile", { left: -41, top: -82, width: 82, z: 1 });
-      const hairFront = makeImg("hairFront", { left: -53, top: -95, width: 106, z: 2 });
-      const hatFront = makeImg("hatFront", { left: -90, top: -132, width: 184, z: 3, origin: "50% 72%", rot: -4 });
+      const faceImg = makeImg("faceSmile", { left: -41, top: -70, width: 82, z: 1, scaleY: 0.86 });
+      const hairFront = makeImg("hairFront", { left: -53, top: -82, width: 106, z: 2, scaleY: 0.86 });
+      const hatFront = makeImg("hatFront", { left: -90, top: -120, width: 184, z: 3, origin: "50% 72%", rot: -4 });
       headGrp.appendChild(faceImg);
       headGrp.appendChild(hairFront);
       headGrp.appendChild(hatFront);
