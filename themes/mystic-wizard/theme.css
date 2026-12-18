@@ -861,13 +861,18 @@ html[data-theme="mystic-wizard"] .setting-select {
   border-color: #68458d;
 }
 
-html[data-theme="mystic-wizard"] .chip-check {
-  background: #35275e;
-  color: var(--mw-text);
-  border: 1px solid #68458d;
+html[data-theme="mystic-wizard"] .chip-check:not(.chip-check-achievement) {
+  background: #35275e !important;
+  color: var(--mw-text) !important;
+  border: 1px solid #68458d !important;
 }
 
 html[data-theme="mystic-wizard"] .chip-check-achievement {
+  color: #191735 !important;
+}
+
+html[data-theme="mystic-wizard"] .modal-box label[style*="background:#"]:not(.chip-check):not(.chip-check-achievement),
+html[data-theme="mystic-wizard"] .modal-box label[style*="background: #"]:not(.chip-check):not(.chip-check-achievement) {
   color: #191735 !important;
 }
 

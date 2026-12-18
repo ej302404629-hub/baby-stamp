@@ -2567,6 +2567,7 @@
     let moodResetTimer = null;
     let spinTimer = null;
     let itemHoldTimer = null;
+    let charHoldTimer = null;
 
     const layer = document.createElement("div");
     layer.className = "mw-wizard-layer";
@@ -2644,6 +2645,9 @@
     let charMoveDist = 0;
     let charHorizTravel = 0;
     let charDidRub = false;
+    let charDragging = false;
+    let charDragOffsetX = 0;
+    let charDragOffsetY = 0;
 
     const blockWindowTouchMove = (e) => {
       e.preventDefault();
@@ -3147,6 +3151,16 @@
       }, 220);
     }
 
+    function clampWizardPos(x, y) {
+      const padX = 68;
+      const padTop = 94;
+      const padBottom = 104;
+      return {
+        x: Math.max(padX, Math.min(Math.max(padX, window.innerWidth - padX), x)),
+        y: Math.max(padTop, Math.min(Math.max(padTop, window.innerHeight - padBottom), y))
+      };
+    }
+
     function onWindowCharMove(e) {
       if (!charTouchActive || e.pointerId !== charPointerId) return;
       e.preventDefault();
@@ -3156,10 +3170,25 @@
       charLastX = e.clientX;
       charLastY = e.clientY;
       charMoveDist += Math.hypot(dx, dy);
-      charHorizTravel += Math.abs(dx);
 
+      if (charDragging) {
+        const clamped = clampWizardPos(e.clientX + charDragOffsetX, e.clientY + charDragOffsetY);
+        posX = clamped.x;
+        posY = clamped.y;
+        velX = Math.max(-90, Math.min(90, dx * 6));
+        const dragRot = Math.max(-10, Math.min(10, velX * 0.14));
+        actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0) scale(${(WIZARD_SCALE * 1.05).toFixed(3)}) rotate(${dragRot.toFixed(2)}deg)`;
+        return;
+      }
+
+      if (charMoveDist >= 12) {
+        clearTimeout(charHoldTimer);
+      }
+
+      charHorizTravel += Math.abs(dx);
       if (charHorizTravel >= 18) {
         charDidRub = true;
+        clearTimeout(charHoldTimer);
         if (!spinRunning) {
           charHorizTravel = 0;
           playFullSpin();
@@ -3173,13 +3202,25 @@
         e.preventDefault();
         e.stopPropagation();
       }
+      clearTimeout(charHoldTimer);
       window.removeEventListener("pointermove", onWindowCharMove, true);
       window.removeEventListener("pointerup", onWindowCharUp, true);
       window.removeEventListener("pointercancel", onWindowCharUp, true);
 
+      const wasDragging = charDragging;
+      charDragging = false;
       charTouchActive = false;
       charPointerId = null;
       unlockPageGestures();
+
+      if (wasDragging) {
+        targetX = posX;
+        targetY = posY;
+        velX = 0;
+        velY = 0;
+        nextTargetAt = performance.now() + 2600;
+        return;
+      }
 
       if (!charDidRub && charMoveDist < 12) {
         triggerAngry();
@@ -3193,6 +3234,7 @@
       lockPageGestures();
 
       charTouchActive = true;
+      charDragging = false;
       charPointerId = e.pointerId;
       charStartX = e.clientX;
       charStartY = e.clientY;
@@ -3206,6 +3248,19 @@
       window.addEventListener("pointermove", onWindowCharMove, true);
       window.addEventListener("pointerup", onWindowCharUp, true);
       window.addEventListener("pointercancel", onWindowCharUp, true);
+
+      clearTimeout(charHoldTimer);
+      charHoldTimer = setTimeout(() => {
+        if (!destroyed && charTouchActive && !charDidRub && !spinRunning && charMoveDist < 12) {
+          charDragging = true;
+          charDragOffsetX = posX - charLastX;
+          charDragOffsetY = posY - charLastY;
+          velX = 0;
+          velY = 0;
+          if (navigator.vibrate) navigator.vibrate(18);
+          actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${posY.toFixed(1)}px, 0) scale(${(WIZARD_SCALE * 1.05).toFixed(3)}) rotate(0deg)`;
+        }
+      }, 260);
     }
 
     staffHit.addEventListener("pointerdown", (e) => startItemPress(e, "staff"));
@@ -3251,9 +3306,10 @@
       posX = Math.max(padX, Math.min(Math.max(padX, window.innerWidth - padX), posX));
       posY = Math.max(padTop, Math.min(Math.max(padTop, window.innerHeight - padBottom), posY));
 
-      const bobY = Math.sin(t * 2.35) * 7.5;
+      const bobY = charDragging ? 0 : Math.sin(t * 2.35) * 7.5;
+      const activeScale = charDragging ? WIZARD_SCALE * 1.05 : WIZARD_SCALE;
       const bankRot = Math.max(-7, Math.min(7, velX * 0.14));
-      actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${(posY + bobY).toFixed(1)}px, 0) scale(${WIZARD_SCALE}) rotate(${bankRot.toFixed(2)}deg)`;
+      actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${(posY + bobY).toFixed(1)}px, 0) scale(${activeScale.toFixed(3)}) rotate(${bankRot.toFixed(2)}deg)`;
 
       // 紙娃娃局部動態（呼吸、披風、頭髮、手臂、雙腿、星球、前後帽簷同步）
       if (turnIndex === 0 && els.headGrp) {
@@ -3320,6 +3376,7 @@
         clearTimeout(moodResetTimer);
         clearTimeout(spinTimer);
         clearTimeout(itemHoldTimer);
+        clearTimeout(charHoldTimer);
         if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener("pointermove", onWindowItemMove, true);
         window.removeEventListener("pointerup", onWindowItemUp, true);
