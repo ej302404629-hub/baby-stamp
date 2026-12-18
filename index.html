@@ -3666,7 +3666,7 @@
       padding: 4px 10px;
       border-radius: var(--early-frame-radius, 10px);
       border: var(--early-frame-border, 2px solid rgba(255, 255, 255, 0.88));
-      background: #ef4444;
+      background: #f59e0b;
       color: #ffffff;
       font-size: 15px;
       font-weight: 800;
@@ -3691,32 +3691,34 @@
       color: var(--early-frame-exit-color, #ffffff);
       border: var(--early-frame-exit-border, 2px solid rgba(255, 255, 255, 0.92));
     }
-    .early-frame-progress-svg {
-      position: absolute;
-      inset: -4px;
-      width: calc(100% + 8px);
-      height: calc(100% + 8px);
+    .early-frame-hold-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       pointer-events: none;
+    }
+    .early-frame-ring-svg {
+      width: 116px;
+      height: 116px;
+      transform: rotate(-90deg);
       overflow: visible;
-      opacity: 0;
-      transition: opacity 0.12s ease;
+      filter: drop-shadow(0 4px 14px rgba(37, 99, 235, 0.38));
     }
-    .early-frame-btn.is-holding .early-frame-progress-svg {
-      opacity: 1;
-    }
-    .early-frame-progress-track {
+    .early-frame-ring-track {
       fill: none;
-      stroke: rgba(125, 211, 252, 0.35);
-      stroke-width: 6;
+      stroke: rgba(59, 130, 246, 0.24);
+      stroke-width: 10;
     }
-    .early-frame-progress-bar {
+    .early-frame-ring-bar {
       fill: none;
-      stroke: var(--early-frame-progress-color, #7dd3fc);
-      stroke-width: 6.5;
+      stroke: #3b82f6;
+      stroke-width: 10;
       stroke-linecap: round;
       stroke-dasharray: 100 100;
       stroke-dashoffset: 100;
-      filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));
     }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
@@ -4036,6 +4038,13 @@
   </div>
   <!-- 切換寶貝中央大頭像提示層 -->
   <div id="kid-switch-overlay" class="kid-switch-overlay hidden"></div>
+  <!-- 提前裱框長按中央藍色圓環進度條 -->
+  <div id="early-frame-hold-overlay" class="early-frame-hold-overlay hidden" aria-hidden="true">
+    <svg class="early-frame-ring-svg" viewBox="0 0 120 120">
+      <circle class="early-frame-ring-track" cx="60" cy="60" r="46" />
+      <circle class="early-frame-ring-bar" id="early-frame-ring-bar" cx="60" cy="60" r="46" pathLength="100" />
+    </svg>
+  </div>
   <!-- 主題專屬寶貝歡迎動畫層 -->
   <div id="theme-kid-welcome-overlay" class="theme-kid-welcome-overlay hidden" aria-hidden="true"></div>
   <!-- 兌換大獎勵互動慶祝特效層 -->
@@ -15148,7 +15157,7 @@
       if (btn.dataset.renderKey !== renderKey) {
         cancelEarlyFrameHold();
         btn.dataset.renderKey = renderKey;
-        btn.innerHTML = `${nextHTML}<svg class="early-frame-progress-svg" aria-hidden="true"><rect class="early-frame-progress-track" pathLength="100" /><rect class="early-frame-progress-bar" pathLength="100" /></svg>`;
+        btn.innerHTML = nextHTML;
       }
     }
 
@@ -15396,28 +15405,6 @@
       completed: false
     };
 
-    function syncEarlyFrameProgressGeometry(btn) {
-      const svg = btn?.querySelector(".early-frame-progress-svg");
-      if (!svg) return null;
-      const w = Math.max(20, Math.round(btn.offsetWidth));
-      const h = Math.max(20, Math.round(btn.offsetHeight));
-      const pad = 4;
-      const vw = w + pad * 2;
-      const vh = h + pad * 2;
-      const rawRadius = parseFloat(window.getComputedStyle(btn).borderRadius) || 10;
-      const rx = Math.min((vh - 6) / 2, rawRadius + 1.5);
-      svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
-      svg.querySelectorAll("rect").forEach((rect) => {
-        rect.setAttribute("x", "3");
-        rect.setAttribute("y", "3");
-        rect.setAttribute("width", String(vw - 6));
-        rect.setAttribute("height", String(vh - 6));
-        rect.setAttribute("rx", String(rx));
-        rect.setAttribute("ry", String(rx));
-      });
-      return svg.querySelector(".early-frame-progress-bar");
-    }
-
     function cancelEarlyFrameHold({ showHint = false } = {}) {
       const wasActive = earlyFrameHoldState.active;
       const wasCompleted = earlyFrameHoldState.completed;
@@ -15430,11 +15417,13 @@
       earlyFrameHoldState.completed = false;
 
       const btn = document.getElementById("btn-early-frame");
-      if (btn) {
-        btn.classList.remove("is-holding");
-        const bar = btn.querySelector(".early-frame-progress-bar");
-        if (bar) bar.style.strokeDashoffset = "100";
-      }
+      if (btn) btn.classList.remove("is-holding");
+
+      const holdOverlay = document.getElementById("early-frame-hold-overlay");
+      if (holdOverlay) holdOverlay.classList.add("hidden");
+      const ringBar = document.getElementById("early-frame-ring-bar");
+      if (ringBar) ringBar.style.strokeDashoffset = "100";
+
       if (showHint && wasActive && !wasCompleted) {
         showToast("請長按 2 秒進行裱框");
       }
@@ -15453,8 +15442,10 @@
         e.stopPropagation();
         cancelEarlyFrameHold();
 
-        const bar = syncEarlyFrameProgressGeometry(earlyFrameBtnEl);
-        if (bar) bar.style.strokeDashoffset = "100";
+        const holdOverlay = document.getElementById("early-frame-hold-overlay");
+        const ringBar = document.getElementById("early-frame-ring-bar");
+        if (ringBar) ringBar.style.strokeDashoffset = "100";
+        if (holdOverlay) holdOverlay.classList.remove("hidden");
 
         earlyFrameHoldState.active = true;
         earlyFrameHoldState.pointerId = e.pointerId;
@@ -15466,7 +15457,7 @@
         const step = (now) => {
           if (!earlyFrameHoldState.active) return;
           const progress = Math.min(1, (now - earlyFrameHoldState.startTime) / EARLY_FRAME_HOLD_MS);
-          if (bar) bar.style.strokeDashoffset = String(((1 - progress) * 100).toFixed(2));
+          if (ringBar) ringBar.style.strokeDashoffset = String(((1 - progress) * 100).toFixed(2));
           if (progress >= 1) {
             earlyFrameHoldState.completed = true;
             cancelEarlyFrameHold();
