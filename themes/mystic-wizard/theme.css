@@ -97,8 +97,8 @@ html[data-theme="mystic-wizard"] .main-header::after {
   mask-position: center center;
   -webkit-mask-size: 300px 300px;
   mask-size: 300px 300px;
-  filter: drop-shadow(0 0 6px rgba(246, 215, 122, 0.55));
-  animation: mwHeaderCircleSheen 5.4s ease-in-out infinite;
+  will-change: opacity;
+  animation: mwHeaderCircleSheen 6.4s ease-in-out infinite;
 }
 
 html[data-theme="mystic-wizard"] .main-header > * {
@@ -108,27 +108,25 @@ html[data-theme="mystic-wizard"] .main-header > * {
 
 @keyframes mwHeaderCircleBreath {
   0%, 100% {
-    opacity: 0.16;
-    filter: drop-shadow(0 0 2px rgba(246, 215, 122, 0.12));
+    opacity: 0.18;
   }
   50% {
-    opacity: 0.42;
-    filter: drop-shadow(0 0 10px rgba(246, 215, 122, 0.52));
+    opacity: 0.46;
   }
 }
 
 @keyframes mwHeaderCircleSheen {
-  0%, 18% {
+  0%, 28% {
     background-position: 140% 50%;
     opacity: 0;
   }
-  28% {
-    opacity: 0.62;
+  38% {
+    opacity: 0.64;
   }
-  72% {
-    opacity: 0.62;
+  74% {
+    opacity: 0.64;
   }
-  84%, 100% {
+  86%, 100% {
     background-position: -40% 50%;
     opacity: 0;
   }

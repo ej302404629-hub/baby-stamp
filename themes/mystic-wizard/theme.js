@@ -562,7 +562,6 @@
         width: 220px;
         height: 260px;
         pointer-events: none;
-        filter: drop-shadow(0 6px 10px rgba(14, 10, 34, 0.38));
       }
       .mw-wizard-rig.is-angry {
         animation: mwWizardAngryShake 0.36s ease-in-out 2;
@@ -3219,7 +3218,9 @@
       rafId = requestAnimationFrame(tick);
       if (paused || !parts) return;
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
+      const elapsed = now - lastFrameAt;
+      if (elapsed < 32) return;
+      const dt = Math.min(0.05, Math.max(0.001, elapsed / 1000));
       lastFrameAt = now;
       const t = now / 1000;
 
