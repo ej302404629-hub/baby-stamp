@@ -604,6 +604,8 @@
         pointer-events: none;
         user-select: none;
         -webkit-user-drag: none;
+        transform: scale(0.909);
+        transform-origin: center center;        
       }
       .mw-wizard-hit {
         position: absolute;
@@ -2356,7 +2358,7 @@
      8. 漂浮互動紙娃娃小魔法師（themes/mystic-wizard/ch.webp）
      ========================================================= */
   const WIZARD_SPRITE_SRC = "themes/mystic-wizard/ch.webp?v=2";
-  const WIZARD_SCALE = 0.62;
+  const WIZARD_SCALE = 0.682;
   const WIZARD_TURN_SEQ = ["front", "turnL45", "turnL90", "turnL135", "turnR135", "turnR90", "turnR45"];
   const WIZARD_ROIS = {
     hairBack: { x: 0.02, y: 0.02, w: 0.175, h: 0.168 },
