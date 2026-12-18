@@ -2345,7 +2345,7 @@
      ========================================================= */
   const WIZARD_SPRITE_SRC = "themes/mystic-wizard/ch.webp";
   const WIZARD_SCALE = 0.62;
-  const WIZARD_TURN_SEQ = ["front", "turnR45", "turnR90", "turnR135", "turnL135", "turnL90", "turnL45"];
+  const WIZARD_TURN_SEQ = ["front", "turnL45", "turnL90", "turnL135", "turnR135", "turnR90", "turnR45"];
   const WIZARD_ROIS = {
     hairBack: { x: 0.02, y: 0.02, w: 0.175, h: 0.168 },
     hairFront: { x: 0.19, y: 0.025, w: 0.155, h: 0.135 },
@@ -2371,13 +2371,17 @@
     thighR: { x: 0.288, y: 0.362, w: 0.074, h: 0.095 },
     shinR: { x: 0.364, y: 0.412, w: 0.06, h: 0.072 },
     bootR: { x: 0.428, y: 0.43, w: 0.085, h: 0.062 },
-    hat: {
-      x: 0.525, y: 0.37, w: 0.24, h: 0.12,
-      clip: (nx, ny) => nx < 0.785 - (ny - 0.38) * 0.545
+    hatFront: {
+      x: 0.525, y: 0.355, w: 0.245, h: 0.115,
+      clip: (nx, ny) => ny < 0.464 - (nx - 0.55) * 0.325 && nx < 0.782 - (ny - 0.38) * 0.32
+    },
+    hatBack: {
+      x: 0.535, y: 0.402, w: 0.235, h: 0.088,
+      clip: (nx, ny) => ny >= 0.464 - (nx - 0.55) * 0.325 && nx < 0.782 - (ny - 0.38) * 0.32
     },
     staff: {
-      x: 0.742, y: 0.352, w: 0.125, h: 0.145,
-      clip: (nx, ny) => nx >= 0.785 - (ny - 0.38) * 0.545 && nx < 0.865 - (ny - 0.39) * 0.5
+      x: 0.745, y: 0.352, w: 0.125, h: 0.145,
+      clip: (nx, ny) => nx >= 0.782 - (ny - 0.38) * 0.32 && nx < 0.865 - (ny - 0.39) * 0.5
     },
     orb: {
       x: 0.848, y: 0.40, w: 0.115, h: 0.062,
@@ -2504,7 +2508,8 @@
     let rafId = null;
     let exprTimer = null;
     let moodResetTimer = null;
-    let spinReturnTimer = null;
+    let spinTimer = null;
+    let staffHoldTimer = null;
 
     const layer = document.createElement("div");
     layer.className = "mw-wizard-layer";
@@ -2545,7 +2550,7 @@
     let currentFace = "faceSmile";
     let moodLock = null; // null | "angry" | "sad" | "happy"
     let turnIndex = 0; // 0 = front
-    let lastSpinDir = 1;
+    let spinRunning = false;
 
     // 漂浮物理狀態
     let posX = Math.min(window.innerWidth - 78, Math.max(78, window.innerWidth * 0.78));
@@ -2559,33 +2564,34 @@
 
     // 互動狀態
     let touchLockCount = 0;
+    let staffPressing = false;
     let staffDragging = false;
     let staffReturning = false;
-    let staffDragPointerId = null;
+    let staffPointerId = null;
+    let staffStartX = 0;
+    let staffStartY = 0;
+    let staffCurX = 0;
+    let staffCurY = 0;
     let freeStaffEl = null;
     let freeStaffPos = { x: 0, y: 0, rot: 0, w: 50, h: 72 };
-    let headRubActive = false;
-    let headPointerId = null;
-    let headStartX = 0;
-    let headStartY = 0;
-    let headLastX = 0;
-    let headLastY = 0;
-    let headMoveDist = 0;
-    let headRubAccum = 0;
-    let headDidRub = false;
+    let charTouchActive = false;
+    let charPointerId = null;
+    let charStartX = 0;
+    let charStartY = 0;
+    let charLastX = 0;
+    let charLastY = 0;
+    let charMoveDist = 0;
+    let charHorizTravel = 0;
+    let charDidRub = false;
 
     const blockWindowTouchMove = (e) => {
       e.preventDefault();
-      e.stopPropagation();
-    };
-    const stopWindowPointerMove = (e) => {
       e.stopPropagation();
     };
 
     function lockPageGestures() {
       if (touchLockCount === 0) {
         window.addEventListener("touchmove", blockWindowTouchMove, { passive: false, capture: true });
-        window.addEventListener("pointermove", stopWindowPointerMove, { capture: true });
       }
       touchLockCount++;
     }
@@ -2595,19 +2601,18 @@
       touchLockCount--;
       if (touchLockCount === 0) {
         window.removeEventListener("touchmove", blockWindowTouchMove, { capture: true });
-        window.removeEventListener("pointermove", stopWindowPointerMove, { capture: true });
       }
     }
 
     function bindTouchBlocker(el) {
-      const stop = (e) => {
+      const stopTouch = (e) => {
         e.preventDefault();
         e.stopPropagation();
       };
-      el.addEventListener("touchstart", stop, { passive: false });
-      el.addEventListener("touchmove", stop, { passive: false });
-      el.addEventListener("touchend", stop, { passive: false });
-      el.addEventListener("touchcancel", stop, { passive: false });
+      el.addEventListener("touchstart", stopTouch, { passive: false });
+      el.addEventListener("touchmove", stopTouch, { passive: false });
+      el.addEventListener("touchend", stopTouch, { passive: false });
+      el.addEventListener("touchcancel", stopTouch, { passive: false });
     }
 
     bindTouchBlocker(headHit);
@@ -2635,28 +2640,33 @@
     function buildRigDOM() {
       partsRoot.innerHTML = "";
 
-      // 1. 背後披風與背後長髮
+      // 1. 背後披風、帽簷後片（與頭部同步擺動）與背後長髮
       const capeBack = makeImg("capeBack", { left: 46, top: 146, width: 128, z: 1, origin: "50% 6%" });
-      const hairBack = makeImg("hairBack", { left: 52, top: 60, width: 116, z: 2, origin: "50% 18%" });
+      const hatBackGrp = document.createElement("div");
+      hatBackGrp.className = "mw-wp-group";
+      hatBackGrp.style.cssText = "left:110px;top:150px;z-index:2;transform-origin:0 0;";
+      const hatBack = makeImg("hatBack", { left: -88, top: -102, width: 180, z: 1, origin: "50% 50%", rot: -4 });
+      hatBackGrp.appendChild(hatBack);
+      const hairBack = makeImg("hairBack", { left: 52, top: 60, width: 116, z: 3, origin: "50% 18%" });
 
       // 2. 雙腿（左腿／右腿，關節在髖部）
       const legL = document.createElement("div");
       legL.className = "mw-wp-group";
-      legL.style.cssText = "left:95px;top:198px;z-index:3;transform-origin:0 0;";
+      legL.style.cssText = "left:95px;top:198px;z-index:4;transform-origin:0 0;";
       legL.appendChild(makeImg("thighL", { left: -14, top: -4, width: 27, z: 2 }));
       legL.appendChild(makeImg("shinL", { left: -12, top: 16, width: 22, z: 1 }));
       legL.appendChild(makeImg("bootL", { left: -21, top: 31, width: 32, z: 3 }));
 
       const legR = document.createElement("div");
       legR.className = "mw-wp-group";
-      legR.style.cssText = "left:125px;top:198px;z-index:3;transform-origin:0 0;";
+      legR.style.cssText = "left:125px;top:198px;z-index:4;transform-origin:0 0;";
       legR.appendChild(makeImg("thighR", { left: -13, top: -4, width: 27, z: 2 }));
       legR.appendChild(makeImg("shinR", { left: -10, top: 16, width: 21, z: 1 }));
       legR.appendChild(makeImg("bootR", { left: -11, top: 31, width: 32, z: 3 }));
 
-      // 3. 身體與前領結披風
+      // 3. 身體與放大版前領結披風（覆蓋雙臂上緣）
       const torso = makeImg("torso", { left: 79, top: 145, width: 62, z: 5, origin: "50% 70%" });
-      const capeFront = makeImg("capeFront", { left: 80, top: 151, width: 60, z: 8, origin: "50% 20%" });
+      const capeFront = makeImg("capeFront", { left: 64, top: 147, width: 92, z: 9, origin: "50% 18%" });
 
       // 4. 左手（畫面左側：上臂 -> 前臂 -> 張開手掌 + 漂浮星球）
       const armL = document.createElement("div");
@@ -2694,18 +2704,19 @@
       forearmRGrp.appendChild(handOpenR);
       armR.appendChild(forearmRGrp);
 
-      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽）
+      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽前片，夾在帽簷前後中間）
       const headGrp = document.createElement("div");
       headGrp.className = "mw-wp-group";
       headGrp.style.cssText = "left:110px;top:150px;z-index:10;transform-origin:0 0;";
       const faceImg = makeImg("faceSmile", { left: -41, top: -82, width: 82, z: 1 });
       const hairFront = makeImg("hairFront", { left: -53, top: -95, width: 106, z: 2 });
-      const hat = makeImg("hat", { left: -94, top: -146, width: 186, z: 3, origin: "50% 72%", rot: -4 });
+      const hatFront = makeImg("hatFront", { left: -94, top: -146, width: 184, z: 3, origin: "50% 72%", rot: -4 });
       headGrp.appendChild(faceImg);
       headGrp.appendChild(hairFront);
-      headGrp.appendChild(hat);
+      headGrp.appendChild(hatFront);
 
       partsRoot.appendChild(capeBack);
+      partsRoot.appendChild(hatBackGrp);
       partsRoot.appendChild(hairBack);
       partsRoot.appendChild(legL);
       partsRoot.appendChild(legR);
@@ -2716,10 +2727,10 @@
       partsRoot.appendChild(headGrp);
 
       els = {
-        capeBack, hairBack, legL, legR, torso, capeFront,
+        capeBack, hatBackGrp, hatBack, hairBack, legL, legR, torso, capeFront,
         armL, forearmLGrp, orb,
         armR, forearmRGrp, handFistR, handOpenR, staffInHand,
-        headGrp, faceImg, hairFront, hat
+        headGrp, faceImg, hairFront, hatFront
       };
     }
 
@@ -2748,11 +2759,13 @@
     function scheduleIdleExpression() {
       clearTimeout(exprTimer);
       if (destroyed) return;
-      const delay = 3200 + Math.random() * 3600;
+      const delay = 1600 + Math.random() * 1600;
       exprTimer = setTimeout(() => {
-        if (!destroyed && !paused && !moodLock && !staffDragging && !headRubActive && turnIndex === 0) {
-          const pool = ["faceNeutral", "faceSmile", "faceSmile", "faceHappy"];
-          const next = pool[Math.floor(Math.random() * pool.length)];
+        if (!destroyed && !paused && !moodLock && !staffDragging && !spinRunning && turnIndex === 0) {
+          const candidates = currentFace === "faceHappy"
+            ? ["faceNeutral", "faceSmile"]
+            : (currentFace === "faceNeutral" ? ["faceSmile", "faceHappy"] : ["faceHappy", "faceNeutral"]);
+          const next = candidates[Math.floor(Math.random() * candidates.length)];
           setFace(next);
         }
         scheduleIdleExpression();
@@ -2760,7 +2773,7 @@
     }
 
     function triggerAngry() {
-      if (staffDragging || staffReturning || turnIndex !== 0) return;
+      if (staffDragging || staffReturning || spinRunning || turnIndex !== 0) return;
       clearTimeout(moodResetTimer);
       moodLock = "angry";
       setFace("faceAngry");
@@ -2790,6 +2803,38 @@
           setFace("faceSmile");
         }
       }, 2200);
+    }
+
+    function playFullSpin() {
+      if (destroyed || spinRunning || staffDragging || staffReturning) return;
+      clearTimeout(spinTimer);
+      clearTimeout(moodResetTimer);
+      spinRunning = true;
+      moodLock = "happy";
+      setFace("faceHappy");
+
+      // 隨機決定往左轉 (+1) 或往右轉 (-1)，依序播完一圈 7 步回到正面
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const totalSteps = WIZARD_TURN_SEQ.length;
+      let step = 0;
+
+      const advance = () => {
+        if (destroyed) {
+          spinRunning = false;
+          return;
+        }
+        step++;
+        if (step >= totalSteps) {
+          setTurnFrame(0);
+          spinRunning = false;
+          triggerHappy();
+          return;
+        }
+        setTurnFrame(dir * step);
+        spinTimer = setTimeout(advance, 88);
+      };
+
+      advance();
     }
 
     function pickNextWaypoint() {
@@ -2826,17 +2871,14 @@
       freeStaffEl.style.transform = `translate3d(${(freeStaffPos.x - freeStaffPos.w / 2).toFixed(1)}px, ${(freeStaffPos.y - freeStaffPos.h / 2).toFixed(1)}px, 0) rotate(${freeStaffPos.rot.toFixed(1)}deg)`;
     }
 
-    function startStaffDrag(e) {
-      if (destroyed || !parts || !parts.staff || staffDragging || staffReturning || turnIndex !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      lockPageGestures();
+    function detachStaff(x, y) {
+      if (destroyed || !parts || !parts.staff || staffDragging || staffReturning || spinRunning || turnIndex !== 0) return;
+      clearTimeout(staffHoldTimer);
       clearTimeout(moodResetTimer);
-
       staffDragging = true;
-      staffDragPointerId = e.pointerId;
       moodLock = "sad";
       setFace("faceSad");
+      if (navigator.vibrate) navigator.vibrate(16);
       if (els.handFistR) els.handFistR.style.display = "none";
       if (els.handOpenR) els.handOpenR.style.display = "block";
 
@@ -2849,39 +2891,58 @@
       freeStaffEl.src = parts.staff.src;
       bindTouchBlocker(freeStaffEl);
       freeStaffPos = {
-        x: e.clientX,
-        y: e.clientY,
+        x,
+        y,
         rot: 0,
         w: rect.w,
         h: rect.h
       };
       updateFreeStaffTransform();
       document.body.appendChild(freeStaffEl);
-
-      try { staffHit.setPointerCapture(e.pointerId); } catch (err) {}
     }
 
-    function moveStaffDrag(e) {
-      if (!staffDragging || e.pointerId !== staffDragPointerId) return;
+    function onWindowStaffMove(e) {
+      if (!staffPressing || e.pointerId !== staffPointerId) return;
       e.preventDefault();
       e.stopPropagation();
-      const dx = e.clientX - freeStaffPos.x;
-      freeStaffPos.x = e.clientX;
-      freeStaffPos.y = e.clientY;
+      staffCurX = e.clientX;
+      staffCurY = e.clientY;
+
+      if (!staffDragging) {
+        if (Math.hypot(staffCurX - staffStartX, staffCurY - staffStartY) >= 10) {
+          detachStaff(staffCurX, staffCurY);
+        }
+        return;
+      }
+
+      const dx = staffCurX - freeStaffPos.x;
+      freeStaffPos.x = staffCurX;
+      freeStaffPos.y = staffCurY;
       freeStaffPos.rot = Math.max(-28, Math.min(28, dx * 1.1));
       updateFreeStaffTransform();
     }
 
-    function endStaffDrag(e) {
-      if (!staffDragging || (e && staffDragPointerId !== null && e.pointerId !== staffDragPointerId)) return;
+    function onWindowStaffUp(e) {
+      if (!staffPressing || (e && staffPointerId !== null && e.pointerId !== staffPointerId)) return;
       if (e) {
         e.preventDefault();
         e.stopPropagation();
-        try { staffHit.releasePointerCapture(e.pointerId); } catch (err) {}
       }
+      clearTimeout(staffHoldTimer);
+      window.removeEventListener("pointermove", onWindowStaffMove, true);
+      window.removeEventListener("pointerup", onWindowStaffUp, true);
+      window.removeEventListener("pointercancel", onWindowStaffUp, true);
+      if (staffPointerId !== null) {
+        try { staffHit.releasePointerCapture(staffPointerId); } catch (err) {}
+      }
+
+      const wasDragging = staffDragging;
+      staffPressing = false;
       staffDragging = false;
-      staffDragPointerId = null;
+      staffPointerId = null;
       unlockPageGestures();
+
+      if (!wasDragging) return;
 
       if (!freeStaffEl) {
         if (els.staffInHand) els.staffInHand.style.visibility = "visible";
@@ -2929,125 +2990,96 @@
       requestAnimationFrame(flyBack);
     }
 
-    function startHeadInteract(e) {
-      if (destroyed || staffDragging || staffReturning) return;
+    function startStaffPress(e) {
+      if (destroyed || !parts || !parts.staff || staffPressing || staffDragging || staffReturning || spinRunning || turnIndex !== 0) return;
       e.preventDefault();
       e.stopPropagation();
-      clearTimeout(spinReturnTimer);
       lockPageGestures();
 
-      headRubActive = true;
-      headPointerId = e.pointerId;
-      headStartX = e.clientX;
-      headStartY = e.clientY;
-      headLastX = e.clientX;
-      headLastY = e.clientY;
-      headMoveDist = 0;
-      headRubAccum = 0;
-      headDidRub = false;
-      try { headHit.setPointerCapture(e.pointerId); } catch (err) {}
+      staffPressing = true;
+      staffPointerId = e.pointerId;
+      staffStartX = e.clientX;
+      staffStartY = e.clientY;
+      staffCurX = e.clientX;
+      staffCurY = e.clientY;
+
+      try { staffHit.setPointerCapture(e.pointerId); } catch (err) {}
+      window.addEventListener("pointermove", onWindowStaffMove, true);
+      window.addEventListener("pointerup", onWindowStaffUp, true);
+      window.addEventListener("pointercancel", onWindowStaffUp, true);
+
+      clearTimeout(staffHoldTimer);
+      staffHoldTimer = setTimeout(() => {
+        if (staffPressing && !staffDragging) {
+          detachStaff(staffCurX, staffCurY);
+        }
+      }, 220);
     }
 
-    function moveHeadInteract(e) {
-      if (!headRubActive || e.pointerId !== headPointerId) return;
+    function onWindowCharMove(e) {
+      if (!charTouchActive || e.pointerId !== charPointerId) return;
       e.preventDefault();
       e.stopPropagation();
-      const dx = e.clientX - headLastX;
-      const dy = e.clientY - headLastY;
-      headLastX = e.clientX;
-      headLastY = e.clientY;
-      headMoveDist += Math.hypot(dx, dy);
+      const dx = e.clientX - charLastX;
+      const dy = e.clientY - charLastY;
+      charLastX = e.clientX;
+      charLastY = e.clientY;
+      charMoveDist += Math.hypot(dx, dy);
+      charHorizTravel += Math.abs(dx);
 
-      if (!headDidRub && Math.abs(e.clientX - headStartX) >= 10) {
-        headDidRub = true;
-        clearTimeout(moodResetTimer);
-        moodLock = "happy";
-        setFace("faceHappy");
-      }
-
-      if (headDidRub) {
-        headRubAccum += dx;
-        const stepPx = 26;
-        while (Math.abs(headRubAccum) >= stepPx) {
-          const dir = headRubAccum > 0 ? 1 : -1;
-          lastSpinDir = dir;
-          headRubAccum -= dir * stepPx;
-          setTurnFrame(turnIndex + dir);
+      if (charHorizTravel >= 18) {
+        charDidRub = true;
+        if (!spinRunning) {
+          charHorizTravel = 0;
+          playFullSpin();
         }
       }
     }
 
-    function finishSpinToFront() {
-      clearTimeout(spinReturnTimer);
-      if (destroyed || turnIndex === 0) {
-        if (moodLock === "happy") {
-          moodResetTimer = setTimeout(() => {
-            if (moodLock === "happy") {
-              moodLock = null;
-              setFace("faceSmile");
-            }
-          }, 900);
-        }
-        return;
-      }
-      const len = WIZARD_TURN_SEQ.length;
-      const step = (len - turnIndex <= turnIndex) ? 1 : -1;
-      const dir = turnIndex === 1 || turnIndex === len - 1 ? step : lastSpinDir;
-      spinReturnTimer = setTimeout(() => {
-        if (destroyed || headRubActive) return;
-        setTurnFrame(turnIndex + dir);
-        finishSpinToFront();
-      }, 72);
-    }
-
-    function endHeadInteract(e) {
-      if (!headRubActive || (e && headPointerId !== null && e.pointerId !== headPointerId)) return;
+    function onWindowCharUp(e) {
+      if (!charTouchActive || (e && charPointerId !== null && e.pointerId !== charPointerId)) return;
       if (e) {
         e.preventDefault();
         e.stopPropagation();
-        try { headHit.releasePointerCapture(e.pointerId); } catch (err) {}
       }
-      headRubActive = false;
-      headPointerId = null;
+      window.removeEventListener("pointermove", onWindowCharMove, true);
+      window.removeEventListener("pointerup", onWindowCharUp, true);
+      window.removeEventListener("pointercancel", onWindowCharUp, true);
+
+      charTouchActive = false;
+      charPointerId = null;
       unlockPageGestures();
 
-      if (!headDidRub && headMoveDist < 12) {
+      if (!charDidRub && charMoveDist < 12) {
         triggerAngry();
-      } else {
-        finishSpinToFront();
       }
     }
 
-    let bodyPointerId = null;
-    bodyHit.addEventListener("pointerdown", (e) => {
-      if (destroyed || staffDragging) return;
+    function startCharInteract(e) {
+      if (destroyed || staffPressing || staffDragging || staffReturning || charTouchActive) return;
       e.preventDefault();
       e.stopPropagation();
       lockPageGestures();
-      bodyPointerId = e.pointerId;
-      try { bodyHit.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    const endBodyTap = (e) => {
-      if (bodyPointerId === null || (e && e.pointerId !== bodyPointerId)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      try { bodyHit.releasePointerCapture(e.pointerId); } catch (err) {}
-      bodyPointerId = null;
-      unlockPageGestures();
-      triggerAngry();
-    };
-    bodyHit.addEventListener("pointerup", endBodyTap);
-    bodyHit.addEventListener("pointercancel", endBodyTap);
 
-    staffHit.addEventListener("pointerdown", startStaffDrag);
-    staffHit.addEventListener("pointermove", moveStaffDrag);
-    staffHit.addEventListener("pointerup", endStaffDrag);
-    staffHit.addEventListener("pointercancel", endStaffDrag);
+      charTouchActive = true;
+      charPointerId = e.pointerId;
+      charStartX = e.clientX;
+      charStartY = e.clientY;
+      charLastX = e.clientX;
+      charLastY = e.clientY;
+      charMoveDist = 0;
+      charHorizTravel = 0;
+      charDidRub = false;
 
-    headHit.addEventListener("pointerdown", startHeadInteract);
-    headHit.addEventListener("pointermove", moveHeadInteract);
-    headHit.addEventListener("pointerup", endHeadInteract);
-    headHit.addEventListener("pointercancel", endHeadInteract);
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      window.addEventListener("pointermove", onWindowCharMove, true);
+      window.addEventListener("pointerup", onWindowCharUp, true);
+      window.addEventListener("pointercancel", onWindowCharUp, true);
+    }
+
+    staffHit.addEventListener("pointerdown", startStaffPress);
+    headHit.addEventListener("pointerdown", startCharInteract);
+    bodyHit.addEventListener("pointerdown", startCharInteract);
 
     function tick(now) {
       if (destroyed) return;
@@ -3058,8 +3090,8 @@
       lastFrameAt = now;
       const t = now / 1000;
 
-      // 飄動位置更新（互動中暫停移動，避免逃離手指）
-      if (!staffDragging && !staffReturning && !headRubActive && turnIndex === 0) {
+      // 飄動位置更新（互動或轉圈中暫停移動，避免逃離手指）
+      if (!staffPressing && !staffDragging && !staffReturning && !charTouchActive && !spinRunning && turnIndex === 0) {
         if (now >= nextTargetAt || Math.hypot(targetX - posX, targetY - posY) < 28) {
           pickNextWaypoint();
         }
@@ -3089,7 +3121,7 @@
       const bankRot = Math.max(-7, Math.min(7, velX * 0.14));
       actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${(posY + bobY).toFixed(1)}px, 0) scale(${WIZARD_SCALE}) rotate(${bankRot.toFixed(2)}deg)`;
 
-      // 紙娃娃局部動態（呼吸、披風、頭髮、手臂、雙腿、星球）
+      // 紙娃娃局部動態（呼吸、披風、頭髮、手臂、雙腿、星球、前後帽簷同步）
       if (turnIndex === 0 && els.headGrp) {
         let headTilt = Math.sin(t * 1.7) * 2.8;
         let armRRot = Math.sin(t * 2.1 + 0.8) * 5;
@@ -3098,7 +3130,9 @@
           headTilt = Math.max(-14, Math.min(14, lookDx * 0.08));
           armRRot = -22 + Math.sin(t * 6) * 4;
         }
-        els.headGrp.style.transform = `translateY(${(Math.sin(t * 2.35 - 0.5) * 2.2).toFixed(2)}px) rotate(${headTilt.toFixed(2)}deg)`;
+        const headTransform = `translateY(${(Math.sin(t * 2.35 - 0.5) * 2.2).toFixed(2)}px) rotate(${headTilt.toFixed(2)}deg)`;
+        els.headGrp.style.transform = headTransform;
+        if (els.hatBackGrp) els.hatBackGrp.style.transform = headTransform;
         els.hairBack.style.transform = `rotate(${(headTilt * 0.7 + Math.sin(t * 2.35 - 1.1) * 3.2).toFixed(2)}deg)`;
         els.capeBack.style.transform = `scaleY(${(1 + Math.sin(t * 2.35 - 0.8) * 0.035).toFixed(3)}) skewX(${(Math.sin(t * 1.9) * 3.2).toFixed(2)}deg)`;
         els.legL.style.transform = `rotate(${(5 + Math.sin(t * 2.5) * 6.5).toFixed(2)}deg)`;
@@ -3134,12 +3168,18 @@
         destroyed = true;
         clearTimeout(exprTimer);
         clearTimeout(moodResetTimer);
-        clearTimeout(spinReturnTimer);
+        clearTimeout(spinTimer);
+        clearTimeout(staffHoldTimer);
         if (rafId) cancelAnimationFrame(rafId);
+        window.removeEventListener("pointermove", onWindowStaffMove, true);
+        window.removeEventListener("pointerup", onWindowStaffUp, true);
+        window.removeEventListener("pointercancel", onWindowStaffUp, true);
+        window.removeEventListener("pointermove", onWindowCharMove, true);
+        window.removeEventListener("pointerup", onWindowCharUp, true);
+        window.removeEventListener("pointercancel", onWindowCharUp, true);
         if (touchLockCount > 0) {
           touchLockCount = 0;
           window.removeEventListener("touchmove", blockWindowTouchMove, { capture: true });
-          window.removeEventListener("pointermove", stopWindowPointerMove, { capture: true });
         }
         if (freeStaffEl) {
           freeStaffEl.remove();
