@@ -59,6 +59,7 @@
   let bgVideoEl = null;
   let themeObserver = null;
   let midnightObserver = null;
+  let floatingWizardCtrl = null;
   let magicAudioCtx = null;
   let cachedMagicAudioBuffer = null;
   let magicAudioLoadPromise = null;
@@ -522,6 +523,137 @@
         0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg); }
         22% { opacity: 1; transform: translate3d(calc(var(--dx) * 0.25), calc(var(--dy) * 0.22), 0) scale(1.15) rotate(35deg); }
         100% { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.15) rotate(145deg); }
+      }
+      /* === 漂浮互動紙娃娃小魔法師 === */
+      .mw-wizard-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        pointer-events: none;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      html[data-theme="${THEME_ID}"] .mw-wizard-layer.is-ready {
+        opacity: 1;
+      }
+      body.mw-stage-lock .mw-wizard-layer,
+      body.midnight-lock .mw-wizard-layer {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      .mw-wizard-actor {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 220px;
+        height: 260px;
+        margin-left: -110px;
+        margin-top: -130px;
+        pointer-events: none;
+        will-change: transform;
+        transform-origin: center center;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .mw-wizard-rig {
+        position: relative;
+        width: 220px;
+        height: 260px;
+        pointer-events: none;
+        filter: drop-shadow(0 6px 10px rgba(14, 10, 34, 0.38));
+      }
+      .mw-wizard-rig.is-angry {
+        animation: mwWizardAngryShake 0.36s ease-in-out 2;
+      }
+      .mw-wizard-rig.is-happy-pop {
+        animation: mwWizardHappyBounce 0.52s cubic-bezier(0.22, 1.4, 0.36, 1);
+      }
+      @keyframes mwWizardAngryShake {
+        0%, 100% { transform: translateX(0) rotate(0deg); }
+        25% { transform: translateX(-5px) rotate(-3.5deg); }
+        75% { transform: translateX(5px) rotate(3.5deg); }
+      }
+      @keyframes mwWizardHappyBounce {
+        0% { transform: scale(1) translateY(0); }
+        40% { transform: scale(1.08, 0.94) translateY(-10px); }
+        72% { transform: scale(0.97, 1.04) translateY(2px); }
+        100% { transform: scale(1) translateY(0); }
+      }
+      .mw-wp-img {
+        position: absolute;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .mw-wp-group {
+        position: absolute;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .mw-wizard-turn-img {
+        position: absolute;
+        left: 10px;
+        top: 6px;
+        width: 200px;
+        height: 248px;
+        object-fit: contain;
+        display: none;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .mw-wizard-hit {
+        position: absolute;
+        pointer-events: auto;
+        touch-action: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .mw-wizard-hit-head {
+        left: 34px;
+        top: 10px;
+        width: 152px;
+        height: 138px;
+        border-radius: 50%;
+        z-index: 22;
+      }
+      .mw-wizard-hit-body {
+        left: 56px;
+        top: 142px;
+        width: 108px;
+        height: 112px;
+        border-radius: 42px;
+        z-index: 20;
+      }
+      .mw-wizard-hit-staff {
+        left: 146px;
+        top: 98px;
+        width: 78px;
+        height: 144px;
+        border-radius: 36px;
+        z-index: 28;
+        cursor: grab;
+      }
+      .mw-wizard-hit-staff:active {
+        cursor: grabbing;
+      }
+      .mw-wizard-free-staff {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 52;
+        pointer-events: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-user-drag: none;
+        filter: drop-shadow(0 8px 16px rgba(246, 215, 122, 0.55));
+        will-change: transform;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -2208,6 +2340,833 @@
       bgVideoEl.play().catch(() => {});
     }
   }
+  /* =========================================================
+     8. 漂浮互動紙娃娃小魔法師（themes/mystic-wizard/ch.webp）
+     ========================================================= */
+  const WIZARD_SPRITE_SRC = "themes/mystic-wizard/ch.webp";
+  const WIZARD_SCALE = 0.62;
+  const WIZARD_TURN_SEQ = ["front", "turnR45", "turnR90", "turnR135", "turnL135", "turnL90", "turnL45"];
+  const WIZARD_ROIS = {
+    hairBack: { x: 0.02, y: 0.02, w: 0.175, h: 0.168 },
+    hairFront: { x: 0.19, y: 0.025, w: 0.155, h: 0.135 },
+    faceNeutral: { x: 0.35, y: 0.035, w: 0.12, h: 0.11 },
+    faceSmile: { x: 0.475, y: 0.035, w: 0.12, h: 0.11 },
+    faceHappy: { x: 0.60, y: 0.035, w: 0.12, h: 0.11 },
+    faceAngry: { x: 0.725, y: 0.035, w: 0.12, h: 0.11 },
+    faceSad: { x: 0.85, y: 0.035, w: 0.12, h: 0.11 },
+    torso: { x: 0.20, y: 0.155, w: 0.14, h: 0.125 },
+    capeBack: { x: 0.505, y: 0.145, w: 0.20, h: 0.14 },
+    capeFront: { x: 0.71, y: 0.165, w: 0.15, h: 0.068 },
+    upperArmL: { x: 0.085, y: 0.28, w: 0.068, h: 0.058 },
+    forearmL: { x: 0.165, y: 0.295, w: 0.095, h: 0.068 },
+    handOpenL: { x: 0.285, y: 0.288, w: 0.10, h: 0.065 },
+    handFistL: { x: 0.40, y: 0.29, w: 0.095, h: 0.062 },
+    upperArmR: { x: 0.50, y: 0.28, w: 0.072, h: 0.058 },
+    forearmR: { x: 0.638, y: 0.295, w: 0.092, h: 0.068 },
+    handOpenR: { x: 0.742, y: 0.285, w: 0.102, h: 0.068 },
+    handFistR: { x: 0.852, y: 0.29, w: 0.092, h: 0.062 },
+    thighL: { x: 0.055, y: 0.362, w: 0.075, h: 0.095 },
+    shinL: { x: 0.133, y: 0.388, w: 0.063, h: 0.095 },
+    bootL: { x: 0.195, y: 0.43, w: 0.078, h: 0.062 },
+    thighR: { x: 0.288, y: 0.362, w: 0.074, h: 0.095 },
+    shinR: { x: 0.364, y: 0.412, w: 0.06, h: 0.072 },
+    bootR: { x: 0.428, y: 0.43, w: 0.085, h: 0.062 },
+    hat: {
+      x: 0.525, y: 0.37, w: 0.24, h: 0.12,
+      clip: (nx, ny) => nx < 0.785 - (ny - 0.38) * 0.545
+    },
+    staff: {
+      x: 0.742, y: 0.352, w: 0.125, h: 0.145,
+      clip: (nx, ny) => nx >= 0.785 - (ny - 0.38) * 0.545 && nx < 0.865 - (ny - 0.39) * 0.5
+    },
+    orb: {
+      x: 0.848, y: 0.40, w: 0.115, h: 0.062,
+      clip: (nx, ny) => nx >= 0.865 - (ny - 0.39) * 0.5
+    },
+    turnL45: { x: 0.035, y: 0.505, w: 0.285, h: 0.245 },
+    turnL90: { x: 0.37, y: 0.505, w: 0.265, h: 0.245 },
+    turnL135: { x: 0.695, y: 0.505, w: 0.275, h: 0.245 },
+    turnR45: { x: 0.035, y: 0.752, w: 0.285, h: 0.246 },
+    turnR90: { x: 0.365, y: 0.755, w: 0.265, h: 0.244 },
+    turnR135: { x: 0.715, y: 0.76, w: 0.255, h: 0.238 }
+  };
+
+  let cachedWizardParts = null;
+  let wizardPartsPromise = null;
+
+  function loadWizardParts() {
+    if (cachedWizardParts) return Promise.resolve(cachedWizardParts);
+    if (wizardPartsPromise) return wizardPartsPromise;
+
+    wizardPartsPromise = new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        try {
+          const sw = img.naturalWidth;
+          const sh = img.naturalHeight;
+          const srcCanvas = document.createElement("canvas");
+          srcCanvas.width = sw;
+          srcCanvas.height = sh;
+          const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+          sctx.drawImage(img, 0, 0);
+          const fullData = sctx.getImageData(0, 0, sw, sh).data;
+
+          // 偵測是否為白底未去背圖（若四角為不透明純白，自動將近白像素視為透明）
+          const cornerA = fullData[3];
+          const isOpaqueWhiteBg = cornerA > 240 && fullData[0] > 245 && fullData[1] > 245 && fullData[2] > 245;
+
+          const parts = {};
+          Object.keys(WIZARD_ROIS).forEach((key) => {
+            const roi = WIZARD_ROIS[key];
+            const sx = Math.max(0, Math.floor(roi.x * sw));
+            const sy = Math.max(0, Math.floor(roi.y * sh));
+            const ex = Math.min(sw, Math.ceil((roi.x + roi.w) * sw));
+            const ey = Math.min(sh, Math.ceil((roi.y + roi.h) * sh));
+            let minX = ex;
+            let minY = ey;
+            let maxX = sx;
+            let maxY = sy;
+
+            for (let py = sy; py < ey; py++) {
+              const ny = py / sh;
+              for (let px = sx; px < ex; px++) {
+                if (roi.clip && !roi.clip(px / sw, ny)) continue;
+                const idx = (py * sw + px) * 4;
+                const a = fullData[idx + 3];
+                if (a <= 18) continue;
+                if (isOpaqueWhiteBg && fullData[idx] > 244 && fullData[idx + 1] > 244 && fullData[idx + 2] > 244) continue;
+                if (px < minX) minX = px;
+                if (px > maxX) maxX = px;
+                if (py < minY) minY = py;
+                if (py > maxY) maxY = py;
+              }
+            }
+
+            if (maxX <= minX || maxY <= minY) return;
+            const pad = 2;
+            minX = Math.max(sx, minX - pad);
+            minY = Math.max(sy, minY - pad);
+            maxX = Math.min(ex - 1, maxX + pad);
+            maxY = Math.min(ey - 1, maxY + pad);
+
+            const cw = maxX - minX + 1;
+            const ch = maxY - minY + 1;
+            const c = document.createElement("canvas");
+            c.width = cw;
+            c.height = ch;
+            const cctx = c.getContext("2d");
+            const outImg = cctx.createImageData(cw, ch);
+            const od = outImg.data;
+
+            for (let y = 0; y < ch; y++) {
+              const py = minY + y;
+              const ny = py / sh;
+              for (let x = 0; x < cw; x++) {
+                const px = minX + x;
+                if (roi.clip && !roi.clip(px / sw, ny)) continue;
+                const si = (py * sw + px) * 4;
+                const di = (y * cw + x) * 4;
+                const r = fullData[si];
+                const g = fullData[si + 1];
+                const b = fullData[si + 2];
+                const a = fullData[si + 3];
+                if (isOpaqueWhiteBg && r > 244 && g > 244 && b > 244) continue;
+                od[di] = r;
+                od[di + 1] = g;
+                od[di + 2] = b;
+                od[di + 3] = a;
+              }
+            }
+            cctx.putImageData(outImg, 0, 0);
+            parts[key] = { src: c.toDataURL("image/png"), w: cw, h: ch, ratio: cw / ch };
+          });
+
+          cachedWizardParts = parts;
+          resolve(parts);
+        } catch (e) {
+          resolve(null);
+        }
+      };
+      img.onerror = () => {
+        wizardPartsPromise = null;
+        resolve(null);
+      };
+      img.src = WIZARD_SPRITE_SRC;
+    });
+
+    return wizardPartsPromise;
+  }
+
+  function createFloatingWizard() {
+    let destroyed = false;
+    let paused = false;
+    let rafId = null;
+    let exprTimer = null;
+    let moodResetTimer = null;
+    let spinReturnTimer = null;
+
+    const layer = document.createElement("div");
+    layer.className = "mw-wizard-layer";
+    layer.setAttribute("aria-hidden", "true");
+
+    const actor = document.createElement("div");
+    actor.className = "mw-wizard-actor";
+
+    const rig = document.createElement("div");
+    rig.className = "mw-wizard-rig";
+
+    const partsRoot = document.createElement("div");
+    partsRoot.className = "mw-wp-group";
+    partsRoot.style.inset = "0";
+
+    const turnImg = document.createElement("img");
+    turnImg.className = "mw-wizard-turn-img";
+    turnImg.alt = "";
+
+    const headHit = document.createElement("div");
+    headHit.className = "mw-wizard-hit mw-wizard-hit-head";
+    const bodyHit = document.createElement("div");
+    bodyHit.className = "mw-wizard-hit mw-wizard-hit-body";
+    const staffHit = document.createElement("div");
+    staffHit.className = "mw-wizard-hit mw-wizard-hit-staff";
+
+    rig.appendChild(partsRoot);
+    rig.appendChild(turnImg);
+    rig.appendChild(headHit);
+    rig.appendChild(bodyHit);
+    rig.appendChild(staffHit);
+    actor.appendChild(rig);
+    layer.appendChild(actor);
+    document.body.appendChild(layer);
+
+    let parts = null;
+    let els = {};
+    let currentFace = "faceSmile";
+    let moodLock = null; // null | "angry" | "sad" | "happy"
+    let turnIndex = 0; // 0 = front
+    let lastSpinDir = 1;
+
+    // 漂浮物理狀態
+    let posX = Math.min(window.innerWidth - 78, Math.max(78, window.innerWidth * 0.78));
+    let posY = Math.min(window.innerHeight - 110, Math.max(110, window.innerHeight * 0.34));
+    let targetX = posX;
+    let targetY = posY;
+    let velX = 0;
+    let velY = 0;
+    let nextTargetAt = performance.now() + 2600;
+    let lastFrameAt = performance.now();
+
+    // 互動狀態
+    let touchLockCount = 0;
+    let staffDragging = false;
+    let staffReturning = false;
+    let staffDragPointerId = null;
+    let freeStaffEl = null;
+    let freeStaffPos = { x: 0, y: 0, rot: 0, w: 50, h: 72 };
+    let headRubActive = false;
+    let headPointerId = null;
+    let headStartX = 0;
+    let headStartY = 0;
+    let headLastX = 0;
+    let headLastY = 0;
+    let headMoveDist = 0;
+    let headRubAccum = 0;
+    let headDidRub = false;
+
+    const blockWindowTouchMove = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const stopWindowPointerMove = (e) => {
+      e.stopPropagation();
+    };
+
+    function lockPageGestures() {
+      if (touchLockCount === 0) {
+        window.addEventListener("touchmove", blockWindowTouchMove, { passive: false, capture: true });
+        window.addEventListener("pointermove", stopWindowPointerMove, { capture: true });
+      }
+      touchLockCount++;
+    }
+
+    function unlockPageGestures() {
+      if (touchLockCount <= 0) return;
+      touchLockCount--;
+      if (touchLockCount === 0) {
+        window.removeEventListener("touchmove", blockWindowTouchMove, { capture: true });
+        window.removeEventListener("pointermove", stopWindowPointerMove, { capture: true });
+      }
+    }
+
+    function bindTouchBlocker(el) {
+      const stop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      el.addEventListener("touchstart", stop, { passive: false });
+      el.addEventListener("touchmove", stop, { passive: false });
+      el.addEventListener("touchend", stop, { passive: false });
+      el.addEventListener("touchcancel", stop, { passive: false });
+    }
+
+    bindTouchBlocker(headHit);
+    bindTouchBlocker(bodyHit);
+    bindTouchBlocker(staffHit);
+
+    function makeImg(partKey, { left = 0, top = 0, width = 50, z = 1, origin = "50% 50%", rot = 0 } = {}) {
+      const p = parts[partKey];
+      const img = document.createElement("img");
+      img.className = "mw-wp-img";
+      img.alt = "";
+      if (p) {
+        img.src = p.src;
+        img.style.width = `${width}px`;
+        img.style.height = `${Math.round(width / p.ratio)}px`;
+      }
+      img.style.left = `${left}px`;
+      img.style.top = `${top}px`;
+      img.style.zIndex = String(z);
+      img.style.transformOrigin = origin;
+      if (rot) img.style.transform = `rotate(${rot}deg)`;
+      return img;
+    }
+
+    function buildRigDOM() {
+      partsRoot.innerHTML = "";
+
+      // 1. 背後披風與背後長髮
+      const capeBack = makeImg("capeBack", { left: 46, top: 146, width: 128, z: 1, origin: "50% 6%" });
+      const hairBack = makeImg("hairBack", { left: 52, top: 60, width: 116, z: 2, origin: "50% 18%" });
+
+      // 2. 雙腿（左腿／右腿，關節在髖部）
+      const legL = document.createElement("div");
+      legL.className = "mw-wp-group";
+      legL.style.cssText = "left:95px;top:198px;z-index:3;transform-origin:0 0;";
+      legL.appendChild(makeImg("thighL", { left: -14, top: -4, width: 27, z: 2 }));
+      legL.appendChild(makeImg("shinL", { left: -12, top: 16, width: 22, z: 1 }));
+      legL.appendChild(makeImg("bootL", { left: -21, top: 31, width: 32, z: 3 }));
+
+      const legR = document.createElement("div");
+      legR.className = "mw-wp-group";
+      legR.style.cssText = "left:125px;top:198px;z-index:3;transform-origin:0 0;";
+      legR.appendChild(makeImg("thighR", { left: -13, top: -4, width: 27, z: 2 }));
+      legR.appendChild(makeImg("shinR", { left: -10, top: 16, width: 21, z: 1 }));
+      legR.appendChild(makeImg("bootR", { left: -11, top: 31, width: 32, z: 3 }));
+
+      // 3. 身體與前領結披風
+      const torso = makeImg("torso", { left: 79, top: 145, width: 62, z: 5, origin: "50% 70%" });
+      const capeFront = makeImg("capeFront", { left: 80, top: 151, width: 60, z: 8, origin: "50% 20%" });
+
+      // 4. 左手（畫面左側：上臂 -> 前臂 -> 張開手掌 + 漂浮星球）
+      const armL = document.createElement("div");
+      armL.className = "mw-wp-group";
+      armL.style.cssText = "left:84px;top:162px;z-index:6;transform-origin:0 0;";
+      armL.appendChild(makeImg("upperArmL", { left: -17, top: -6, width: 25, z: 1, rot: 14 }));
+
+      const forearmLGrp = document.createElement("div");
+      forearmLGrp.className = "mw-wp-group";
+      forearmLGrp.style.cssText = "left:-13px;top:10px;z-index:2;transform-origin:0 0;";
+      forearmLGrp.appendChild(makeImg("forearmL", { left: -27, top: -7, width: 31, z: 2, rot: -6 }));
+      forearmLGrp.appendChild(makeImg("handOpenL", { left: -48, top: -9, width: 27, z: 1, rot: -8 }));
+      const orb = makeImg("orb", { left: -56, top: -44, width: 34, z: 4, origin: "50% 50%" });
+      forearmLGrp.appendChild(orb);
+      armL.appendChild(forearmLGrp);
+
+      // 5. 右手（畫面右側：上臂 -> 前臂 -> 握拳／張手 + 魔杖）
+      const armR = document.createElement("div");
+      armR.className = "mw-wp-group";
+      armR.style.cssText = "left:136px;top:162px;z-index:7;transform-origin:0 0;";
+      armR.appendChild(makeImg("upperArmR", { left: -8, top: -6, width: 25, z: 1, rot: -14 }));
+
+      const forearmRGrp = document.createElement("div");
+      forearmRGrp.className = "mw-wp-group";
+      forearmRGrp.style.cssText = "left:13px;top:10px;z-index:2;transform-origin:0 0;";
+      forearmRGrp.appendChild(makeImg("forearmR", { left: -4, top: -7, width: 31, z: 2, rot: 6 }));
+
+      const handFistR = makeImg("handFistR", { left: 22, top: -9, width: 25, z: 4, rot: 8 });
+      const handOpenR = makeImg("handOpenR", { left: 21, top: -10, width: 27, z: 4, rot: 10 });
+      handOpenR.style.display = "none";
+
+      const staffInHand = makeImg("staff", { left: -4, top: -60, width: 82, z: 3, origin: "46% 58%" });
+      forearmRGrp.appendChild(staffInHand);
+      forearmRGrp.appendChild(handFistR);
+      forearmRGrp.appendChild(handOpenR);
+      armR.appendChild(forearmRGrp);
+
+      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽）
+      const headGrp = document.createElement("div");
+      headGrp.className = "mw-wp-group";
+      headGrp.style.cssText = "left:110px;top:150px;z-index:10;transform-origin:0 0;";
+      const faceImg = makeImg("faceSmile", { left: -41, top: -82, width: 82, z: 1 });
+      const hairFront = makeImg("hairFront", { left: -53, top: -95, width: 106, z: 2 });
+      const hat = makeImg("hat", { left: -94, top: -146, width: 186, z: 3, origin: "50% 72%", rot: -4 });
+      headGrp.appendChild(faceImg);
+      headGrp.appendChild(hairFront);
+      headGrp.appendChild(hat);
+
+      partsRoot.appendChild(capeBack);
+      partsRoot.appendChild(hairBack);
+      partsRoot.appendChild(legL);
+      partsRoot.appendChild(legR);
+      partsRoot.appendChild(torso);
+      partsRoot.appendChild(capeFront);
+      partsRoot.appendChild(armL);
+      partsRoot.appendChild(armR);
+      partsRoot.appendChild(headGrp);
+
+      els = {
+        capeBack, hairBack, legL, legR, torso, capeFront,
+        armL, forearmLGrp, orb,
+        armR, forearmRGrp, handFistR, handOpenR, staffInHand,
+        headGrp, faceImg, hairFront, hat
+      };
+    }
+
+    function setFace(faceKey) {
+      if (!parts || !parts[faceKey] || !els.faceImg) return;
+      currentFace = faceKey;
+      els.faceImg.src = parts[faceKey].src;
+    }
+
+    function setTurnFrame(idx) {
+      const len = WIZARD_TURN_SEQ.length;
+      turnIndex = ((idx % len) + len) % len;
+      const frameKey = WIZARD_TURN_SEQ[turnIndex];
+      if (frameKey === "front" || !parts || !parts[frameKey]) {
+        partsRoot.style.display = "block";
+        turnImg.style.display = "none";
+        staffHit.style.pointerEvents = "auto";
+      } else {
+        partsRoot.style.display = "none";
+        turnImg.src = parts[frameKey].src;
+        turnImg.style.display = "block";
+        staffHit.style.pointerEvents = "none";
+      }
+    }
+
+    function scheduleIdleExpression() {
+      clearTimeout(exprTimer);
+      if (destroyed) return;
+      const delay = 3200 + Math.random() * 3600;
+      exprTimer = setTimeout(() => {
+        if (!destroyed && !paused && !moodLock && !staffDragging && !headRubActive && turnIndex === 0) {
+          const pool = ["faceNeutral", "faceSmile", "faceSmile", "faceHappy"];
+          const next = pool[Math.floor(Math.random() * pool.length)];
+          setFace(next);
+        }
+        scheduleIdleExpression();
+      }, delay);
+    }
+
+    function triggerAngry() {
+      if (staffDragging || staffReturning || turnIndex !== 0) return;
+      clearTimeout(moodResetTimer);
+      moodLock = "angry";
+      setFace("faceAngry");
+      rig.classList.remove("is-angry", "is-happy-pop");
+      void rig.offsetWidth;
+      rig.classList.add("is-angry");
+      moodResetTimer = setTimeout(() => {
+        rig.classList.remove("is-angry");
+        if (moodLock === "angry") {
+          moodLock = null;
+          setFace("faceNeutral");
+        }
+      }, 2000);
+    }
+
+    function triggerHappy() {
+      clearTimeout(moodResetTimer);
+      moodLock = "happy";
+      setFace("faceHappy");
+      rig.classList.remove("is-angry", "is-happy-pop");
+      void rig.offsetWidth;
+      rig.classList.add("is-happy-pop");
+      moodResetTimer = setTimeout(() => {
+        rig.classList.remove("is-happy-pop");
+        if (moodLock === "happy") {
+          moodLock = null;
+          setFace("faceSmile");
+        }
+      }, 2200);
+    }
+
+    function pickNextWaypoint() {
+      const marginX = 72;
+      const marginTop = 98;
+      const marginBottom = 112;
+      const vw = Math.max(marginX * 2 + 20, window.innerWidth);
+      const vh = Math.max(marginTop + marginBottom + 20, window.innerHeight);
+      targetX = marginX + Math.random() * (vw - marginX * 2);
+      targetY = marginTop + Math.random() * (vh - marginTop - marginBottom);
+      nextTargetAt = performance.now() + 3400 + Math.random() * 3400;
+    }
+
+    function getStaffHandScreenRect() {
+      if (!els.staffInHand) {
+        return { cx: posX + 34, cy: posY + 18, w: 50, h: 72 };
+      }
+      const prevVis = els.staffInHand.style.visibility;
+      els.staffInHand.style.visibility = "visible";
+      const r = els.staffInHand.getBoundingClientRect();
+      els.staffInHand.style.visibility = prevVis;
+      return {
+        cx: r.left + r.width / 2,
+        cy: r.top + r.height / 2,
+        w: Math.max(36, r.width),
+        h: Math.max(52, r.height)
+      };
+    }
+
+    function updateFreeStaffTransform() {
+      if (!freeStaffEl) return;
+      freeStaffEl.style.width = `${freeStaffPos.w}px`;
+      freeStaffEl.style.height = `${freeStaffPos.h}px`;
+      freeStaffEl.style.transform = `translate3d(${(freeStaffPos.x - freeStaffPos.w / 2).toFixed(1)}px, ${(freeStaffPos.y - freeStaffPos.h / 2).toFixed(1)}px, 0) rotate(${freeStaffPos.rot.toFixed(1)}deg)`;
+    }
+
+    function startStaffDrag(e) {
+      if (destroyed || !parts || !parts.staff || staffDragging || staffReturning || turnIndex !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      lockPageGestures();
+      clearTimeout(moodResetTimer);
+
+      staffDragging = true;
+      staffDragPointerId = e.pointerId;
+      moodLock = "sad";
+      setFace("faceSad");
+      if (els.handFistR) els.handFistR.style.display = "none";
+      if (els.handOpenR) els.handOpenR.style.display = "block";
+
+      const rect = getStaffHandScreenRect();
+      if (els.staffInHand) els.staffInHand.style.visibility = "hidden";
+
+      freeStaffEl = document.createElement("img");
+      freeStaffEl.className = "mw-wizard-free-staff";
+      freeStaffEl.alt = "";
+      freeStaffEl.src = parts.staff.src;
+      bindTouchBlocker(freeStaffEl);
+      freeStaffPos = {
+        x: e.clientX,
+        y: e.clientY,
+        rot: 0,
+        w: rect.w,
+        h: rect.h
+      };
+      updateFreeStaffTransform();
+      document.body.appendChild(freeStaffEl);
+
+      try { staffHit.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+
+    function moveStaffDrag(e) {
+      if (!staffDragging || e.pointerId !== staffDragPointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dx = e.clientX - freeStaffPos.x;
+      freeStaffPos.x = e.clientX;
+      freeStaffPos.y = e.clientY;
+      freeStaffPos.rot = Math.max(-28, Math.min(28, dx * 1.1));
+      updateFreeStaffTransform();
+    }
+
+    function endStaffDrag(e) {
+      if (!staffDragging || (e && staffDragPointerId !== null && e.pointerId !== staffDragPointerId)) return;
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        try { staffHit.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+      staffDragging = false;
+      staffDragPointerId = null;
+      unlockPageGestures();
+
+      if (!freeStaffEl) {
+        if (els.staffInHand) els.staffInHand.style.visibility = "visible";
+        if (els.handFistR) els.handFistR.style.display = "block";
+        if (els.handOpenR) els.handOpenR.style.display = "none";
+        triggerHappy();
+        return;
+      }
+
+      staffReturning = true;
+      const startX = freeStaffPos.x;
+      const startY = freeStaffPos.y;
+      const startRot = freeStaffPos.rot;
+      const startTime = performance.now();
+      const duration = 420;
+
+      const flyBack = (now) => {
+        if (destroyed || !freeStaffEl) {
+          staffReturning = false;
+          return;
+        }
+        const raw = Math.min(1, (now - startTime) / duration);
+        const t = 1 - Math.pow(1 - raw, 3);
+        const dest = getStaffHandScreenRect();
+        freeStaffPos.x = startX + (dest.cx - startX) * t;
+        freeStaffPos.y = startY + (dest.cy - startY) * t - Math.sin(Math.PI * raw) * 32;
+        freeStaffPos.rot = startRot * (1 - t);
+        freeStaffPos.w = dest.w;
+        freeStaffPos.h = dest.h;
+        updateFreeStaffTransform();
+
+        if (raw < 1) {
+          requestAnimationFrame(flyBack);
+        } else {
+          freeStaffEl.remove();
+          freeStaffEl = null;
+          staffReturning = false;
+          if (els.staffInHand) els.staffInHand.style.visibility = "visible";
+          if (els.handFistR) els.handFistR.style.display = "block";
+          if (els.handOpenR) els.handOpenR.style.display = "none";
+          spawnMagicBurst(dest.cx, dest.cy, 0.52);
+          triggerHappy();
+        }
+      };
+      requestAnimationFrame(flyBack);
+    }
+
+    function startHeadInteract(e) {
+      if (destroyed || staffDragging || staffReturning) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clearTimeout(spinReturnTimer);
+      lockPageGestures();
+
+      headRubActive = true;
+      headPointerId = e.pointerId;
+      headStartX = e.clientX;
+      headStartY = e.clientY;
+      headLastX = e.clientX;
+      headLastY = e.clientY;
+      headMoveDist = 0;
+      headRubAccum = 0;
+      headDidRub = false;
+      try { headHit.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+
+    function moveHeadInteract(e) {
+      if (!headRubActive || e.pointerId !== headPointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dx = e.clientX - headLastX;
+      const dy = e.clientY - headLastY;
+      headLastX = e.clientX;
+      headLastY = e.clientY;
+      headMoveDist += Math.hypot(dx, dy);
+
+      if (!headDidRub && Math.abs(e.clientX - headStartX) >= 10) {
+        headDidRub = true;
+        clearTimeout(moodResetTimer);
+        moodLock = "happy";
+        setFace("faceHappy");
+      }
+
+      if (headDidRub) {
+        headRubAccum += dx;
+        const stepPx = 26;
+        while (Math.abs(headRubAccum) >= stepPx) {
+          const dir = headRubAccum > 0 ? 1 : -1;
+          lastSpinDir = dir;
+          headRubAccum -= dir * stepPx;
+          setTurnFrame(turnIndex + dir);
+        }
+      }
+    }
+
+    function finishSpinToFront() {
+      clearTimeout(spinReturnTimer);
+      if (destroyed || turnIndex === 0) {
+        if (moodLock === "happy") {
+          moodResetTimer = setTimeout(() => {
+            if (moodLock === "happy") {
+              moodLock = null;
+              setFace("faceSmile");
+            }
+          }, 900);
+        }
+        return;
+      }
+      const len = WIZARD_TURN_SEQ.length;
+      const step = (len - turnIndex <= turnIndex) ? 1 : -1;
+      const dir = turnIndex === 1 || turnIndex === len - 1 ? step : lastSpinDir;
+      spinReturnTimer = setTimeout(() => {
+        if (destroyed || headRubActive) return;
+        setTurnFrame(turnIndex + dir);
+        finishSpinToFront();
+      }, 72);
+    }
+
+    function endHeadInteract(e) {
+      if (!headRubActive || (e && headPointerId !== null && e.pointerId !== headPointerId)) return;
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        try { headHit.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+      headRubActive = false;
+      headPointerId = null;
+      unlockPageGestures();
+
+      if (!headDidRub && headMoveDist < 12) {
+        triggerAngry();
+      } else {
+        finishSpinToFront();
+      }
+    }
+
+    let bodyPointerId = null;
+    bodyHit.addEventListener("pointerdown", (e) => {
+      if (destroyed || staffDragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      lockPageGestures();
+      bodyPointerId = e.pointerId;
+      try { bodyHit.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    const endBodyTap = (e) => {
+      if (bodyPointerId === null || (e && e.pointerId !== bodyPointerId)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try { bodyHit.releasePointerCapture(e.pointerId); } catch (err) {}
+      bodyPointerId = null;
+      unlockPageGestures();
+      triggerAngry();
+    };
+    bodyHit.addEventListener("pointerup", endBodyTap);
+    bodyHit.addEventListener("pointercancel", endBodyTap);
+
+    staffHit.addEventListener("pointerdown", startStaffDrag);
+    staffHit.addEventListener("pointermove", moveStaffDrag);
+    staffHit.addEventListener("pointerup", endStaffDrag);
+    staffHit.addEventListener("pointercancel", endStaffDrag);
+
+    headHit.addEventListener("pointerdown", startHeadInteract);
+    headHit.addEventListener("pointermove", moveHeadInteract);
+    headHit.addEventListener("pointerup", endHeadInteract);
+    headHit.addEventListener("pointercancel", endHeadInteract);
+
+    function tick(now) {
+      if (destroyed) return;
+      rafId = requestAnimationFrame(tick);
+      if (paused || !parts) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
+      lastFrameAt = now;
+      const t = now / 1000;
+
+      // 飄動位置更新（互動中暫停移動，避免逃離手指）
+      if (!staffDragging && !staffReturning && !headRubActive && turnIndex === 0) {
+        if (now >= nextTargetAt || Math.hypot(targetX - posX, targetY - posY) < 28) {
+          pickNextWaypoint();
+        }
+        const dx = targetX - posX;
+        const dy = targetY - posY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const desiredSpeed = Math.min(46, dist * 0.42);
+        const ax = ((dx / dist) * desiredSpeed - velX) * 1.8;
+        const ay = ((dy / dist) * desiredSpeed - velY) * 1.8;
+        velX += ax * dt;
+        velY += ay * dt;
+        posX += velX * dt;
+        posY += velY * dt;
+      } else {
+        velX *= 0.85;
+        velY *= 0.85;
+      }
+
+      // 視窗邊界保護
+      const padX = 68;
+      const padTop = 94;
+      const padBottom = 104;
+      posX = Math.max(padX, Math.min(Math.max(padX, window.innerWidth - padX), posX));
+      posY = Math.max(padTop, Math.min(Math.max(padTop, window.innerHeight - padBottom), posY));
+
+      const bobY = Math.sin(t * 2.35) * 7.5;
+      const bankRot = Math.max(-7, Math.min(7, velX * 0.14));
+      actor.style.transform = `translate3d(${posX.toFixed(1)}px, ${(posY + bobY).toFixed(1)}px, 0) scale(${WIZARD_SCALE}) rotate(${bankRot.toFixed(2)}deg)`;
+
+      // 紙娃娃局部動態（呼吸、披風、頭髮、手臂、雙腿、星球）
+      if (turnIndex === 0 && els.headGrp) {
+        let headTilt = Math.sin(t * 1.7) * 2.8;
+        let armRRot = Math.sin(t * 2.1 + 0.8) * 5;
+        if (staffDragging && freeStaffEl) {
+          const lookDx = freeStaffPos.x - posX;
+          headTilt = Math.max(-14, Math.min(14, lookDx * 0.08));
+          armRRot = -22 + Math.sin(t * 6) * 4;
+        }
+        els.headGrp.style.transform = `translateY(${(Math.sin(t * 2.35 - 0.5) * 2.2).toFixed(2)}px) rotate(${headTilt.toFixed(2)}deg)`;
+        els.hairBack.style.transform = `rotate(${(headTilt * 0.7 + Math.sin(t * 2.35 - 1.1) * 3.2).toFixed(2)}deg)`;
+        els.capeBack.style.transform = `scaleY(${(1 + Math.sin(t * 2.35 - 0.8) * 0.035).toFixed(3)}) skewX(${(Math.sin(t * 1.9) * 3.2).toFixed(2)}deg)`;
+        els.legL.style.transform = `rotate(${(5 + Math.sin(t * 2.5) * 6.5).toFixed(2)}deg)`;
+        els.legR.style.transform = `rotate(${(-5 + Math.sin(t * 2.5 + 1.2) * 6.5).toFixed(2)}deg)`;
+        els.armL.style.transform = `rotate(${(Math.sin(t * 2.2) * 6).toFixed(2)}deg)`;
+        els.forearmLGrp.style.transform = `rotate(${(Math.sin(t * 2.2 - 0.7) * 5).toFixed(2)}deg)`;
+        els.armR.style.transform = `rotate(${armRRot.toFixed(2)}deg)`;
+        els.forearmRGrp.style.transform = `rotate(${(Math.sin(t * 2.1 - 0.4) * 4.5).toFixed(2)}deg)`;
+        if (els.orb) {
+          els.orb.style.transform = `translateY(${(Math.sin(t * 3.4) * 6.5).toFixed(2)}px) rotate(${(Math.sin(t * 1.8) * 10).toFixed(2)}deg)`;
+        }
+      }
+    }
+
+    loadWizardParts().then((loaded) => {
+      if (destroyed || !loaded) return;
+      parts = loaded;
+      buildRigDOM();
+      setFace("faceSmile");
+      pickNextWaypoint();
+      layer.classList.add("is-ready");
+      scheduleIdleExpression();
+      lastFrameAt = performance.now();
+      rafId = requestAnimationFrame(tick);
+    });
+
+    return {
+      setPaused(flag) {
+        paused = Boolean(flag);
+        if (!paused) lastFrameAt = performance.now();
+      },
+      destroy() {
+        destroyed = true;
+        clearTimeout(exprTimer);
+        clearTimeout(moodResetTimer);
+        clearTimeout(spinReturnTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+        if (touchLockCount > 0) {
+          touchLockCount = 0;
+          window.removeEventListener("touchmove", blockWindowTouchMove, { capture: true });
+          window.removeEventListener("pointermove", stopWindowPointerMove, { capture: true });
+        }
+        if (freeStaffEl) {
+          freeStaffEl.remove();
+          freeStaffEl = null;
+        }
+        layer.remove();
+      }
+    };
+  }
+
+  function syncFloatingWizard() {
+    const active = isThemeActive();
+    if (!active) {
+      if (floatingWizardCtrl) {
+        floatingWizardCtrl.destroy();
+        floatingWizardCtrl = null;
+      }
+      return;
+    }
+    if (!floatingWizardCtrl) {
+      floatingWizardCtrl = createFloatingWizard();
+    }
+    const shouldPause = document.hidden
+      || document.body.classList.contains("midnight-lock")
+      || document.body.classList.contains("theme-stage-lock");
+    floatingWizardCtrl.setPaused(shouldPause);
+  }
 
   function initRuntime() {
     if (runtimeInitialized) return;
@@ -2215,6 +3174,7 @@
     ensureThemeStyle();
     syncSettingsIcon();
     syncBackgroundMedia();
+    syncFloatingWizard();
     if (isThemeActive()) preloadMagicAudioRaw();
     const warmUpAudio = () => {
       if (!isThemeActive()) return;
@@ -2227,19 +3187,24 @@
       ensureThemeStyle();
       syncSettingsIcon();
       syncBackgroundMedia();
+      syncFloatingWizard();
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme"]
     });
 
-    midnightObserver = new MutationObserver(syncVideoPlayback);
+    const syncRuntimePlayback = () => {
+      syncVideoPlayback();
+      syncFloatingWizard();
+    };
+    midnightObserver = new MutationObserver(syncRuntimePlayback);
     midnightObserver.observe(document.body, {
       attributes: true,
       attributeFilter: ["class"]
     });
 
-    document.addEventListener("visibilitychange", syncVideoPlayback);
+    document.addEventListener("visibilitychange", syncRuntimePlayback);
   }
 
   window.registerBabyStampTheme(THEME_ID, {
