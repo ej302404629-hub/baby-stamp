@@ -69,7 +69,7 @@ html[data-theme="mystic-wizard"] .main-header::before {
     radial-gradient(ellipse 68% 140% at 50% 50%, rgba(246, 215, 122, 0.2) 0%, rgba(185, 154, 210, 0.14) 50%, transparent 80%);
   background-repeat: no-repeat;
   background-position: center center, center center;
-  background-size: 432px 432px, 100% 100%;
+  background-size: 300px 300px, 100% 100%;
   animation: mwHeaderCircleBreath 4.8s ease-in-out infinite;
 }
 
@@ -95,8 +95,8 @@ html[data-theme="mystic-wizard"] .main-header::after {
   mask-repeat: no-repeat;
   -webkit-mask-position: center center;
   mask-position: center center;
-  -webkit-mask-size: 432px 432px;
-  mask-size: 432px 432px;
+  -webkit-mask-size: 300px 300px;
+  mask-size: 300px 300px;
   filter: drop-shadow(0 0 6px rgba(246, 215, 122, 0.55));
   animation: mwHeaderCircleSheen 5.4s ease-in-out infinite;
 }
