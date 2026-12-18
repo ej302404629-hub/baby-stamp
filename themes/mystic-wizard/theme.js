@@ -2645,7 +2645,7 @@
       const hatBackGrp = document.createElement("div");
       hatBackGrp.className = "mw-wp-group";
       hatBackGrp.style.cssText = "left:110px;top:150px;z-index:2;transform-origin:0 0;";
-      const hatBack = makeImg("hatBack", { left: -88, top: -102, width: 180, z: 1, origin: "50% 50%", rot: -4 });
+      const hatBack = makeImg("hatBack", { left: -88, top: -104, width: 180, z: 1, origin: "50% 50%", rot: -4 });
       hatBackGrp.appendChild(hatBack);
       const hairBack = makeImg("hairBack", { left: 52, top: 60, width: 116, z: 3, origin: "50% 18%" });
 
@@ -2668,49 +2668,49 @@
       const torso = makeImg("torso", { left: 79, top: 145, width: 62, z: 5, origin: "50% 70%" });
       const capeFront = makeImg("capeFront", { left: 64, top: 147, width: 92, z: 9, origin: "50% 18%" });
 
-      // 4. 左手（畫面左側：上臂 -> 前臂 -> 張開手掌 + 漂浮星球）
+      // 4. 左手（畫面左側：上臂垂直下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 漂浮星球）
       const armL = document.createElement("div");
       armL.className = "mw-wp-group";
-      armL.style.cssText = "left:84px;top:162px;z-index:6;transform-origin:0 0;";
-      armL.appendChild(makeImg("upperArmL", { left: -17, top: -6, width: 25, z: 1, rot: 14 }));
+      armL.style.cssText = "left:88px;top:158px;z-index:6;transform-origin:0 0;";
+      armL.appendChild(makeImg("upperArmL", { left: -11, top: 0, width: 22, z: 1, rot: -22 }));
 
       const forearmLGrp = document.createElement("div");
       forearmLGrp.className = "mw-wp-group";
-      forearmLGrp.style.cssText = "left:-13px;top:10px;z-index:2;transform-origin:0 0;";
-      forearmLGrp.appendChild(makeImg("forearmL", { left: -27, top: -7, width: 31, z: 2, rot: -6 }));
-      forearmLGrp.appendChild(makeImg("handOpenL", { left: -48, top: -9, width: 27, z: 1, rot: -8 }));
-      const orb = makeImg("orb", { left: -56, top: -44, width: 34, z: 4, origin: "50% 50%" });
+      forearmLGrp.style.cssText = "left:-2px;top:21px;z-index:2;transform-origin:0 0;";
+      forearmLGrp.appendChild(makeImg("forearmL", { left: -29, top: -9, width: 32, z: 2, rot: 8 }));
+      forearmLGrp.appendChild(makeImg("handOpenL", { left: -50, top: -11, width: 26, z: 1, rot: 4 }));
+      const orb = makeImg("orb", { left: -56, top: -46, width: 34, z: 4, origin: "50% 50%" });
       forearmLGrp.appendChild(orb);
       armL.appendChild(forearmLGrp);
 
-      // 5. 右手（畫面右側：上臂 -> 前臂 -> 握拳／張手 + 魔杖）
+      // 5. 右手（畫面右側：上臂垂直下垂藏於前披風後 -> 手肘處前臂向外彎曲約 90° 舉起 + 魔杖）
       const armR = document.createElement("div");
       armR.className = "mw-wp-group";
-      armR.style.cssText = "left:136px;top:162px;z-index:7;transform-origin:0 0;";
-      armR.appendChild(makeImg("upperArmR", { left: -8, top: -6, width: 25, z: 1, rot: -14 }));
+      armR.style.cssText = "left:132px;top:158px;z-index:7;transform-origin:0 0;";
+      armR.appendChild(makeImg("upperArmR", { left: -11, top: 0, width: 22, z: 1, rot: 22 }));
 
       const forearmRGrp = document.createElement("div");
       forearmRGrp.className = "mw-wp-group";
-      forearmRGrp.style.cssText = "left:13px;top:10px;z-index:2;transform-origin:0 0;";
-      forearmRGrp.appendChild(makeImg("forearmR", { left: -4, top: -7, width: 31, z: 2, rot: 6 }));
+      forearmRGrp.style.cssText = "left:2px;top:21px;z-index:2;transform-origin:0 0;";
+      forearmRGrp.appendChild(makeImg("forearmR", { left: -3, top: -9, width: 32, z: 2, rot: -8 }));
 
-      const handFistR = makeImg("handFistR", { left: 22, top: -9, width: 25, z: 4, rot: 8 });
-      const handOpenR = makeImg("handOpenR", { left: 21, top: -10, width: 27, z: 4, rot: 10 });
+      const handFistR = makeImg("handFistR", { left: 23, top: -11, width: 25, z: 4, rot: -4 });
+      const handOpenR = makeImg("handOpenR", { left: 22, top: -12, width: 27, z: 4, rot: -4 });
       handOpenR.style.display = "none";
 
-      const staffInHand = makeImg("staff", { left: -4, top: -60, width: 82, z: 3, origin: "46% 58%" });
+      const staffInHand = makeImg("staff", { left: -3, top: -62, width: 82, z: 3, origin: "46% 58%" });
       forearmRGrp.appendChild(staffInHand);
       forearmRGrp.appendChild(handFistR);
       forearmRGrp.appendChild(handOpenR);
       armR.appendChild(forearmRGrp);
 
-      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽前片，夾在帽簷前後中間）
+      // 6. 頭部群組（臉部表情 + 前瀏海 + 魔法帽前片，與帽簷後片邊界密合）
       const headGrp = document.createElement("div");
       headGrp.className = "mw-wp-group";
       headGrp.style.cssText = "left:110px;top:150px;z-index:10;transform-origin:0 0;";
       const faceImg = makeImg("faceSmile", { left: -41, top: -82, width: 82, z: 1 });
       const hairFront = makeImg("hairFront", { left: -53, top: -95, width: 106, z: 2 });
-      const hatFront = makeImg("hatFront", { left: -94, top: -146, width: 184, z: 3, origin: "50% 72%", rot: -4 });
+      const hatFront = makeImg("hatFront", { left: -90, top: -132, width: 184, z: 3, origin: "50% 72%", rot: -4 });
       headGrp.appendChild(faceImg);
       headGrp.appendChild(hairFront);
       headGrp.appendChild(hatFront);
@@ -3124,11 +3124,13 @@
       // 紙娃娃局部動態（呼吸、披風、頭髮、手臂、雙腿、星球、前後帽簷同步）
       if (turnIndex === 0 && els.headGrp) {
         let headTilt = Math.sin(t * 1.7) * 2.8;
-        let armRRot = Math.sin(t * 2.1 + 0.8) * 5;
+        let armRRot = Math.sin(t * 2.1 + 0.8) * 2.2;
+        let forearmRRot = Math.sin(t * 2.1 - 0.4) * 6;
         if (staffDragging && freeStaffEl) {
           const lookDx = freeStaffPos.x - posX;
           headTilt = Math.max(-14, Math.min(14, lookDx * 0.08));
-          armRRot = -22 + Math.sin(t * 6) * 4;
+          armRRot = -5;
+          forearmRRot = -22 + Math.sin(t * 6) * 5;
         }
         const headTransform = `translateY(${(Math.sin(t * 2.35 - 0.5) * 2.2).toFixed(2)}px) rotate(${headTilt.toFixed(2)}deg)`;
         els.headGrp.style.transform = headTransform;
@@ -3137,10 +3139,10 @@
         els.capeBack.style.transform = `scaleY(${(1 + Math.sin(t * 2.35 - 0.8) * 0.035).toFixed(3)}) skewX(${(Math.sin(t * 1.9) * 3.2).toFixed(2)}deg)`;
         els.legL.style.transform = `rotate(${(5 + Math.sin(t * 2.5) * 6.5).toFixed(2)}deg)`;
         els.legR.style.transform = `rotate(${(-5 + Math.sin(t * 2.5 + 1.2) * 6.5).toFixed(2)}deg)`;
-        els.armL.style.transform = `rotate(${(Math.sin(t * 2.2) * 6).toFixed(2)}deg)`;
-        els.forearmLGrp.style.transform = `rotate(${(Math.sin(t * 2.2 - 0.7) * 5).toFixed(2)}deg)`;
+        els.armL.style.transform = `rotate(${(Math.sin(t * 2.2) * 2.2).toFixed(2)}deg)`;
+        els.forearmLGrp.style.transform = `rotate(${(Math.sin(t * 2.2 - 0.7) * 6.5).toFixed(2)}deg)`;
         els.armR.style.transform = `rotate(${armRRot.toFixed(2)}deg)`;
-        els.forearmRGrp.style.transform = `rotate(${(Math.sin(t * 2.1 - 0.4) * 4.5).toFixed(2)}deg)`;
+        els.forearmRGrp.style.transform = `rotate(${forearmRRot.toFixed(2)}deg)`;
         if (els.orb) {
           els.orb.style.transform = `translateY(${(Math.sin(t * 3.4) * 6.5).toFixed(2)}px) rotate(${(Math.sin(t * 1.8) * 10).toFixed(2)}deg)`;
         }
