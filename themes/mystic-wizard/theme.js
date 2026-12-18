@@ -669,6 +669,44 @@
         filter: drop-shadow(0 8px 16px rgba(246, 215, 122, 0.55));
         will-change: transform;
       }
+      .mw-wizard-glitter-layer {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        z-index: 48;
+        pointer-events: none;
+        overflow: visible;
+      }
+      .mw-wizard-glitter-svg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+        filter: drop-shadow(0 0 5px var(--g-glow, rgba(246, 215, 122, 0.85)));
+        opacity: 0;
+        animation: mwWizardGlitterFall var(--g-dur, 1250ms) cubic-bezier(0.22, 0.62, 0.36, 1) var(--g-delay, 0ms) forwards;
+      }
+      @keyframes mwWizardGlitterFall {
+        0% {
+          opacity: 0;
+          transform: translate3d(var(--gx0, 0px), var(--gy0, 0px), 0) scale(0.25) rotate(0deg);
+        }
+        18% {
+          opacity: 1;
+          transform: translate3d(calc(var(--gx0, 0px) + var(--g-sway, 8px)), calc(var(--gy0, 0px) + 20px), 0) scale(1.12) rotate(45deg);
+        }
+        58% {
+          opacity: 0.92;
+          transform: translate3d(calc(var(--gx0, 0px) - var(--g-sway, 8px)), calc(var(--gy0, 0px) + var(--g-drop, 120px) * 0.6), 0) scale(0.92) rotate(130deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(calc(var(--gx0, 0px) + var(--g-drift, 6px)), calc(var(--gy0, 0px) + var(--g-drop, 120px)), 0) scale(0.18) rotate(220deg);
+        }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .mw-ambient-star,
@@ -2188,26 +2226,32 @@
     if (magicShowRunning) return null;
     if (!task || !stamp || !bridge) return null;
 
-    // 觸發範圍：限當天的單章任務（週期、成就、單次皆可；排除加碼任務本身）
+    // 判定是否符合猜帽子互動舞台觸發條件（限當天單章非加碼任務）
+    let shouldRunMagicShow = false;
     const ctx = bridge.getContext();
-    if (stamp.date !== ctx.today) return null;
-    if (Number(task.stampCount) !== 1 || slotIndex !== 0) return null;
-    if (task.themeBonus) return null;
-
-    // 防刷機制：同一任務當天最多判定一次
-    if (ENABLE_ANTI_FARM) {
-      if (hasRolledToday(stamp.date, stamp.kidId, task.id, bridge)) {
-        return null;
+    if (stamp.date === ctx.today && Number(task.stampCount) === 1 && slotIndex === 0 && !task.themeBonus) {
+      let allowed = true;
+      if (ENABLE_ANTI_FARM) {
+        if (hasRolledToday(stamp.date, stamp.kidId, task.id, bridge)) {
+          allowed = false;
+        } else {
+          markRolledToday(stamp.date, stamp.kidId, task.id, bridge);
+        }
       }
-      markRolledToday(stamp.date, stamp.kidId, task.id, bridge);
+      if (allowed && Math.random() < TRIGGER_PROBABILITY) {
+        shouldRunMagicShow = true;
+      }
     }
 
-    // 依 TRIGGER_PROBABILITY 判定是否觸發（目前設為 1 = 100%）
-    if (Math.random() >= TRIGGER_PROBABILITY) {
-      return null;
+    if (shouldRunMagicShow) {
+      return runWizardMagicShow({ task, stamp, slotIndex, boxEl, bridge });
     }
 
-    return runWizardMagicShow({ task, stamp, slotIndex, boxEl, bridge });
+    // 未觸發猜帽子動畫時，讓漂浮魔法師原地轉圈並從頭頂灑下亮粉
+    if (floatingWizardCtrl && typeof floatingWizardCtrl.celebrateStamp === "function") {
+      floatingWizardCtrl.celebrateStamp();
+    }
+    return null;
   }
 
   /* =========================================================
@@ -2859,6 +2903,47 @@
 
       advance();
     }
+    function spawnGlitterShower() {
+      if (destroyed || paused || prefersReducedMotion()) return;
+      const shower = document.createElement("div");
+      shower.className = "mw-wizard-glitter-layer";
+      shower.style.left = `${Math.round(posX)}px`;
+      shower.style.top = `${Math.round(posY - 82 * WIZARD_SCALE)}px`;
+
+      const palette = [
+        { fill: "#fff4c2", glow: "rgba(255, 244, 194, 0.95)" },
+        { fill: "#f6d77a", glow: "rgba(246, 215, 122, 0.9)" },
+        { fill: "#fde047", glow: "rgba(253, 224, 71, 0.85)" },
+        { fill: "#e9d5ff", glow: "rgba(216, 180, 254, 0.9)" },
+        { fill: "#d8b4fe", glow: "rgba(185, 154, 210, 0.88)" },
+        { fill: "#ffffff", glow: "rgba(255, 255, 255, 0.92)" }
+      ];
+
+      let html = "";
+      for (let i = 0; i < 24; i++) {
+        const c = palette[i % palette.length];
+        const size = 7 + Math.round(Math.random() * 10);
+        const gx0 = Math.round((Math.random() - 0.5) * 96);
+        const gy0 = Math.round((Math.random() - 0.5) * 26);
+        const sway = Math.round((Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 12));
+        const drift = Math.round((Math.random() - 0.5) * 24);
+        const drop = Math.round(108 + Math.random() * 68);
+        const delay = Math.round(Math.random() * 440);
+        const dur = Math.round(980 + Math.random() * 520);
+        const shapeType = i % 3;
+        const inner = shapeType === 0
+          ? `<path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="${c.fill}" />`
+          : (shapeType === 1
+            ? `<path d="M12 2 L16.2 12 L12 22 L7.8 12 Z" fill="${c.fill}" />`
+            : `<circle cx="12" cy="12" r="5.5" fill="${c.fill}" /><circle cx="12" cy="12" r="2.6" fill="#ffffff" />`);
+
+        html += `<svg class="mw-wizard-glitter-svg" viewBox="0 0 24 24" width="${size}" height="${size}" style="--gx0:${gx0}px;--gy0:${gy0}px;--g-sway:${sway}px;--g-drift:${drift}px;--g-drop:${drop}px;--g-delay:${delay}ms;--g-dur:${dur}ms;--g-glow:${c.glow};">${inner}</svg>`;
+      }
+
+      shower.innerHTML = html;
+      layer.appendChild(shower);
+      setTimeout(() => shower.remove(), 2100);
+    }
 
     function pickNextWaypoint() {
       const marginX = 72;
@@ -3220,6 +3305,13 @@
       setPaused(flag) {
         paused = Boolean(flag);
         if (!paused) lastFrameAt = performance.now();
+      },
+      celebrateStamp() {
+        if (destroyed || paused || !parts) return;
+        spawnGlitterShower();
+        if (!spinRunning && !itemDragging && !itemReturning) {
+          playFullSpin();
+        }
       },
       destroy() {
         destroyed = true;
