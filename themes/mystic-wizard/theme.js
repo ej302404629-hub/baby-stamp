@@ -2773,7 +2773,7 @@
       headGrp.className = "mw-wp-group";
       headGrp.style.cssText = "left:110px;top:150px;z-index:10;transform-origin:0 0;";
       const faceImg = makeImg("faceSmile", { left: -41, top: -70, width: 82, z: 1, scaleY: 0.86 });
-      const hairFront = makeImg("hairFront", { left: -53, top: -82, width: 106, z: 2, scaleY: 0.86 });
+      const hairFront = makeImg("hairFront", { left: -64, top: -82, width: 118, z: 2, scaleY: 0.77 });
       const hatFront = makeImg("hatFront", { left: -90, top: -120, width: 184, z: 3, origin: "92px 66px", rot: 6 });
       headGrp.appendChild(faceImg);
       headGrp.appendChild(hairFront);
