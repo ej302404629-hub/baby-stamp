@@ -30,6 +30,11 @@
     rangeX: 2.35,        // 左右游動範圍
     rangeY: 1.55         // 上下游動範圍
   };
+  const OUTLINE_CONFIG = {
+    enabled: true,       // 是否開啟卡通描邊線
+    color: "#1e3a5f",    // 深海墨藍邊框（也可改 "#2c2238" 或 "#000000"）
+    thickness: 0.012     // 邊框粗細（建議 0.008 ~ 0.02）
+  };
 
   let frameSeq = 0;
   let medalSeq = 0;
@@ -411,6 +416,7 @@
       });
 
       const model = gltf.scene;
+      const outlineTargets = [];
       // 轉換為無光影卡通材質
       model.traverse((obj) => {
         if (obj.isMesh) {
@@ -433,6 +439,9 @@
             });
           });
           obj.material = Array.isArray(obj.material) ? newMats : newMats[0];
+          if (OUTLINE_CONFIG.enabled && obj.geometry) {
+            outlineTargets.push(obj);
+          }
         }
         if (obj.isBone) {
           threeState.bones[obj.name] = obj;
@@ -443,6 +452,57 @@
           };
         }
       });
+
+      // 為美人魚加上卡通邊框線（Inverted Hull 背面法線外擴，完整支援骨架蒙皮）
+      if (OUTLINE_CONFIG.enabled && outlineTargets.length > 0) {
+        const outlineMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(OUTLINE_CONFIG.color),
+          side: THREE.BackSide,
+          depthWrite: true,
+          toneMapped: false
+        });
+        outlineMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uOutlineThickness = { value: OUTLINE_CONFIG.thickness };
+          shader.vertexShader =
+            `uniform float uOutlineThickness;\n` +
+            shader.vertexShader.replace(
+              "#include <skinning_vertex>",
+              `#include <skinning_vertex>
+              #ifdef USE_SKINNING
+                float mmNLen = length( objectNormal );
+                if ( mmNLen > 0.0001 ) {
+                  transformed += ( objectNormal / mmNLen ) * uOutlineThickness;
+                }
+              #else
+                float mmNLen = length( normal );
+                if ( mmNLen > 0.0001 ) {
+                  transformed += ( normal / mmNLen ) * uOutlineThickness;
+                }
+              #endif`
+            );
+        };
+
+        outlineTargets.forEach((srcMesh) => {
+          let outlineMesh;
+          if (srcMesh.isSkinnedMesh && srcMesh.skeleton) {
+            outlineMesh = new THREE.SkinnedMesh(srcMesh.geometry, outlineMat);
+            outlineMesh.bind(srcMesh.skeleton, srcMesh.bindMatrix);
+          } else {
+            outlineMesh = new THREE.Mesh(srcMesh.geometry, outlineMat);
+          }
+          outlineMesh.name = `${srcMesh.name || "mesh"}_outline`;
+          outlineMesh.position.copy(srcMesh.position);
+          outlineMesh.quaternion.copy(srcMesh.quaternion);
+          outlineMesh.scale.copy(srcMesh.scale);
+          outlineMesh.frustumCulled = false;
+          outlineMesh.castShadow = false;
+          outlineMesh.receiveShadow = false;
+          outlineMesh.renderOrder = -1;
+          if (srcMesh.parent) {
+            srcMesh.parent.add(outlineMesh);
+          }
+        });
+      }
 
       // 將模型中心置中於 Pivot
       model.position.set(0, -0.95, 0);
