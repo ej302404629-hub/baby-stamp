@@ -25,16 +25,18 @@
   const SWIM_CONFIG = {
     fps: 30,             // 手機省電節流
     modelScale: 0.525,   // 美人魚整體縮小一半
-    cruiseSpeed: 1.15,   // 一般巡游速度
-    dashSpeed: 5.4,      // 點擊驚喜快速往旁邊游的速度
-    tailFreq: 4.2,       // 尾鰭擺動頻率
-    rangeX: 2.45,        // 左右游動範圍
-    rangeY: 1.75         // 上下游動範圍
+    cruiseSpeed: 0.58,   // 舒緩自然的一般巡游速度
+    dashSpeed: 2.75,     // 點擊驚喜快速往旁邊游的速度
+    maxTurnRate: 1.15,   // 一般巡游最大轉彎角速度（rad/s，決定繞彎圓弧大小）
+    dashTurnRate: 3.0,   // 點擊加速時的轉彎角速度
+    tailFreq: 2.8,       // 尾鰭擺動頻率
+    rangeX: 2.35,        // 左右游動範圍
+    rangeY: 1.65         // 上下游動範圍
   };
   const OUTLINE_CONFIG = {
     enabled: true,       // 是否開啟卡通描邊線
     color: "#1e3a5f",    // 深海墨藍邊框（也可改 "#2c2238" 或 "#000000"）
-    thickness: 0.012     // 邊框粗細（建議 0.008 ~ 0.02）
+    thickness: 0.024     // 邊框粗細（加粗一倍）
   };
 
   let frameSeq = 0;
@@ -64,16 +66,19 @@
     blinkTimer: 2.8,
     isBlinking: false,
     happyBurst: 0,
-    // 自由游動、轉身與點擊加速狀態
+    // 自由游動、圓弧轉向與點擊加速狀態
     pos: { x: 0, y: 0.2, z: -0.25 },
-    vel: { x: 0.85, y: 0.2, z: 0 },
+    vel: { x: 0.5, y: 0.15, z: 0 },
     target: { x: 1.4, y: -0.6, z: -0.25 },
+    heading: -Math.PI * 0.4,
+    speed: 0.58,
+    turnBend: 0,
     waypointTimer: 0,
-    currentRoll: -0.6,
+    currentRoll: -Math.PI * 0.4,
     currentYaw: 0,
     spinAngle: 0,
     spinTarget: 0,
-    spinCooldown: 5.5,
+    spinCooldown: 7.5,
     dashTimer: 0,
     tailPhase: 0,
     armPhase: 0,
@@ -533,8 +538,8 @@
         });
       }
 
-      // 將模型中心置中於 Pivot
-      model.position.set(0, -0.95, 0);
+      // 將模型重心置中於 Pivot（依縮放比例對齊腰胸中心，避免用頭當軸心甩動）
+      model.position.set(0, -0.95 * SWIM_CONFIG.modelScale, 0);
       model.scale.setScalar(SWIM_CONFIG.modelScale);
       mermaidPivot.add(model);
 
@@ -748,23 +753,20 @@
     const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
     if (dist > 78) return;
 
-    // 點擊到美人魚：快速往旁邊游開！
+    // 點擊到美人魚：往另一側設定加速目標，順著圓弧快速游開
     const { rx, ry } = getSwimBounds();
     const goRight = threeState.pos.x <= 0;
     const dirX = goRight ? 1 : -1;
 
-    threeState.dashTimer = 1.25;
-    threeState.vel.x = dirX * SWIM_CONFIG.dashSpeed;
-    threeState.vel.y = (Math.random() - 0.5) * 1.4;
-    threeState.target.x = dirX * rx * (0.72 + Math.random() * 0.22);
-    threeState.target.y = Math.max(-ry * 0.8, Math.min(ry * 0.8, threeState.pos.y + (Math.random() - 0.5) * 0.9));
-    threeState.waypointTimer = 1.8;
+    threeState.dashTimer = 1.45;
+    threeState.target.x = dirX * rx * (0.72 + Math.random() * 0.18);
+    threeState.target.y = Math.max(-ry * 0.72, Math.min(ry * 0.72, threeState.pos.y + (Math.random() - 0.5) * 0.75));
+    threeState.waypointTimer = 2.4;
 
-    // 轉個小身 + 換上俏皮表情 + 噴出一串氣泡
-    threeState.spinTarget += dirX * Math.PI * 2;
+    // 換上俏皮表情 + 噴出一串氣泡
     triggerHappyMermaid(Math.random() < 0.5 ? "wink" : "sparkle", 2.0);
-    for (let i = 0; i < 10; i++) {
-      spawnBubble(threeState.pos, 2.2);
+    for (let i = 0; i < 9; i++) {
+      spawnBubble(threeState.pos, 2.0);
     }
   }
 
@@ -799,7 +801,7 @@
       }
     }
 
-    // 2. 自由巡游、點擊快速側游與偶爾轉身
+    // 2. 圓弧導引游動（固定朝身體前方推進 + 限制轉彎角速度，優雅繞彎不甩尾）
     const { rx, ry } = getSwimBounds();
     const pos = threeState.pos;
     const vel = threeState.vel;
@@ -811,102 +813,108 @@
 
     threeState.waypointTimer -= dt;
     const distToTarget = Math.hypot(tgt.x - pos.x, tgt.y - pos.y);
-    if (threeState.dashTimer <= 0 && (distToTarget < 0.45 || threeState.waypointTimer <= 0)) {
-      pickNewWaypoint(false);
+    const nearEdge = Math.abs(pos.x) > rx * 0.88 || Math.abs(pos.y) > ry * 0.88;
+    if (threeState.dashTimer <= 0 && (distToTarget < 0.55 || threeState.waypointTimer <= 0 || nearEdge)) {
+      if (nearEdge) {
+        // 靠近邊界時先溫和指向畫面內側，讓美人魚自然劃圓弧繞回來
+        tgt.x = -Math.sign(pos.x || 1) * rx * (0.35 + Math.random() * 0.35);
+        tgt.y = -Math.sign(pos.y || 1) * ry * (0.25 + Math.random() * 0.4);
+        threeState.waypointTimer = 3.0;
+      } else {
+        pickNewWaypoint(false);
+      }
     }
 
     const desiredSpeed = threeState.dashTimer > 0
-      ? SWIM_CONFIG.dashSpeed * (0.45 + 0.55 * (threeState.dashTimer / 1.25))
+      ? SWIM_CONFIG.cruiseSpeed + (SWIM_CONFIG.dashSpeed - SWIM_CONFIG.cruiseSpeed) * (threeState.dashTimer / 1.45)
       : SWIM_CONFIG.cruiseSpeed;
+    threeState.speed += (desiredSpeed - threeState.speed) * Math.min(1, dt * 3.0);
 
+    // 計算目標方向角（+Y 頭部朝向目標：atan2(-dx, dy)）
     const dx = tgt.x - pos.x;
     const dy = tgt.y - pos.y;
-    const dz = tgt.z - pos.z;
-    const dLen = Math.hypot(dx, dy, dz) || 1;
-    const desiredVx = (dx / dLen) * desiredSpeed;
-    const desiredVy = (dy / dLen) * desiredSpeed;
-    const desiredVz = (dz / dLen) * desiredSpeed * 0.4;
+    const desiredHeading = Math.atan2(-dx, dy);
+    const angleDiff = shortestAngleDiff(threeState.heading, desiredHeading);
 
-    const steerRate = threeState.dashTimer > 0 ? 3.2 : 2.2;
-    vel.x += (desiredVx - vel.x) * Math.min(1, dt * steerRate);
-    vel.y += (desiredVy - vel.y) * Math.min(1, dt * steerRate);
-    vel.z += (desiredVz - vel.z) * Math.min(1, dt * steerRate);
+    const maxTurn = (threeState.dashTimer > 0 ? SWIM_CONFIG.dashTurnRate : SWIM_CONFIG.maxTurnRate) * dt;
+    const appliedTurn = Math.max(-maxTurn, Math.min(maxTurn, angleDiff));
+    threeState.heading += appliedTurn;
 
-    pos.x += vel.x * dt;
-    pos.y += vel.y * dt;
+    // 紀錄轉彎弧度，讓身體與魚尾順著轉彎方向自然彎曲
+    const normalizedTurn = maxTurn > 0 ? appliedTurn / maxTurn : 0;
+    threeState.turnBend += (normalizedTurn - threeState.turnBend) * Math.min(1, dt * 4.5);
+
+    // 永遠沿著目前頭朝向（-sin(h), cos(h)）前進
+    vel.x = -Math.sin(threeState.heading) * threeState.speed;
+    vel.y = Math.cos(threeState.heading) * threeState.speed;
+    vel.z = (tgt.z - pos.z) * 0.6;
+
+    pos.x = Math.max(-rx * 1.05, Math.min(rx * 1.05, pos.x + vel.x * dt));
+    pos.y = Math.max(-ry * 1.05, Math.min(ry * 1.05, pos.y + vel.y * dt));
     pos.z += vel.z * dt;
 
-    // 邊界柔和折返
-    if (pos.x > rx) { pos.x = rx; vel.x = -Math.abs(vel.x) * 0.6; pickNewWaypoint(false); }
-    if (pos.x < -rx) { pos.x = -rx; vel.x = Math.abs(vel.x) * 0.6; pickNewWaypoint(false); }
-    if (pos.y > ry) { pos.y = ry; vel.y = -Math.abs(vel.y) * 0.6; pickNewWaypoint(false); }
-    if (pos.y < -ry) { pos.y = -ry; vel.y = Math.abs(vel.y) * 0.6; pickNewWaypoint(false); }
+    const speed = threeState.speed;
 
-    const speed = Math.hypot(vel.x, vel.y);
-
-    // 偶爾優雅轉身（繞脊柱 360 度翻轉一圈）
+    // 偶爾在順暢平游時優雅轉身一圈（避開急轉彎時）
     threeState.spinCooldown -= dt;
-    if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0) {
-      threeState.spinCooldown = 6.5 + Math.random() * 5.0;
+    if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0 && Math.abs(angleDiff) < 0.7) {
+      threeState.spinCooldown = 8.5 + Math.random() * 5.5;
       threeState.spinTarget += (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
     }
-    threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 2.4);
+    threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.45);
 
-    // 往下游時頭朝下游動（+Y 頭部對齊速度方向 atan2(-vx, vy)）
-    const targetRoll = speed > 0.12 ? Math.atan2(-vel.x, vel.y) : 0;
-    threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, targetRoll) * Math.min(1, dt * 4.2);
-
-    const sideYaw = Math.max(-0.42, Math.min(0.42, vel.x * 0.18));
-    threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 3.5);
+    // Z 軸直接平滑貼合前進方向（往下游頭自然朝下），Y 軸輕微側傾朝向鏡頭
+    threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, threeState.heading) * Math.min(1, dt * 6.5);
+    const sideYaw = Math.max(-0.34, Math.min(0.34, vel.x * 0.25));
+    threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 2.8);
 
     const pivot = threeState.mermaidPivot;
     pivot.position.set(pos.x, pos.y, pos.z);
     pivot.rotation.set(
-      0.10 + (burst > 0 ? Math.sin(t * 9) * 0.06 : 0),
+      0.08 + (burst > 0 ? Math.sin(t * 7) * 0.04 : 0),
       threeState.currentYaw + threeState.spinAngle,
       threeState.currentRoll
     );
 
-    // 3. 骨架動畫：上半身微幅穩定、主要靠尾巴推進、雙手往前伸並滑水
-    const speedFactor = Math.max(0.65, Math.min(3.2, speed / SWIM_CONFIG.cruiseSpeed));
+    // 3. 骨架動畫：上半身穩定、主要靠尾巴推進、轉彎時身體順著弧線彎曲
+    const speedFactor = Math.max(0.75, Math.min(2.6, speed / SWIM_CONFIG.cruiseSpeed));
     threeState.tailPhase += dt * SWIM_CONFIG.tailFreq * speedFactor;
-    threeState.armPhase += dt * (2.6 * speedFactor);
+    threeState.armPhase += dt * (2.0 * speedFactor);
 
     const w = threeState.tailPhase;
     const ap = threeState.armPhase;
+    const bend = threeState.turnBend;
 
-    // 上半身前後擺幅縮小，保持穩定優雅
-    setBoneRot("bone_0", Math.sin(w) * 0.035, 0, Math.sin(w * 0.5) * 0.025);
-    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.022, 0, 0);
-    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.018, 0, 0);
-    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.015, 0, 0);
+    // 上半身前後擺幅小，左右隨轉彎微微順勢彎曲
+    setBoneRot("bone_0", Math.sin(w) * 0.03, 0, bend * 0.08);
+    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.02, 0, bend * 0.06);
+    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.015, 0, bend * 0.05);
+    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.012, 0, bend * 0.04);
 
-    // 頭部輕柔跟隨視線
-    setBoneRot("bone_4", -0.04 + Math.sin(t * 1.2) * 0.03, Math.sin(t * 0.7) * 0.08, 0);
-    setBoneRot("bone_5", Math.sin(t * 1.4) * 0.03, Math.sin(t * 0.85) * 0.10, Math.sin(t * 1.0) * 0.04);
+    // 頭部輕柔看向前進方向
+    setBoneRot("bone_4", -0.04 + Math.sin(t * 1.0) * 0.025, Math.sin(t * 0.65) * 0.07, bend * 0.08);
+    setBoneRot("bone_5", Math.sin(t * 1.2) * 0.025, Math.sin(t * 0.75) * 0.08, bend * 0.06);
 
-    // 主要靠尾巴海豚式波浪強力游動
-    const tailAmp = 0.9 + Math.min(0.45, (speedFactor - 1) * 0.25);
-    setBoneRot("tail_0", Math.sin(w - 0.45) * 0.22 * tailAmp, 0, Math.sin(w * 0.5 - 0.4) * 0.09);
-    setBoneRot("tail_1", Math.sin(w - 0.95) * 0.32 * tailAmp, 0, Math.sin(w * 0.5 - 0.8) * 0.12);
-    setBoneRot("tail_2", Math.sin(w - 1.50) * 0.42 * tailAmp, 0, Math.sin(w * 0.5 - 1.2) * 0.14);
-    setBoneRot("tail_3", Math.sin(w - 2.05) * 0.48 * tailAmp, 0, Math.sin(w * 0.5 - 1.6) * 0.16);
-    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.42 * tailAmp, 0.10, Math.sin(w - 2.55) * 0.12);
-    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.42 * tailAmp, -0.10, -Math.sin(w - 2.55) * 0.12);
+    // 魚尾海豚式波浪推進 + 順著轉彎弧度微彎
+    const tailAmp = 0.85 + Math.min(0.45, (speedFactor - 1) * 0.25);
+    setBoneRot("tail_0", Math.sin(w - 0.45) * 0.20 * tailAmp, 0, -bend * 0.14 + Math.sin(w * 0.5 - 0.4) * 0.05);
+    setBoneRot("tail_1", Math.sin(w - 0.95) * 0.30 * tailAmp, 0, -bend * 0.18 + Math.sin(w * 0.5 - 0.8) * 0.07);
+    setBoneRot("tail_2", Math.sin(w - 1.50) * 0.38 * tailAmp, 0, -bend * 0.20 + Math.sin(w * 0.5 - 1.2) * 0.09);
+    setBoneRot("tail_3", Math.sin(w - 2.05) * 0.44 * tailAmp, 0, -bend * 0.22 + Math.sin(w * 0.5 - 1.6) * 0.10);
+    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.38 * tailAmp, 0.10, -bend * 0.16 + Math.sin(w - 2.55) * 0.10);
+    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.38 * tailAmp, -0.10, -bend * 0.16 - Math.sin(w - 2.55) * 0.10);
 
-    // 雙手往前伸（+Z 方向），並隨移動做蛙式滑水動作
+    // 雙手往前伸（+Z 方向），隨游速舒緩滑水
     const stroke = Math.sin(ap);
     const strokeArc = Math.cos(ap);
 
-    // 左臂（+X 側：Y 旋轉為負值即往前伸）
-    setBoneRot("bone_6", 0.14 + stroke * 0.12, -0.82 + stroke * 0.36, -0.34 + strokeArc * 0.24);
-    setBoneRot("bone_7", 0.06, -0.24 + stroke * 0.14, -0.12 + strokeArc * 0.10);
-    setBoneRot("bone_8", 0.08, -0.20 + strokeArc * 0.14, -0.06);
+    setBoneRot("bone_6", 0.14 + stroke * 0.11, -0.82 + stroke * 0.34, -0.34 + strokeArc * 0.22);
+    setBoneRot("bone_7", 0.06, -0.24 + stroke * 0.13, -0.12 + strokeArc * 0.09);
+    setBoneRot("bone_8", 0.08, -0.20 + strokeArc * 0.13, -0.06);
 
-    // 右臂（-X 側：Y 旋轉為正值即往前伸）
-    setBoneRot("bone_13", 0.14 + stroke * 0.12, 0.82 - stroke * 0.36, 0.34 - strokeArc * 0.24);
-    setBoneRot("bone_14", 0.06, 0.24 - stroke * 0.14, 0.12 - strokeArc * 0.10);
-    setBoneRot("bone_15", 0.08, 0.20 - strokeArc * 0.14, 0.06);
+    setBoneRot("bone_13", 0.14 + stroke * 0.11, 0.82 - stroke * 0.34, 0.34 - strokeArc * 0.22);
+    setBoneRot("bone_14", 0.06, 0.24 - stroke * 0.13, 0.12 - strokeArc * 0.09);
+    setBoneRot("bone_15", 0.08, 0.20 - strokeArc * 0.13, 0.06);
 
     // 4. 更新游動氣泡
     updateBubbles(dt, speed);
