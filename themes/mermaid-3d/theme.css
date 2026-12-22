@@ -1,0 +1,387 @@
+/* =========================================================
+   寶貝集章主題：珊瑚珍珠美人魚 (mermaid-3d)
+   ========================================================= */
+
+:root {
+  --mm-ocean-top: #c7f0ff;
+  --mm-ocean-mid: #e4f8ff;
+  --mm-ocean-deep: #bae6fd;
+  --mm-ink: #0f3d57;
+  --mm-ink-soft: #2e6480;
+  --mm-aqua: #0ea5e9;
+  --mm-aqua-dark: #0284c7;
+  --mm-coral: #fb7185;
+  --mm-coral-soft: #ffe4e6;
+  --mm-pearl: rgba(255, 255, 255, 0.84);
+  --mm-pearl-strong: rgba(255, 255, 255, 0.93);
+  --mm-border: rgba(56, 189, 248, 0.34);
+
+  /* 冷卻進度條 6 個必要變數 */
+  --cd-card-bg: rgba(224, 247, 255, 0.88);
+  --cd-card-border: #7dd3fc;
+  --cd-fill-bg: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(251, 113, 133, 0.24));
+  --cd-fill-edge: #38bdf8;
+  --cd-text-color: #0f3d57;
+  --cd-time-color: #0284c7;
+
+  /* 提早裝框按鈕變數 */
+  --early-frame-radius: 999px;
+  --early-frame-border: 2px solid rgba(56, 189, 248, 0.55);
+  --early-frame-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(224, 247, 255, 0.92));
+  --early-frame-color: #0369a1;
+  --early-frame-shadow: 0 6px 16px rgba(14, 165, 233, 0.22);
+  --early-frame-exit-bg: linear-gradient(135deg, #fb7185, #f43f5e);
+  --early-frame-exit-color: #ffffff;
+  --early-frame-exit-border: 2px solid #fecdd3;
+}
+
+/* 頁面底圖與同步列 */
+body.main-page-active {
+  isolation: isolate;
+  color: var(--mm-ink);
+  background-color: var(--mm-ocean-mid);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.34' stroke-width='1.5'%3E%3Ccircle cx='34' cy='42' r='9'/%3E%3Ccircle cx='46' cy='26' r='4'/%3E%3Ccircle cx='168' cy='84' r='12'/%3E%3Ccircle cx='184' cy='66' r='5'/%3E%3Ccircle cx='92' cy='168' r='7'/%3E%3Cpath d='M0 110 Q55 96 110 110 T220 110' stroke-opacity='0.22'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, #b8ecff 0%, #ddf6ff 42%, #e6f9ff 74%, #c5ecff 100%);
+  background-attachment: scroll, fixed;
+  background-size: 220px 220px, cover;
+}
+
+.sync-bar {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--mm-ink-soft);
+  border-bottom: 1px solid var(--mm-border);
+  backdrop-filter: blur(8px);
+}
+
+/* 頂部 Header 與頁籤 */
+.main-header {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(224, 247, 255, 0.86));
+  border-bottom: 1.5px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 6px 20px rgba(14, 116, 144, 0.1);
+  backdrop-filter: blur(10px);
+}
+
+.header-kid-name {
+  color: var(--mm-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.header-guardian-tag {
+  background: linear-gradient(135deg, #ffe4e6, #fecdd3);
+  color: #be123c;
+  border: 1px solid #fda4af;
+}
+
+.lvl-badge {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28);
+}
+
+.gear-btn {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  color: var(--mm-aqua-dark);
+}
+
+.tabs {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(56, 189, 248, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.tab-btn {
+  color: var(--mm-ink-soft);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.28);
+}
+
+/* 日期列與每日統計 */
+.date-bar {
+  background: var(--mm-pearl);
+  border: 1.5px solid var(--mm-border);
+  box-shadow: 0 6px 18px rgba(14, 116, 144, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.date-text {
+  color: var(--mm-ink);
+}
+
+.date-sub {
+  color: var(--mm-ink-soft);
+}
+
+.date-nav-btn {
+  background: rgba(224, 247, 255, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--mm-aqua-dark);
+}
+
+.daily-stamp-summary {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 241, 242, 0.82));
+  border: 1.5px solid rgba(251, 113, 133, 0.32);
+  color: var(--mm-ink);
+}
+
+.daily-stamp-count {
+  color: #e11d48;
+}
+
+/* 任務牆 */
+.task-item {
+  position: relative;
+  background: var(--mm-pearl);
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  box-shadow: 0 6px 16px rgba(14, 116, 144, 0.09);
+  backdrop-filter: blur(6px);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(224, 247, 255, 0.82));
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(255, 241, 242, 0.82));
+  border-color: rgba(251, 113, 133, 0.36);
+}
+
+.task-item:not(.past-task):not(.achievement-task)::after {
+  content: "🐚";
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 13px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.task-title {
+  color: var(--mm-ink);
+}
+
+.task-meta {
+  color: var(--mm-ink-soft);
+}
+
+.task-item.achievement-task {
+  background: linear-gradient(135deg, rgba(255, 251, 235, 0.9), rgba(255, 228, 230, 0.86));
+  border-color: rgba(251, 146, 60, 0.48);
+}
+
+.task-item.past-task {
+  background: rgba(241, 248, 252, 0.74);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.stamp-box:not(.stamped) {
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px dashed rgba(56, 189, 248, 0.65);
+  color: var(--mm-aqua);
+}
+
+.task-add-btn {
+  background: linear-gradient(135deg, #38bdf8, #fb7185);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.3);
+}
+
+.early-frame-btn {
+  border-radius: var(--early-frame-radius);
+  border: var(--early-frame-border);
+  background: var(--early-frame-bg);
+  color: var(--early-frame-color);
+  box-shadow: var(--early-frame-shadow);
+}
+
+.early-frame-btn.is-sim-exit {
+  background: var(--early-frame-exit-bg);
+  color: var(--early-frame-exit-color);
+  border: var(--early-frame-exit-border);
+}
+
+/* 印章銀行與獎勵兌換 */
+.bank-stats {
+  background: var(--mm-pearl-strong);
+  border: 1.5px solid var(--mm-border);
+  box-shadow: 0 8px 20px rgba(14, 116, 144, 0.1);
+}
+
+.stat-main-num {
+  color: var(--mm-aqua-dark);
+}
+
+.stamp-bank-grid {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid rgba(56, 189, 248, 0.28);
+}
+
+.bank-subtabs {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--mm-border);
+}
+
+.bank-subtab-btn {
+  color: var(--mm-ink-soft);
+}
+
+.bank-subtab-btn.active {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: #ffffff;
+}
+
+.love-btn {
+  background: linear-gradient(135deg, #fb7185, #f43f5e);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(244, 63, 94, 0.28);
+}
+
+.big-reward-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(224, 247, 255, 0.9), rgba(255, 228, 230, 0.86));
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.16);
+}
+
+.big-reward-badge {
+  background: linear-gradient(135deg, #f43f5e, #fb7185);
+  color: #ffffff;
+}
+
+.quick-reward-card {
+  background: var(--mm-pearl);
+  border: 1.5px solid var(--mm-border);
+}
+
+.quick-reward-card.empty {
+  background: rgba(255, 255, 255, 0.6);
+  border-style: dashed;
+}
+
+.quick-reward-card.ready {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(224, 247, 255, 0.92));
+  border-color: #38bdf8;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.18);
+}
+
+.quick-reward-card.is-cooldown {
+  background: var(--cd-card-bg);
+  border-color: var(--cd-card-border);
+  color: var(--cd-text-color);
+}
+
+.quick-reward-cd-fill {
+  background: var(--cd-fill-bg);
+  border-right: 2px solid var(--cd-fill-edge);
+}
+
+.quick-reward-cd-time {
+  color: var(--cd-time-color);
+}
+
+.redemption-item {
+  background: var(--mm-pearl);
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+}
+
+.redeem-bar {
+  background: rgba(255, 255, 255, 0.9);
+  border-top: 1.5px solid var(--mm-border);
+}
+
+/* 成就牆 */
+.achievement-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(224, 247, 255, 0.9));
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 6px 16px rgba(14, 116, 144, 0.1);
+}
+
+.achievement-card.rose-gold {
+  background: linear-gradient(135deg, rgba(255, 250, 245, 0.95), rgba(255, 228, 230, 0.92));
+  border-color: rgba(251, 113, 133, 0.52);
+}
+
+.achievement-name {
+  color: var(--mm-ink);
+}
+
+.achievement-meta {
+  color: var(--mm-ink-soft);
+}
+
+.achievement-age-tag {
+  background: rgba(224, 247, 255, 0.92);
+  color: var(--mm-aqua-dark);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+/* 歷史畫框與獎章 */
+.history-frame-box:not(.anim-frame-staging) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(224, 247, 255, 0.85));
+  box-shadow: 0 12px 28px rgba(14, 116, 144, 0.18);
+}
+
+.history-frame-content {
+  background: rgba(255, 255, 255, 0.64);
+}
+
+.history-glass-layer {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, rgba(186, 230, 253, 0.12) 48%, rgba(255, 255, 255, 0.28) 100%);
+}
+
+.history-medal-badge {
+  filter: drop-shadow(0 6px 10px rgba(14, 116, 144, 0.25));
+}
+
+.zero-wind-main {
+  color: var(--mm-ink-soft);
+}
+
+.zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(14, 116, 144, 0.22), transparent 70%);
+}
+
+.zero-medal-caption {
+  color: var(--mm-ink-soft);
+}
+
+/* 彈窗與按鈕 */
+.modal-box {
+  background: linear-gradient(180deg, #ffffff 0%, #f0faff 100%);
+  border: 2px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 18px 42px rgba(12, 74, 110, 0.22);
+}
+
+.modal-title {
+  color: var(--mm-ink);
+}
+
+.menu-list-btn {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+  color: var(--mm-ink);
+}
+
+.btn {
+  border-radius: 14px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.26);
+}
+
+.btn-secondary {
+  background: rgba(224, 247, 255, 0.92);
+  color: var(--mm-ink);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+}

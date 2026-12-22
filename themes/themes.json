@@ -1,35 +1,35 @@
 [
   {
     "id": "macaron-play",
-    "name": "馬卡龍童趣風",
+    "name": "馬卡龍童趣",
     "desc": "暖奶油圓點底紋、粉彩糖果卡片與深褐手繪描邊",
     "css": "themes/macaron-play/theme.css",
     "preview": ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"]
   },
   {
     "id": "magic-princess",
-    "name": "魔法小公主風",
+    "name": "魔法小精靈",
     "desc": "薰衣草與玫瑰粉水彩星月塗鴉，溫馨童書手繪質感",
     "css": "themes/magic-princess/theme.css",
     "preview": ["#f6ebf8", "#f7bfd0", "#e6d8f8", "#fde68a"]
   },
   {
     "id": "cool-astronaut",
-    "name": "酷萌太空人風",
+    "name": "酷萌太空人",
     "desc": "深冷灰波浪星空背景、太空艙氣泡卡片與手繪星球獎章",
     "css": "themes/cool-astronaut/theme.css",
     "preview": ["#151a26", "#28334a", "#56d4ff", "#a855f7"]
   },
   {
     "id": "dino-world",
-    "name": "恐龍化石風",
+    "name": "恐龍化石",
     "desc": "考古土色石礫背景、恐龍骨頭畫框、化石坑任務與琥珀獎章",
     "css": "themes/dino-world/theme.css",
     "preview": ["#c07639", "#8f5b15", "#f1dfb9", "#f8b600"]
   },
   {
     "id": "deep-sea-mermaid",
-    "name": "海洋世界風",
+    "name": "海洋世界",
     "desc": "深海蔚藍漸層配浮動氣泡、眨眼貝殼設定鍵、珊瑚珍珠畫框與閃耀海星獎章",
     "css": "themes/deep-sea-mermaid/theme.css",
     "preview": ["#071c36", "#0e3058", "#2dd4bf", "#ff7eb6"]
@@ -50,7 +50,7 @@
   },
   {
     "id": "starry-mirror",
-    "name": "星映天鏡",
+    "name": "荷葉鯉魚池",
     "desc": "互動水波即時折射銀河星空、液態水晶氣泡卡、水銀星芒畫框與星光淚滴水晶獎章",
     "css": "themes/starry-mirror/theme.css",
     "preview": ["#0b1026", "#1b244a", "#7dd3fc", "#e879f9"]
@@ -61,7 +61,15 @@
     "desc": "奶油白暖橘繪本風，三隻Q版貓咪巡邏跳框互動、貓跳台麻繩畫框與鈴鐺貓頭獎章",
     "css": "themes/cat-daily/theme.css",
     "preview": ["#FFF9F0", "#FFEAD4", "#F49D52", "#332C2A"]
+  },
+  {
+    "id": "mermaid-3d",
+    "name": "珊瑚珍珠美人魚",
+    "desc": "3D 卡通美人魚伴游、動態 SVG 臉部表情、珍珠貝殼畫框與海星獎章",
+    "css": "themes/mermaid-3d/theme.css",
+    "preview": ["#dff6ff", "#ffffff", "#38bdf8", "#fb7185"]
   }
+
   
     
 
