@@ -8,27 +8,28 @@
   // 可自由微調的 3D 美人魚與臉部表情膜參數（之後要改都很方便）
   // =========================================================
   const FACE_MEMBRANE_CONFIG = {
-    // 依 mermaid.glb 的 bone_5 局部座標量測結果配置
+    // 依 mermaid.glb 的 bone_5 局部座標量測結果配置（放大外擴均勻佈滿臉部）
     centerX: -0.006,
-    centerY: 0.145,
-    width: 0.32,
-    height: 0.19,
+    centerY: 0.140,
+    width: 0.39,
+    height: 0.22,
     // 貼合臉部曲面的多項式係數與前推距離（避免 z-fighting 破面）
     zBase: 0.1866,
     zSlopeX: -0.0404,
     zSlopeY: 0.9776,
     curveX: -2.1839,
     curveY: -2.8280,
-    zOffset: 0.015 // 往前微浮 1.5cm，確保服貼又不穿模
+    zOffset: 0.018 // 往前微浮 1.8cm，確保外擴後仍服貼不穿模
   };
 
   const SWIM_CONFIG = {
     fps: 30,             // 手機省電節流
-    modelScale: 1.05,    // 美人魚整體大小
-    swimSpeed: 0.55,     // 巡游速度
-    tailFreq: 3.4,       // 尾鰭擺動頻率
-    rangeX: 2.35,        // 左右游動範圍
-    rangeY: 1.55         // 上下游動範圍
+    modelScale: 0.525,   // 美人魚整體縮小一半
+    cruiseSpeed: 1.15,   // 一般巡游速度
+    dashSpeed: 5.4,      // 點擊驚喜快速往旁邊游的速度
+    tailFreq: 4.2,       // 尾鰭擺動頻率
+    rangeX: 2.45,        // 左右游動範圍
+    rangeY: 1.75         // 上下游動範圍
   };
   const OUTLINE_CONFIG = {
     enabled: true,       // 是否開啟卡通描邊線
@@ -63,6 +64,22 @@
     blinkTimer: 2.8,
     isBlinking: false,
     happyBurst: 0,
+    // 自由游動、轉身與點擊加速狀態
+    pos: { x: 0, y: 0.2, z: -0.25 },
+    vel: { x: 0.85, y: 0.2, z: 0 },
+    target: { x: 1.4, y: -0.6, z: -0.25 },
+    waypointTimer: 0,
+    currentRoll: -0.6,
+    currentYaw: 0,
+    spinAngle: 0,
+    spinTarget: 0,
+    spinCooldown: 5.5,
+    dashTimer: 0,
+    tailPhase: 0,
+    armPhase: 0,
+    // 游動氣泡粒子池
+    bubbles: [],
+    bubbleSpawnAcc: 0,
     rafId: 0,
     lastFrameTime: 0,
     elapsed: 0
@@ -193,99 +210,111 @@
   }
 
   // =========================================================
-  // 動態 SVG 臉部表情繪製器（貼在透明膜上）
+  // 動態 SVG 臉部表情繪製器（日系 Q 版紫眸風格，放大外擴平均分佈）
   // =========================================================
   function buildExpressionSVG(mood, blink) {
-    const blush = `
-      <ellipse cx="118" cy="296" rx="34" ry="18" fill="#ff7aa2" opacity="0.48"/>
-      <ellipse cx="394" cy="296" rx="34" ry="18" fill="#ff7aa2" opacity="0.48"/>
-      <circle cx="106" cy="291" r="4" fill="#ffffff" opacity="0.55"/>
-      <circle cx="382" cy="291" r="4" fill="#ffffff" opacity="0.55"/>
+    const defs = `
+      <defs>
+        <linearGradient id="mmEyeIris" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#2e1042"/>
+          <stop offset="48%" stop-color="#6b21a8"/>
+          <stop offset="85%" stop-color="#c084fc"/>
+          <stop offset="100%" stop-color="#f3e8ff"/>
+        </linearGradient>
+        <radialGradient id="mmBlushGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff7aa8" stop-opacity="0.62"/>
+          <stop offset="100%" stop-color="#ff7aa8" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
     `;
+
+    // 外擴的雙頰紅暈 + 日系可愛斜線 ///
+    const blush = `
+      <g>
+        <ellipse cx="78" cy="336" rx="46" ry="26" fill="url(#mmBlushGrad)"/>
+        <path d="M58 342 L66 328 M72 344 L80 330 M86 342 L94 328" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="434" cy="336" rx="46" ry="26" fill="url(#mmBlushGrad)"/>
+        <path d="M418 342 L426 328 M432 344 L440 330 M446 342 L454 328" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
+      </g>
+    `;
+
+    // 細緻小眉毛
+    const brows = `
+      <path d="M84 128 Q126 108 168 124" fill="none" stroke="#8b3a62" stroke-width="8" stroke-linecap="round"/>
+      <path d="M344 124 Q386 108 428 128" fill="none" stroke="#8b3a62" stroke-width="8" stroke-linecap="round"/>
+    `;
+
+    const drawBigPurpleEye = (cx, isRight, isSparkle) => {
+      const dir = isRight ? 1 : -1;
+      const hiX = cx - 22 * dir;
+      const smallX = cx + 22 * dir;
+      const lashOuter1 = `M${cx + 46 * dir} 198 Q${cx + 70 * dir} 184 ${cx + 76 * dir} 166`;
+      const lashOuter2 = `M${cx + 52 * dir} 218 Q${cx + 72 * dir} 210 ${cx + 78 * dir} 196`;
+      const starHi = isSparkle
+        ? `<path d="M${cx} 186 L${cx + 10} 214 L${cx + 36} 224 L${cx + 10} 234 L${cx} 262 L${cx - 10} 234 L${cx - 36} 224 L${cx - 10} 214 Z" fill="#ffffff"/>`
+        : `<ellipse cx="${hiX}" cy="200" rx="19" ry="22" fill="#ffffff"/>`;
+
+      return `
+        <g>
+          <ellipse cx="${cx}" cy="236" rx="58" ry="68" fill="#ffffff" stroke="#3b1636" stroke-width="7"/>
+          <ellipse cx="${cx}" cy="240" rx="51" ry="61" fill="url(#mmEyeIris)"/>
+          <ellipse cx="${cx}" cy="244" rx="27" ry="33" fill="#230b33"/>
+          <ellipse cx="${cx}" cy="280" rx="34" ry="14" fill="#e9d5ff" opacity="0.55"/>
+          ${starHi}
+          <circle cx="${smallX}" cy="268" r="10" fill="#ffffff"/>
+          <circle cx="${cx + 10 * dir}" cy="192" r="5" fill="#ffffff" opacity="0.9"/>
+          <path d="M${cx - 58 * dir} 226 Q${cx} 142 ${cx + 60 * dir} 218" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
+          <path d="${lashOuter1}" fill="none" stroke="#3b1636" stroke-width="10" stroke-linecap="round"/>
+          <path d="${lashOuter2}" fill="none" stroke="#3b1636" stroke-width="8" stroke-linecap="round"/>
+        </g>
+      `;
+    };
 
     let eyes = "";
     let mouth = "";
 
     if (blink) {
       eyes = `
-        <path d="M126 232 Q168 258 210 232" fill="none" stroke="#2c2238" stroke-width="14" stroke-linecap="round"/>
-        <path d="M302 232 Q344 258 386 232" fill="none" stroke="#2c2238" stroke-width="14" stroke-linecap="round"/>
+        <path d="M72 246 Q128 282 184 246" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
+        <path d="M328 246 Q384 282 440 246" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
       `;
     } else if (mood === "sparkle") {
-      eyes = `
-        <g>
-          <ellipse cx="168" cy="226" rx="42" ry="48" fill="#1e293b"/>
-          <ellipse cx="168" cy="240" rx="32" ry="26" fill="#0ea5e9"/>
-          <path d="M168 188 L175 208 L195 215 L175 222 L168 242 L161 222 L141 215 L161 208 Z" fill="#ffffff"/>
-          <circle cx="188" cy="252" r="8" fill="#ffffff"/>
-          <path d="M122 198 Q166 168 214 196" fill="none" stroke="#2c2238" stroke-width="12" stroke-linecap="round"/>
-        </g>
-        <g>
-          <ellipse cx="344" cy="226" rx="42" ry="48" fill="#1e293b"/>
-          <ellipse cx="344" cy="240" rx="32" ry="26" fill="#0ea5e9"/>
-          <path d="M344 188 L351 208 L371 215 L351 222 L344 242 L337 222 L317 215 L337 208 Z" fill="#ffffff"/>
-          <circle cx="364" cy="252" r="8" fill="#ffffff"/>
-          <path d="M298 196 Q346 168 390 198" fill="none" stroke="#2c2238" stroke-width="12" stroke-linecap="round"/>
-        </g>
-      `;
+      eyes = drawBigPurpleEye(128, false, true) + drawBigPurpleEye(384, true, true);
     } else if (mood === "happy") {
       eyes = `
-        <path d="M126 240 Q168 192 210 240" fill="none" stroke="#2c2238" stroke-width="15" stroke-linecap="round"/>
-        <path d="M302 240 Q344 192 386 240" fill="none" stroke="#2c2238" stroke-width="15" stroke-linecap="round"/>
+        <path d="M72 254 Q128 190 184 254" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
+        <path d="M328 254 Q384 190 440 254" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
       `;
     } else if (mood === "wink") {
-      eyes = `
-        <g>
-          <ellipse cx="168" cy="228" rx="40" ry="46" fill="#1e293b"/>
-          <ellipse cx="168" cy="242" rx="30" ry="24" fill="#38bdf8"/>
-          <circle cx="152" cy="208" r="14" fill="#ffffff"/>
-          <circle cx="186" cy="246" r="7" fill="#ffffff"/>
-          <path d="M124 198 Q168 172 212 198" fill="none" stroke="#2c2238" stroke-width="12" stroke-linecap="round"/>
-        </g>
-        <path d="M302 234 Q344 198 386 234" fill="none" stroke="#2c2238" stroke-width="15" stroke-linecap="round"/>
-      `;
+      eyes =
+        drawBigPurpleEye(128, false, false) +
+        `<path d="M328 246 Q384 202 440 246" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
+         <path d="M432 234 L452 218" fill="none" stroke="#3b1636" stroke-width="9" stroke-linecap="round"/>`;
     } else {
-      // normal / smile / sing
-      eyes = `
-        <g>
-          <ellipse cx="168" cy="228" rx="40" ry="46" fill="#1e293b"/>
-          <ellipse cx="168" cy="242" rx="30" ry="24" fill="#38bdf8"/>
-          <circle cx="152" cy="208" r="14" fill="#ffffff"/>
-          <circle cx="186" cy="246" r="7" fill="#ffffff"/>
-          <path d="M124 198 Q168 172 212 198" fill="none" stroke="#2c2238" stroke-width="12" stroke-linecap="round"/>
-        </g>
-        <g>
-          <ellipse cx="344" cy="228" rx="40" ry="46" fill="#1e293b"/>
-          <ellipse cx="344" cy="242" rx="30" ry="24" fill="#38bdf8"/>
-          <circle cx="328" cy="208" r="14" fill="#ffffff"/>
-          <circle cx="362" cy="246" r="7" fill="#ffffff"/>
-          <path d="M300 198 Q344 172 388 198" fill="none" stroke="#2c2238" stroke-width="12" stroke-linecap="round"/>
-        </g>
-      `;
+      eyes = drawBigPurpleEye(128, false, false) + drawBigPurpleEye(384, true, false);
     }
 
-    if (mood === "sparkle" || mood === "happy") {
+    if (mood === "sparkle" || mood === "happy" || mood === "smile") {
+      // 參考附圖的可愛張口 D 型甜笑
       mouth = `
-        <path d="M214 316 Q256 382 298 316 Q256 326 214 316 Z" fill="#f43f5e" stroke="#7f1d1d" stroke-width="7" stroke-linejoin="round"/>
-        <ellipse cx="256" cy="348" rx="22" ry="11" fill="#fda4af"/>
+        <path d="M212 346 Q256 352 300 346 Q296 416 256 416 Q216 416 212 346 Z" fill="#f43f5e" stroke="#4a1830" stroke-width="7.5" stroke-linejoin="round"/>
+        <ellipse cx="256" cy="392" rx="28" ry="15" fill="#fda4af"/>
       `;
     } else if (mood === "sing") {
       mouth = `
-        <ellipse cx="256" cy="336" rx="22" ry="26" fill="#f43f5e" stroke="#7f1d1d" stroke-width="7"/>
-        <ellipse cx="256" cy="348" rx="14" ry="9" fill="#fda4af"/>
-      `;
-    } else if (mood === "wink") {
-      mouth = `
-        <path d="M222 324 Q256 356 292 320" fill="none" stroke="#9f1239" stroke-width="11" stroke-linecap="round"/>
+        <ellipse cx="256" cy="378" rx="25" ry="30" fill="#f43f5e" stroke="#4a1830" stroke-width="7.5"/>
+        <ellipse cx="256" cy="392" rx="16" ry="10" fill="#fda4af"/>
       `;
     } else {
       mouth = `
-        <path d="M224 326 Q256 354 288 326" fill="none" stroke="#9f1239" stroke-width="10" stroke-linecap="round"/>
+        <path d="M220 356 Q256 392 292 354" fill="none" stroke="#4a1830" stroke-width="10" stroke-linecap="round"/>
       `;
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+      ${defs}
       ${blush}
+      ${brows}
       ${eyes}
       ${mouth}
     </svg>`;
@@ -537,6 +566,10 @@
       const headBone = threeState.bones["bone_5"] || threeState.bones["bone_4"] || model;
       headBone.add(faceMesh);
 
+      // 使用 ZXY 旋轉順序：先自轉(Y)再微傾(X)，最後由 Z 軸對齊畫面游動方向（往下游時頭朝下）
+      mermaidPivot.rotation.order = "ZXY";
+      initBubblePool(THREE, scene);
+
       threeState.THREE = THREE;
       threeState.renderer = renderer;
       threeState.scene = scene;
@@ -550,8 +583,10 @@
       threeState.loading = false;
 
       updateFaceExpressionTexture("smile", false);
+      pickNewWaypoint(true);
       handleResize();
       window.addEventListener("resize", handleResize);
+      window.addEventListener("pointerdown", handlePointerDown, { passive: true });
       startAnimLoop();
     } catch (err) {
       console.warn(`[${THEME_ID}] 3D 美人魚載入失敗（請確認 ${MODEL_URL} 是否已放置）：`, err);
@@ -574,6 +609,163 @@
     const base = threeState.bindPose[name];
     if (!b || !base) return;
     b.rotation.set(base.x + dx, base.y + dy, base.z + dz);
+  }
+
+  function shortestAngleDiff(from, to) {
+    let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
+  function getSwimBounds() {
+    const aspect = Math.min(1.45, Math.max(0.52, window.innerWidth / window.innerHeight));
+    return {
+      rx: SWIM_CONFIG.rangeX * aspect,
+      ry: SWIM_CONFIG.rangeY
+    };
+  }
+
+  function pickNewWaypoint(initial = false) {
+    const { rx, ry } = getSwimBounds();
+    const cur = threeState.pos;
+    // 傾向選離現在位置稍遠的點，讓上下俯衝與左右巡游更明顯
+    let nx = (Math.random() * 2 - 1) * rx;
+    let ny = (Math.random() * 2 - 1) * ry;
+    if (!initial && Math.hypot(nx - cur.x, ny - cur.y) < 1.2) {
+      nx = cur.x > 0 ? -rx * (0.55 + Math.random() * 0.4) : rx * (0.55 + Math.random() * 0.4);
+      ny = cur.y > 0 ? -ry * (0.45 + Math.random() * 0.45) : ry * (0.45 + Math.random() * 0.45);
+    }
+    threeState.target.x = nx;
+    threeState.target.y = ny;
+    threeState.target.z = -0.15 - Math.random() * 0.65;
+    threeState.waypointTimer = 3.2 + Math.random() * 3.0;
+  }
+
+  function initBubblePool(THREE, scene) {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(22, 20, 4, 32, 32, 28);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    grad.addColorStop(0.35, "rgba(224, 247, 255, 0.55)");
+    grad.addColorStop(0.82, "rgba(125, 211, 252, 0.25)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0.9)");
+    g.beginPath();
+    g.arc(32, 32, 26, 0, Math.PI * 2);
+    g.fillStyle = grad;
+    g.fill();
+    g.lineWidth = 2.5;
+    g.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    g.stroke();
+    g.beginPath();
+    g.arc(21, 20, 6, 0, Math.PI * 2);
+    g.fillStyle = "rgba(255, 255, 255, 0.96)";
+    g.fill();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    threeState.bubbles = [];
+
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.visible = false;
+      scene.add(sprite);
+      threeState.bubbles.push({
+        sprite,
+        active: false,
+        age: 0,
+        life: 1.4,
+        vx: 0,
+        vy: 0.7,
+        baseScale: 0.1,
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function spawnBubble(origin, extraBoost = 1) {
+    const slot = threeState.bubbles.find((b) => !b.active);
+    if (!slot) return;
+    slot.active = true;
+    slot.age = 0;
+    slot.life = 1.0 + Math.random() * 1.1;
+    slot.baseScale = (0.07 + Math.random() * 0.11) * (0.85 + Math.min(0.45, extraBoost * 0.15));
+    slot.vx = (Math.random() - 0.5) * 0.45 * extraBoost;
+    slot.vy = 0.65 + Math.random() * 0.75;
+    slot.wobblePhase = Math.random() * Math.PI * 2;
+    slot.sprite.position.set(
+      origin.x + (Math.random() - 0.5) * 0.42,
+      origin.y + (Math.random() - 0.5) * 0.42,
+      origin.z + (Math.random() - 0.5) * 0.25
+    );
+    slot.sprite.scale.setScalar(slot.baseScale * 0.5);
+    slot.sprite.material.opacity = 0.85;
+    slot.sprite.visible = true;
+  }
+
+  function updateBubbles(dt, speed) {
+    // 游得越快，冒出的氣泡越多
+    const spawnRate = 1.8 + speed * 4.8;
+    threeState.bubbleSpawnAcc += dt * spawnRate;
+    while (threeState.bubbleSpawnAcc >= 1) {
+      threeState.bubbleSpawnAcc -= 1;
+      spawnBubble(threeState.pos, 0.7 + speed * 0.35);
+    }
+
+    for (let i = 0; i < threeState.bubbles.length; i++) {
+      const b = threeState.bubbles[i];
+      if (!b.active) continue;
+      b.age += dt;
+      if (b.age >= b.life) {
+        b.active = false;
+        b.sprite.visible = false;
+        continue;
+      }
+      const p = b.age / b.life;
+      b.sprite.position.x += (b.vx + Math.sin(b.wobblePhase + b.age * 5.2) * 0.22) * dt;
+      b.sprite.position.y += b.vy * dt;
+      const sc = b.baseScale * (0.55 + p * 0.85);
+      b.sprite.scale.setScalar(sc);
+      b.sprite.material.opacity = p < 0.15 ? (p / 0.15) * 0.88 : (1 - p) * 0.88;
+    }
+  }
+
+  function handlePointerDown(e) {
+    if (!isThemeActive() || !threeState.ready || !threeState.mermaidPivot || !threeState.camera) return;
+    if (document.body.classList.contains("midnight-lock")) return;
+
+    const proj = threeState.mermaidPivot.position.clone().project(threeState.camera);
+    const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+    const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
+    if (dist > 78) return;
+
+    // 點擊到美人魚：快速往旁邊游開！
+    const { rx, ry } = getSwimBounds();
+    const goRight = threeState.pos.x <= 0;
+    const dirX = goRight ? 1 : -1;
+
+    threeState.dashTimer = 1.25;
+    threeState.vel.x = dirX * SWIM_CONFIG.dashSpeed;
+    threeState.vel.y = (Math.random() - 0.5) * 1.4;
+    threeState.target.x = dirX * rx * (0.72 + Math.random() * 0.22);
+    threeState.target.y = Math.max(-ry * 0.8, Math.min(ry * 0.8, threeState.pos.y + (Math.random() - 0.5) * 0.9));
+    threeState.waypointTimer = 1.8;
+
+    // 轉個小身 + 換上俏皮表情 + 噴出一串氣泡
+    threeState.spinTarget += dirX * Math.PI * 2;
+    triggerHappyMermaid(Math.random() < 0.5 ? "wink" : "sparkle", 2.0);
+    for (let i = 0; i < 10; i++) {
+      spawnBubble(threeState.pos, 2.2);
+    }
   }
 
   function updateMermaidAnimation(dt) {
@@ -607,58 +799,117 @@
       }
     }
 
-    // 2. 畫面內優美 8 字巡游路徑
-    const aspect = Math.min(1.4, Math.max(0.55, window.innerWidth / window.innerHeight));
-    const rx = SWIM_CONFIG.rangeX * aspect;
-    const ry = SWIM_CONFIG.rangeY;
-    const s = t * SWIM_CONFIG.swimSpeed;
+    // 2. 自由巡游、點擊快速側游與偶爾轉身
+    const { rx, ry } = getSwimBounds();
+    const pos = threeState.pos;
+    const vel = threeState.vel;
+    const tgt = threeState.target;
 
-    const posX = Math.sin(s) * rx;
-    const posY = Math.sin(s * 0.65) * ry * 0.72 + Math.cos(s * 1.3) * 0.25;
-    const posZ = Math.cos(s) * 0.65 - 0.35;
+    if (threeState.dashTimer > 0) {
+      threeState.dashTimer = Math.max(0, threeState.dashTimer - dt);
+    }
 
-    const velX = Math.cos(s) * rx * SWIM_CONFIG.swimSpeed;
-    const velY = Math.cos(s * 0.65) * ry * 0.72 * 0.65 * SWIM_CONFIG.swimSpeed;
+    threeState.waypointTimer -= dt;
+    const distToTarget = Math.hypot(tgt.x - pos.x, tgt.y - pos.y);
+    if (threeState.dashTimer <= 0 && (distToTarget < 0.45 || threeState.waypointTimer <= 0)) {
+      pickNewWaypoint(false);
+    }
+
+    const desiredSpeed = threeState.dashTimer > 0
+      ? SWIM_CONFIG.dashSpeed * (0.45 + 0.55 * (threeState.dashTimer / 1.25))
+      : SWIM_CONFIG.cruiseSpeed;
+
+    const dx = tgt.x - pos.x;
+    const dy = tgt.y - pos.y;
+    const dz = tgt.z - pos.z;
+    const dLen = Math.hypot(dx, dy, dz) || 1;
+    const desiredVx = (dx / dLen) * desiredSpeed;
+    const desiredVy = (dy / dLen) * desiredSpeed;
+    const desiredVz = (dz / dLen) * desiredSpeed * 0.4;
+
+    const steerRate = threeState.dashTimer > 0 ? 3.2 : 2.2;
+    vel.x += (desiredVx - vel.x) * Math.min(1, dt * steerRate);
+    vel.y += (desiredVy - vel.y) * Math.min(1, dt * steerRate);
+    vel.z += (desiredVz - vel.z) * Math.min(1, dt * steerRate);
+
+    pos.x += vel.x * dt;
+    pos.y += vel.y * dt;
+    pos.z += vel.z * dt;
+
+    // 邊界柔和折返
+    if (pos.x > rx) { pos.x = rx; vel.x = -Math.abs(vel.x) * 0.6; pickNewWaypoint(false); }
+    if (pos.x < -rx) { pos.x = -rx; vel.x = Math.abs(vel.x) * 0.6; pickNewWaypoint(false); }
+    if (pos.y > ry) { pos.y = ry; vel.y = -Math.abs(vel.y) * 0.6; pickNewWaypoint(false); }
+    if (pos.y < -ry) { pos.y = -ry; vel.y = Math.abs(vel.y) * 0.6; pickNewWaypoint(false); }
+
+    const speed = Math.hypot(vel.x, vel.y);
+
+    // 偶爾優雅轉身（繞脊柱 360 度翻轉一圈）
+    threeState.spinCooldown -= dt;
+    if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0) {
+      threeState.spinCooldown = 6.5 + Math.random() * 5.0;
+      threeState.spinTarget += (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
+    }
+    threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 2.4);
+
+    // 往下游時頭朝下游動（+Y 頭部對齊速度方向 atan2(-vx, vy)）
+    const targetRoll = speed > 0.12 ? Math.atan2(-vel.x, vel.y) : 0;
+    threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, targetRoll) * Math.min(1, dt * 4.2);
+
+    const sideYaw = Math.max(-0.42, Math.min(0.42, vel.x * 0.18));
+    threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 3.5);
 
     const pivot = threeState.mermaidPivot;
-    pivot.position.set(posX, posY, posZ);
+    pivot.position.set(pos.x, pos.y, pos.z);
+    pivot.rotation.set(
+      0.10 + (burst > 0 ? Math.sin(t * 9) * 0.06 : 0),
+      threeState.currentYaw + threeState.spinAngle,
+      threeState.currentRoll
+    );
 
-    // 游向哪裡身體微微側傾，同時保持臉部大部分朝向畫面讓小朋友看到表情
-    const targetYaw = Math.max(-0.58, Math.min(0.58, velX * 0.55));
-    const targetRoll = -velX * 0.26;
-    const targetPitch = 0.22 - velY * 0.18 + (burst > 0 ? Math.sin(t * 10) * 0.12 : 0);
-    pivot.rotation.set(targetPitch, targetYaw, targetRoll);
+    // 3. 骨架動畫：上半身微幅穩定、主要靠尾巴推進、雙手往前伸並滑水
+    const speedFactor = Math.max(0.65, Math.min(3.2, speed / SWIM_CONFIG.cruiseSpeed));
+    threeState.tailPhase += dt * SWIM_CONFIG.tailFreq * speedFactor;
+    threeState.armPhase += dt * (2.6 * speedFactor);
 
-    // 3. 骨架波浪游泳動畫
-    const w = t * (SWIM_CONFIG.tailFreq + (burst > 0 ? 2.4 : 0));
+    const w = threeState.tailPhase;
+    const ap = threeState.armPhase;
 
-    // 軀幹律動
-    setBoneRot("bone_0", Math.sin(w) * 0.12, 0, Math.sin(w * 0.5) * 0.06);
-    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.08, 0, 0);
-    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.07, 0, 0);
-    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.07, 0, 0);
+    // 上半身前後擺幅縮小，保持穩定優雅
+    setBoneRot("bone_0", Math.sin(w) * 0.035, 0, Math.sin(w * 0.5) * 0.025);
+    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.022, 0, 0);
+    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.018, 0, 0);
+    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.015, 0, 0);
 
-    // 頭部微微晃動看四周
-    setBoneRot("bone_4", -0.06 + Math.sin(t * 1.3) * 0.06, Math.sin(t * 0.8) * 0.12, Math.cos(t * 1.1) * 0.05);
-    setBoneRot("bone_5", Math.sin(t * 1.6) * 0.05, Math.sin(t * 0.9) * 0.14, Math.sin(t * 1.2) * 0.06);
+    // 頭部輕柔跟隨視線
+    setBoneRot("bone_4", -0.04 + Math.sin(t * 1.2) * 0.03, Math.sin(t * 0.7) * 0.08, 0);
+    setBoneRot("bone_5", Math.sin(t * 1.4) * 0.03, Math.sin(t * 0.85) * 0.10, Math.sin(t * 1.0) * 0.04);
 
-    // 魚尾海豚式波浪推進 + 左右尾鰭跟隨搖曳
-    setBoneRot("tail_0", Math.sin(w - 0.5) * 0.22, 0, Math.sin(w * 0.5 - 0.4) * 0.1);
-    setBoneRot("tail_1", Math.sin(w - 1.0) * 0.28, 0, Math.sin(w * 0.5 - 0.8) * 0.12);
-    setBoneRot("tail_2", Math.sin(w - 1.55) * 0.34, 0, Math.sin(w * 0.5 - 1.2) * 0.14);
-    setBoneRot("tail_3", Math.sin(w - 2.1) * 0.38, 0, Math.sin(w * 0.5 - 1.6) * 0.15);
-    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.32, 0.1, Math.sin(w - 2.55) * 0.12);
-    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.32, -0.1, -Math.sin(w - 2.55) * 0.12);
+    // 主要靠尾巴海豚式波浪強力游動
+    const tailAmp = 0.9 + Math.min(0.45, (speedFactor - 1) * 0.25);
+    setBoneRot("tail_0", Math.sin(w - 0.45) * 0.22 * tailAmp, 0, Math.sin(w * 0.5 - 0.4) * 0.09);
+    setBoneRot("tail_1", Math.sin(w - 0.95) * 0.32 * tailAmp, 0, Math.sin(w * 0.5 - 0.8) * 0.12);
+    setBoneRot("tail_2", Math.sin(w - 1.50) * 0.42 * tailAmp, 0, Math.sin(w * 0.5 - 1.2) * 0.14);
+    setBoneRot("tail_3", Math.sin(w - 2.05) * 0.48 * tailAmp, 0, Math.sin(w * 0.5 - 1.6) * 0.16);
+    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.42 * tailAmp, 0.10, Math.sin(w - 2.55) * 0.12);
+    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.42 * tailAmp, -0.10, -Math.sin(w - 2.55) * 0.12);
 
-    // 雙臂放鬆自然划水（從 T-pose 往下收並輕柔擺動）
-    const armWave = Math.sin(w * 0.5);
-    setBoneRot("bone_6", 0.12 + armWave * 0.12, 0.18, -0.45 - armWave * 0.14);
-    setBoneRot("bone_7", 0.08, 0.12, -0.22 - armWave * 0.12);
-    setBoneRot("bone_8", 0.12, 0.15, -0.15 - Math.sin(w * 0.5 - 0.5) * 0.14);
+    // 雙手往前伸（+Z 方向），並隨移動做蛙式滑水動作
+    const stroke = Math.sin(ap);
+    const strokeArc = Math.cos(ap);
 
-    setBoneRot("bone_13", 0.12 - armWave * 0.12, -0.18, 0.45 - armWave * 0.14);
-    setBoneRot("bone_14", 0.08, -0.12, 0.22 - armWave * 0.12);
-    setBoneRot("bone_15", 0.12, -0.15, 0.15 - Math.sin(w * 0.5 - 0.5) * 0.14);
+    // 左臂（+X 側：Y 旋轉為負值即往前伸）
+    setBoneRot("bone_6", 0.14 + stroke * 0.12, -0.82 + stroke * 0.36, -0.34 + strokeArc * 0.24);
+    setBoneRot("bone_7", 0.06, -0.24 + stroke * 0.14, -0.12 + strokeArc * 0.10);
+    setBoneRot("bone_8", 0.08, -0.20 + strokeArc * 0.14, -0.06);
+
+    // 右臂（-X 側：Y 旋轉為正值即往前伸）
+    setBoneRot("bone_13", 0.14 + stroke * 0.12, 0.82 - stroke * 0.36, 0.34 - strokeArc * 0.24);
+    setBoneRot("bone_14", 0.06, 0.24 - stroke * 0.14, 0.12 - strokeArc * 0.10);
+    setBoneRot("bone_15", 0.08, 0.20 - strokeArc * 0.14, 0.06);
+
+    // 4. 更新游動氣泡
+    updateBubbles(dt, speed);
   }
 
   function triggerHappyMermaid(mood = "sparkle", duration = 2.6) {
