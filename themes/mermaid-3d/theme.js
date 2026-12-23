@@ -29,15 +29,19 @@
   const SWIM_CONFIG = {
     fps: 30,             // 手機省電節流
     modelScale: 0.525,   // 美人魚整體縮小一半
-    cruiseSpeed: 0.78,   // 換位時的舒緩巡游速度
+    cruiseSpeed: 0.82,   // 換位時的舒緩巡游速度
     dashSpeed: 2.75,     // 點擊驚喜快速往旁邊游的速度
-    maxTurnRate: 1.25,   // 一般巡游最大轉彎角速度（rad/s，決定繞彎圓弧大小）
+    maxTurnRate: 1.30,   // 一般巡游最大轉彎角速度（rad/s，決定繞彎圓弧大小）
+    rightingTurnRate: 1.75, // 繞弧回正時的轉彎角速度
+    flipTurnRate: 2.05,  // 挺身翻轉回正時的轉彎角速度
     dashTurnRate: 3.0,   // 點擊加速時的轉彎角速度
     hoverMinSec: 3.0,    // 定點停留最短秒數
     hoverMaxSec: 5.0,    // 定點停留最長秒數
     tailFreq: 2.8,       // 尾鰭擺動頻率
     rangeX: 2.35,        // 左右游動範圍
-    rangeY: 1.65         // 上下游動範圍
+    rangeY: 1.65,        // 上下游動範圍
+    minZ: -1.45,         // 往深處游的最遠 Z（遠離鏡頭）
+    maxZ: 1.25           // 往鏡頭方向游的最近 Z（靠近鏡頭）
   };
   const OUTLINE_CONFIG = {
     enabled: true,       // 是否開啟卡通描邊線
@@ -87,24 +91,31 @@
     exprTimer: 0,
     exprSwitchDelay: 3.6,
     happyBurst: 0,
-    // 定點停留 3~5 秒 + 圓弧換位 + 點擊快速游走狀態
+    // 3D 自由游動 + 繞弧回正 / 挺身翻轉 + 定點停留 3~5 秒 + 點擊快速游走狀態
     swimMode: "hover",
     hoverTimer: 3.5,
+    rightingStyle: "arc",
+    rightingArcSign: 1,
+    rightingTimer: 0,
+    rightingElapsed: 0,
     pos: { x: 0, y: 0.2, z: -0.25 },
     vel: { x: 0, y: 0, z: 0 },
+    dir: { x: 0, y: 1, z: 0 },
+    front: { x: 0, y: 0, z: 1 },
     target: { x: 0, y: 0.2, z: -0.25 },
-    heading: 0,
     speed: 0,
     turnBend: 0,
+    archBend: 0,
     waypointTimer: 0,
-    currentRoll: 0,
-    currentYaw: 0,
-    spinAngle: 0,
-    spinTarget: 0,
+    spinRemain: 0,
     spinCooldown: 7.5,
     dashTimer: 0,
     tailPhase: 0,
     armPhase: 0,
+    _vRight: null,
+    _vUp: null,
+    _vFront: null,
+    _matBasis: null,
     // 游動氣泡粒子池
     bubbles: [],
     bubbleSpawnAcc: 0,
@@ -661,8 +672,6 @@
       const headBone = threeState.bones["bone_5"] || threeState.bones["bone_4"] || model;
       headBone.add(faceMesh);
 
-      // 使用 ZXY 旋轉順序：先自轉(Y)再微傾(X)，最後由 Z 軸對齊畫面游動方向（往下游時頭朝下）
-      mermaidPivot.rotation.order = "ZXY";
       initBubblePool(THREE, scene);
 
       threeState.THREE = THREE;
@@ -674,6 +683,10 @@
       threeState.faceCanvas = faceCanvas;
       threeState.faceCtx = faceCtx;
       threeState.faceTex = faceTex;
+      threeState._vRight = new THREE.Vector3();
+      threeState._vUp = new THREE.Vector3();
+      threeState._vFront = new THREE.Vector3();
+      threeState._matBasis = new THREE.Matrix4();
       threeState.ready = true;
       threeState.loading = false;
 
@@ -683,8 +696,8 @@
       threeState.hoverTimer =
         SWIM_CONFIG.hoverMinSec + Math.random() * (SWIM_CONFIG.hoverMaxSec - SWIM_CONFIG.hoverMinSec);
       threeState.speed = 0;
-      threeState.currentRoll = 0;
-      threeState.heading = 0;
+      threeState.dir = { x: 0, y: 1, z: 0 };
+      threeState.front = { x: 0, y: 0, z: 1 };
       handleResize();
       window.addEventListener("resize", handleResize);
       window.addEventListener("pointerdown", handlePointerDown, { passive: true });
@@ -712,34 +725,125 @@
     b.rotation.set(base.x + dx, base.y + dy, base.z + dz);
   }
 
-  function shortestAngleDiff(from, to) {
-    let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (diff < -Math.PI) diff += Math.PI * 2;
-    return diff;
+  function vec3Len(v) {
+    return Math.hypot(v.x, v.y, v.z);
   }
 
-  function getSwimBounds() {
-    const aspect = Math.min(1.45, Math.max(0.52, window.innerWidth / window.innerHeight));
+  function vec3Dot(a, b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+  }
+
+  function vec3Cross(a, b) {
     return {
-      rx: SWIM_CONFIG.rangeX * aspect,
-      ry: SWIM_CONFIG.rangeY
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
+
+  function vec3Norm(v, fallback = { x: 0, y: 1, z: 0 }) {
+    const n = vec3Len(v);
+    if (n < 1e-6) return { x: fallback.x, y: fallback.y, z: fallback.z };
+    return { x: v.x / n, y: v.y / n, z: v.z / n };
+  }
+
+  function rotateVecAxis(v, axis, angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const k = vec3Cross(axis, v);
+    const d = vec3Dot(axis, v) * (1 - c);
+    return {
+      x: v.x * c + k.x * s + axis.x * d,
+      y: v.y * c + k.y * s + axis.y * d,
+      z: v.z * c + k.z * s + axis.z * d
+    };
+  }
+
+  function rotateDirToward(cur, target, maxAngle) {
+    const a = vec3Norm(cur);
+    const b = vec3Norm(target);
+    const dot = Math.max(-1, Math.min(1, vec3Dot(a, b)));
+    const angle = Math.acos(dot);
+    if (angle < 1e-5) {
+      return { dir: b, step: 0, axis: { x: 0, y: 0, z: 1 } };
+    }
+    let axis = vec3Cross(a, b);
+    if (vec3Len(axis) < 1e-5) {
+      axis = vec3Cross(a, { x: 0, y: 0, z: 1 });
+      if (vec3Len(axis) < 1e-5) axis = { x: 1, y: 0, z: 0 };
+    }
+    axis = vec3Norm(axis, { x: 0, y: 0, z: 1 });
+    const step = Math.min(angle, maxAngle);
+    return { dir: vec3Norm(rotateVecAxis(a, axis, step)), step, axis };
+  }
+
+  function alignFrontToDesired(front, dir, desiredFront, maxRoll, prefSign = 1) {
+    // 先維持與 dir 垂直（平行移動框架，避免萬向節死鎖與突兀翻轉）
+    const dDot = vec3Dot(front, dir);
+    let f = {
+      x: front.x - dir.x * dDot,
+      y: front.y - dir.y * dDot,
+      z: front.z - dir.z * dDot
+    };
+    if (vec3Len(f) < 1e-4) {
+      f = vec3Cross({ x: 1, y: 0, z: 0 }, dir);
+      if (vec3Len(f) < 1e-4) f = vec3Cross({ x: 0, y: 1, z: 0 }, dir);
+    }
+    f = vec3Norm(f, { x: 0, y: 0, z: 1 });
+
+    const tDot = vec3Dot(desiredFront, dir);
+    const tfRaw = {
+      x: desiredFront.x - dir.x * tDot,
+      y: desiredFront.y - dir.y * tDot,
+      z: desiredFront.z - dir.z * tDot
+    };
+    if (vec3Len(tfRaw) < 0.08) return f;
+
+    const tf = vec3Norm(tfRaw, { x: 0, y: 0, z: 1 });
+    const sinA = vec3Dot(dir, vec3Cross(f, tf));
+    const cosA = Math.max(-1, Math.min(1, vec3Dot(f, tf)));
+    let err = Math.atan2(sinA, cosA);
+    if (cosA < -0.98 && Math.abs(sinA) < 0.05) {
+      err = prefSign * Math.PI;
+    }
+    const step = Math.max(-maxRoll, Math.min(maxRoll, err));
+    return vec3Norm(rotateVecAxis(f, dir, step), { x: 0, y: 0, z: 1 });
+  }
+
+  function getSwimBounds(zPos = 0) {
+    const aspect = Math.min(1.45, Math.max(0.52, window.innerWidth / window.innerHeight));
+    // 越靠近鏡頭時微微收窄 XY 範圍，避免游近時超出畫面
+    const depthScale = Math.max(0.72, Math.min(1.16, (7.2 - zPos) / 7.2));
+    return {
+      rx: SWIM_CONFIG.rangeX * aspect * depthScale,
+      ry: SWIM_CONFIG.rangeY * depthScale
     };
   }
 
   function pickNewWaypoint(initial = false) {
-    const { rx, ry } = getSwimBounds();
     const cur = threeState.pos;
-    // 傾向選離現在位置稍遠的點，讓上下俯衝與左右巡游更明顯
-    let nx = (Math.random() * 2 - 1) * rx;
-    let ny = (Math.random() * 2 - 1) * ry;
-    if (!initial && Math.hypot(nx - cur.x, ny - cur.y) < 1.2) {
-      nx = cur.x > 0 ? -rx * (0.55 + Math.random() * 0.4) : rx * (0.55 + Math.random() * 0.4);
-      ny = cur.y > 0 ? -ry * (0.45 + Math.random() * 0.45) : ry * (0.45 + Math.random() * 0.45);
+    // 立體 Z 軸目標：偶爾刻意往鏡頭方向游近，或往深處游開
+    let nz;
+    if (!initial && cur.z < 0.25 && Math.random() < 0.42) {
+      nz = 0.55 + Math.random() * (SWIM_CONFIG.maxZ - 0.55);
+    } else if (!initial && cur.z > 0.35 && Math.random() < 0.65) {
+      nz = SWIM_CONFIG.minZ + Math.random() * 0.95;
+    } else {
+      nz = SWIM_CONFIG.minZ + Math.random() * (SWIM_CONFIG.maxZ - SWIM_CONFIG.minZ);
     }
+
+    const { rx, ry } = getSwimBounds(nz);
+    let nx = (Math.random() * 2 - 1) * rx * 0.92;
+    let ny = (Math.random() * 2 - 1) * ry * 0.88;
+    if (!initial && Math.hypot(nx - cur.x, ny - cur.y, nz - cur.z) < 1.35) {
+      nx = cur.x > 0 ? -rx * (0.45 + Math.random() * 0.4) : rx * (0.45 + Math.random() * 0.4);
+      ny = cur.y > 0 ? -ry * (0.4 + Math.random() * 0.42) : ry * (0.4 + Math.random() * 0.42);
+    }
+
     threeState.target.x = nx;
     threeState.target.y = ny;
-    threeState.target.z = -0.15 - Math.random() * 0.65;
-    threeState.waypointTimer = 3.2 + Math.random() * 3.0;
+    threeState.target.z = nz;
+    threeState.waypointTimer = 4.2 + Math.random() * 2.8;
   }
 
   function initBubblePool(THREE, scene) {
@@ -845,6 +949,24 @@
       SWIM_CONFIG.hoverMinSec + Math.random() * (SWIM_CONFIG.hoverMaxSec - SWIM_CONFIG.hoverMinSec);
   }
 
+  function startRightingOrHover() {
+    const d = threeState.dir;
+    // 若已經大致朝上且沒有大幅前後俯仰，直接優雅減速停留
+    if (d.y > 0.90 && Math.abs(d.z) < 0.36) {
+      startHoverPause();
+      return;
+    }
+
+    // 否則進入「繞弧回正」或「挺身翻轉」階段，保持前進弧線、不原地硬翻
+    threeState.swimMode = "righting";
+    threeState.rightingTimer = 3.6;
+    threeState.rightingElapsed = 0;
+    threeState.rightingArcSign = threeState.pos.x >= 0 ? -1 : 1;
+
+    const canFlip = d.y < 0.05 && threeState.pos.z < SWIM_CONFIG.maxZ - 0.35;
+    threeState.rightingStyle = canFlip && Math.random() < 0.5 ? "flip" : "arc";
+  }
+
   function handlePointerDown(e) {
     if (!isThemeActive() || !threeState.ready || !threeState.mermaidPivot || !threeState.camera) return;
     if (document.body.classList.contains("midnight-lock")) return;
@@ -855,17 +977,17 @@
     const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
     if (dist > 78) return;
 
-    // 點擊到美人魚：立刻中斷停留，往另一側設定加速目標順著圓弧游走
-    const { rx, ry } = getSwimBounds();
-    const goRight = threeState.pos.x <= 0;
-    const dirX = goRight ? 1 : -1;
+    // 點擊到美人魚：立刻中斷停留或回正，往另一側與立體深度快速游走
+    const nextZ = threeState.pos.z > 0.3 ? -0.55 - Math.random() * 0.55 : 0.25 + Math.random() * 0.7;
+    const { rx, ry } = getSwimBounds(nextZ);
+    const dirX = threeState.pos.x <= 0 ? 1 : -1;
 
     threeState.swimMode = "swim";
     threeState.hoverTimer = 0;
-    threeState.heading = threeState.currentRoll;
     threeState.dashTimer = 1.45;
-    threeState.target.x = dirX * rx * (0.72 + Math.random() * 0.18);
-    threeState.target.y = Math.max(-ry * 0.72, Math.min(ry * 0.72, threeState.pos.y + (Math.random() - 0.5) * 0.75));
+    threeState.target.x = dirX * rx * (0.70 + Math.random() * 0.18);
+    threeState.target.y = Math.max(-ry * 0.72, Math.min(ry * 0.72, threeState.pos.y + (Math.random() - 0.5) * 0.8));
+    threeState.target.z = nextZ;
     threeState.waypointTimer = 2.6;
 
     // 換上開心或驚訝表情 + 噴出一串氣泡
@@ -890,101 +1012,171 @@
       updateFaceExpressionIndex(pickRandomExprIndex());
     }
 
-    // 2. 定點停留 3~5 秒 -> 圓弧游向新位置 -> 再停留 3~5 秒
-    const { rx, ry } = getSwimBounds();
+    // 2. 3D 自由巡游 -> 繞弧回正 / 挺身翻轉 -> 定點停留 3~5 秒
     const pos = threeState.pos;
     const vel = threeState.vel;
     const tgt = threeState.target;
+    let dir = threeState.dir;
+    let front = threeState.front;
+    const { rx, ry } = getSwimBounds(pos.z);
 
     if (threeState.dashTimer > 0) {
       threeState.dashTimer = Math.max(0, threeState.dashTimer - dt);
     }
 
     let bobY = 0;
+    let targetTurnBend = 0;
+    let targetArchBend = 0;
 
     if (threeState.swimMode === "hover" && threeState.dashTimer <= 0) {
       threeState.hoverTimer -= dt;
-      threeState.speed += (0 - threeState.speed) * Math.min(1, dt * 3.8);
+      threeState.speed += (0 - threeState.speed) * Math.min(1, dt * 3.6);
       vel.x *= Math.max(0, 1 - dt * 4.5);
       vel.y *= Math.max(0, 1 - dt * 4.5);
-      vel.z = 0;
+      vel.z *= Math.max(0, 1 - dt * 4.5);
 
       pos.x = Math.max(-rx, Math.min(rx, pos.x + vel.x * dt));
       pos.y = Math.max(-ry, Math.min(ry, pos.y + vel.y * dt));
+      pos.z = Math.max(SWIM_CONFIG.minZ, Math.min(SWIM_CONFIG.maxZ, pos.z + vel.z * dt));
       bobY = Math.sin(t * 2.1) * 0.045;
 
-      // 停留時身體自然轉正、輕柔微晃看鏡頭
-      threeState.turnBend += (0 - threeState.turnBend) * Math.min(1, dt * 4.0);
-      threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, 0) * Math.min(1, dt * 3.4);
-      const idleYaw = Math.sin(t * 0.85) * 0.16;
-      threeState.currentYaw += (idleYaw - threeState.currentYaw) * Math.min(1, dt * 2.6);
-      threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.6);
+      // 停留時緩慢維持直立，並輕輕左右望向鏡頭
+      const res = rotateDirToward(dir, { x: 0, y: 1, z: 0 }, 1.4 * dt);
+      dir = res.dir;
+      if (res.step > 1e-5) front = vec3Norm(rotateVecAxis(front, res.axis, res.step), { x: 0, y: 0, z: 1 });
+      const idleFront = vec3Norm({ x: Math.sin(t * 0.85) * 0.18, y: 0, z: 1 }, { x: 0, y: 0, z: 1 });
+      front = alignFrontToDesired(front, dir, idleFront, 2.0 * dt, 1);
 
       if (threeState.hoverTimer <= 0) {
         pickNewWaypoint(false);
         threeState.swimMode = "swim";
-        threeState.heading = threeState.currentRoll;
-        threeState.waypointTimer = 4.8;
+      }
+    } else if (threeState.swimMode === "righting" && threeState.dashTimer <= 0) {
+      threeState.rightingTimer -= dt;
+      threeState.rightingElapsed += dt;
+
+      let desiredDir;
+      let turnRate;
+      if (threeState.rightingStyle === "flip") {
+        // 挺身翻轉：先往鏡頭前上方挺身拉起，再優雅收成直立
+        if (dir.y < 0.25 && threeState.rightingElapsed < 1.15) {
+          desiredDir = vec3Norm({ x: threeState.rightingArcSign * 0.12, y: 0.22, z: 1.0 });
+        } else {
+          desiredDir = { x: 0, y: 1, z: 0 };
+        }
+        turnRate = SWIM_CONFIG.flipTurnRate;
+      } else {
+        // 繞弧回正：朝畫面內側拉出圓滑 J 形／U 形弧線，一路游回正上方
+        if (dir.y < 0.22) {
+          desiredDir = vec3Norm({ x: threeState.rightingArcSign * 0.96, y: 0.36, z: 0.14 });
+        } else {
+          desiredDir = { x: 0, y: 1, z: 0 };
+        }
+        turnRate = SWIM_CONFIG.rightingTurnRate;
+      }
+
+      const res = rotateDirToward(dir, desiredDir, turnRate * dt);
+      dir = res.dir;
+      if (res.step > 1e-5) {
+        front = vec3Norm(rotateVecAxis(front, res.axis, res.step), { x: 0, y: 0, z: 1 });
+        const rightAxis = vec3Norm(vec3Cross(dir, front), { x: 1, y: 0, z: 0 });
+        const normStep = res.step / Math.max(1e-4, turnRate * dt);
+        targetTurnBend = Math.max(-1, Math.min(1, vec3Dot(res.axis, front) * normStep));
+        targetArchBend = Math.max(-1, Math.min(1, vec3Dot(res.axis, rightAxis) * normStep));
+      }
+
+      // 身體順著翻轉慢慢轉回面向鏡頭（+Z）
+      const rollRate = threeState.rightingStyle === "flip"
+        ? (dir.y > 0.1 ? 2.6 : 1.0)
+        : 2.0;
+      front = alignFrontToDesired(front, dir, { x: 0, y: 0, z: 1 }, rollRate * dt, threeState.rightingArcSign);
+
+      // 邊繞弧邊緩慢減速，不會原地急停
+      const upFactor = Math.max(0, dir.y);
+      const targetSpd = 0.64 * (1 - 0.72 * upFactor * upFactor);
+      threeState.speed += (targetSpd - threeState.speed) * Math.min(1, dt * 3.0);
+
+      vel.x = dir.x * threeState.speed;
+      vel.y = dir.y * threeState.speed;
+      vel.z = dir.z * threeState.speed;
+      pos.x = Math.max(-rx * 1.05, Math.min(rx * 1.05, pos.x + vel.x * dt));
+      pos.y = Math.max(-ry * 1.05, Math.min(ry * 1.05, pos.y + vel.y * dt));
+      pos.z = Math.max(SWIM_CONFIG.minZ, Math.min(SWIM_CONFIG.maxZ, pos.z + vel.z * dt));
+
+      if ((dir.y > 0.965 && front.z > 0.90) || threeState.rightingTimer <= 0) {
+        startHoverPause();
       }
     } else {
       threeState.waypointTimer -= dt;
-      const distToTarget = Math.hypot(tgt.x - pos.x, tgt.y - pos.y);
+      const dx = tgt.x - pos.x;
+      const dy = tgt.y - pos.y;
+      const dz = tgt.z - pos.z;
+      const distToTarget = Math.hypot(dx, dy, dz);
 
-      if (threeState.dashTimer <= 0 && (distToTarget < 0.36 || threeState.waypointTimer <= 0)) {
-        startHoverPause();
+      if (threeState.dashTimer <= 0 && (distToTarget < 0.44 || threeState.waypointTimer <= 0)) {
+        startRightingOrHover();
       } else {
         const desiredSpeed = threeState.dashTimer > 0
           ? SWIM_CONFIG.cruiseSpeed + (SWIM_CONFIG.dashSpeed - SWIM_CONFIG.cruiseSpeed) * (threeState.dashTimer / 1.45)
           : SWIM_CONFIG.cruiseSpeed;
         threeState.speed += (desiredSpeed - threeState.speed) * Math.min(1, dt * 3.2);
 
-        // 計算目標方向角（+Y 頭部朝向目標：atan2(-dx, dy)）
-        const dx = tgt.x - pos.x;
-        const dy = tgt.y - pos.y;
-        const desiredHeading = Math.atan2(-dx, dy);
-        const angleDiff = shortestAngleDiff(threeState.heading, desiredHeading);
-
-        const maxTurn = (threeState.dashTimer > 0 ? SWIM_CONFIG.dashTurnRate : SWIM_CONFIG.maxTurnRate) * dt;
-        const appliedTurn = Math.max(-maxTurn, Math.min(maxTurn, angleDiff));
-        threeState.heading += appliedTurn;
-
-        const normalizedTurn = maxTurn > 0 ? appliedTurn / maxTurn : 0;
-        threeState.turnBend += (normalizedTurn - threeState.turnBend) * Math.min(1, dt * 4.5);
-
-        vel.x = -Math.sin(threeState.heading) * threeState.speed;
-        vel.y = Math.cos(threeState.heading) * threeState.speed;
-        vel.z = (tgt.z - pos.z) * 0.6;
-
-        pos.x = Math.max(-rx * 1.02, Math.min(rx * 1.02, pos.x + vel.x * dt));
-        pos.y = Math.max(-ry * 1.02, Math.min(ry * 1.02, pos.y + vel.y * dt));
-        pos.z += vel.z * dt;
-
-        // 偶爾在順暢平游時優雅轉身一圈
-        threeState.spinCooldown -= dt;
-        if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0 && Math.abs(angleDiff) < 0.7) {
-          threeState.spinCooldown = 9.0 + Math.random() * 5.0;
-          threeState.spinTarget += (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
+        const desiredDir = vec3Norm({ x: dx, y: dy, z: dz }, dir);
+        const turnRate = threeState.dashTimer > 0 ? SWIM_CONFIG.dashTurnRate : SWIM_CONFIG.maxTurnRate;
+        const res = rotateDirToward(dir, desiredDir, turnRate * dt);
+        dir = res.dir;
+        if (res.step > 1e-5) {
+          front = vec3Norm(rotateVecAxis(front, res.axis, res.step), { x: 0, y: 0, z: 1 });
+          const rightAxis = vec3Norm(vec3Cross(dir, front), { x: 1, y: 0, z: 0 });
+          const normStep = res.step / Math.max(1e-4, turnRate * dt);
+          targetTurnBend = Math.max(-1, Math.min(1, vec3Dot(res.axis, front) * normStep));
+          targetArchBend = Math.max(-1, Math.min(1, vec3Dot(res.axis, rightAxis) * normStep));
         }
-        threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.45);
 
-        threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, threeState.heading) * Math.min(1, dt * 6.5);
-        const sideYaw = Math.max(-0.34, Math.min(0.34, vel.x * 0.25));
-        threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 2.8);
+        // 偶爾在順暢巡游時繞脊柱做一圈 3D 優雅轉身
+        threeState.spinCooldown -= dt;
+        if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0 && Math.abs(threeState.spinRemain) < 0.05) {
+          threeState.spinCooldown = 8.5 + Math.random() * 5.0;
+          threeState.spinRemain = (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
+        }
+        if (Math.abs(threeState.spinRemain) > 0.02) {
+          const spinStep = Math.sign(threeState.spinRemain) * Math.min(Math.abs(threeState.spinRemain), 2.4 * dt);
+          threeState.spinRemain -= spinStep;
+          front = vec3Norm(rotateVecAxis(front, dir, spinStep), { x: 0, y: 0, z: 1 });
+        } else {
+          // 游動時臉部溫和傾向鏡頭（往鏡頭游時自然呈微微俯游姿態）
+          const desiredFront = vec3Norm({ x: dir.x * 0.25, y: 0.12, z: 1.0 }, { x: 0, y: 0, z: 1 });
+          front = alignFrontToDesired(front, dir, desiredFront, 1.8 * dt, 1);
+        }
+
+        vel.x = dir.x * threeState.speed;
+        vel.y = dir.y * threeState.speed;
+        vel.z = dir.z * threeState.speed;
+        pos.x = Math.max(-rx * 1.04, Math.min(rx * 1.04, pos.x + vel.x * dt));
+        pos.y = Math.max(-ry * 1.04, Math.min(ry * 1.04, pos.y + vel.y * dt));
+        pos.z = Math.max(SWIM_CONFIG.minZ, Math.min(SWIM_CONFIG.maxZ, pos.z + vel.z * dt));
       }
     }
+
+    threeState.dir = dir;
+    threeState.front = front;
+    threeState.turnBend += (targetTurnBend - threeState.turnBend) * Math.min(1, dt * 4.5);
+    threeState.archBend += (targetArchBend - threeState.archBend) * Math.min(1, dt * 4.5);
 
     const speed = threeState.speed;
     const isHovering = threeState.swimMode === "hover" && threeState.dashTimer <= 0;
 
+    // 透過 3D 正交基底建立四元數：完全無萬向節死鎖，支援任意方向與 3D 挺身翻轉
     const pivot = threeState.mermaidPivot;
     pivot.position.set(pos.x, pos.y + bobY, pos.z);
-    pivot.rotation.set(
-      -0.04 + (burst > 0 ? Math.sin(t * 7) * 0.03 : 0),
-      threeState.currentYaw + threeState.spinAngle,
-      threeState.currentRoll
-    );
+    threeState._vUp.set(dir.x, dir.y, dir.z).normalize();
+    threeState._vFront.set(front.x, front.y, front.z).normalize();
+    threeState._vRight.crossVectors(threeState._vUp, threeState._vFront).normalize();
+    threeState._vFront.crossVectors(threeState._vRight, threeState._vUp).normalize();
+    threeState._matBasis.makeBasis(threeState._vRight, threeState._vUp, threeState._vFront);
+    pivot.quaternion.setFromRotationMatrix(threeState._matBasis);
 
-    // 3. 骨架動畫：停留時輕柔漂浮擺尾，游動時尾巴推進並順著弧線彎曲
+    // 3. 骨架動畫：停留時輕柔漂浮擺尾，游動與翻轉時尾巴推進並順著 3D 弧度彎曲挺身
     const speedFactor = isHovering
       ? 0.42
       : Math.max(0.75, Math.min(2.6, speed / SWIM_CONFIG.cruiseSpeed));
@@ -994,25 +1186,27 @@
     const w = threeState.tailPhase;
     const ap = threeState.armPhase;
     const bend = threeState.turnBend;
+    const arch = threeState.archBend;
 
-    // 上半身前後擺幅小，左右隨轉彎微微順勢彎曲
-    setBoneRot("bone_0", Math.sin(w) * 0.025, 0, bend * 0.08);
-    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.018, 0, bend * 0.06);
-    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.014, 0, bend * 0.05);
-    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.012, 0, bend * 0.04);
+    // 上半身前後擺幅小，隨 3D 轉彎／挺身翻轉微微順勢彎曲
+    setBoneRot("bone_0", Math.sin(w) * 0.025 + arch * 0.09, 0, bend * 0.08);
+    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.018 + arch * 0.07, 0, bend * 0.06);
+    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.014 + arch * 0.06, 0, bend * 0.05);
+    setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.012 + arch * 0.05, 0, bend * 0.04);
 
-    // 頭抬高一點（-X 仰角），讓臉部表情直面向鏡頭
-    setBoneRot("bone_4", -0.16 + Math.sin(t * 1.0) * 0.02, Math.sin(t * 0.65) * 0.05, bend * 0.06);
-    setBoneRot("bone_5", -0.14 + Math.sin(t * 1.2) * 0.02, Math.sin(t * 0.75) * 0.05, bend * 0.05);
+    // 頭抬高一點（-X 仰角），往鏡頭方向游時也自然抬頭看鏡頭
+    const camLookPitch = dir.z > 0.25 ? -dir.z * 0.18 : 0;
+    setBoneRot("bone_4", -0.16 + camLookPitch + Math.sin(t * 1.0) * 0.02, Math.sin(t * 0.65) * 0.05, bend * 0.06);
+    setBoneRot("bone_5", -0.14 + camLookPitch + Math.sin(t * 1.2) * 0.02, Math.sin(t * 0.75) * 0.05, bend * 0.05);
 
-    // 魚尾波浪推進（停留時幅度收斂為悠閒慢擺）
+    // 魚尾波浪推進（結合側彎與挺身弧度）
     const tailAmp = isHovering ? 0.55 : (0.85 + Math.min(0.45, (speedFactor - 1) * 0.25));
-    setBoneRot("tail_0", Math.sin(w - 0.45) * 0.20 * tailAmp, 0, -bend * 0.14 + Math.sin(w * 0.5 - 0.4) * 0.05);
-    setBoneRot("tail_1", Math.sin(w - 0.95) * 0.30 * tailAmp, 0, -bend * 0.18 + Math.sin(w * 0.5 - 0.8) * 0.07);
-    setBoneRot("tail_2", Math.sin(w - 1.50) * 0.38 * tailAmp, 0, -bend * 0.20 + Math.sin(w * 0.5 - 1.2) * 0.09);
-    setBoneRot("tail_3", Math.sin(w - 2.05) * 0.44 * tailAmp, 0, -bend * 0.22 + Math.sin(w * 0.5 - 1.6) * 0.10);
-    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.38 * tailAmp, 0.10, -bend * 0.16 + Math.sin(w - 2.55) * 0.10);
-    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.38 * tailAmp, -0.10, -bend * 0.16 - Math.sin(w - 2.55) * 0.10);
+    setBoneRot("tail_0", Math.sin(w - 0.45) * 0.20 * tailAmp - arch * 0.14, 0, -bend * 0.14 + Math.sin(w * 0.5 - 0.4) * 0.05);
+    setBoneRot("tail_1", Math.sin(w - 0.95) * 0.30 * tailAmp - arch * 0.18, 0, -bend * 0.18 + Math.sin(w * 0.5 - 0.8) * 0.07);
+    setBoneRot("tail_2", Math.sin(w - 1.50) * 0.38 * tailAmp - arch * 0.20, 0, -bend * 0.20 + Math.sin(w * 0.5 - 1.2) * 0.09);
+    setBoneRot("tail_3", Math.sin(w - 2.05) * 0.44 * tailAmp - arch * 0.22, 0, -bend * 0.22 + Math.sin(w * 0.5 - 1.6) * 0.10);
+    setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.38 * tailAmp - arch * 0.14, 0.10, -bend * 0.16 + Math.sin(w - 2.55) * 0.10);
+    setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.38 * tailAmp - arch * 0.14, -0.10, -bend * 0.16 - Math.sin(w - 2.55) * 0.10);
 
     // 雙手往前、往外斜舉不穿插身體；游泳時往前往上伸展再往外划水
     const swimWeight = isHovering ? 0 : 1;
