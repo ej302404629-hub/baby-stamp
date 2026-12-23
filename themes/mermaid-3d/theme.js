@@ -11,18 +11,19 @@
   // 可自由微調的 3D 美人魚與臉部表情膜參數（之後要改都很方便）
   // =========================================================
   const FACE_MEMBRANE_CONFIG = {
-    // 依 mermaid.glb 的 bone_5 局部座標量測結果配置（放大外擴均勻佈滿臉部）
+    // 依 mermaid.glb 的 bone_5 局部座標量測結果配置（配合方法 2 自動等比例置中）
     centerX: -0.006,
     centerY: 0.146,
-    width: 0.39,
-    height: 0.23,
+    width: 0.36,
+    height: 0.24,
+    scale: 0.92, // 單一整體縮放倍率（不變形，調小 < 0.92、調大 > 0.92）
     // 貼合臉部曲面的多項式係數與前推距離（避免 z-fighting 破面）
     zBase: 0.1866,
     zSlopeX: -0.0404,
     zSlopeY: 0.9776,
     curveX: -2.1839,
     curveY: -2.8280,
-    zOffset: 0.018 // 往前微浮 1.8cm，確保外擴後仍服貼不穿模
+    zOffset: 0.020 // 往前微浮 2.0cm，確保兩頰邊緣服貼不穿模
   };
 
   const SWIM_CONFIG = {
@@ -42,6 +43,19 @@
     enabled: true,       // 是否開啟卡通描邊線
     color: "#1e3a5f",    // 深海墨藍邊框（也可改 "#2c2238" 或 "#000000"）
     thickness: 0.024     // 邊框粗細（加粗一倍）
+  };
+  const CERAMIC_MATERIAL_CONFIG = {
+    roughness: 0.24,          // 陶瓷基底粗糙度（越小越光滑）
+    clearcoat: 1.0,           // 外層釉面光澤強度（0 ~ 1）
+    clearcoatRoughness: 0.06, // 釉面高光銳利度（越小反光越亮越銳利）
+    ior: 1.52,                // 瓷釉折射率
+    reflectivity: 0.9,        // 反射強度
+    envMapIntensity: 0.85,    // 環境柔光箱反射強度
+    exposure: 1.05,           // 整體亮度曝光
+    hemiIntensity: 0.95,      // 上下環境補光強度
+    keyIntensity: 1.55,       // 主光強度
+    fillIntensity: 0.45,      // 暗面冷色柔補光強度
+    rimIntensity: 0.85        // 背面邊緣高光強度
   };
 
   let frameSeq = 0;
@@ -68,6 +82,7 @@
     faceTex: null,
     faceAtlasImg: null,
     faceAtlasLoaded: false,
+    faceAtlasMeta: null,
     exprIndex: 0,
     exprTimer: 0,
     exprSwitchDelay: 3.6,
@@ -225,10 +240,61 @@
   // =========================================================
   // 去背表情圖集貼圖切換（image/facial/001.png，3x3 共 9 種表情）
   // =========================================================
+  function analyzeFaceAtlas(img) {
+    const { cols, rows, count } = FACE_ATLAS_GRID;
+    const cw = img.naturalWidth / cols;
+    const ch = img.naturalHeight / rows;
+    const scanCanvas = document.createElement("canvas");
+    scanCanvas.width = img.naturalWidth;
+    scanCanvas.height = img.naturalHeight;
+    const sCtx = scanCanvas.getContext("2d");
+    sCtx.drawImage(img, 0, 0);
+
+    const cells = [];
+    let maxW = 1;
+    let maxH = 1;
+    try {
+      for (let i = 0; i < count; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x0 = Math.floor(col * cw);
+        const y0 = Math.floor(row * ch);
+        const w = Math.floor(cw);
+        const h = Math.floor(ch);
+        const trim = Math.floor(Math.min(w, h) * 0.02);
+        const data = sCtx.getImageData(x0, y0, w, h).data;
+
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = trim; y < h - trim; y++) {
+          for (let x = trim; x < w - trim; x++) {
+            if (data[(y * w + x) * 4 + 3] > 20) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        const hasContent = maxX >= minX && maxY >= minY;
+        const sw = hasContent ? (maxX - minX + 1) : (w - trim * 2);
+        const sh = hasContent ? (maxY - minY + 1) : (h - trim * 2);
+        const sx = hasContent ? (x0 + minX) : (x0 + trim);
+        const sy = hasContent ? (y0 + minY) : (y0 + trim);
+        cells.push({ sx, sy, sw, sh });
+        if (sw > maxW) maxW = sw;
+        if (sh > maxH) maxH = sh;
+      }
+    } catch (e) {
+      return null;
+    }
+    return { cells, maxW, maxH };
+  }
+
   function loadFaceAtlas() {
     if (threeState.faceAtlasImg) return;
     const img = new Image();
     img.onload = () => {
+      threeState.faceAtlasMeta = analyzeFaceAtlas(img);
       threeState.faceAtlasLoaded = true;
       updateFaceExpressionIndex(threeState.exprIndex);
     };
@@ -254,28 +320,49 @@
     if (!threeState.faceCtx || !threeState.faceTex || !threeState.faceAtlasLoaded || !threeState.faceAtlasImg) return;
 
     const img = threeState.faceAtlasImg;
-    const cols = FACE_ATLAS_GRID.cols;
-    const rows = FACE_ATLAS_GRID.rows;
-    const cellW = img.naturalWidth / cols;
-    const cellH = img.naturalHeight / rows;
-    const col = safeIdx % cols;
-    const row = Math.floor(safeIdx / cols);
-    // 略微內縮裁切邊緣，避免鄰格像素滲出
-    const trimX = cellW * 0.02;
-    const trimY = cellH * 0.02;
+    const cfg = FACE_MEMBRANE_CONFIG;
+    const scaleFactor = cfg.scale ?? 0.92;
+    const meta = threeState.faceAtlasMeta;
+    const faceCtx = threeState.faceCtx;
+    faceCtx.clearRect(0, 0, 512, 512);
 
-    threeState.faceCtx.clearRect(0, 0, 512, 512);
-    threeState.faceCtx.drawImage(
-      img,
-      col * cellW + trimX,
-      row * cellH + trimY,
-      cellW - trimX * 2,
-      cellH - trimY * 2,
-      0,
-      0,
-      512,
-      512
-    );
+    if (meta && meta.cells && meta.cells[safeIdx]) {
+      const cell = meta.cells[safeIdx];
+      // 依透明膜實際寬高比等比例繪製，保持五官 1:1 不變形並自動置中
+      const sharedScale = Math.min(
+        (cfg.width * scaleFactor) / meta.maxW,
+        (cfg.height * scaleFactor) / meta.maxH
+      );
+      const dw = (cell.sw * sharedScale / cfg.width) * 512;
+      const dh = (cell.sh * sharedScale / cfg.height) * 512;
+      faceCtx.drawImage(img, cell.sx, cell.sy, cell.sw, cell.sh, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+    } else {
+      // 若環境無法讀取像素（例如受限跨域），退回均分裁切並保持原圖比例
+      const cols = FACE_ATLAS_GRID.cols;
+      const rows = FACE_ATLAS_GRID.rows;
+      const cellW = img.naturalWidth / cols;
+      const cellH = img.naturalHeight / rows;
+      const col = safeIdx % cols;
+      const row = Math.floor(safeIdx / cols);
+      const trimX = cellW * 0.02;
+      const trimY = cellH * 0.02;
+      const sw = cellW - trimX * 2;
+      const sh = cellH - trimY * 2;
+      const sharedScale = Math.min((cfg.width * scaleFactor) / sw, (cfg.height * scaleFactor) / sh);
+      const dw = (sw * sharedScale / cfg.width) * 512;
+      const dh = (sh * sharedScale / cfg.height) * 512;
+      faceCtx.drawImage(
+        img,
+        col * cellW + trimX,
+        row * cellH + trimY,
+        sw,
+        sh,
+        (512 - dw) / 2,
+        (512 - dh) / 2,
+        dw,
+        dh
+      );
+    }
     threeState.faceTex.needsUpdate = true;
   }
 
@@ -374,30 +461,68 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = CERAMIC_MATERIAL_CONFIG.exposure;
       renderer.shadowMap.enabled = false;
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 40);
       camera.position.set(0, 0, 7.2);
 
-      // 明亮柔和的水下卡通打光（搭配一階明暗 Toon 材質）
-      const ambientLight = new THREE.AmbientLight(0xffffff, 1.35);
-      scene.add(ambientLight);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 2.35);
-      dirLight.position.set(2.2, 3.6, 5.0);
-      scene.add(dirLight);
+      // 程序化柔和攝影棚環境貼圖（免外部檔案，讓陶瓷釉面產生滑順亮麗的弧形反光）
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envCanvas = document.createElement("canvas");
+      envCanvas.width = 512;
+      envCanvas.height = 256;
+      const ec = envCanvas.getContext("2d");
+      const envBgGrad = ec.createLinearGradient(0, 0, 0, 256);
+      envBgGrad.addColorStop(0.0, "#9ab8c8");
+      envBgGrad.addColorStop(0.5, "#6c8391");
+      envBgGrad.addColorStop(1.0, "#8c7d88");
+      ec.fillStyle = envBgGrad;
+      ec.fillRect(0, 0, 512, 256);
 
-      // 一階明暗面（2-Tone）漸層貼圖：暗面維持清透不黯淡，亮面飽滿明亮
-      const toonGradientData = new Uint8Array([
-        158, 158, 158, 255,
-        255, 255, 255, 255
-      ]);
-      const toonGradientMap = new THREE.DataTexture(toonGradientData, 2, 1, THREE.RGBAFormat);
-      toonGradientMap.minFilter = THREE.NearestFilter;
-      toonGradientMap.magFilter = THREE.NearestFilter;
-      toonGradientMap.generateMipmaps = false;
-      toonGradientMap.needsUpdate = true;
+      const drawSoftbox = (cx, cy, rx, ry, alpha) => {
+        const maxR = Math.max(rx, ry);
+        const g = ec.createRadialGradient(cx, cy, maxR * 0.08, cx, cy, maxR);
+        g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        g.addColorStop(0.55, `rgba(255, 255, 255, ${alpha * 0.55})`);
+        g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ec.save();
+        ec.translate(cx, cy);
+        ec.scale(rx / maxR, ry / maxR);
+        ec.beginPath();
+        ec.arc(0, 0, maxR, 0, Math.PI * 2);
+        ec.fillStyle = g;
+        ec.fill();
+        ec.restore();
+      };
+      drawSoftbox(256, 36, 155, 38, 0.98);
+      drawSoftbox(146, 86, 76, 52, 0.92);
+      drawSoftbox(382, 92, 64, 46, 0.78);
+      drawSoftbox(256, 198, 140, 34, 0.42);
+
+      const envTex = new THREE.CanvasTexture(envCanvas);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.colorSpace = THREE.SRGBColorSpace;
+      const envRT = pmrem.fromEquirectangular(envTex);
+      scene.environment = envRT.texture;
+      envTex.dispose();
+      pmrem.dispose();
+
+      // 明亮柔和三點打光（讓陶瓷公仔暗面粉嫩通透、亮面溫潤有立體感）
+      const hemiLight = new THREE.HemisphereLight(0xf5fcff, 0xffeef6, CERAMIC_MATERIAL_CONFIG.hemiIntensity);
+      scene.add(hemiLight);
+      const keyLight = new THREE.DirectionalLight(0xffffff, CERAMIC_MATERIAL_CONFIG.keyIntensity);
+      keyLight.position.set(2.4, 3.8, 5.2);
+      scene.add(keyLight);
+      const fillLight = new THREE.DirectionalLight(0xe0f7ff, CERAMIC_MATERIAL_CONFIG.fillIntensity);
+      fillLight.position.set(-3.2, 1.0, 3.6);
+      scene.add(fillLight);
+      const rimLight = new THREE.DirectionalLight(0xffffff, CERAMIC_MATERIAL_CONFIG.rimIntensity);
+      rimLight.position.set(0.0, 2.2, -4.2);
+      scene.add(rimLight);
 
       // 外層 Pivot 用來控制整隻美人魚在畫面中自由游動
       const mermaidPivot = new THREE.Group();
@@ -410,7 +535,7 @@
 
       const model = gltf.scene;
       const outlineTargets = [];
-      // 轉換為一階明暗 Toon 卡通材質
+      // 轉換為陶瓷光澤 3D 材質（MeshPhysicalMaterial + Clearcoat 釉面）
       model.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = false;
@@ -423,10 +548,16 @@
               map.colorSpace = THREE.SRGBColorSpace;
               map.needsUpdate = true;
             }
-            return new THREE.MeshToonMaterial({
+            return new THREE.MeshPhysicalMaterial({
               map,
               color: 0xffffff,
-              gradientMap: toonGradientMap,
+              roughness: CERAMIC_MATERIAL_CONFIG.roughness,
+              metalness: 0.0,
+              clearcoat: CERAMIC_MATERIAL_CONFIG.clearcoat,
+              clearcoatRoughness: CERAMIC_MATERIAL_CONFIG.clearcoatRoughness,
+              ior: CERAMIC_MATERIAL_CONFIG.ior,
+              reflectivity: CERAMIC_MATERIAL_CONFIG.reflectivity,
+              envMapIntensity: CERAMIC_MATERIAL_CONFIG.envMapIntensity,
               side: THREE.DoubleSide,
               vertexColors: false
             });
