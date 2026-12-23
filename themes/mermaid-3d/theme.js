@@ -3,6 +3,9 @@
 
   const THEME_ID = "mermaid-3d";
   const MODEL_URL = "themes/mermaid-3d/mermaid.glb";
+  const FACE_ATLAS_URL = "image/facial/001.png";
+  const FACE_ATLAS_GRID = { cols: 3, rows: 3, count: 9 };
+  const HAPPY_EXPR_INDICES = [0, 1, 2, 3, 7, 8];
 
   // =========================================================
   // 可自由微調的 3D 美人魚與臉部表情膜參數（之後要改都很方便）
@@ -25,10 +28,12 @@
   const SWIM_CONFIG = {
     fps: 30,             // 手機省電節流
     modelScale: 0.525,   // 美人魚整體縮小一半
-    cruiseSpeed: 0.58,   // 舒緩自然的一般巡游速度
+    cruiseSpeed: 0.78,   // 換位時的舒緩巡游速度
     dashSpeed: 2.75,     // 點擊驚喜快速往旁邊游的速度
-    maxTurnRate: 1.15,   // 一般巡游最大轉彎角速度（rad/s，決定繞彎圓弧大小）
+    maxTurnRate: 1.25,   // 一般巡游最大轉彎角速度（rad/s，決定繞彎圓弧大小）
     dashTurnRate: 3.0,   // 點擊加速時的轉彎角速度
+    hoverMinSec: 3.0,    // 定點停留最短秒數
+    hoverMaxSec: 5.0,    // 定點停留最長秒數
     tailFreq: 2.8,       // 尾鰭擺動頻率
     rangeX: 2.35,        // 左右游動範圍
     rangeY: 1.65         // 上下游動範圍
@@ -61,20 +66,23 @@
     faceCanvas: null,
     faceCtx: null,
     faceTex: null,
-    exprState: "smile",
+    faceAtlasImg: null,
+    faceAtlasLoaded: false,
+    exprIndex: 0,
     exprTimer: 0,
-    blinkTimer: 2.8,
-    isBlinking: false,
+    exprSwitchDelay: 3.6,
     happyBurst: 0,
-    // 自由游動、圓弧轉向與點擊加速狀態
+    // 定點停留 3~5 秒 + 圓弧換位 + 點擊快速游走狀態
+    swimMode: "hover",
+    hoverTimer: 3.5,
     pos: { x: 0, y: 0.2, z: -0.25 },
-    vel: { x: 0.5, y: 0.15, z: 0 },
-    target: { x: 1.4, y: -0.6, z: -0.25 },
-    heading: -Math.PI * 0.4,
-    speed: 0.58,
+    vel: { x: 0, y: 0, z: 0 },
+    target: { x: 0, y: 0.2, z: -0.25 },
+    heading: 0,
+    speed: 0,
     turnBend: 0,
     waypointTimer: 0,
-    currentRoll: -Math.PI * 0.4,
+    currentRoll: 0,
     currentYaw: 0,
     spinAngle: 0,
     spinTarget: 0,
@@ -215,127 +223,60 @@
   }
 
   // =========================================================
-  // 動態 SVG 臉部表情繪製器（日系 Q 版紫眸風格，放大外擴平均分佈）
+  // 去背表情圖集貼圖切換（image/facial/001.png，3x3 共 9 種表情）
   // =========================================================
-  function buildExpressionSVG(mood, blink) {
-    const defs = `
-      <defs>
-        <linearGradient id="mmEyeIris" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#2e1042"/>
-          <stop offset="48%" stop-color="#6b21a8"/>
-          <stop offset="85%" stop-color="#c084fc"/>
-          <stop offset="100%" stop-color="#f3e8ff"/>
-        </linearGradient>
-        <radialGradient id="mmBlushGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ff7aa8" stop-opacity="0.62"/>
-          <stop offset="100%" stop-color="#ff7aa8" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-    `;
-
-    // 外擴的雙頰紅暈 + 日系可愛斜線 ///
-    const blush = `
-      <g>
-        <ellipse cx="78" cy="336" rx="46" ry="26" fill="url(#mmBlushGrad)"/>
-        <path d="M58 342 L66 328 M72 344 L80 330 M86 342 L94 328" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
-        <ellipse cx="434" cy="336" rx="46" ry="26" fill="url(#mmBlushGrad)"/>
-        <path d="M418 342 L426 328 M432 344 L440 330 M446 342 L454 328" stroke="#f43f5e" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
-      </g>
-    `;
-
-    // 細緻小眉毛
-    const brows = `
-      <path d="M84 128 Q126 108 168 124" fill="none" stroke="#8b3a62" stroke-width="8" stroke-linecap="round"/>
-      <path d="M344 124 Q386 108 428 128" fill="none" stroke="#8b3a62" stroke-width="8" stroke-linecap="round"/>
-    `;
-
-    const drawBigPurpleEye = (cx, isRight, isSparkle) => {
-      const dir = isRight ? 1 : -1;
-      const hiX = cx - 22 * dir;
-      const smallX = cx + 22 * dir;
-      const lashOuter1 = `M${cx + 46 * dir} 198 Q${cx + 70 * dir} 184 ${cx + 76 * dir} 166`;
-      const lashOuter2 = `M${cx + 52 * dir} 218 Q${cx + 72 * dir} 210 ${cx + 78 * dir} 196`;
-      const starHi = isSparkle
-        ? `<path d="M${cx} 186 L${cx + 10} 214 L${cx + 36} 224 L${cx + 10} 234 L${cx} 262 L${cx - 10} 234 L${cx - 36} 224 L${cx - 10} 214 Z" fill="#ffffff"/>`
-        : `<ellipse cx="${hiX}" cy="200" rx="19" ry="22" fill="#ffffff"/>`;
-
-      return `
-        <g>
-          <ellipse cx="${cx}" cy="236" rx="58" ry="68" fill="#ffffff" stroke="#3b1636" stroke-width="7"/>
-          <ellipse cx="${cx}" cy="240" rx="51" ry="61" fill="url(#mmEyeIris)"/>
-          <ellipse cx="${cx}" cy="244" rx="27" ry="33" fill="#230b33"/>
-          <ellipse cx="${cx}" cy="280" rx="34" ry="14" fill="#e9d5ff" opacity="0.55"/>
-          ${starHi}
-          <circle cx="${smallX}" cy="268" r="10" fill="#ffffff"/>
-          <circle cx="${cx + 10 * dir}" cy="192" r="5" fill="#ffffff" opacity="0.9"/>
-          <path d="M${cx - 58 * dir} 226 Q${cx} 142 ${cx + 60 * dir} 218" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
-          <path d="${lashOuter1}" fill="none" stroke="#3b1636" stroke-width="10" stroke-linecap="round"/>
-          <path d="${lashOuter2}" fill="none" stroke="#3b1636" stroke-width="8" stroke-linecap="round"/>
-        </g>
-      `;
-    };
-
-    let eyes = "";
-    let mouth = "";
-
-    if (blink) {
-      eyes = `
-        <path d="M72 246 Q128 282 184 246" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
-        <path d="M328 246 Q384 282 440 246" fill="none" stroke="#3b1636" stroke-width="15" stroke-linecap="round"/>
-      `;
-    } else if (mood === "sparkle") {
-      eyes = drawBigPurpleEye(128, false, true) + drawBigPurpleEye(384, true, true);
-    } else if (mood === "happy") {
-      eyes = `
-        <path d="M72 254 Q128 190 184 254" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
-        <path d="M328 254 Q384 190 440 254" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
-      `;
-    } else if (mood === "wink") {
-      eyes =
-        drawBigPurpleEye(128, false, false) +
-        `<path d="M328 246 Q384 202 440 246" fill="none" stroke="#3b1636" stroke-width="16" stroke-linecap="round"/>
-         <path d="M432 234 L452 218" fill="none" stroke="#3b1636" stroke-width="9" stroke-linecap="round"/>`;
-    } else {
-      eyes = drawBigPurpleEye(128, false, false) + drawBigPurpleEye(384, true, false);
-    }
-
-    if (mood === "sparkle" || mood === "happy" || mood === "smile") {
-      // 參考附圖的可愛張口 D 型甜笑
-      mouth = `
-        <path d="M212 346 Q256 352 300 346 Q296 416 256 416 Q216 416 212 346 Z" fill="#f43f5e" stroke="#4a1830" stroke-width="7.5" stroke-linejoin="round"/>
-        <ellipse cx="256" cy="392" rx="28" ry="15" fill="#fda4af"/>
-      `;
-    } else if (mood === "sing") {
-      mouth = `
-        <ellipse cx="256" cy="378" rx="25" ry="30" fill="#f43f5e" stroke="#4a1830" stroke-width="7.5"/>
-        <ellipse cx="256" cy="392" rx="16" ry="10" fill="#fda4af"/>
-      `;
-    } else {
-      mouth = `
-        <path d="M220 356 Q256 392 292 354" fill="none" stroke="#4a1830" stroke-width="10" stroke-linecap="round"/>
-      `;
-    }
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-      ${defs}
-      ${blush}
-      ${brows}
-      ${eyes}
-      ${mouth}
-    </svg>`;
-  }
-
-  function updateFaceExpressionTexture(mood, blink) {
-    if (!threeState.faceCtx || !threeState.faceTex) return;
-    const svgStr = buildExpressionSVG(mood, blink);
+  function loadFaceAtlas() {
+    if (threeState.faceAtlasImg) return;
     const img = new Image();
     img.onload = () => {
-      if (!threeState.faceCtx || !threeState.faceTex) return;
-      threeState.faceCtx.clearRect(0, 0, 512, 512);
-      threeState.faceCtx.drawImage(img, 0, 0, 512, 512);
-      threeState.faceTex.needsUpdate = true;
+      threeState.faceAtlasLoaded = true;
+      updateFaceExpressionIndex(threeState.exprIndex);
     };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+    img.onerror = () => {
+      console.warn(`[${THEME_ID}] 表情圖集載入失敗：${FACE_ATLAS_URL}`);
+    };
+    img.src = FACE_ATLAS_URL;
+    threeState.faceAtlasImg = img;
+  }
+
+  function pickRandomExprIndex(pool = null) {
+    const list = Array.isArray(pool) && pool.length > 0
+      ? pool
+      : Array.from({ length: FACE_ATLAS_GRID.count }, (_, i) => i);
+    const filtered = list.filter((i) => i !== threeState.exprIndex);
+    const candidates = filtered.length > 0 ? filtered : list;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function updateFaceExpressionIndex(index) {
+    const safeIdx = ((Math.floor(Number(index) || 0) % FACE_ATLAS_GRID.count) + FACE_ATLAS_GRID.count) % FACE_ATLAS_GRID.count;
+    threeState.exprIndex = safeIdx;
+    if (!threeState.faceCtx || !threeState.faceTex || !threeState.faceAtlasLoaded || !threeState.faceAtlasImg) return;
+
+    const img = threeState.faceAtlasImg;
+    const cols = FACE_ATLAS_GRID.cols;
+    const rows = FACE_ATLAS_GRID.rows;
+    const cellW = img.naturalWidth / cols;
+    const cellH = img.naturalHeight / rows;
+    const col = safeIdx % cols;
+    const row = Math.floor(safeIdx / cols);
+    // 略微內縮裁切邊緣，避免鄰格像素滲出
+    const trimX = cellW * 0.02;
+    const trimY = cellH * 0.02;
+
+    threeState.faceCtx.clearRect(0, 0, 512, 512);
+    threeState.faceCtx.drawImage(
+      img,
+      col * cellW + trimX,
+      row * cellH + trimY,
+      cellW - trimX * 2,
+      cellH - trimY * 2,
+      0,
+      0,
+      512,
+      512
+    );
+    threeState.faceTex.needsUpdate = true;
   }
 
   // 建立服貼在美人魚臉上的彎曲透明膜網格（位於 bone_5 局部空間）
@@ -587,8 +528,14 @@
       threeState.ready = true;
       threeState.loading = false;
 
-      updateFaceExpressionTexture("smile", false);
-      pickNewWaypoint(true);
+      loadFaceAtlas();
+      updateFaceExpressionIndex(0);
+      threeState.swimMode = "hover";
+      threeState.hoverTimer =
+        SWIM_CONFIG.hoverMinSec + Math.random() * (SWIM_CONFIG.hoverMaxSec - SWIM_CONFIG.hoverMinSec);
+      threeState.speed = 0;
+      threeState.currentRoll = 0;
+      threeState.heading = 0;
       handleResize();
       window.addEventListener("resize", handleResize);
       window.addEventListener("pointerdown", handlePointerDown, { passive: true });
@@ -743,6 +690,12 @@
     }
   }
 
+  function startHoverPause() {
+    threeState.swimMode = "hover";
+    threeState.hoverTimer =
+      SWIM_CONFIG.hoverMinSec + Math.random() * (SWIM_CONFIG.hoverMaxSec - SWIM_CONFIG.hoverMinSec);
+  }
+
   function handlePointerDown(e) {
     if (!isThemeActive() || !threeState.ready || !threeState.mermaidPivot || !threeState.camera) return;
     if (document.body.classList.contains("midnight-lock")) return;
@@ -753,18 +706,21 @@
     const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
     if (dist > 78) return;
 
-    // 點擊到美人魚：往另一側設定加速目標，順著圓弧快速游開
+    // 點擊到美人魚：立刻中斷停留，往另一側設定加速目標順著圓弧游走
     const { rx, ry } = getSwimBounds();
     const goRight = threeState.pos.x <= 0;
     const dirX = goRight ? 1 : -1;
 
+    threeState.swimMode = "swim";
+    threeState.hoverTimer = 0;
+    threeState.heading = threeState.currentRoll;
     threeState.dashTimer = 1.45;
     threeState.target.x = dirX * rx * (0.72 + Math.random() * 0.18);
     threeState.target.y = Math.max(-ry * 0.72, Math.min(ry * 0.72, threeState.pos.y + (Math.random() - 0.5) * 0.75));
-    threeState.waypointTimer = 2.4;
+    threeState.waypointTimer = 2.6;
 
-    // 換上俏皮表情 + 噴出一串氣泡
-    triggerHappyMermaid(Math.random() < 0.5 ? "wink" : "sparkle", 2.0);
+    // 換上開心或驚訝表情 + 噴出一串氣泡
+    triggerHappyMermaid("dash", 2.2);
     for (let i = 0; i < 9; i++) {
       spawnBubble(threeState.pos, 2.0);
     }
@@ -777,31 +733,15 @@
       threeState.happyBurst = Math.max(0, threeState.happyBurst - dt);
     }
 
-    // 1. 動態 SVG 臉部表情與自然眨眼
-    threeState.blinkTimer -= dt;
-    if (threeState.blinkTimer <= 0) {
-      if (!threeState.isBlinking) {
-        threeState.isBlinking = true;
-        threeState.blinkTimer = 0.14;
-        updateFaceExpressionTexture(threeState.exprState, true);
-      } else {
-        threeState.isBlinking = false;
-        threeState.blinkTimer = 2.6 + Math.random() * 2.4;
-        updateFaceExpressionTexture(threeState.exprState, false);
-      }
-    }
-
+    // 1. 表情圖集隨機切換（每 3~5 秒隨機換一個表情）
     threeState.exprTimer += dt;
-    if (burst <= 0 && threeState.exprTimer > 5.5) {
+    if (burst <= 0 && threeState.exprTimer >= threeState.exprSwitchDelay) {
       threeState.exprTimer = 0;
-      const moods = ["smile", "happy", "wink", "sing", "sparkle"];
-      threeState.exprState = moods[Math.floor(Math.random() * moods.length)];
-      if (!threeState.isBlinking) {
-        updateFaceExpressionTexture(threeState.exprState, false);
-      }
+      threeState.exprSwitchDelay = 3.0 + Math.random() * 2.0;
+      updateFaceExpressionIndex(pickRandomExprIndex());
     }
 
-    // 2. 圓弧導引游動（固定朝身體前方推進 + 限制轉彎角速度，優雅繞彎不甩尾）
+    // 2. 定點停留 3~5 秒 -> 圓弧游向新位置 -> 再停留 3~5 秒
     const { rx, ry } = getSwimBounds();
     const pos = threeState.pos;
     const vel = threeState.vel;
@@ -811,73 +751,94 @@
       threeState.dashTimer = Math.max(0, threeState.dashTimer - dt);
     }
 
-    threeState.waypointTimer -= dt;
-    const distToTarget = Math.hypot(tgt.x - pos.x, tgt.y - pos.y);
-    const nearEdge = Math.abs(pos.x) > rx * 0.88 || Math.abs(pos.y) > ry * 0.88;
-    if (threeState.dashTimer <= 0 && (distToTarget < 0.55 || threeState.waypointTimer <= 0 || nearEdge)) {
-      if (nearEdge) {
-        // 靠近邊界時先溫和指向畫面內側，讓美人魚自然劃圓弧繞回來
-        tgt.x = -Math.sign(pos.x || 1) * rx * (0.35 + Math.random() * 0.35);
-        tgt.y = -Math.sign(pos.y || 1) * ry * (0.25 + Math.random() * 0.4);
-        threeState.waypointTimer = 3.0;
-      } else {
+    let bobY = 0;
+
+    if (threeState.swimMode === "hover" && threeState.dashTimer <= 0) {
+      threeState.hoverTimer -= dt;
+      threeState.speed += (0 - threeState.speed) * Math.min(1, dt * 3.8);
+      vel.x *= Math.max(0, 1 - dt * 4.5);
+      vel.y *= Math.max(0, 1 - dt * 4.5);
+      vel.z = 0;
+
+      pos.x = Math.max(-rx, Math.min(rx, pos.x + vel.x * dt));
+      pos.y = Math.max(-ry, Math.min(ry, pos.y + vel.y * dt));
+      bobY = Math.sin(t * 2.1) * 0.045;
+
+      // 停留時身體自然轉正、輕柔微晃看鏡頭
+      threeState.turnBend += (0 - threeState.turnBend) * Math.min(1, dt * 4.0);
+      threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, 0) * Math.min(1, dt * 3.4);
+      const idleYaw = Math.sin(t * 0.85) * 0.16;
+      threeState.currentYaw += (idleYaw - threeState.currentYaw) * Math.min(1, dt * 2.6);
+      threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.6);
+
+      if (threeState.hoverTimer <= 0) {
         pickNewWaypoint(false);
+        threeState.swimMode = "swim";
+        threeState.heading = threeState.currentRoll;
+        threeState.waypointTimer = 4.8;
+      }
+    } else {
+      threeState.waypointTimer -= dt;
+      const distToTarget = Math.hypot(tgt.x - pos.x, tgt.y - pos.y);
+
+      if (threeState.dashTimer <= 0 && (distToTarget < 0.36 || threeState.waypointTimer <= 0)) {
+        startHoverPause();
+      } else {
+        const desiredSpeed = threeState.dashTimer > 0
+          ? SWIM_CONFIG.cruiseSpeed + (SWIM_CONFIG.dashSpeed - SWIM_CONFIG.cruiseSpeed) * (threeState.dashTimer / 1.45)
+          : SWIM_CONFIG.cruiseSpeed;
+        threeState.speed += (desiredSpeed - threeState.speed) * Math.min(1, dt * 3.2);
+
+        // 計算目標方向角（+Y 頭部朝向目標：atan2(-dx, dy)）
+        const dx = tgt.x - pos.x;
+        const dy = tgt.y - pos.y;
+        const desiredHeading = Math.atan2(-dx, dy);
+        const angleDiff = shortestAngleDiff(threeState.heading, desiredHeading);
+
+        const maxTurn = (threeState.dashTimer > 0 ? SWIM_CONFIG.dashTurnRate : SWIM_CONFIG.maxTurnRate) * dt;
+        const appliedTurn = Math.max(-maxTurn, Math.min(maxTurn, angleDiff));
+        threeState.heading += appliedTurn;
+
+        const normalizedTurn = maxTurn > 0 ? appliedTurn / maxTurn : 0;
+        threeState.turnBend += (normalizedTurn - threeState.turnBend) * Math.min(1, dt * 4.5);
+
+        vel.x = -Math.sin(threeState.heading) * threeState.speed;
+        vel.y = Math.cos(threeState.heading) * threeState.speed;
+        vel.z = (tgt.z - pos.z) * 0.6;
+
+        pos.x = Math.max(-rx * 1.02, Math.min(rx * 1.02, pos.x + vel.x * dt));
+        pos.y = Math.max(-ry * 1.02, Math.min(ry * 1.02, pos.y + vel.y * dt));
+        pos.z += vel.z * dt;
+
+        // 偶爾在順暢平游時優雅轉身一圈
+        threeState.spinCooldown -= dt;
+        if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0 && Math.abs(angleDiff) < 0.7) {
+          threeState.spinCooldown = 9.0 + Math.random() * 5.0;
+          threeState.spinTarget += (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
+        }
+        threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.45);
+
+        threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, threeState.heading) * Math.min(1, dt * 6.5);
+        const sideYaw = Math.max(-0.34, Math.min(0.34, vel.x * 0.25));
+        threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 2.8);
       }
     }
 
-    const desiredSpeed = threeState.dashTimer > 0
-      ? SWIM_CONFIG.cruiseSpeed + (SWIM_CONFIG.dashSpeed - SWIM_CONFIG.cruiseSpeed) * (threeState.dashTimer / 1.45)
-      : SWIM_CONFIG.cruiseSpeed;
-    threeState.speed += (desiredSpeed - threeState.speed) * Math.min(1, dt * 3.0);
-
-    // 計算目標方向角（+Y 頭部朝向目標：atan2(-dx, dy)）
-    const dx = tgt.x - pos.x;
-    const dy = tgt.y - pos.y;
-    const desiredHeading = Math.atan2(-dx, dy);
-    const angleDiff = shortestAngleDiff(threeState.heading, desiredHeading);
-
-    const maxTurn = (threeState.dashTimer > 0 ? SWIM_CONFIG.dashTurnRate : SWIM_CONFIG.maxTurnRate) * dt;
-    const appliedTurn = Math.max(-maxTurn, Math.min(maxTurn, angleDiff));
-    threeState.heading += appliedTurn;
-
-    // 紀錄轉彎弧度，讓身體與魚尾順著轉彎方向自然彎曲
-    const normalizedTurn = maxTurn > 0 ? appliedTurn / maxTurn : 0;
-    threeState.turnBend += (normalizedTurn - threeState.turnBend) * Math.min(1, dt * 4.5);
-
-    // 永遠沿著目前頭朝向（-sin(h), cos(h)）前進
-    vel.x = -Math.sin(threeState.heading) * threeState.speed;
-    vel.y = Math.cos(threeState.heading) * threeState.speed;
-    vel.z = (tgt.z - pos.z) * 0.6;
-
-    pos.x = Math.max(-rx * 1.05, Math.min(rx * 1.05, pos.x + vel.x * dt));
-    pos.y = Math.max(-ry * 1.05, Math.min(ry * 1.05, pos.y + vel.y * dt));
-    pos.z += vel.z * dt;
-
     const speed = threeState.speed;
-
-    // 偶爾在順暢平游時優雅轉身一圈（避開急轉彎時）
-    threeState.spinCooldown -= dt;
-    if (threeState.spinCooldown <= 0 && threeState.dashTimer <= 0 && Math.abs(angleDiff) < 0.7) {
-      threeState.spinCooldown = 8.5 + Math.random() * 5.5;
-      threeState.spinTarget += (Math.random() < 0.5 ? 1 : -1) * Math.PI * 2;
-    }
-    threeState.spinAngle += (threeState.spinTarget - threeState.spinAngle) * Math.min(1, dt * 1.45);
-
-    // Z 軸直接平滑貼合前進方向（往下游頭自然朝下），Y 軸輕微側傾朝向鏡頭
-    threeState.currentRoll += shortestAngleDiff(threeState.currentRoll, threeState.heading) * Math.min(1, dt * 6.5);
-    const sideYaw = Math.max(-0.34, Math.min(0.34, vel.x * 0.25));
-    threeState.currentYaw += (sideYaw - threeState.currentYaw) * Math.min(1, dt * 2.8);
+    const isHovering = threeState.swimMode === "hover" && threeState.dashTimer <= 0;
 
     const pivot = threeState.mermaidPivot;
-    pivot.position.set(pos.x, pos.y, pos.z);
+    pivot.position.set(pos.x, pos.y + bobY, pos.z);
     pivot.rotation.set(
       0.08 + (burst > 0 ? Math.sin(t * 7) * 0.04 : 0),
       threeState.currentYaw + threeState.spinAngle,
       threeState.currentRoll
     );
 
-    // 3. 骨架動畫：上半身穩定、主要靠尾巴推進、轉彎時身體順著弧線彎曲
-    const speedFactor = Math.max(0.75, Math.min(2.6, speed / SWIM_CONFIG.cruiseSpeed));
+    // 3. 骨架動畫：停留時輕柔漂浮擺尾，游動時尾巴推進並順著弧線彎曲
+    const speedFactor = isHovering
+      ? 0.42
+      : Math.max(0.75, Math.min(2.6, speed / SWIM_CONFIG.cruiseSpeed));
     threeState.tailPhase += dt * SWIM_CONFIG.tailFreq * speedFactor;
     threeState.armPhase += dt * (2.0 * speedFactor);
 
@@ -886,17 +847,17 @@
     const bend = threeState.turnBend;
 
     // 上半身前後擺幅小，左右隨轉彎微微順勢彎曲
-    setBoneRot("bone_0", Math.sin(w) * 0.03, 0, bend * 0.08);
-    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.02, 0, bend * 0.06);
-    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.015, 0, bend * 0.05);
+    setBoneRot("bone_0", Math.sin(w) * 0.025, 0, bend * 0.08);
+    setBoneRot("bone_1", Math.sin(w - 0.35) * 0.018, 0, bend * 0.06);
+    setBoneRot("bone_2", Math.sin(w - 0.65) * 0.014, 0, bend * 0.05);
     setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.012, 0, bend * 0.04);
 
-    // 頭部輕柔看向前進方向
+    // 頭部輕柔看向前方
     setBoneRot("bone_4", -0.04 + Math.sin(t * 1.0) * 0.025, Math.sin(t * 0.65) * 0.07, bend * 0.08);
     setBoneRot("bone_5", Math.sin(t * 1.2) * 0.025, Math.sin(t * 0.75) * 0.08, bend * 0.06);
 
-    // 魚尾海豚式波浪推進 + 順著轉彎弧度微彎
-    const tailAmp = 0.85 + Math.min(0.45, (speedFactor - 1) * 0.25);
+    // 魚尾波浪推進（停留時幅度收斂為悠閒慢擺）
+    const tailAmp = isHovering ? 0.55 : (0.85 + Math.min(0.45, (speedFactor - 1) * 0.25));
     setBoneRot("tail_0", Math.sin(w - 0.45) * 0.20 * tailAmp, 0, -bend * 0.14 + Math.sin(w * 0.5 - 0.4) * 0.05);
     setBoneRot("tail_1", Math.sin(w - 0.95) * 0.30 * tailAmp, 0, -bend * 0.18 + Math.sin(w * 0.5 - 0.8) * 0.07);
     setBoneRot("tail_2", Math.sin(w - 1.50) * 0.38 * tailAmp, 0, -bend * 0.20 + Math.sin(w * 0.5 - 1.2) * 0.09);
@@ -904,9 +865,10 @@
     setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.38 * tailAmp, 0.10, -bend * 0.16 + Math.sin(w - 2.55) * 0.10);
     setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.38 * tailAmp, -0.10, -bend * 0.16 - Math.sin(w - 2.55) * 0.10);
 
-    // 雙手往前伸（+Z 方向），隨游速舒緩滑水
-    const stroke = Math.sin(ap);
-    const strokeArc = Math.cos(ap);
+    // 雙手往前伸（+Z 方向），停留時輕飄、移動時舒緩滑水
+    const armAmp = isHovering ? 0.45 : 1.0;
+    const stroke = Math.sin(ap) * armAmp;
+    const strokeArc = Math.cos(ap) * armAmp;
 
     setBoneRot("bone_6", 0.14 + stroke * 0.11, -0.82 + stroke * 0.34, -0.34 + strokeArc * 0.22);
     setBoneRot("bone_7", 0.06, -0.24 + stroke * 0.13, -0.12 + strokeArc * 0.09);
@@ -916,16 +878,15 @@
     setBoneRot("bone_14", 0.06, 0.24 - stroke * 0.13, 0.12 - strokeArc * 0.09);
     setBoneRot("bone_15", 0.08, 0.20 - strokeArc * 0.13, 0.06);
 
-    // 4. 更新游動氣泡
-    updateBubbles(dt, speed);
+    // 4. 更新游動氣泡（停留時稀疏，游得越快越多）
+    updateBubbles(dt, isHovering ? 0.05 : speed);
   }
 
   function triggerHappyMermaid(mood = "sparkle", duration = 2.6) {
     threeState.happyBurst = duration;
-    threeState.exprState = mood;
     threeState.exprTimer = 0;
-    threeState.isBlinking = false;
-    updateFaceExpressionTexture(mood, false);
+    const pool = mood === "dash" ? [3, 7, 8, 0] : HAPPY_EXPR_INDICES;
+    updateFaceExpressionIndex(pickRandomExprIndex(pool));
   }
 
   function stopAnimLoop() {
