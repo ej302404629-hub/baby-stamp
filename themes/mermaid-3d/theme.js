@@ -13,9 +13,9 @@
   const FACE_MEMBRANE_CONFIG = {
     // 依 mermaid.glb 的 bone_5 局部座標量測結果配置（放大外擴均勻佈滿臉部）
     centerX: -0.006,
-    centerY: 0.140,
+    centerY: 0.146,
     width: 0.39,
-    height: 0.22,
+    height: 0.23,
     // 貼合臉部曲面的多項式係數與前推距離（避免 z-fighting 破面）
     zBase: 0.1866,
     zSlopeX: -0.0404,
@@ -381,6 +381,24 @@
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 40);
       camera.position.set(0, 0, 7.2);
 
+      // 明亮柔和的水下卡通打光（搭配一階明暗 Toon 材質）
+      const ambientLight = new THREE.AmbientLight(0xffffff, 1.35);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 2.35);
+      dirLight.position.set(2.2, 3.6, 5.0);
+      scene.add(dirLight);
+
+      // 一階明暗面（2-Tone）漸層貼圖：暗面維持清透不黯淡，亮面飽滿明亮
+      const toonGradientData = new Uint8Array([
+        158, 158, 158, 255,
+        255, 255, 255, 255
+      ]);
+      const toonGradientMap = new THREE.DataTexture(toonGradientData, 2, 1, THREE.RGBAFormat);
+      toonGradientMap.minFilter = THREE.NearestFilter;
+      toonGradientMap.magFilter = THREE.NearestFilter;
+      toonGradientMap.generateMipmaps = false;
+      toonGradientMap.needsUpdate = true;
+
       // 外層 Pivot 用來控制整隻美人魚在畫面中自由游動
       const mermaidPivot = new THREE.Group();
       scene.add(mermaidPivot);
@@ -392,7 +410,7 @@
 
       const model = gltf.scene;
       const outlineTargets = [];
-      // 轉換為無光影卡通材質
+      // 轉換為一階明暗 Toon 卡通材質
       model.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = false;
@@ -405,12 +423,12 @@
               map.colorSpace = THREE.SRGBColorSpace;
               map.needsUpdate = true;
             }
-            return new THREE.MeshBasicMaterial({
+            return new THREE.MeshToonMaterial({
               map,
               color: 0xffffff,
+              gradientMap: toonGradientMap,
               side: THREE.DoubleSide,
-              vertexColors: false,
-              toneMapped: false
+              vertexColors: false
             });
           });
           obj.material = Array.isArray(obj.material) ? newMats : newMats[0];
@@ -830,7 +848,7 @@
     const pivot = threeState.mermaidPivot;
     pivot.position.set(pos.x, pos.y + bobY, pos.z);
     pivot.rotation.set(
-      0.08 + (burst > 0 ? Math.sin(t * 7) * 0.04 : 0),
+      -0.04 + (burst > 0 ? Math.sin(t * 7) * 0.03 : 0),
       threeState.currentYaw + threeState.spinAngle,
       threeState.currentRoll
     );
@@ -840,7 +858,7 @@
       ? 0.42
       : Math.max(0.75, Math.min(2.6, speed / SWIM_CONFIG.cruiseSpeed));
     threeState.tailPhase += dt * SWIM_CONFIG.tailFreq * speedFactor;
-    threeState.armPhase += dt * (2.0 * speedFactor);
+    threeState.armPhase += dt * (2.2 * speedFactor);
 
     const w = threeState.tailPhase;
     const ap = threeState.armPhase;
@@ -852,9 +870,9 @@
     setBoneRot("bone_2", Math.sin(w - 0.65) * 0.014, 0, bend * 0.05);
     setBoneRot("bone_3", -Math.sin(w - 0.9) * 0.012, 0, bend * 0.04);
 
-    // 頭部輕柔看向前方
-    setBoneRot("bone_4", -0.04 + Math.sin(t * 1.0) * 0.025, Math.sin(t * 0.65) * 0.07, bend * 0.08);
-    setBoneRot("bone_5", Math.sin(t * 1.2) * 0.025, Math.sin(t * 0.75) * 0.08, bend * 0.06);
+    // 頭抬高一點（-X 仰角），讓臉部表情直面向鏡頭
+    setBoneRot("bone_4", -0.16 + Math.sin(t * 1.0) * 0.02, Math.sin(t * 0.65) * 0.05, bend * 0.06);
+    setBoneRot("bone_5", -0.14 + Math.sin(t * 1.2) * 0.02, Math.sin(t * 0.75) * 0.05, bend * 0.05);
 
     // 魚尾波浪推進（停留時幅度收斂為悠閒慢擺）
     const tailAmp = isHovering ? 0.55 : (0.85 + Math.min(0.45, (speedFactor - 1) * 0.25));
@@ -865,18 +883,23 @@
     setBoneRot("tail_fin_L", Math.sin(w - 2.55) * 0.38 * tailAmp, 0.10, -bend * 0.16 + Math.sin(w - 2.55) * 0.10);
     setBoneRot("tail_fin_R", Math.sin(w - 2.55) * 0.38 * tailAmp, -0.10, -bend * 0.16 - Math.sin(w - 2.55) * 0.10);
 
-    // 雙手往前伸（+Z 方向），停留時輕飄、移動時舒緩滑水
-    const armAmp = isHovering ? 0.45 : 1.0;
-    const stroke = Math.sin(ap) * armAmp;
-    const strokeArc = Math.cos(ap) * armAmp;
+    // 雙手往前、往外斜舉不穿插身體；游泳時往前往上伸展再往外划水
+    const swimWeight = isHovering ? 0 : 1;
+    const reach = Math.sin(ap);      // +1 往前往上伸展、-1 往外划開
+    const liftArc = Math.cos(ap);
+    const armFwd = (0.36 + swimWeight * 0.14) + reach * (isHovering ? 0.08 : 0.26);
+    const armLift = (0.52 + swimWeight * 0.16) + reach * (isHovering ? 0.09 : 0.24) + liftArc * (isHovering ? 0.04 : 0.10);
+    const armPitch = -0.14 - swimWeight * 0.08 - reach * (isHovering ? 0.04 : 0.12);
 
-    setBoneRot("bone_6", 0.14 + stroke * 0.11, -0.82 + stroke * 0.34, -0.34 + strokeArc * 0.22);
-    setBoneRot("bone_7", 0.06, -0.24 + stroke * 0.13, -0.12 + strokeArc * 0.09);
-    setBoneRot("bone_8", 0.08, -0.20 + strokeArc * 0.13, -0.06);
+    // 左臂（+X 側：-Y 往前伸、+Z 往外上方舉起）
+    setBoneRot("bone_6", armPitch, -armFwd, armLift);
+    setBoneRot("bone_7", -0.05, -0.12 - reach * (isHovering ? 0.03 : 0.10), 0.16 + liftArc * (isHovering ? 0.03 : 0.08));
+    setBoneRot("bone_8", -0.04, -0.10 - liftArc * (isHovering ? 0.03 : 0.10), 0.08);
 
-    setBoneRot("bone_13", 0.14 + stroke * 0.11, 0.82 - stroke * 0.34, 0.34 - strokeArc * 0.22);
-    setBoneRot("bone_14", 0.06, 0.24 - stroke * 0.13, 0.12 - strokeArc * 0.09);
-    setBoneRot("bone_15", 0.08, 0.20 - strokeArc * 0.13, 0.06);
+    // 右臂（-X 側：+Y 往前伸、-Z 往外上方舉起）
+    setBoneRot("bone_13", armPitch, armFwd, -armLift);
+    setBoneRot("bone_14", -0.05, 0.12 + reach * (isHovering ? 0.03 : 0.10), -0.16 - liftArc * (isHovering ? 0.03 : 0.08));
+    setBoneRot("bone_15", -0.04, 0.10 + liftArc * (isHovering ? 0.03 : 0.10), -0.08);
 
     // 4. 更新游動氣泡（停留時稀疏，游得越快越多）
     updateBubbles(dt, isHovering ? 0.05 : speed);
