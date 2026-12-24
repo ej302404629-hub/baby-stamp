@@ -1922,6 +1922,30 @@
       font-size: 14px;
       cursor: pointer;
     }
+    .weekday-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .weekday-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 2px;
+      min-width: 0;
+    }
+    .weekday-chip input[type="checkbox"] {
+      margin: 0;
+    }
+    .weekday-label {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      line-height: 1.1;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
     .menu-list-btn {
       width: 100%;
       text-align: left;
@@ -5201,10 +5225,11 @@
         </div>
         <div class="form-group" id="toggle-weekday-group">
           <label class="form-label">開放星期</label>
-          <div class="checkbox-grid">
+          <div class="weekday-grid">
             ${daysOrder.map((d) => `
-              <label class="chip-check">
-                <input type="checkbox" class="toggle-wd-check" value="${d}" ${existingWeekdays.includes(d) ? "checked" : ""} /> ${WEEKDAYS[d].replace("星期", "週")}
+              <label class="chip-check weekday-chip">
+                <input type="checkbox" class="toggle-wd-check" value="${d}" ${existingWeekdays.includes(d) ? "checked" : ""} />
+                <span class="weekday-label">${WEEKDAYS[d].replace("星期", "週")}</span>
               </label>`).join("")}
           </div>
         </div>
@@ -14590,10 +14615,11 @@
         </div>
         <div class="form-group" id="weekday-group">
           <label class="form-label">開放星期</label>
-          <div class="checkbox-grid">
+          <div class="weekday-grid">
             ${daysOrder.map((d) => `
-              <label class="chip-check">
-                <input type="checkbox" class="wd-check" value="${d}" checked /> ${WEEKDAYS[d].replace("星期", "週")}
+              <label class="chip-check weekday-chip">
+                <input type="checkbox" class="wd-check" value="${d}" checked />
+                <span class="weekday-label">${WEEKDAYS[d].replace("星期", "週")}</span>
               </label>`).join("")}
           </div>
         </div>
