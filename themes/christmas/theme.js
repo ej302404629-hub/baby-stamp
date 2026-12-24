@@ -78,12 +78,80 @@
       html[data-theme="christmas"] body.main-page-active #xmas-backdrop {
         display: block;
       }
+      .xmas-aurora-layer {
+        position: absolute;
+        inset: 0 0 38% 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        mix-blend-mode: screen;
+      }
+      .xmas-aurora-ribbon {
+        position: absolute;
+        top: -18%;
+        left: -25%;
+        width: 150%;
+        height: 82%;
+        border-radius: 50%;
+        filter: blur(28px);
+        will-change: transform, opacity;
+      }
+      .xmas-aurora-a {
+        background: linear-gradient(
+          105deg,
+          transparent 8%,
+          rgba(46, 232, 165, 0.42) 32%,
+          rgba(56, 204, 240, 0.34) 56%,
+          rgba(124, 92, 255, 0.24) 76%,
+          transparent 92%
+        );
+        animation: xmasAuroraDriftA 13s ease-in-out infinite alternate;
+      }
+      .xmas-aurora-b {
+        top: -10%;
+        height: 70%;
+        background: linear-gradient(
+          78deg,
+          transparent 12%,
+          rgba(88, 245, 198, 0.36) 36%,
+          rgba(162, 114, 255, 0.32) 62%,
+          rgba(45, 212, 191, 0.26) 80%,
+          transparent 95%
+        );
+        animation: xmasAuroraDriftB 17s ease-in-out infinite alternate;
+      }
+      .xmas-aurora-c {
+        top: -24%;
+        height: 64%;
+        background: radial-gradient(
+          ellipse 60% 55% at 52% 45%,
+          rgba(74, 242, 178, 0.34) 0%,
+          rgba(64, 180, 255, 0.22) 45%,
+          transparent 75%
+        );
+        animation: xmasAuroraDriftC 11s ease-in-out infinite alternate;
+      }
+      @keyframes xmasAuroraDriftA {
+        0% { transform: translate3d(-8%, -4%, 0) skewX(-14deg) scaleY(0.88); opacity: 0.58; }
+        50% { transform: translate3d(5%, 5%, 0) skewX(8deg) scaleY(1.12); opacity: 0.92; }
+        100% { transform: translate3d(10%, -2%, 0) skewX(-6deg) scaleY(0.95); opacity: 0.68; }
+      }
+      @keyframes xmasAuroraDriftB {
+        0% { transform: translate3d(9%, 4%, 0) skewX(16deg) scaleX(0.92); opacity: 0.48; }
+        50% { transform: translate3d(-6%, -5%, 0) skewX(-10deg) scaleX(1.08); opacity: 0.85; }
+        100% { transform: translate3d(-11%, 3%, 0) skewX(12deg) scaleX(0.96); opacity: 0.55; }
+      }
+      @keyframes xmasAuroraDriftC {
+        0% { transform: translate3d(-6%, 2%, 0) scale(0.92, 0.85); opacity: 0.42; }
+        100% { transform: translate3d(8%, -4%, 0) scale(1.12, 1.15); opacity: 0.82; }
+      }
       #xmas-snow-canvas {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         display: block;
+        z-index: 1;
       }
       .xmas-bottom-scene {
         position: absolute;
@@ -419,6 +487,7 @@
 
       /* 減少動態偏好 */
       @media (prefers-reduced-motion: reduce) {
+        .xmas-aurora-ribbon,
         .xmas-twinkle,
         .xmas-twinkle-delay,
         .xmas-wreath-bell,
@@ -578,6 +647,11 @@
     backdropEl.id = "xmas-backdrop";
     backdropEl.setAttribute("aria-hidden", "true");
     backdropEl.innerHTML = `
+      <div class="xmas-aurora-layer" aria-hidden="true">
+        <div class="xmas-aurora-ribbon xmas-aurora-a"></div>
+        <div class="xmas-aurora-ribbon xmas-aurora-b"></div>
+        <div class="xmas-aurora-ribbon xmas-aurora-c"></div>
+      </div>
       <canvas id="xmas-snow-canvas"></canvas>
       <svg class="xmas-bottom-scene" viewBox="0 0 1200 110" preserveAspectRatio="none">
         <defs>
