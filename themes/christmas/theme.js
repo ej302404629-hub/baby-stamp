@@ -15,17 +15,23 @@
   let snowCtx = null;
   let snowflakes = [];
   let santaStageEl = null;
+  let sleighEl = null;
+  let sleighSantaEl = null;
   let santaActorEl = null;
   let santaGiftsLayer = null;
   let settingsObserver = null;
 
   const santaState = {
-    x: 40,
+    phase: "fly-in", // "fly-in" | "jump-off" | "walk-toss" | "return-sleigh" | "jump-on" | "fly-out" | "offscreen-wait"
+    phaseTime: 0,
+    sleighX: -200,
+    sleighY: 165,
+    sleighRot: 8,
+    landX: 160,
+    x: 160,
+    y: 0,
     dir: 1,
-    speed: 44, // px/sec（小小的慢慢跑）
-    mode: "run", // "run" | "toss"
-    timer: 3.2,
-    tossBurstLeft: 0,
+    speed: 52,
     tossCooldown: 0,
     gifts: []
   };
@@ -83,8 +89,17 @@
         right: 0;
         bottom: 0;
         width: 100%;
-        height: 170px;
+        height: 110px;
         pointer-events: none;
+      }
+      .xmas-corner-decor {
+        position: absolute;
+        left: 4px;
+        bottom: 2px;
+        width: 158px;
+        height: 120px;
+        pointer-events: none;
+        filter: drop-shadow(0 3px 6px rgba(8, 20, 36, 0.32));
       }
       .xmas-twinkle {
         animation: xmasTwinkle 2.4s ease-in-out infinite alternate;
@@ -97,13 +112,13 @@
         100% { opacity: 1; }
       }
 
-      /* 迷你聖誕老人與禮物散落層 */
+      /* 迷你聖誕老人、麋鹿雪橇與禮物散落層 */
       #xmas-santa-stage {
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 220px;
+        height: 260px;
         z-index: 12;
         pointer-events: none;
         overflow: hidden;
@@ -111,6 +126,29 @@
       }
       html[data-theme="christmas"] body.main-page-active #xmas-santa-stage {
         display: block;
+      }
+      #xmas-sleigh-rig {
+        position: absolute;
+        bottom: 4px;
+        left: 0;
+        width: 176px;
+        height: 68px;
+        will-change: transform;
+        transform-origin: center bottom;
+      }
+      #xmas-sleigh-rig.is-flying .reindeer-row-front {
+        animation: xmasReindeerGallop 0.34s ease-in-out infinite alternate;
+      }
+      #xmas-sleigh-rig.is-flying .reindeer-row-back {
+        animation: xmasReindeerGallop 0.34s ease-in-out 0.17s infinite alternate;
+      }
+      @keyframes xmasReindeerGallop {
+        0% { transform: translateY(0px) rotate(-3deg); }
+        100% { transform: translateY(-4px) rotate(3deg); }
+      }
+      .xmas-actor-hidden {
+        opacity: 0 !important;
+        visibility: hidden !important;
       }
       #xmas-santa-actor {
         position: absolute;
@@ -296,7 +334,9 @@
         #xmas-santa-actor .santa-leg-l,
         #xmas-santa-actor .santa-leg-r,
         #xmas-santa-actor .santa-arm-toss,
-        #xmas-santa-actor .santa-sack {
+        #xmas-santa-actor .santa-sack,
+        #xmas-sleigh-rig .reindeer-row-front,
+        #xmas-sleigh-rig .reindeer-row-back {
           animation: none !important;
         }
       }
@@ -440,7 +480,7 @@
     backdropEl.setAttribute("aria-hidden", "true");
     backdropEl.innerHTML = `
       <canvas id="xmas-snow-canvas"></canvas>
-      <svg class="xmas-bottom-scene" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice">
+      <svg class="xmas-bottom-scene" viewBox="0 0 1200 110" preserveAspectRatio="none">
         <defs>
           <linearGradient id="xmas_bg_hill1" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="#d7e9fb"/>
@@ -451,90 +491,8 @@
             <stop offset="100%" stop-color="#e3f0fc"/>
           </linearGradient>
         </defs>
-
-        <!-- 後層雪坡 -->
-        <path d="M0 122 Q240 78 520 116 T1200 105 L1200 170 L0 170 Z" fill="url(#xmas_bg_hill1)" opacity="0.92"/>
-
-        <!-- 左側聖誕樹群 -->
-        <g transform="translate(82, 46)">
-          <rect x="24" y="68" width="12" height="22" rx="2" fill="#5e3a22"/>
-          <polygon points="30,4 6,42 54,42" fill="#185936"/>
-          <polygon points="30,22 2,60 58,60" fill="#144d2e"/>
-          <polygon points="30,40 -2,76 62,76" fill="#0f3e25"/>
-          <polygon points="30,-4 33,3 40,3 34,7 36,14 30,10 24,14 26,7 20,3 27,3" fill="#ffd85e"/>
-          <circle cx="22" cy="34" r="3" fill="#ef4444" class="xmas-twinkle"/>
-          <circle cx="38" cy="48" r="3" fill="#ffd85e" class="xmas-twinkle-delay"/>
-          <circle cx="18" cy="64" r="3" fill="#60a5fa" class="xmas-twinkle"/>
-          <circle cx="42" cy="66" r="3" fill="#ef4444" class="xmas-twinkle-delay"/>
-        </g>
-
-        <g transform="translate(152, 70) scale(0.75)">
-          <rect x="24" y="68" width="12" height="22" rx="2" fill="#5e3a22"/>
-          <polygon points="30,6 6,42 54,42" fill="#1f6d43"/>
-          <polygon points="30,24 2,60 58,60" fill="#175936"/>
-          <polygon points="30,42 -2,76 62,76" fill="#12472b"/>
-          <circle cx="30" cy="36" r="3" fill="#ffd85e" class="xmas-twinkle-delay"/>
-          <circle cx="22" cy="58" r="3" fill="#ef4444" class="xmas-twinkle"/>
-        </g>
-
-        <!-- 左側雪人 -->
-        <g transform="translate(242, 72)">
-          <!-- 身體 -->
-          <circle cx="26" cy="58" r="20" fill="#ffffff" stroke="#cfe2f5" stroke-width="1.5"/>
-          <circle cx="26" cy="31" r="14" fill="#ffffff" stroke="#cfe2f5" stroke-width="1.5"/>
-          <!-- 樹枝手臂 -->
-          <path d="M12 46 L-2 36 M40 46 L54 35" stroke="#6c4527" stroke-width="2.6" stroke-linecap="round"/>
-          <!-- 紅圍巾 -->
-          <rect x="14" y="40" width="24" height="6" rx="3" fill="#cc1f2c"/>
-          <path d="M31 44 L36 58 L29 58 L27 45 Z" fill="#e02e3b"/>
-          <!-- 眼睛、胡蘿蔔鼻子、鈕扣 -->
-          <circle cx="21" cy="28" r="1.9" fill="#1f2937"/>
-          <circle cx="31" cy="28" r="1.9" fill="#1f2937"/>
-          <polygon points="26,31 37,33 26,35" fill="#f97316"/>
-          <circle cx="26" cy="53" r="2" fill="#1f2937"/>
-          <circle cx="26" cy="61" r="2" fill="#1f2937"/>
-          <!-- 黑色禮帽 -->
-          <rect x="14" y="16" width="24" height="3.5" rx="1.5" fill="#1e293b"/>
-          <rect x="18" y="4" width="16" height="13" rx="2" fill="#1e293b"/>
-          <rect x="18" y="13" width="16" height="3" fill="#cc1f2c"/>
-        </g>
-
-        <!-- 右側小聖誕樹與大聖誕樹 -->
-        <g transform="translate(930, 62) scale(0.82)">
-          <rect x="24" y="68" width="12" height="22" rx="2" fill="#5e3a22"/>
-          <polygon points="30,4 6,42 54,42" fill="#1e6840"/>
-          <polygon points="30,22 2,60 58,60" fill="#165433"/>
-          <polygon points="30,40 -2,76 62,76" fill="#104227"/>
-          <circle cx="25" cy="36" r="3" fill="#ffd85e" class="xmas-twinkle"/>
-          <circle cx="38" cy="54" r="3" fill="#ef4444" class="xmas-twinkle-delay"/>
-        </g>
-
-        <g transform="translate(1018, 38) scale(1.1)">
-          <rect x="24" y="68" width="12" height="22" rx="2" fill="#5e3a22"/>
-          <polygon points="30,4 6,42 54,42" fill="#185936"/>
-          <polygon points="30,22 2,60 58,60" fill="#144d2e"/>
-          <polygon points="30,40 -2,76 62,76" fill="#0f3e25"/>
-          <polygon points="30,-4 33,3 40,3 34,7 36,14 30,10 24,14 26,7 20,3 27,3" fill="#ffd85e"/>
-          <circle cx="20" cy="36" r="2.8" fill="#ffd85e" class="xmas-twinkle"/>
-          <circle cx="39" cy="46" r="2.8" fill="#ef4444" class="xmas-twinkle-delay"/>
-          <circle cx="16" cy="64" r="2.8" fill="#60a5fa" class="xmas-twinkle-delay"/>
-          <circle cx="34" cy="66" r="2.8" fill="#ffd85e" class="xmas-twinkle"/>
-        </g>
-
-        <!-- 右側小雪人 -->
-        <g transform="translate(866, 86) scale(0.78)">
-          <circle cx="26" cy="58" r="19" fill="#ffffff" stroke="#cfe2f5" stroke-width="1.5"/>
-          <circle cx="26" cy="32" r="13" fill="#ffffff" stroke="#cfe2f5" stroke-width="1.5"/>
-          <rect x="15" y="40" width="22" height="5.5" rx="2.5" fill="#1d6a40"/>
-          <circle cx="22" cy="29" r="1.8" fill="#1f2937"/>
-          <circle cx="30" cy="29" r="1.8" fill="#1f2937"/>
-          <polygon points="26,32 16,34 26,36" fill="#f97316"/>
-          <path d="M16 23 Q26 10 36 23 Z" fill="#cc1f2c"/>
-          <circle cx="26" cy="12" r="3.5" fill="#ffffff"/>
-        </g>
-
-        <!-- 前景白雪地面 -->
-        <path d="M0 144 Q300 120 620 142 T1200 134 L1200 170 L0 170 Z" fill="url(#xmas_bg_hill2)"/>
+        <path d="M0 64 Q280 28 580 58 T1200 48 L1200 110 L0 110 Z" fill="url(#xmas_bg_hill1)" opacity="0.92"/>
+        <path d="M0 84 Q340 62 680 82 T1200 76 L1200 110 L0 110 Z" fill="url(#xmas_bg_hill2)"/>
       </svg>
     `;
     document.body.appendChild(backdropEl);
@@ -575,8 +533,141 @@
     santaStageEl.id = "xmas-santa-stage";
     santaStageEl.setAttribute("aria-hidden", "true");
     santaStageEl.innerHTML = `
+      <!-- 左下角聖誕樹＋右側小雪人（永遠清晰顯示不裁切） -->
+      <svg class="xmas-corner-decor" viewBox="0 0 165 125" aria-hidden="true">
+        <!-- 聖誕樹 -->
+        <g transform="translate(8, 12)">
+          <rect x="32" y="88" width="14" height="20" rx="2.5" fill="#633a1e"/>
+          <polygon points="39,10 11,48 67,48" fill="#1e6b40"/>
+          <polygon points="39,30 5,70 73,70" fill="#175934"/>
+          <polygon points="39,50 -1,92 79,92" fill="#114628"/>
+          <!-- 樹枝積雪與金色燈串 -->
+          <path d="M22 44 Q39 51 56 44" fill="none" stroke="#f3c653" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M14 66 Q39 75 64 66" fill="none" stroke="#f3c653" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M8 88 Q39 97 70 88" fill="none" stroke="#f3c653" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- 樹頂星星 -->
+          <polygon points="39,0 42,7 50,7 44,12 46,19 39,15 32,19 34,12 28,7 36,7" fill="#ffe066"/>
+          <!-- 聖誕彩球 -->
+          <circle cx="30" cy="39" r="3.4" fill="#ef4444" class="xmas-twinkle"/>
+          <circle cx="49" cy="43" r="3.2" fill="#ffd85e" class="xmas-twinkle-delay"/>
+          <circle cx="24" cy="61" r="3.4" fill="#60a5fa" class="xmas-twinkle-delay"/>
+          <circle cx="44" cy="64" r="3.5" fill="#ef4444" class="xmas-twinkle"/>
+          <circle cx="56" cy="82" r="3.4" fill="#ffd85e" class="xmas-twinkle"/>
+          <circle cx="22" cy="83" r="3.4" fill="#ef4444" class="xmas-twinkle-delay"/>
+          <circle cx="39" cy="86" r="3.2" fill="#60a5fa" class="xmas-twinkle"/>
+        </g>
+
+        <!-- 樹右邊的小雪人 -->
+        <g transform="translate(94, 52)">
+          <!-- 雪球身體 -->
+          <circle cx="26" cy="48" r="18" fill="#ffffff" stroke="#cde2f7" stroke-width="1.5"/>
+          <circle cx="26" cy="24" r="12.5" fill="#ffffff" stroke="#cde2f7" stroke-width="1.5"/>
+          <!-- 樹枝小手 -->
+          <path d="M13 38 L2 30 M39 38 L50 29" stroke="#6c4527" stroke-width="2.3" stroke-linecap="round"/>
+          <!-- 紅圍巾 -->
+          <rect x="15" y="33" width="22" height="5.5" rx="2.7" fill="#cc1f2c"/>
+          <path d="M30 37 L35 49 L28.5 49 L26.5 38 Z" fill="#e52a38"/>
+          <!-- 五官與鈕扣 -->
+          <circle cx="21.5" cy="21.5" r="1.7" fill="#1e293b"/>
+          <circle cx="30.5" cy="21.5" r="1.7" fill="#1e293b"/>
+          <polygon points="26,24 36,26 26,28" fill="#f97316"/>
+          <circle cx="26" cy="44" r="1.8" fill="#1e293b"/>
+          <circle cx="26" cy="51" r="1.8" fill="#1e293b"/>
+          <!-- 黑色小禮帽 -->
+          <rect x="15" y="10.5" width="22" height="3.2" rx="1.4" fill="#1e293b"/>
+          <rect x="18.5" y="0.5" width="15" height="10.5" rx="1.8" fill="#1e293b"/>
+          <rect x="18.5" y="8" width="15" height="2.6" fill="#cc1f2c"/>
+        </g>
+      </svg>
+
+      <!-- 兩排麋鹿雪橇 -->
+      <div id="xmas-sleigh-rig" class="is-flying">
+        <svg viewBox="0 0 184 70" width="176" height="68" aria-hidden="true">
+          <!-- 韁繩（連到前後兩排麋鹿） -->
+          <path d="M48 34 Q82 32 106 31 M48 35 Q100 36 144 33 M48 36 Q88 41 114 40 M48 37 Q108 44 154 41" fill="none" stroke="#f3c653" stroke-width="1.15" opacity="0.88"/>
+
+          <!-- 後排麋鹿（兩隻，位置偏上偏深色呈現景深兩排感） -->
+          <g class="reindeer-row-back">
+            <!-- 後排左麋鹿 -->
+            <g transform="translate(88, 20)">
+              <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#7c4a26"/>
+              <path d="M21 11 L25 4 L29 5 L25 13 Z" fill="#7c4a26"/>
+              <ellipse cx="28" cy="5" rx="4.2" ry="2.8" fill="#7c4a26"/>
+              <path d="M25 2 L23 -4 M25 -1 L28 -3 M27 2 L29 -4" stroke="#4d2c15" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M8 18 L5 28 M12 18 L11 28 M18 18 L21 28 M21 17 L25 27" stroke="#633a1d" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <!-- 後排右麋鹿 -->
+            <g transform="translate(128, 19)">
+              <ellipse cx="14" cy="14" rx="10" ry="5.5" fill="#7c4a26"/>
+              <path d="M21 11 L25 4 L29 5 L25 13 Z" fill="#7c4a26"/>
+              <ellipse cx="28" cy="5" rx="4.2" ry="2.8" fill="#7c4a26"/>
+              <path d="M25 2 L23 -4 M25 -1 L28 -3 M27 2 L29 -4" stroke="#4d2c15" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M8 18 L5 28 M12 18 L11 28 M18 18 L21 28 M21 17 L25 27" stroke="#633a1d" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <!-- 前排麋鹿（兩隻，位置偏下偏亮色，最前方為紅鼻魯道夫） -->
+          <g class="reindeer-row-front">
+            <!-- 前排左麋鹿 -->
+            <g transform="translate(96, 30)">
+              <ellipse cx="14" cy="14" rx="10.5" ry="6" fill="#a86432"/>
+              <ellipse cx="14" cy="16" rx="6" ry="2.6" fill="#d9a87c"/>
+              <path d="M21 11 L25 3.5 L29.5 4.5 L25.5 13 Z" fill="#a86432"/>
+              <ellipse cx="28.5" cy="4.8" rx="4.5" ry="3" fill="#a86432"/>
+              <circle cx="29.5" cy="4" r="0.9" fill="#1e293b"/>
+              <path d="M25 2 L23 -4.5 M25 -1 L28 -3.5 M27 2 L29.5 -4.5" stroke="#5e3619" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M21 11 L25 13" stroke="#d62331" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="24.5" cy="13.5" r="1.4" fill="#f3c653"/>
+              <path d="M8 19 L4 30 M12 19 L11 30 M18 19 L21 30 M21 18 L26 29" stroke="#854b22" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <!-- 前排右領頭麋鹿（紅鼻子） -->
+            <g transform="translate(138, 29)">
+              <ellipse cx="14" cy="14" rx="10.5" ry="6" fill="#b46c38"/>
+              <ellipse cx="14" cy="16" rx="6" ry="2.6" fill="#e2b48a"/>
+              <path d="M21 11 L25 3.5 L29.5 4.5 L25.5 13 Z" fill="#b46c38"/>
+              <ellipse cx="28.5" cy="4.8" rx="4.5" ry="3" fill="#b46c38"/>
+              <circle cx="29.5" cy="4" r="0.9" fill="#1e293b"/>
+              <circle cx="33.2" cy="5.2" r="2" fill="#ef4444"/>
+              <path d="M25 2 L23 -4.5 M25 -1 L28 -3.5 M27 2 L29.5 -4.5" stroke="#5e3619" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M21 11 L25 13" stroke="#d62331" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="24.5" cy="13.5" r="1.4" fill="#f3c653"/>
+              <path d="M8 19 L4 30 M12 19 L11 30 M18 19 L21 30 M21 18 L26 29" stroke="#8c5024" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <!-- 雪橇本體與車上的大包袱 -->
+          <g transform="translate(2, 12)">
+            <!-- 禮物大包袱 -->
+            <path d="M12 24 C6 24, 5 35, 9 41 L26 41 C28 35, 25 24, 18 24 Z" fill="#9a5220" stroke="#6d3610" stroke-width="1.3"/>
+            <rect x="13" y="20" width="7" height="7" rx="1.2" fill="#16a34a" transform="rotate(-14 16 23)"/>
+            <rect x="18" y="18" width="7" height="7" rx="1.2" fill="#f59e0b" transform="rotate(12 21 21)"/>
+
+            <!-- 坐在雪橇裡的聖誕老人（跳下車時會隱藏） -->
+            <g id="xmas-sleigh-santa">
+              <path d="M28 24 C27 32, 27 38, 30 40 L42 40 C44 38, 44 30, 42 24 Z" fill="#d62331"/>
+              <path d="M39 27 L47 24" stroke="#d62331" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="48" cy="24" r="2.2" fill="#ffffff"/>
+              <circle cx="35" cy="18" r="6.5" fill="#ffdfc4"/>
+              <circle cx="38" cy="17.2" r="1" fill="#1e293b"/>
+              <path d="M29 19 C29 25, 34 27, 37 26 C41 25, 42 21, 40 19 Z" fill="#ffffff"/>
+              <path d="M28 14 C29 8, 39 7, 42 14 Z" fill="#d62331"/>
+              <circle cx="24" cy="15" r="2.4" fill="#ffffff"/>
+              <rect x="27.5" y="12.5" width="15.5" height="3.2" rx="1.6" fill="#ffffff"/>
+            </g>
+
+            <!-- 紅色雪橇車身與金色滑板 -->
+            <path d="M8 31 C11 45, 20 48, 38 48 L56 48 C63 48, 66 42, 65 34 L57 34 C56 39, 52 40, 46 40 L26 40 C19 40, 15 36, 13 31 Z" fill="#c81e2b" stroke="#f3c653" stroke-width="1.8" stroke-linejoin="round"/>
+            <line x1="20" y1="48" x2="20" y2="54" stroke="#f3c653" stroke-width="2.2"/>
+            <line x1="50" y1="48" x2="50" y2="54" stroke="#f3c653" stroke-width="2.2"/>
+            <path d="M8 54 L62 54 C69 54, 73 50, 74 45" fill="none" stroke="#f3c653" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
       <div id="xmas-gifts-layer"></div>
-      <div id="xmas-santa-actor" class="is-running">
+
+      <!-- 下車後左右走動灑禮物的迷你聖誕老人 -->
+      <div id="xmas-santa-actor" class="is-running xmas-actor-hidden">
         <svg viewBox="0 0 54 58" width="50" height="54" aria-hidden="true">
           <g class="santa-body-wrap">
             <!-- 大禮物包袱（背在身後） -->
@@ -611,10 +702,8 @@
 
             <!-- 頭部與鬍子 -->
             <circle cx="27" cy="18" r="8" fill="#ffdfc4"/>
-            <!-- 圓臉腮紅與眼睛 -->
             <circle cx="30.5" cy="17" r="1.2" fill="#1e293b"/>
             <circle cx="32.5" cy="19.5" r="1.5" fill="#f87171" opacity="0.65"/>
-            <!-- 蓬鬆白鬍子 -->
             <path d="M19 19 C19 27, 25 30, 29 29 C34 28, 36 23, 34 19 C32 21, 29 21, 27 20 C24 21, 21 21, 19 19 Z" fill="#ffffff"/>
             <!-- 聖誕帽 -->
             <path d="M18 14 C19 6, 31 5, 35 13 Z" fill="#d62331"/>
@@ -626,8 +715,32 @@
       </div>
     `;
     document.body.appendChild(santaStageEl);
+    sleighEl = santaStageEl.querySelector("#xmas-sleigh-rig");
+    sleighSantaEl = santaStageEl.querySelector("#xmas-sleigh-santa");
     santaActorEl = santaStageEl.querySelector("#xmas-santa-actor");
     santaGiftsLayer = santaStageEl.querySelector("#xmas-gifts-layer");
+    resetSleighCycle();
+  }
+
+  function resetSleighCycle() {
+    const w = window.innerWidth || 390;
+    santaState.phase = "fly-in";
+    santaState.phaseTime = 0;
+    santaState.landX = Math.max(122, Math.min(w - 184, w * 0.44));
+    santaState.sleighX = -195;
+    santaState.sleighY = 165;
+    santaState.sleighRot = 9;
+    santaState.x = santaState.landX + 20;
+    santaState.y = 0;
+    santaState.dir = 1;
+    santaState.tossCooldown = 0.15;
+    if (sleighEl) sleighEl.classList.add("is-flying");
+    if (sleighSantaEl) sleighSantaEl.classList.remove("xmas-actor-hidden");
+    if (santaActorEl) {
+      santaActorEl.classList.add("xmas-actor-hidden");
+      santaActorEl.classList.remove("is-tossing");
+      santaActorEl.classList.add("is-running");
+    }
   }
 
   function spawnGiftFromSanta() {
@@ -653,11 +766,11 @@
     `;
     santaGiftsLayer.appendChild(el);
 
-    const stageH = 220;
+    const stageH = 260;
     const startX = santaState.x + (santaState.dir > 0 ? 34 : 14);
-    const startY = stageH - 36;
+    const startY = stageH - 38;
     const spreadVx = (Math.random() - 0.5) * 190 + santaState.dir * 25;
-    const launchVy = -(210 + Math.random() * 115);
+    const launchVy = -(215 + Math.random() * 115);
 
     santaState.gifts.push({
       el,
@@ -666,8 +779,7 @@
       vx: spreadVx,
       vy: launchVy,
       rot: Math.random() * 360,
-      vrot: (Math.random() - 0.5) * 320,
-      life: 1
+      vrot: (Math.random() - 0.5) * 320
     });
   }
 
@@ -686,11 +798,11 @@
 
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
+    const w = window.innerWidth || 390;
+    const h = window.innerHeight || 844;
 
     // 1. 飄雪更新
     if (snowCtx && snowCanvas) {
-      const w = window.innerWidth || 390;
-      const h = window.innerHeight || 844;
       snowCtx.clearRect(0, 0, w, h);
       snowCtx.fillStyle = "#ffffff";
       for (let i = 0; i < snowflakes.length; i++) {
@@ -712,50 +824,119 @@
       snowCtx.globalAlpha = 1;
     }
 
-    // 2. 聖誕老人奔跑與停下撒禮物
-    if (santaActorEl) {
-      const maxX = Math.max(60, (window.innerWidth || 390) - 62);
-      santaState.timer -= dt;
+    // 2. 麋鹿雪橇進場 -> 跳下 -> 左右走動灑禮物 5 秒 -> 跳上雪橇飛走循環
+    if (sleighEl && santaActorEl) {
+      santaState.phaseTime += dt;
+      santaState.landX = Math.max(122, Math.min(w - 184, w * 0.44));
+      const seatX = santaState.landX + 16;
 
-      if (santaState.mode === "run") {
-        santaState.x += santaState.dir * santaState.speed * dt;
-        if (santaState.x <= 12) {
-          santaState.x = 12;
+      if (santaState.phase === "fly-in") {
+        const dur = 2.6;
+        const p = Math.min(1, santaState.phaseTime / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        santaState.sleighX = -195 + (santaState.landX + 195) * ease;
+        santaState.sleighY = 165 * Math.pow(1 - p, 2);
+        santaState.sleighRot = 10 * (1 - p);
+
+        if (p >= 1) {
+          santaState.phase = "jump-off";
+          santaState.phaseTime = 0;
+          santaState.sleighY = 0;
+          santaState.sleighRot = 0;
+          santaState.x = seatX;
           santaState.dir = 1;
-        } else if (santaState.x >= maxX) {
-          santaState.x = maxX;
+          sleighEl.classList.remove("is-flying");
+          if (sleighSantaEl) sleighSantaEl.classList.add("xmas-actor-hidden");
+          santaActorEl.classList.remove("xmas-actor-hidden");
+        }
+      } else if (santaState.phase === "jump-off") {
+        const dur = 0.55;
+        const p = Math.min(1, santaState.phaseTime / dur);
+        santaState.x = seatX + 18 * p;
+        santaState.y = (1 - p) * 20 + Math.sin(p * Math.PI) * 34;
+
+        if (p >= 1) {
+          santaState.phase = "walk-toss";
+          santaState.phaseTime = 0;
+          santaState.y = 0;
+          santaState.tossCooldown = 0.12;
+          santaActorEl.classList.add("is-running", "is-tossing");
+        }
+      } else if (santaState.phase === "walk-toss") {
+        const minWalkX = Math.max(12, santaState.landX - 95);
+        const maxWalkX = Math.min(w - 58, santaState.landX + 145);
+        santaState.x += santaState.dir * santaState.speed * dt;
+        if (santaState.x <= minWalkX) {
+          santaState.x = minWalkX;
+          santaState.dir = 1;
+        } else if (santaState.x >= maxWalkX) {
+          santaState.x = maxWalkX;
           santaState.dir = -1;
         }
 
-        if (santaState.timer <= 0) {
-          santaState.mode = "toss";
-          santaState.timer = 1.65;
-          santaState.tossBurstLeft = 4 + Math.floor(Math.random() * 3); // 每次撒 4~6 個禮物
-          santaState.tossCooldown = 0.08;
-          santaActorEl.classList.remove("is-running");
-          santaActorEl.classList.add("is-tossing");
-        }
-      } else {
         santaState.tossCooldown -= dt;
-        if (santaState.tossBurstLeft > 0 && santaState.tossCooldown <= 0) {
+        if (santaState.tossCooldown <= 0) {
           spawnGiftFromSanta();
-          santaState.tossBurstLeft -= 1;
-          santaState.tossCooldown = 0.22;
+          santaState.tossCooldown = 0.34;
         }
-        if (santaState.timer <= 0) {
-          santaState.mode = "run";
-          santaState.timer = 3.2 + Math.random() * 3.8;
-          if (Math.random() < 0.35) santaState.dir *= -1;
+
+        // 灑滿 5 秒後準備回到雪橇
+        if (santaState.phaseTime >= 5.0) {
+          santaState.phase = "return-sleigh";
+          santaState.phaseTime = 0;
           santaActorEl.classList.remove("is-tossing");
           santaActorEl.classList.add("is-running");
         }
+      } else if (santaState.phase === "return-sleigh") {
+        const targetX = seatX + 14;
+        const dx = targetX - santaState.x;
+        if (Math.abs(dx) <= 5) {
+          santaState.x = targetX;
+          santaState.phase = "jump-on";
+          santaState.phaseTime = 0;
+          santaActorEl.classList.remove("is-running");
+        } else {
+          santaState.dir = dx > 0 ? 1 : -1;
+          santaState.x += santaState.dir * 96 * dt;
+        }
+      } else if (santaState.phase === "jump-on") {
+        const dur = 0.55;
+        const p = Math.min(1, santaState.phaseTime / dur);
+        santaState.x = (seatX + 14) - 14 * p;
+        santaState.y = p * 20 + Math.sin(p * Math.PI) * 34;
+
+        if (p >= 1) {
+          santaState.phase = "fly-out";
+          santaState.phaseTime = 0;
+          santaState.y = 0;
+          santaActorEl.classList.add("xmas-actor-hidden");
+          if (sleighSantaEl) sleighSantaEl.classList.remove("xmas-actor-hidden");
+          sleighEl.classList.add("is-flying");
+        }
+      } else if (santaState.phase === "fly-out") {
+        const dur = 2.4;
+        const p = Math.min(1, santaState.phaseTime / dur);
+        const ease = p * p;
+        santaState.sleighX = santaState.landX + (w + 45 - santaState.landX) * ease;
+        santaState.sleighY = 195 * Math.pow(p, 1.8);
+        santaState.sleighRot = -16 * Math.min(1, p * 1.4);
+
+        if (p >= 1) {
+          santaState.phase = "offscreen-wait";
+          santaState.phaseTime = 0;
+        }
+      } else if (santaState.phase === "offscreen-wait") {
+        if (santaState.phaseTime >= 2.2) {
+          resetSleighCycle();
+        }
       }
 
-      santaActorEl.style.transform = `translate3d(${santaState.x.toFixed(1)}px, 0, 0) scaleX(${santaState.dir})`;
+      sleighEl.style.transform = `translate3d(${santaState.sleighX.toFixed(1)}px, ${(-santaState.sleighY).toFixed(1)}px, 0) rotate(${santaState.sleighRot.toFixed(1)}deg)`;
+      santaActorEl.style.transform = `translate3d(${santaState.x.toFixed(1)}px, ${(-santaState.y).toFixed(1)}px, 0) scaleX(${santaState.dir})`;
     }
 
     // 3. 禮物拋物線散落，落地即消失
-    const groundY = 204;
+    const groundY = 244;
     const gravity = 460;
     for (let i = santaState.gifts.length - 1; i >= 0; i--) {
       const g = santaState.gifts[i];
