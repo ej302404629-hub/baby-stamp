@@ -14,6 +14,9 @@
   let snowCanvas = null;
   let snowCtx = null;
   let snowflakes = [];
+  let auroraCanvas = null;
+  let auroraCtx = null;
+  let auroraTime = 0;
   let santaStageEl = null;
   let sleighEl = null;
   let sleighSantaEl = null;
@@ -78,77 +81,19 @@
       html[data-theme="christmas"] body.main-page-active #xmas-backdrop {
         display: block;
       }
-      .xmas-aurora-layer {
+      #xmas-aurora-canvas {
         position: absolute;
-        top: 50%;
+        top: 42%;
         left: 0;
-        right: 0;
-        bottom: 6%;
-        overflow: hidden;
+        width: 100%;
+        height: 52%;
+        display: block;
         pointer-events: none;
         z-index: 0;
         mix-blend-mode: screen;
-        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
-        mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
-      }
-      .xmas-aurora-ribbon {
-        position: absolute;
-        top: 12%;
-        left: -25%;
-        width: 150%;
-        height: 74%;
-        border-radius: 50%;
-        filter: blur(26px);
-        will-change: transform, opacity;
-      }
-      .xmas-aurora-a {
-        background: linear-gradient(
-          105deg,
-          transparent 8%,
-          rgba(46, 232, 165, 0.52) 32%,
-          rgba(56, 204, 240, 0.42) 56%,
-          rgba(124, 92, 255, 0.30) 76%,
-          transparent 92%
-        );
-        animation: xmasAuroraDriftA 13s ease-in-out infinite alternate;
-      }
-      .xmas-aurora-b {
-        top: 20%;
-        height: 66%;
-        background: linear-gradient(
-          78deg,
-          transparent 12%,
-          rgba(88, 245, 198, 0.44) 36%,
-          rgba(162, 114, 255, 0.38) 62%,
-          rgba(45, 212, 191, 0.32) 80%,
-          transparent 95%
-        );
-        animation: xmasAuroraDriftB 17s ease-in-out infinite alternate;
-      }
-      .xmas-aurora-c {
-        top: 8%;
-        height: 68%;
-        background: radial-gradient(
-          ellipse 60% 55% at 52% 45%,
-          rgba(74, 242, 178, 0.42) 0%,
-          rgba(64, 180, 255, 0.28) 45%,
-          transparent 75%
-        );
-        animation: xmasAuroraDriftC 11s ease-in-out infinite alternate;
-      }
-      @keyframes xmasAuroraDriftA {
-        0% { transform: translate3d(-8%, -4%, 0) skewX(-14deg) scaleY(0.88); opacity: 0.58; }
-        50% { transform: translate3d(5%, 5%, 0) skewX(8deg) scaleY(1.12); opacity: 0.92; }
-        100% { transform: translate3d(10%, -2%, 0) skewX(-6deg) scaleY(0.95); opacity: 0.68; }
-      }
-      @keyframes xmasAuroraDriftB {
-        0% { transform: translate3d(9%, 4%, 0) skewX(16deg) scaleX(0.92); opacity: 0.48; }
-        50% { transform: translate3d(-6%, -5%, 0) skewX(-10deg) scaleX(1.08); opacity: 0.85; }
-        100% { transform: translate3d(-11%, 3%, 0) skewX(12deg) scaleX(0.96); opacity: 0.55; }
-      }
-      @keyframes xmasAuroraDriftC {
-        0% { transform: translate3d(-6%, 2%, 0) scale(0.92, 0.85); opacity: 0.42; }
-        100% { transform: translate3d(8%, -4%, 0) scale(1.12, 1.15); opacity: 0.82; }
+        filter: blur(1.4px);
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
       }
       #xmas-snow-canvas {
         position: absolute;
@@ -492,7 +437,6 @@
 
       /* 減少動態偏好 */
       @media (prefers-reduced-motion: reduce) {
-        .xmas-aurora-ribbon,
         .xmas-twinkle,
         .xmas-twinkle-delay,
         .xmas-wreath-bell,
@@ -652,11 +596,7 @@
     backdropEl.id = "xmas-backdrop";
     backdropEl.setAttribute("aria-hidden", "true");
     backdropEl.innerHTML = `
-      <div class="xmas-aurora-layer" aria-hidden="true">
-        <div class="xmas-aurora-ribbon xmas-aurora-a"></div>
-        <div class="xmas-aurora-ribbon xmas-aurora-b"></div>
-        <div class="xmas-aurora-ribbon xmas-aurora-c"></div>
-      </div>
+      <canvas id="xmas-aurora-canvas"></canvas>
       <canvas id="xmas-snow-canvas"></canvas>
       <svg class="xmas-bottom-scene" viewBox="0 0 1200 110" preserveAspectRatio="none">
         <defs>
@@ -674,6 +614,8 @@
       </svg>
     `;
     document.body.appendChild(backdropEl);
+    auroraCanvas = backdropEl.querySelector("#xmas-aurora-canvas");
+    auroraCtx = auroraCanvas ? auroraCanvas.getContext("2d") : null;
     snowCanvas = backdropEl.querySelector("#xmas-snow-canvas");
     snowCtx = snowCanvas ? snowCanvas.getContext("2d") : null;
     resizeSnowCanvas();
@@ -687,6 +629,11 @@
     snowCanvas.width = Math.floor(w * dpr);
     snowCanvas.height = Math.floor(h * dpr);
     if (snowCtx) snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (auroraCanvas) {
+      auroraCanvas.width = Math.max(220, Math.min(360, Math.round(w * 0.65)));
+      auroraCanvas.height = Math.max(180, Math.min(280, Math.round(h * 0.34)));
+      drawAurora(0);
+    }
 
     const targetCount = Math.max(36, Math.min(85, Math.floor(w / 14)));
     if (snowflakes.length !== targetCount) {
@@ -700,6 +647,106 @@
         alpha: 0.45 + Math.random() * 0.5
       }));
     }
+  }
+  function drawAurora(dt) {
+    if (!auroraCtx || !auroraCanvas) return;
+    auroraTime += dt;
+    const aw = auroraCanvas.width;
+    const ah = auroraCanvas.height;
+    const t = auroraTime;
+
+    auroraCtx.globalCompositeOperation = "source-over";
+    auroraCtx.clearRect(0, 0, aw, ah);
+    auroraCtx.globalCompositeOperation = "lighter";
+
+    // 三條不規則帶狀極光光幕（左彎、中紫綠主柱、右上揚帶）
+    const curtains = [
+      {
+        uStart: -0.04,
+        uEnd: 0.72,
+        steps: 78,
+        speed: 0.48,
+        baseFn: (u) =>
+          ah * (0.62 + 0.24 * Math.sin(u * Math.PI * 1.15)) +
+          Math.sin(u * 7.5 + t * 0.55) * ah * 0.055 +
+          Math.sin(u * 15.0 - t * 0.85) * ah * 0.022,
+        heightScale: 0.58,
+        alpha: 0.34,
+        cBot: [72, 255, 165],
+        cMid: [28, 224, 185],
+        cTop: [132, 74, 224]
+      },
+      {
+        uStart: 0.20,
+        uEnd: 0.78,
+        steps: 64,
+        speed: 0.62,
+        baseFn: (u) =>
+          ah * (0.76 - 0.10 * Math.cos((u - 0.48) * Math.PI * 2)) +
+          Math.sin(u * 10.5 - t * 0.72) * ah * 0.048 +
+          Math.cos(u * 19.0 + t * 0.95) * ah * 0.02,
+        heightScale: 0.64,
+        alpha: 0.28,
+        cBot: [95, 255, 152],
+        cMid: [158, 72, 218],
+        cTop: [188, 62, 178]
+      },
+      {
+        uStart: 0.46,
+        uEnd: 1.06,
+        steps: 68,
+        speed: 0.52,
+        baseFn: (u) =>
+          ah * (0.78 - 0.30 * Math.pow(Math.max(0, (u - 0.46) / 0.6), 1.15)) +
+          Math.sin(u * 8.4 + t * 0.64) * ah * 0.05 +
+          Math.sin(u * 16.8 - t * 0.9) * ah * 0.02,
+        heightScale: 0.54,
+        alpha: 0.32,
+        cBot: [64, 255, 172],
+        cMid: [34, 214, 198],
+        cTop: [82, 132, 235]
+      }
+    ];
+
+    curtains.forEach((c, idx) => {
+      const span = c.uEnd - c.uStart;
+      const colW = (aw * span) / c.steps;
+      for (let i = 0; i <= c.steps; i++) {
+        const localU = i / c.steps;
+        const u = c.uStart + localU * span;
+        const x = u * aw;
+        const baseY = c.baseFn(u);
+
+        // 邊緣柔化 + 多重波紋做出不規則垂直光絲刷散感
+        const edgeFade = Math.sin(localU * Math.PI);
+        const w1 = 0.5 + 0.5 * Math.sin(u * 24 + t * c.speed * 1.4 + idx * 2.1);
+        const w2 = 0.5 + 0.5 * Math.sin(u * 53 - t * c.speed * 2.1 + idx * 1.3);
+        const w3 = 0.5 + 0.5 * Math.sin(u * 91 + t * c.speed * 0.9);
+        const rayStrength = Math.pow(0.28 + 0.44 * w1 + 0.28 * w2, 1.35) * (0.72 + 0.28 * w3);
+
+        const rayH = ah * c.heightScale * (0.42 + 0.72 * w1 * (0.65 + 0.35 * w2)) * (0.55 + 0.45 * edgeFade);
+        const tiltX = (u - 0.48) * rayH * 0.22;
+        const alpha = c.alpha * edgeFade * rayStrength;
+        if (alpha < 0.012 || rayH < 8) continue;
+
+        const topX = x + tiltX;
+        const topY = baseY - rayH;
+        const grad = auroraCtx.createLinearGradient(x, baseY + 6, topX, topY);
+        grad.addColorStop(0, `rgba(${c.cBot[0]}, ${c.cBot[1]}, ${c.cBot[2]}, 0)`);
+        grad.addColorStop(0.10, `rgba(${c.cBot[0]}, ${c.cBot[1]}, ${c.cBot[2]}, ${(alpha * 1.15).toFixed(3)})`);
+        grad.addColorStop(0.36, `rgba(${c.cMid[0]}, ${c.cMid[1]}, ${c.cMid[2]}, ${(alpha * 0.78).toFixed(3)})`);
+        grad.addColorStop(0.70, `rgba(${c.cTop[0]}, ${c.cTop[1]}, ${c.cTop[2]}, ${(alpha * 0.42).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${c.cTop[0]}, ${c.cTop[1]}, ${c.cTop[2]}, 0)`);
+
+        auroraCtx.strokeStyle = grad;
+        auroraCtx.lineWidth = Math.max(2.2, colW * (1.35 + 0.85 * w2));
+        auroraCtx.lineCap = "round";
+        auroraCtx.beginPath();
+        auroraCtx.moveTo(x, baseY + 5);
+        auroraCtx.lineTo(topX, topY);
+        auroraCtx.stroke();
+      }
+    });
   }
 
   /* =========================================================
@@ -1089,6 +1136,8 @@
     lastTs = ts;
     const w = window.innerWidth || 390;
     const h = window.innerHeight || 844;
+    // 0. 帶狀極光更新
+    drawAurora(dt);
 
     // 1. 飄雪更新
     if (snowCtx && snowCanvas) {
