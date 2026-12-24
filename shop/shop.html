@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>寶貝集章商店</title>
+  <style>
+    :root {
+      --theme-color: #3b82f6;
+      --theme-soft: #eff6ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text-main: #1f2937;
+      --text-sub: #6b7280;
+      --border: #e5e7eb;
+      --gold: #f59e0b;
+      --gold-dark: #b45309;
+      --gold-bg: #fffbeb;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    .shop-shell {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    /* 頂部固定列 */
+    .shop-header {
+      background: #ffffff;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      z-index: 10;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .shop-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .shop-title {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0;
+      color: #111827;
+      white-space: nowrap;
+    }
+
+    .shop-target-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #f3f4f6;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: #f9fafb;
+      color: #4b5563;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .close-btn:active { transform: scale(0.92); }
+
+    /* 餘額與計價切換列 */
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #fcd34d;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      color: #92400e;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease;
+      min-width: 0;
+    }
+    .coin-pill:active { transform: scale(0.96); }
+
+    .coin-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      border: 1.5px solid #d97706;
+      color: #78350f;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .coin-balance-num {
+      font-size: 16px;
+      font-weight: 900;
+      color: #78350f;
+    }
+
+    .pool-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      white-space: nowrap;
+    }
+
+    .coin-pill-arrow {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    /* 金幣 / 台幣切換器 */
+    .currency-toggle {
+      display: inline-flex;
+      background: #f1f5f9;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .currency-btn {
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .currency-btn.active {
+      background: var(--theme-color);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    }
+
+    /* 四大分頁 */
+    .shop-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .shop-tab-btn {
+      border: none;
+      background: #f3f4f6;
+      color: #4b5563;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+    .shop-tab-btn:active { transform: scale(0.96); }
+    .shop-tab-btn.active {
+      background: var(--theme-color);
+      color: #ffffff;
+    }
+    .shop-tab-btn.tab-coins.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+    }
+
+    /* 內容滾動區 */
+    .shop-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 14px 28px;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin: 0 0 12px;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 主題列表（單欄大卡） */
+    .theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .theme-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.2s ease;
+    }
+
+    .theme-card.is-equipped {
+      border-color: var(--theme-color);
+      background: #f8fbff;
+    }
+
+    .theme-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: #f3f4f6;
+      border: 1.5px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .theme-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .swatch-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+
+    .theme-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    .status-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-tag.equipped {
+      background: var(--theme-color);
+      color: #ffffff;
+    }
+    .status-tag.owned {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid #bbf7d0;
+    }
+    .status-tag.free {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+    .status-tag.promo {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    .item-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .theme-action-col {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    /* 圖章與頭框（雙欄卡片） */
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px 10px;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .grid-card.is-equipped {
+      border-color: var(--theme-color);
+      background: #f8fbff;
+    }
+
+    .grid-card-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .stamp-preview-wrap {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      padding: 3px;
+      border: 3px solid var(--theme-color);
+      background: #f8fafc;
+      margin: 4px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .stamp-preview-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .frame-preview-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 2px 0 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .frame-avatar-inner {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .frame-avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .frame-overlay-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .media-placeholder {
+      font-size: 11px;
+      font-weight: 700;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-card-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 4px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .grid-card-desc {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin: 0 0 10px;
+      line-height: 1.35;
+      min-height: 15px;
+    }
+
+    /* 金幣儲值方案 */
+    .coin-pack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .coin-pack-card {
+      background: linear-gradient(135deg, #ffffff 0%, #fffdf5 100%);
+      border: 2px solid #fde68a;
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .coin-pack-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .coin-pack-emblem {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      border: 2px solid #d97706;
+      color: #78350f;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      line-height: 1.05;
+    }
+
+    .coin-pack-emblem small {
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .coin-pack-meta {
+      min-width: 0;
+    }
+
+    .coin-pack-coins {
+      font-size: 16px;
+      font-weight: 900;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .coin-bonus-text {
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* 按鈕樣式 */
+    .action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .action-btn:active { transform: scale(0.95); }
+    .action-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .action-btn.block { width: 100%; }
+
+    .btn-buy-coin {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+    }
+    .btn-buy-twd {
+      background: var(--theme-color);
+      color: #ffffff;
+    }
+    .btn-equip {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .btn-equipped {
+      background: #e5e7eb;
+      color: #4b5563;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .reset-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #4b5563;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 18px;
+      color: var(--text-sub);
+      font-size: 14px;
+      line-height: 1.6;
+      background: #ffffff;
+      border-radius: var(--radius);
+      border: 1.5px dashed #d1d5db;
+    }
+
+    /* 彈窗（購買確認 / 金幣購買明細） */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      max-height: 84vh;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 900;
+      text-align: center;
+      margin: 0 0 12px;
+      color: #111827;
+      flex-shrink: 0;
+    }
+
+    .modal-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-shrink: 0;
+    }
+    .modal-actions .action-btn {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    /* Owner 共用金幣設定列 */
+    .share-setting-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .share-setting-text strong {
+      display: block;
+      font-size: 13px;
+      color: #78350f;
+    }
+    .share-setting-text span {
+      display: block;
+      font-size: 11px;
+      color: #92400e;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .switch-wrap {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch-wrap input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .switch-wrap input:checked + .switch-slider {
+      background: #f59e0b;
+    }
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* 明細列表 */
+    .ledger-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+      flex-shrink: 0;
+    }
+
+    .ledger-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 2px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .ledger-item:last-child { border-bottom: none; }
+
+    .ledger-left {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ledger-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .ledger-meta {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
+    .ledger-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ledger-amount {
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .ledger-amount.plus { color: #16a34a; }
+    .ledger-amount.minus { color: #d97706; }
+    .ledger-amount.twd { color: #2563eb; }
+
+    .ledger-sub-amount {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shop-shell">
+    <header class="shop-header">
+      <div class="header-top-row">
+        <div class="shop-title-group">
+          <h1 class="shop-title">寶貝商店</h1>
+          <span class="shop-target-pill" id="shop-target-pill">載入中...</span>
+        </div>
+        <button type="button" class="close-btn" id="btn-close-shop" aria-label="關閉商店">×</button>
+      </div>
+
+      <div class="wallet-bar">
+        <button type="button" class="coin-pill" id="btn-open-ledger" title="點擊查看金幣購買明細">
+          <span class="coin-icon">幣</span>
+          <span class="coin-balance-num" id="coin-balance-num">0</span>
+          <span>枚</span>
+          <span class="pool-badge" id="pool-mode-badge">共用</span>
+          <span class="coin-pill-arrow">›</span>
+        </button>
+
+        <div class="currency-toggle" role="group" aria-label="切換價格顯示模式">
+          <button type="button" class="currency-btn active" data-price-mode="coins">金幣</button>
+          <button type="button" class="currency-btn" data-price-mode="twd">台幣</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="shop-tabs" role="tablist">
+      <button type="button" class="shop-tab-btn active" data-tab="themes">主題</button>
+      <button type="button" class="shop-tab-btn" data-tab="stamps">圖章</button>
+      <button type="button" class="shop-tab-btn" data-tab="frames">頭框</button>
+      <button type="button" class="shop-tab-btn tab-coins" data-tab="coins">買金幣</button>
+    </nav>
+
+    <main class="shop-body" id="shop-body"></main>
+  </div>
+
+  <!-- 彈窗容器 -->
+  <div class="modal-mask hidden" id="shop-modal-mask">
+    <div class="modal-card" id="shop-modal-card"></div>
+  </div>
+
+  <script>
+    const DEFAULT_COIN_RATE_TWD = 5;
+
+    const shopState = {
+      activeTab: "themes", // "themes" | "stamps" | "frames" | "coins"
+      priceMode: "coins",  // "coins" | "twd"
+      ledgerOpen: false,
+      synced: false,
+      isOwner: false,
+      isAdmin: false,
+      uid: "",
+      shareCoins: true,
+      myBalance: 0,
+      totalBalance: 0,
+      visibleBalance: 0,
+      kid: null,
+      guardian: { id: "", name: "", color: "#3b82f6" },
+      owned: { themes: {}, stamps: {}, frames: {} },
+      equipped: { themeId: "", frameId: "", stampMode: "avatar", shopStampId: "" },
+      ledger: [],
+      catalog: { coinRateTwd: DEFAULT_COIN_RATE_TWD, coinPacks: {}, themes: {}, stamps: {}, frames: {} },
+      themeCatalog: [],
+      mediaMap: {},
+      requestedMediaKeys: new Set()
+    };
+
+    // 從 URL 參數初始化預設分頁與主題色
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      if (["themes", "stamps", "frames", "coins"].includes(tab)) {
+        shopState.activeTab = tab;
+      }
+      const themeColor = params.get("theme");
+      if (themeColor && /^#[0-9a-fA-F]{3,8}$/.test(themeColor)) {
+        document.documentElement.style.setProperty("--theme-color", themeColor);
+      }
+    })();
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isSafeMediaUrl(url) {
+      if (typeof url !== "string") return false;
+      const s = url.trim();
+      if (!s) return false;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return true;
+      if (/^https?:\/\//i.test(s)) return true;
+      if (!/^[a-zA-Z]+:/.test(s) && !s.startsWith("//")) return true;
+      return false;
+    }
+
+    function postToHost(payload) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, window.location.origin);
+      }
+    }
+
+    function getCoinRate() {
+      return Math.max(1, Number(shopState.catalog?.coinRateTwd) || DEFAULT_COIN_RATE_TWD);
+    }
+
+    function getItemPriceCoins(item) {
+      if (!item || item.free === true) return 0;
+      return Math.max(0, Math.floor(Number(item.priceCoins) || 0));
+    }
+
+    function getItemPriceTwd(item) {
+      if (!item || item.free === true) return 0;
+      const explicit = Number(item.priceTwd);
+      if (Number.isFinite(explicit) && explicit > 0) return Math.floor(explicit);
+      return getItemPriceCoins(item) * getCoinRate();
+    }
+
+    function isItemFree(item) {
+      return Boolean(item && (item.free === true || (getItemPriceCoins(item) === 0 && getItemPriceTwd(item) === 0)));
+    }
+
+    function isItemOwned(category, item) {
+      if (!item || !item.id) return false;
+      if (isItemFree(item)) return true;
+      return Boolean(shopState.owned?.[category]?.[item.id]);
+    }
+
+    function toSortedList(rawGroup) {
+      if (!rawGroup) return [];
+      const arr = Array.isArray(rawGroup)
+        ? rawGroup.filter(Boolean)
+        : Object.entries(rawGroup).map(([k, v]) => (v && typeof v === "object" ? { id: k, ...v } : null)).filter(Boolean);
+      return arr
+        .filter((it) => it.enabled !== false)
+        .sort((a, b) => {
+          const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 9999;
+          const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 9999;
+          if (oa !== ob) return oa - ob;
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
+    }
+
+    // 雙來源媒體解析：優先使用 Firebase Storage URL，無則向主程式按需抓取 RTDB config/shopMedia
+    function resolveItemMedia(category, item, pendingRequests) {
+      if (!item || !item.id) return "";
+      const directUrl = item.imageUrl || item.thumbnailUrl || item.image || item.thumbnail || "";
+      if (isSafeMediaUrl(directUrl)) {
+        if (/^(https?:\/\/|data:)/i.test(directUrl.trim())) return directUrl.trim();
+        return `../${directUrl.trim().replace(/^\.?\//, "")}`;
+      }
+      const key = `${category}:${item.id}`;
+      const cached = shopState.mediaMap[key];
+      if (isSafeMediaUrl(cached)) return cached.trim();
+
+      const ver = Number(item.mediaVer) || 0;
+      if (ver > 0) {
+        const reqKey = `${key}:${ver}`;
+        if (!shopState.requestedMediaKeys.has(reqKey)) {
+          shopState.requestedMediaKeys.add(reqKey);
+          pendingRequests.push({ category, itemId: item.id, ver });
+        }
+      }
+      return "";
+    }
+
+    function flushMediaRequests(pendingRequests) {
+      if (!pendingRequests || pendingRequests.length === 0) return;
+      postToHost({ type: "SHOP_REQUEST_MEDIA", items: pendingRequests });
+    }
+
+    function getDefaultKidAvatarSVG() {
+      return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="50" fill="#e0f2fe"/>
+        <circle cx="50" cy="54" r="27" fill="#fef3c7"/>
+        <circle cx="39" cy="52" r="3" fill="#1f2937"/><circle cx="61" cy="52" r="3" fill="#1f2937"/>
+        <path d="M43 64 Q50 71 57 64" fill="none" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    function formatTimestamp(ts) {
+      const n = Number(ts);
+      if (!n) return "";
+      const d = new Date(n);
+      if (isNaN(d.getTime())) return "";
+      const pad = (v) => String(v).padStart(2, "0");
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // === 渲染主畫面 ===
+    function renderHeader() {
+      const targetEl = document.getElementById("shop-target-pill");
+      if (shopState.kid?.name) {
+        targetEl.textContent = `套用對象：${shopState.kid.name}`;
+      } else {
+        targetEl.textContent = "家庭共享商店";
+      }
+
+      document.getElementById("coin-balance-num").textContent = String(shopState.visibleBalance || 0);
+      document.getElementById("pool-mode-badge").textContent = shopState.shareCoins ? "共用" : "個人";
+
+      document.querySelectorAll(".currency-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.priceMode === shopState.priceMode);
+      });
+      document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === shopState.activeTab);
+      });
+    }
+
+    function buildPurchaseBtnHTML(category, item, { block = false } = {}) {
+      const owned = isItemOwned(category, item);
+      const isEquipped =
+        (category === "themes" && shopState.equipped.themeId === item.id) ||
+        (category === "frames" && shopState.equipped.frameId === item.id) ||
+        (category === "stamps" && shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id);
+
+      const blockCls = block ? " block" : "";
+      if (isEquipped) {
+        return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>使用中</button>`;
+      }
+      if (owned) {
+        return `<button type="button" class="action-btn btn-equip${blockCls}" data-act="equip" data-cat="${category}" data-id="${escapeHTML(item.id)}">套用</button>`;
+      }
+      if (shopState.priceMode === "twd") {
+        const twd = getItemPriceTwd(item);
+        return `<button type="button" class="action-btn btn-buy-twd${blockCls}" data-act="buy" data-cat="${category}" data-id="${escapeHTML(item.id)}">NT$ ${twd}</button>`;
+      }
+      const coins = getItemPriceCoins(item);
+      return `<button type="button" class="action-btn btn-buy-coin${blockCls}" data-act="buy" data-cat="${category}" data-id="${escapeHTML(item.id)}">${coins} 枚金幣</button>`;
+    }
+
+    function renderThemesTab(pendingMedia) {
+      const catalogThemes = toSortedList(shopState.catalog?.themes);
+      const catalogMap = new Map(catalogThemes.map((t) => [t.id, t]));
+
+      // 將現有免費主題清單合併進來，確保尚未在 RTDB 上架前也能無痛切換既有主題
+      const merged = [...catalogThemes];
+      (shopState.themeCatalog || []).forEach((t) => {
+        if (t && t.id && !catalogMap.has(t.id)) {
+          merged.push({
+            id: t.id,
+            name: t.name || t.id,
+            desc: t.desc || "",
+            free: true,
+            priceCoins: 0,
+            priceTwd: 0,
+            preview: Array.isArray(t.preview) ? t.preview : []
+          });
+        }
+      });
+
+      const isDefaultActive = !shopState.equipped.themeId;
+      const defaultCard = `
+        <div class="theme-card ${isDefaultActive ? "is-equipped" : ""}">
+          <div class="theme-thumb">
+            <div class="swatch-grid">
+              <span style="background:#eff6ff;"></span>
+              <span style="background:#ffffff;"></span>
+              <span style="background:#3b82f6;"></span>
+              <span style="background:#e5e7eb;"></span>
+            </div>
+          </div>
+          <div class="theme-info">
+            <div class="item-name-row">
+              <span class="item-name">預設簡約風</span>
+              ${isDefaultActive ? `<span class="status-tag equipped">使用中</span>` : `<span class="status-tag free">免費</span>`}
+            </div>
+            <p class="item-desc">乾淨清爽的經典介面，隨關主顏色自動變換底色</p>
+          </div>
+          <div class="theme-action-col">
+            ${isDefaultActive
+              ? `<button type="button" class="action-btn btn-equipped" disabled>使用中</button>`
+              : `<button type="button" class="action-btn btn-equip" data-act="equip" data-cat="themes" data-id="">套用</button>`}
+          </div>
+        </div>`;
+
+      const cardsHTML = merged.map((item) => {
+        const owned = isItemOwned("themes", item);
+        const equipped = shopState.equipped.themeId === item.id;
+        const imgUrl = resolveItemMedia("themes", item, pendingMedia);
+        const swatches = Array.isArray(item.preview) && item.preview.length > 0
+          ? item.preview.slice(0, 4)
+          : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
+
+        const thumbHTML = imgUrl
+          ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
+          : `<div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>`;
+
+        const tagHTML = equipped
+          ? `<span class="status-tag equipped">使用中</span>`
+          : (isItemFree(item)
+              ? `<span class="status-tag free">免費</span>`
+              : (owned ? `<span class="status-tag owned">已擁有</span>` : ""));
+
+        return `
+          <div class="theme-card ${equipped ? "is-equipped" : ""}">
+            <div class="theme-thumb">${thumbHTML}</div>
+            <div class="theme-info">
+              <div class="item-name-row">
+                <span class="item-name">${escapeHTML(item.name || item.id)}</span>
+                ${tagHTML}
+              </div>
+              <p class="item-desc">${escapeHTML(item.desc || "")}</p>
+            </div>
+            <div class="theme-action-col">
+              ${buildPurchaseBtnHTML("themes", item)}
+            </div>
+          </div>`;
+      }).join("");
+
+      return `
+        <p class="section-hint">
+          <span>購買後全家庭寶貝皆可套用，不可跨家庭使用。</span>
+          <span>1 枚 = NT$${getCoinRate()}</span>
+        </p>
+        <div class="theme-list">${defaultCard}${cardsHTML}</div>`;
+    }
+
+    function renderStampsTab(pendingMedia) {
+      const items = toSortedList(shopState.catalog?.stamps);
+      const usingShopStamp = shopState.equipped.stampMode === "shop" && Boolean(shopState.equipped.shopStampId);
+      const resetStrip = usingShopStamp ? `
+        <div class="reset-strip">
+          <span>目前關主使用商店圖章中</span>
+          <button type="button" class="action-btn btn-secondary" data-act="equip" data-cat="stamps" data-id="">恢復關主圖章</button>
+        </div>` : "";
+
+      if (items.length === 0) {
+        return `${resetStrip}<div class="empty-state">商店圖章即將上架，敬請期待！</div>`;
+      }
+
+      const cardsHTML = items.map((item) => {
+        const owned = isItemOwned("stamps", item);
+        const equipped = shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id;
+        const imgUrl = resolveItemMedia("stamps", item, pendingMedia);
+        const badge = equipped
+          ? `<span class="status-tag equipped grid-card-badge">使用中</span>`
+          : (owned ? `<span class="status-tag owned grid-card-badge">已擁有</span>` : "");
+
+        return `
+          <div class="grid-card ${equipped ? "is-equipped" : ""}">
+            ${badge}
+            <div class="stamp-preview-wrap" style="border-color:${escapeHTML(shopState.guardian?.color || "#3b82f6")};">
+              ${imgUrl
+                ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
+                : `<span class="media-placeholder">載入中</span>`}
+            </div>
+            <div class="grid-card-name">${escapeHTML(item.name || item.id)}</div>
+            <p class="grid-card-desc">${escapeHTML(item.desc || "")}</p>
+            ${buildPurchaseBtnHTML("stamps", item, { block: true })}
+          </div>`;
+      }).join("");
+
+      return `
+        <p class="section-hint">
+          <span>套用於目前關主（${escapeHTML(shopState.guardian?.name || "關主")}），購買後全家共享。</span>
+        </p>
+        ${resetStrip}
+        <div class="item-grid">${cardsHTML}</div>`;
+    }
+
+    function renderFramesTab(pendingMedia) {
+      const items = toSortedList(shopState.catalog?.frames);
+      const usingShopFrame = Boolean(shopState.equipped.frameId);
+      const resetStrip = usingShopFrame ? `
+        <div class="reset-strip">
+          <span>目前使用商店外框（覆蓋等級外框）</span>
+          <button type="button" class="action-btn btn-secondary" data-act="equip" data-cat="frames" data-id="">切回等級外框</button>
+        </div>` : "";
+
+      if (items.length === 0) {
+        return `${resetStrip}<div class="empty-state">商店頭像外框即將上架，敬請期待！</div>`;
+      }
+
+      const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
+        ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" />`
+        : getDefaultKidAvatarSVG();
+
+      const cardsHTML = items.map((item) => {
+        const owned = isItemOwned("frames", item);
+        const equipped = shopState.equipped.frameId === item.id;
+        const imgUrl = resolveItemMedia("frames", item, pendingMedia);
+        const badge = equipped
+          ? `<span class="status-tag equipped grid-card-badge">使用中</span>`
+          : (owned ? `<span class="status-tag owned grid-card-badge">已擁有</span>` : "");
+
+        return `
+          <div class="grid-card ${equipped ? "is-equipped" : ""}">
+            ${badge}
+            <div class="frame-preview-wrap">
+              <div class="frame-avatar-inner">${kidAvatarHTML}</div>
+              ${imgUrl ? `<img class="frame-overlay-img" src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />` : ""}
+            </div>
+            <div class="grid-card-name">${escapeHTML(item.name || item.id)}</div>
+            <p class="grid-card-desc">${escapeHTML(item.desc || "")}</p>
+            ${buildPurchaseBtnHTML("frames", item, { block: true })}
+          </div>`;
+      }).join("");
+
+      return `
+        <p class="section-hint">
+          <span>預覽對象：${escapeHTML(shopState.kid?.name || "寶貝")}（可隨時切回 LVL 等級外框）</span>
+        </p>
+        ${resetStrip}
+        <div class="item-grid">${cardsHTML}</div>`;
+    }
+
+    function renderCoinsTab() {
+      const packs = toSortedList(shopState.catalog?.coinPacks);
+      const rate = getCoinRate();
+      if (packs.length === 0) {
+        return `
+          <p class="section-hint"><span>1 枚金幣 = 台幣 ${rate} 元，透過第三方付費平台安全儲值。</span></p>
+          <div class="empty-state">尚未設定金幣儲值方案，請從後台於 <code>config/shopCatalog/coinPacks</code> 新增方案。</div>`;
+      }
+
+      const cardsHTML = packs.map((pack) => {
+        const base = Math.max(0, Math.floor(Number(pack.coins) || 0));
+        const bonus = Math.max(0, Math.floor(Number(pack.bonusCoins) || 0));
+        const total = base + bonus;
+        const priceTwd = Math.max(0, Math.floor(Number(pack.priceTwd) || base * rate));
+
+        return `
+          <div class="coin-pack-card">
+            <div class="coin-pack-left">
+              <div class="coin-pack-emblem">
+                <span>${total}</span>
+                <small>枚</small>
+              </div>
+              <div class="coin-pack-meta">
+                <div class="item-name-row" style="margin-bottom:2px;">
+                  <span class="item-name">${escapeHTML(pack.name || `${total} 枚金幣`)}</span>
+                  ${pack.tag ? `<span class="status-tag promo">${escapeHTML(pack.tag)}</span>` : ""}
+                </div>
+                <div class="coin-pack-coins">
+                  ${base} 枚${bonus > 0 ? ` <span class="coin-bonus-text">+ 贈 ${bonus} 枚</span>` : ""}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="action-btn btn-buy-coin" data-act="buy-pack" data-id="${escapeHTML(pack.id)}">
+              NT$ ${priceTwd}
+            </button>
+          </div>`;
+      }).join("");
+
+      return `
+        <p class="section-hint">
+          <span>1 枚金幣 = 台幣 ${rate} 元 · 儲值越多加贈越多</span>
+          <span>${shopState.shareCoins ? "目前：家庭共用" : "目前：個人獨立"}</span>
+        </p>
+        <div class="coin-pack-list">${cardsHTML}</div>`;
+    }
+
+    function renderBody() {
+      const body = document.getElementById("shop-body");
+      const pendingMedia = [];
+      let html = "";
+
+      if (shopState.activeTab === "themes") html = renderThemesTab(pendingMedia);
+      else if (shopState.activeTab === "stamps") html = renderStampsTab(pendingMedia);
+      else if (shopState.activeTab === "frames") html = renderFramesTab(pendingMedia);
+      else html = renderCoinsTab();
+
+      body.innerHTML = html;
+      flushMediaRequests(pendingMedia);
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderBody();
+      if (shopState.ledgerOpen) {
+        openLedgerModal();
+      }
+    }
+
+    // === 彈窗：購買確認與餘額不足引導 ===
+    function openModalCard(html) {
+      const mask = document.getElementById("shop-modal-mask");
+      const card = document.getElementById("shop-modal-card");
+      card.innerHTML = html;
+      mask.classList.remove("hidden");
+    }
+
+    function closeModalCard() {
+      shopState.ledgerOpen = false;
+      document.getElementById("shop-modal-mask").classList.add("hidden");
+      document.getElementById("shop-modal-card").innerHTML = "";
+    }
+
+    function findCatalogItem(category, itemId) {
+      const list = toSortedList(shopState.catalog?.[category]);
+      return list.find((it) => it.id === itemId) || null;
+    }
+
+    function openPurchaseConfirmModal(category, itemId) {
+      const item = findCatalogItem(category, itemId);
+      if (!item) return;
+
+      const payMethod = shopState.priceMode;
+      const priceCoins = getItemPriceCoins(item);
+      const priceTwd = getItemPriceTwd(item);
+
+      if (payMethod === "coins" && shopState.visibleBalance < priceCoins) {
+        const lack = priceCoins - shopState.visibleBalance;
+        openModalCard(`
+          <h3 class="modal-title">金幣餘額不足</h3>
+          <p style="text-align:center; font-size:14px; color:#4b5563; line-height:1.6; margin:0 0 8px;">
+            購買「<strong>${escapeHTML(item.name)}</strong>」需要 <strong>${priceCoins} 枚</strong>金幣，<br/>
+            目前可用餘額為 <strong>${shopState.visibleBalance} 枚</strong>（還差 <strong style="color:#dc2626;">${lack} 枚</strong>）。
+          </p>
+          <div class="modal-actions">
+            <button type="button" class="action-btn btn-secondary" id="m-cancel">取消</button>
+            <button type="button" class="action-btn btn-buy-coin" id="m-goto-coins">前往買金幣</button>
+          </div>`);
+        document.getElementById("m-cancel").onclick = closeModalCard;
+        document.getElementById("m-goto-coins").onclick = () => {
+          closeModalCard();
+          shopState.activeTab = "coins";
+          renderAll();
+        };
+        return;
+      }
+
+      const priceLabel = payMethod === "coins"
+        ? `<strong style="color:#d97706;">${priceCoins} 枚金幣</strong>`
+        : `<strong style="color:var(--theme-color);">NT$ ${priceTwd}</strong>（第三方付費平台）`;
+
+      openModalCard(`
+        <h3 class="modal-title">確認購買</h3>
+        <p style="text-align:center; font-size:15px; color:#1f2937; line-height:1.6; margin:0 0 8px;">
+          確定要使用 ${priceLabel}<br/>購買「<strong>${escapeHTML(item.name)}</strong>」嗎？
+        </p>
+        <p style="text-align:center; font-size:12px; color:#6b7280; margin:0;">
+          購買後將永久解鎖並由本家庭所有寶貝共享（不可跨家庭使用）。
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="action-btn btn-secondary" id="m-cancel">取消</button>
+          <button type="button" class="action-btn ${payMethod === "coins" ? "btn-buy-coin" : "btn-buy-twd"}" id="m-confirm">確認購買</button>
+        </div>`);
+
+      document.getElementById("m-cancel").onclick = closeModalCard;
+      document.getElementById("m-confirm").onclick = () => {
+        closeModalCard();
+        postToHost({ type: "SHOP_PURCHASE", category, itemId, payMethod });
+      };
+    }
+
+    // === 彈窗：金幣購買明細（點擊金幣餘額開啟，由新到舊）===
+    function openLedgerModal() {
+      shopState.ledgerOpen = true;
+      const list = [...(shopState.ledger || [])]
+        .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+      const ownerSwitchHTML = shopState.isOwner ? `
+        <div class="share-setting-box">
+          <div class="share-setting-text">
+            <strong>家庭共用金幣池（擁有者設定）</strong>
+            <span>${shopState.shareCoins ? "已開啟：全家庭帳號購買的金幣加總共用" : "已關閉：各關主僅能看到與使用自己名下的金幣"}</span>
+          </div>
+          <label class="switch-wrap" aria-label="切換全家庭共用金幣">
+            <input type="checkbox" id="toggle-share-coins" ${shopState.shareCoins ? "checked" : ""} />
+            <span class="switch-slider"></span>
+          </label>
+        </div>` : "";
+
+      const ledgerHTML = list.length === 0
+        ? `<div class="empty-state" style="padding:26px 12px;">目前還沒有金幣購買或消費明細喔！</div>`
+        : list.map((tx) => {
+            const isTopup = tx.type === "coin_topup";
+            const isTwdDirect = tx.type === "item_buy_twd";
+            const delta = Number(tx.coinsDelta) || 0;
+            const twd = Number(tx.amountTwd) || 0;
+            const amountCls = isTopup ? "plus" : (isTwdDirect ? "twd" : "minus");
+            const mainAmt = isTwdDirect
+              ? `NT$ ${twd}`
+              : `${delta >= 0 ? "+" : ""}${delta} 枚`;
+            const subAmt = isTopup && twd > 0 ? `NT$ ${twd}` : "";
+
+            return `
+              <div class="ledger-item">
+                <div class="ledger-left">
+                  <div class="ledger-title">${escapeHTML(tx.itemName || (isTopup ? "購買金幣" : "商店消費"))}</div>
+                  <div class="ledger-meta">
+                    <span>${escapeHTML(formatTimestamp(tx.timestamp))}</span>
+                    ${shopState.shareCoins ? `<span>帳號：${escapeHTML(tx.buyerName || "家庭成員")}</span>` : ""}
+                  </div>
+                </div>
+                <div class="ledger-right">
+                  <div class="ledger-amount ${amountCls}">${escapeHTML(mainAmt)}</div>
+                  ${subAmt ? `<div class="ledger-sub-amount">${escapeHTML(subAmt)}</div>` : ""}
+                </div>
+              </div>`;
+          }).join("");
+
+      openModalCard(`
+        <h3 class="modal-title">${shopState.shareCoins ? "家庭金幣明細" : "個人金幣明細"}</h3>
+        ${ownerSwitchHTML}
+        <div class="ledger-summary">
+          <span>${shopState.shareCoins ? "全家庭可用餘額" : "我的可用餘額"}</span>
+          <span style="color:#b45309; font-size:15px;">${shopState.visibleBalance} 枚（約 NT$${shopState.visibleBalance * getCoinRate()}）</span>
+        </div>
+        <div class="modal-scroll">${ledgerHTML}</div>
+        <div class="modal-actions">
+          <button type="button" class="action-btn btn-secondary" id="m-ledger-close">關閉</button>
+        </div>`);
+
+      const toggleEl = document.getElementById("toggle-share-coins");
+      if (toggleEl) {
+        toggleEl.onchange = () => {
+          postToHost({ type: "SHOP_SET_SHARE_COINS", enabled: toggleEl.checked });
+        };
+      }
+      document.getElementById("m-ledger-close").onclick = closeModalCard;
+    }
+
+    // === 事件委派 ===
+    document.getElementById("btn-close-shop").onclick = () => {
+      postToHost({ type: "SHOP_CLOSE" });
+    };
+
+    document.getElementById("btn-open-ledger").onclick = openLedgerModal;
+
+    document.getElementById("shop-modal-mask").onclick = (e) => {
+      if (e.target.id === "shop-modal-mask") closeModalCard();
+    };
+
+    document.querySelectorAll(".currency-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.priceMode;
+        if (!mode || shopState.priceMode === mode) return;
+        shopState.priceMode = mode;
+        renderHeader();
+        if (shopState.activeTab !== "coins") renderBody();
+      };
+    });
+
+    document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const tab = btn.dataset.tab;
+        if (!tab || shopState.activeTab === tab) return;
+        shopState.activeTab = tab;
+        renderHeader();
+        renderBody();
+        document.getElementById("shop-body").scrollTop = 0;
+      };
+    });
+
+    document.getElementById("shop-body").onclick = (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.act;
+      const cat = btn.dataset.cat || "";
+      const id = btn.dataset.id || "";
+
+      if (act === "equip") {
+        postToHost({ type: "SHOP_EQUIP", category: cat, itemId: id || null });
+      } else if (act === "buy") {
+        openPurchaseConfirmModal(cat, id);
+      } else if (act === "buy-pack") {
+        postToHost({ type: "SHOP_BUY_COINS", packId: id });
+      }
+    };
+
+    // === 接收主程式同步狀態與按需載入的圖檔 ===
+    window.addEventListener("message", (e) => {
+      if (e.origin !== window.location.origin) return;
+      const data = e.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "SHOP_SYNC_STATE") {
+        shopState.synced = true;
+        shopState.isOwner = Boolean(data.isOwner);
+        shopState.isAdmin = Boolean(data.isAdmin);
+        shopState.uid = data.uid || "";
+        shopState.shareCoins = data.shareCoins !== false;
+        shopState.myBalance = Math.max(0, Math.floor(Number(data.myBalance) || 0));
+        shopState.totalBalance = Math.max(0, Math.floor(Number(data.totalBalance) || 0));
+        shopState.visibleBalance = Math.max(0, Math.floor(Number(data.visibleBalance) || 0));
+        shopState.kid = data.kid || null;
+        shopState.guardian = data.guardian || shopState.guardian;
+        shopState.owned = data.owned || { themes: {}, stamps: {}, frames: {} };
+        shopState.equipped = data.equipped || shopState.equipped;
+        shopState.ledger = Array.isArray(data.ledger) ? data.ledger : [];
+        shopState.catalog = data.catalog || shopState.catalog;
+        shopState.themeCatalog = Array.isArray(data.themeCatalog) ? data.themeCatalog : shopState.themeCatalog;
+        if (data.mediaMap && typeof data.mediaMap === "object") {
+          Object.assign(shopState.mediaMap, data.mediaMap);
+        }
+        if (data.themeColor && /^#[0-9a-fA-F]{3,8}$/.test(data.themeColor)) {
+          document.documentElement.style.setProperty("--theme-color", data.themeColor);
+        }
+        renderAll();
+      } else if (data.type === "SHOP_MEDIA_LOADED") {
+        let updated = false;
+        if (data.key && isSafeMediaUrl(data.image)) {
+          shopState.mediaMap[data.key] = data.image;
+          updated = true;
+        }
+        if (data.mediaMap && typeof data.mediaMap === "object") {
+          Object.entries(data.mediaMap).forEach(([k, v]) => {
+            if (isSafeMediaUrl(v)) {
+              shopState.mediaMap[k] = v;
+              updated = true;
+            }
+          });
+        }
+        if (updated) renderBody();
+      }
+    });
+
+    // 通知主程式商店已就緒
+    renderAll();
+    postToHost({ type: "SHOP_READY" });
+  </script>
+</body>
+</html>
