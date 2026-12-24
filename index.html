@@ -3720,6 +3720,115 @@
       stroke-dasharray: 100 100;
       stroke-dashoffset: 100;
     }
+    /* 新增任務：任務名稱與範例按鈕並排 + 年齡分層任務範例子視窗 */
+    .task-name-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .task-name-row .form-input {
+      flex: 1;
+      min-width: 0;
+    }
+    .task-tpl-trigger-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--theme-color);
+      background: var(--theme-bg);
+      color: var(--theme-text-color, var(--theme-color));
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .task-tpl-trigger-btn:active {
+      transform: scale(0.95);
+    }
+    .task-tpl-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 16px;
+    }
+    .task-tpl-box {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 20px;
+      padding: 20px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    }
+    .task-tpl-sub {
+      text-align: center;
+      font-size: 13px;
+      color: #6b7280;
+      margin: 0 0 14px;
+    }
+    .task-tpl-ages {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .task-tpl-age {
+      flex: 1;
+      padding: 9px 6px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      background: #fff;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    }
+    .task-tpl-age.on {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+    }
+    .task-tpl-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+    }
+    .task-tpl-cat {
+      font-size: 14px;
+      font-weight: 800;
+      color: #374151;
+      margin: 12px 0 8px;
+    }
+    .task-tpl-cat:first-child {
+      margin-top: 2px;
+    }
+    .task-tpl-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .task-tpl-item {
+      padding: 8px 12px;
+      border: 1.5px solid #fcd34d;
+      background: #fffbeb;
+      color: #78350f;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .task-tpl-item:active {
+      transform: scale(0.95);
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -4006,6 +4115,18 @@
   <!-- 通用 Modal 容器 -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal-box" id="modal-content"></div>
+  </div>
+  <!-- 任務範例選擇子視窗（疊加於新增任務視窗之上） -->
+  <div id="task-tpl-overlay" class="task-tpl-overlay hidden">
+    <div class="task-tpl-box" id="task-tpl-box">
+      <h3 class="modal-title" style="margin-bottom:4px;">任務範例庫</h3>
+      <p class="task-tpl-sub">依年齡挑選任務，點擊後自動帶入任務名稱</p>
+      <div class="task-tpl-ages" id="task-tpl-ages"></div>
+      <div class="task-tpl-body" id="task-tpl-body"></div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="btn btn-secondary" id="btn-close-task-tpl">關閉</button>
+      </div>
+    </div>
   </div>
 
   <!-- 頭像更換隱藏上傳控制項 -->
@@ -12197,6 +12318,7 @@
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
       document.getElementById("modal-overlay").classList.add("hidden");
+      closeTaskTemplateModal();
     }
     document.getElementById("modal-overlay").onclick = (e) => {
       if (e.target.id === "modal-overlay") closeModal();
@@ -14322,6 +14444,121 @@
       });
       document.getElementById("m-close").onclick = closeModal;
     }
+    // === 年齡分層任務範例選擇子視窗 ===
+    const TASK_TEMPLATES_BY_AGE = {
+      "3–5 歲": {
+        "生活自理": ["自己刷牙", "自己穿鞋子", "自己收拾玩具", "吃飯坐好不挑食", "自己洗手"],
+        "學習與禮貌": ["說請、謝謝、對不起", "聽完一本故事書", "自己背好書包"],
+        "幫忙家事": ["把髒衣服放進籃子", "幫忙擦桌子", "澆花"]
+      },
+      "6–8 歲": {
+        "生活自理": ["自己整理書包", "準時上床睡覺", "自己洗澡洗頭", "整理自己的書桌"],
+        "學習": ["寫完功課再玩", "閱讀 15 分鐘", "練習心算 10 題", "複習今天學的生字"],
+        "家事與運動": ["倒垃圾", "摺自己的衣服", "運動 20 分鐘", "幫忙擺碗筷"]
+      },
+      "9–12 歲": {
+        "學習": ["自主完成作業並檢查", "閱讀 30 分鐘", "預習明天課程", "練習英文單字"],
+        "家事責任": ["洗自己的碗", "打掃房間", "幫忙煮一道菜", "照顧弟妹 30 分鐘"],
+        "品格與健康": ["運動 30 分鐘", "晚上 9 點前不用手機", "主動幫忙家人一件事"]
+      }
+    };
+    let currentTaskTplAge = "6–8 歲";
+
+    function getDefaultTaskTemplateAge() {
+      const kid = state.currentKidId ? getActiveKids()[state.currentKidId] : null;
+      if (!kid?.birthday) return "6–8 歲";
+      const [by, bm, bd] = kid.birthday.split("-").map(Number);
+      if (!by) return "6–8 歲";
+      const today = new Date();
+      let age = today.getFullYear() - by;
+      const mDiff = today.getMonth() + 1 - bm;
+      if (mDiff < 0 || (mDiff === 0 && today.getDate() < bd)) age--;
+      if (age <= 5) return "3–5 歲";
+      if (age >= 9) return "9–12 歲";
+      return "6–8 歲";
+    }
+
+    function closeTaskTemplateModal() {
+      const overlay = document.getElementById("task-tpl-overlay");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    function renderTaskTemplateModal() {
+      const agesEl = document.getElementById("task-tpl-ages");
+      const bodyEl = document.getElementById("task-tpl-body");
+      if (!agesEl || !bodyEl) return;
+
+      agesEl.innerHTML = "";
+      Object.keys(TASK_TEMPLATES_BY_AGE).forEach((ageKey) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `task-tpl-age${ageKey === currentTaskTplAge ? " on" : ""}`;
+        btn.textContent = ageKey;
+        btn.onclick = () => {
+          currentTaskTplAge = ageKey;
+          renderTaskTemplateModal();
+        };
+        agesEl.appendChild(btn);
+      });
+
+      bodyEl.innerHTML = "";
+      const group = TASK_TEMPLATES_BY_AGE[currentTaskTplAge] || {};
+      Object.entries(group).forEach(([cat, items]) => {
+        const title = document.createElement("div");
+        title.className = "task-tpl-cat";
+        title.textContent = cat;
+        bodyEl.appendChild(title);
+
+        const grid = document.createElement("div");
+        grid.className = "task-tpl-grid";
+        items.forEach((item) => {
+          const itemName = typeof item === "string" ? item : (item?.name || "");
+          if (!itemName) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "task-tpl-item";
+          btn.textContent = `＋ ${itemName}`;
+          btn.onclick = () => {
+            const nameInput = document.getElementById("task-name-input");
+            if (nameInput) {
+              nameInput.value = itemName;
+              nameInput.focus();
+            }
+            if (typeof item === "object" && item) {
+              if (item.stampCount) {
+                const stampSel = document.getElementById("task-stamp-count");
+                if (stampSel) stampSel.value = String(Math.max(1, Math.min(10, Number(item.stampCount) || 1)));
+              }
+              if (item.isAchievement !== undefined || item.isSingle !== undefined) {
+                const achCb = document.getElementById("task-achievement-check");
+                const singleCb = document.getElementById("task-single-check");
+                const wdGroup = document.getElementById("weekday-group");
+                if (achCb) achCb.checked = Boolean(item.isAchievement);
+                if (singleCb) singleCb.checked = !item.isAchievement && Boolean(item.isSingle);
+                if (wdGroup) wdGroup.classList.toggle("hidden", Boolean(achCb?.checked || singleCb?.checked));
+              }
+            }
+            closeTaskTemplateModal();
+            showToast(`已帶入範例：${itemName}`);
+          };
+          grid.appendChild(btn);
+        });
+        bodyEl.appendChild(grid);
+      });
+      bodyEl.scrollTop = 0;
+    }
+
+    function openTaskTemplateModal() {
+      currentTaskTplAge = getDefaultTaskTemplateAge();
+      renderTaskTemplateModal();
+      const overlay = document.getElementById("task-tpl-overlay");
+      if (overlay) overlay.classList.remove("hidden");
+    }
+
+    document.getElementById("btn-close-task-tpl")?.addEventListener("click", closeTaskTemplateModal);
+    document.getElementById("task-tpl-overlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "task-tpl-overlay") closeTaskTemplateModal();
+    });
 
     function openAddTaskModal() {
       const kids = Object.values(getActiveKids());
@@ -14330,7 +14567,10 @@
         <h3 class="modal-title">添加任務</h3>
         <div class="form-group">
           <label class="form-label">任務名稱</label>
-          <input type="text" id="task-name-input" class="form-input" placeholder="例如：自己刷牙、收拾玩具" />
+          <div class="task-name-row">
+            <input type="text" id="task-name-input" class="form-input" placeholder="例如：自己刷牙、收拾玩具" />
+            <button type="button" id="btn-open-task-tpl" class="task-tpl-trigger-btn">範例</button>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">可獲得印章數量</label>
@@ -14378,6 +14618,9 @@
       document.getElementById("task-achievement-check").onchange = (e) => {
         if (e.target.checked) document.getElementById("task-single-check").checked = false;
         document.getElementById("weekday-group").classList.toggle("hidden", e.target.checked || document.getElementById("task-single-check").checked);
+      };
+      document.getElementById("btn-open-task-tpl").onclick = () => {
+        openTaskTemplateModal();
       };
       document.getElementById("m-cancel").onclick = closeModal;
       document.getElementById("m-save").onclick = () => {
