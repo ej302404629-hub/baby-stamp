@@ -1545,6 +1545,78 @@
       color: #78350f !important;
       font-weight: 800;
     }
+    .ach-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ach-check-row .chip-check-achievement {
+      flex: 1;
+      min-width: 0;
+    }
+    .ach-help-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+    .ach-help-btn:active {
+      transform: scale(0.9);
+    }
+    .ach-help-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .ach-help-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 125;
+      padding: 16px;
+    }
+    .ach-help-box {
+      background: #fff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+      text-align: center;
+    }
+    .ach-help-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 8px;
+    }
+    .ach-help-text {
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #374151;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 0 0 16px;
+    }
+    .ach-help-text p {
+      margin: 0 0 8px;
+    }
+    .ach-help-text p:last-child {
+      margin-bottom: 0;
+    }
     .task-drag-handle {
       display: flex;
       align-items: center;
@@ -4157,6 +4229,19 @@
   <input type="file" id="kid-avatar-reupload-input" accept="image/*" class="hidden" />
   <!-- 自訂圖章隱藏上傳控制項 -->
   <input type="file" id="cs-upload-input" accept="image/*" class="hidden" />
+  <!-- 解鎖成就說明子視窗（疊加於新增任務視窗之上） -->
+  <div id="ach-help-overlay" class="ach-help-overlay hidden">
+    <div class="ach-help-box">
+      <div class="ach-help-icon" id="ach-help-icon"></div>
+      <h3 class="modal-title" style="color:#b45309; margin-bottom:10px;">什麼是「解鎖成就」？</h3>
+      <div class="ach-help-text">
+        <p>寶貝在成長的路上不斷學習，總有許多讓爸媽感動「原來寶貝長大了！」的瞬間。</p>
+        <p>「解鎖成就」就是為了記錄這些珍貴的里程碑——例如學會騎腳踏車、自己獨立睡覺等。</p>
+        <p>只要完成任務並蓋滿印章，系統就會自動收錄到「寶貝成就牆」。過幾年再回頭翻看，一定會充滿滿滿的驕傲與回憶！</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btn-close-ach-help">我知道了</button>
+    </div>
+  </div>
   <!-- GIF 製作外掛程式視窗容器 -->
   <div id="gif-maker-overlay" class="gif-maker-overlay hidden">
     <div class="gif-maker-modal">
@@ -12343,6 +12428,7 @@
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
       document.getElementById("modal-overlay").classList.add("hidden");
+      closeAchievementHelpModal();
       closeTaskTemplateModal();
     }
     document.getElementById("modal-overlay").onclick = (e) => {
@@ -14604,9 +14690,12 @@
           </select>
         </div>
         <div class="form-group" style="margin-bottom:8px;">
-          <label class="chip-check chip-check-achievement">
-            <input type="checkbox" id="task-achievement-check" /> <span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: true })}</span>解鎖成就（單次任務，蓋滿收錄成就牆）
-          </label>
+          <div class="ach-check-row">
+            <label class="chip-check chip-check-achievement">
+              <input type="checkbox" id="task-achievement-check" /> <span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: true })}</span>解鎖成就（單次任務，蓋滿收錄成就牆）
+            </label>
+            <button type="button" id="btn-ach-help" class="ach-help-btn" title="什麼是解鎖成就？" aria-label="什麼是解鎖成就？">${getHandDrawnQuestionSVG()}</button>
+          </div>
         </div>
         <div class="form-group">
           <label class="chip-check" style="background:#f3f4f6; font-weight:700;">
@@ -14640,6 +14729,9 @@
       document.getElementById("task-single-check").onchange = (e) => {
         if (e.target.checked) document.getElementById("task-achievement-check").checked = false;
         document.getElementById("weekday-group").classList.toggle("hidden", e.target.checked || document.getElementById("task-achievement-check").checked);
+      };
+      document.getElementById("btn-ach-help").onclick = () => {
+        openAchievementHelpModal();
       };
       document.getElementById("task-achievement-check").onchange = (e) => {
         if (e.target.checked) document.getElementById("task-single-check").checked = false;
@@ -14698,6 +14790,36 @@
         showToast(isAchievement ? "已新增解鎖成就任務！" : "已新增任務！");
       };
     }
+    function getHandDrawnQuestionSVG() {
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M 51 11 C 74 10, 90 27, 89 50 C 89 74, 73 90, 49 89 C 26 89, 10 73, 11 49 C 11 26, 28 12, 51 11 Z"
+          fill="#fde047" stroke="#5c2d0c" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="M 24 35 C 28 24, 38 19, 50 18"
+          fill="none" stroke="#fef9c3" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+        <path d="M 37 39 C 37 28, 45 24, 53 25 C 62 26, 66 32, 65 40 C 64 48, 52 50, 50 58"
+          fill="none" stroke="#5c2d0c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="50" cy="72" r="5" fill="#5c2d0c" />
+      </svg>`;
+    }
+
+    function openAchievementHelpModal() {
+      const overlay = document.getElementById("ach-help-overlay");
+      const iconEl = document.getElementById("ach-help-icon");
+      if (iconEl && !iconEl.innerHTML) {
+        iconEl.innerHTML = getHandDrawnQuestionSVG();
+      }
+      if (overlay) overlay.classList.remove("hidden");
+    }
+
+    function closeAchievementHelpModal() {
+      const overlay = document.getElementById("ach-help-overlay");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    document.getElementById("btn-close-ach-help")?.addEventListener("click", closeAchievementHelpModal);
+    document.getElementById("ach-help-overlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "ach-help-overlay") closeAchievementHelpModal();
+    });
 
     // 誰最疼我 Modal
     function openWhoLovesMeModal() {
