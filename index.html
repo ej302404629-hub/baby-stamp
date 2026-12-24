@@ -2561,6 +2561,92 @@
       border: none;
       display: block;
     }
+    /* 設定選單：圓形單色線條圖示按鈕（一列三個） */
+    .settings-icon-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 10px;
+      padding: 6px 2px 10px;
+      justify-items: center;
+    }
+    .settings-icon-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: #4a372f;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease;
+    }
+    .settings-icon-btn:active {
+      transform: scale(0.93);
+    }
+    .settings-icon-btn.is-admin-slot {
+      grid-column: 2;
+    }
+    .settings-icon-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 5px 16px rgba(74, 55, 47, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+      border: 1.5px solid rgba(74, 55, 47, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5c4338;
+      transition: box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .settings-icon-btn:active .settings-icon-circle {
+      box-shadow: 0 2px 8px rgba(74, 55, 47, 0.16);
+      border-color: var(--theme-color);
+    }
+    .settings-icon-circle svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+      overflow: visible;
+    }
+    .settings-icon-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+    }
+    /* 商店外掛程式視窗容器 */
+    .shop-plugin-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 195;
+      padding: 10px;
+    }
+    .shop-plugin-modal {
+      width: 100%;
+      max-width: 460px;
+      height: min(820px, 94vh);
+      background: #ffffff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
+    .shop-plugin-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
     
     /* 選擇關主確認後的淡出與歡迎轉場 */
     #page-guardian {
@@ -4254,6 +4340,12 @@
       <iframe id="frame-editor-iframe" class="frame-editor-iframe" title="頭框去背與定位"></iframe>
     </div>
   </div>
+  <!-- 商店外掛程式視窗容器 -->
+  <div id="shop-plugin-overlay" class="shop-plugin-overlay hidden">
+    <div class="shop-plugin-modal">
+      <iframe id="shop-plugin-iframe" class="shop-plugin-iframe" title="寶貝集章商店"></iframe>
+    </div>
+  </div>
   
   <div id="toast" class="toast"></div>
   <!-- 關主進場歡迎動畫層 -->
@@ -4287,7 +4379,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, onValue, set, update, remove, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update, remove, get, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
     // === Firebase 設定 ===
     const firebaseConfig = {
@@ -4423,7 +4515,11 @@
     const state = {
       authUser: null,
       userFamilies: {},
-      dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {}, archivedStats: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {}, archivedStats: {}, shop: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
+      shopAvailable: false,
+      shopPluginChecked: false,
+      shopCatalog: null,
+      shopModalOpen: false,
       mediaCache: { avatars: {}, avatarAnims: {}, frames: {}, stamps: {} },
       mediaInFlight: new Map(),
       mediaMissing: new Set(),
@@ -4747,12 +4843,14 @@
         return {
           stampMode: rawMode,
           selectedCustomStampId: selId,
+          shopStampId: gSet.shopStampId || "",
           customStampImage: csImg || (isSubscriptionActive() ? (gSet.customStampImage || "") : "")
         };
       }
       return {
         stampMode: "avatar",
         selectedCustomStampId: "",
+        shopStampId: "",
         customStampImage: ""
       };
     }
@@ -6381,13 +6479,21 @@
         }
       }
 
+      if (stamp.mode === "shop" && stamp.shopStampId) {
+        const shopItem = getShopCatalogItem("stamps", stamp.shopStampId);
+        const imgUrl = shopItem?.imageUrl || shopItem?.image || "";
+        if (imgUrl) {
+          return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(shopItem?.name || "商店圖章")}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
+        }
+      }
+
       return getGuardianSVG(g);
     }
 
     const stampSvgImgCache = new Map();
 
     function renderStampGraphicCached(stamp) {
-      if (!stamp || stamp.mode === "custom") {
+      if (!stamp || stamp.mode === "custom" || stamp.mode === "shop") {
         return renderStampGraphic(stamp);
       }
       if (stamp.mode === "theme_stamp" && typeof getActiveThemePlugin(stamp.themeId)?.renderThemeStamp !== "function") {
@@ -6418,6 +6524,7 @@
         guardianId,
         mode: gSettings.stampMode,
         customStampId: gSettings.selectedCustomStampId,
+        shopStampId: gSettings.shopStampId,
         customImage: gSettings.customStampImage
       });
     }
@@ -6964,8 +7071,416 @@
         const customName = typeof data.frameName === "string" ? data.frameName.trim() : "";
         closeFrameEditorModal();
         if (typeof cb === "function") cb(data.dataUrl.trim(), customName || "已自訂");
+      } else if (typeof data.type === "string" && data.type.startsWith("SHOP_")) {
+        handleShopPluginMessage(data);
       }
     });
+
+    // === 商店外掛偵測、目錄、金流預留接口與通訊橋接 ===
+    let shopCatalogUnsub = null;
+
+    function getAppBasePath() {
+      return window.location.pathname.endsWith("/") || window.location.pathname.endsWith(".html")
+        ? window.location.href
+        : `${window.location.origin}${window.location.pathname}/`;
+    }
+
+    async function detectShopPlugin(force = false) {
+      if (!force && state.shopPluginChecked) return state.shopAvailable;
+      try {
+        const shopUrl = new URL("shop/shop.html", getAppBasePath());
+        shopUrl.searchParams.set("ping", String(Date.now()));
+        const res = await fetch(shopUrl.toString(), { method: "GET", cache: "no-store" });
+        if (res.ok) {
+          const html = await res.text();
+          // 排除 Firebase Hosting SPA rewrite 回傳主程式 index.html 的誤判
+          state.shopAvailable = /<!DOCTYPE\s+html/i.test(html) && !html.includes('id="page-guardian"');
+        } else {
+          state.shopAvailable = false;
+        }
+      } catch (e) {
+        state.shopAvailable = false;
+      }
+      state.shopPluginChecked = true;
+      return state.shopAvailable;
+    }
+
+    // 啟動時背景偵測商店外掛是否已架設
+    detectShopPlugin();
+
+    function detachShopCatalogListener() {
+      if (typeof shopCatalogUnsub === "function") {
+        try { shopCatalogUnsub(); } catch (e) {}
+      }
+      shopCatalogUnsub = null;
+    }
+
+    function bindShopCatalogListener() {
+      detachShopCatalogListener();
+      shopCatalogUnsub = onValue(ref(db, "config/shopCatalog"), (snapshot) => {
+        const val = snapshot.val();
+        state.shopCatalog = (val && typeof val === "object") ? val : null;
+        if (state.shopModalOpen) postShopSyncState();
+        if (state.currentPage === "main" || state.currentPage === "kid") scheduleRender();
+      }, () => {
+        state.shopCatalog = null;
+      });
+    }
+
+    function getShopCatalogItem(category, itemId) {
+      if (!category || !itemId) return null;
+      const group = state.shopCatalog?.[category];
+      if (!group) return null;
+      if (Array.isArray(group)) return group.find((it) => it && it.id === itemId) || null;
+      return group[itemId] || null;
+    }
+
+    function isShopItemOwned(category, itemId) {
+      if (!category || !itemId) return false;
+      const owned = state.dbData.shop?.owned?.[category]?.[itemId];
+      if (owned) return true;
+      const item = getShopCatalogItem(category, itemId);
+      if (item && (item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0))) {
+        return true;
+      }
+      return false;
+    }
+
+    function getKidFrameHTML(kid, lvl) {
+      const equippedId = kid?.equippedFrameId || "";
+      if (equippedId && isShopItemOwned("frames", equippedId)) {
+        const item = getShopCatalogItem("frames", equippedId);
+        const imgUrl = item?.imageUrl || item?.image || "";
+        if (imgUrl) {
+          return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item?.name || "商店外框")}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+        }
+      }
+      return getFrameSVG(lvl);
+    }
+
+    function getShopBalanceSummary() {
+      const shop = state.dbData.shop || {};
+      const shareCoins = shop.settings?.shareCoins !== false;
+      const wallets = shop.wallets || {};
+      const myUid = getCurrentUid();
+      const myBalance = Math.max(0, Math.floor(Number(wallets[myUid]?.balance) || 0));
+      let totalBalance = 0;
+      Object.values(wallets).forEach((w) => {
+        totalBalance += Math.max(0, Math.floor(Number(w?.balance) || 0));
+      });
+      return {
+        shareCoins,
+        myBalance,
+        totalBalance,
+        visibleBalance: shareCoins ? totalBalance : myBalance
+      };
+    }
+
+    function buildShopSyncPayload() {
+      const kid = state.currentKidId ? getActiveKids()[state.currentKidId] : null;
+      const guardian = getGuardianForDisplay(state.currentGuardianId);
+      const myUid = getCurrentUid();
+      const shop = state.dbData.shop || {};
+      const bal = getShopBalanceSummary();
+      const members = state.dbData.members || {};
+      const gSettings = getGuardianStampSettings(state.currentGuardianId);
+      const { lvl } = kid ? getKidLevelAndTotal(kid.id) : { lvl: 1 };
+
+      const rawLedger = Object.values(shop.ledger || {}).filter(Boolean);
+      const visibleLedger = rawLedger
+        .filter((tx) => bal.shareCoins || tx.uid === myUid)
+        .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
+        .map((tx) => ({
+          ...tx,
+          buyerName: tx.buyerName || members[tx.uid]?.name || members[tx.uid]?.email || "家庭成員"
+        }));
+
+      return {
+        type: "SHOP_SYNC_STATE",
+        familyId: FAMILY_KEY,
+        uid: myUid,
+        isOwner: isFamilyOwner(FAMILY_KEY),
+        isAdmin: isAdminUser(),
+        themeColor: guardian.color || "#3b82f6",
+        kid: kid ? {
+          id: kid.id,
+          name: kid.name,
+          lvl,
+          themeId: kid.themeId || "",
+          equippedFrameId: kid.equippedFrameId || "",
+          avatarUrl: getKidAvatarUrl(kid)
+        } : null,
+        guardian: {
+          id: guardian.id,
+          name: guardian.name,
+          color: guardian.color
+        },
+        shareCoins: bal.shareCoins,
+        myBalance: bal.myBalance,
+        totalBalance: bal.totalBalance,
+        visibleBalance: bal.visibleBalance,
+        owned: shop.owned || {},
+        equipped: {
+          themeId: kid?.themeId || "",
+          frameId: kid?.equippedFrameId || "",
+          stampMode: gSettings.stampMode || "avatar",
+          shopStampId: gSettings.stampMode === "shop" ? (gSettings.shopStampId || "") : ""
+        },
+        ledger: visibleLedger,
+        catalog: state.shopCatalog || { coinRateTwd: 5, coinPacks: {}, themes: {}, stamps: {}, frames: {} },
+        themeCatalog: Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG
+      };
+    }
+
+    function postShopSyncState() {
+      const iframe = document.getElementById("shop-plugin-iframe");
+      if (!state.shopModalOpen || !iframe || !iframe.contentWindow) return;
+      try {
+        iframe.contentWindow.postMessage(buildShopSyncPayload(), window.location.origin);
+      } catch (e) {}
+    }
+
+    function openShopModal(initialTab = "themes") {
+      if (!state.shopAvailable) {
+        openThemePickerModal();
+        return;
+      }
+      closeModal();
+      const overlay = document.getElementById("shop-plugin-overlay");
+      const iframe = document.getElementById("shop-plugin-iframe");
+      if (!overlay || !iframe) return;
+      const g = getGuardianForDisplay(state.currentGuardianId);
+      const shopUrl = new URL("shop/shop.html", getAppBasePath());
+      shopUrl.searchParams.set("tab", initialTab);
+      shopUrl.searchParams.set("theme", g.color || "#3b82f6");
+      shopUrl.searchParams.set("t", String(Date.now()));
+      state.shopModalOpen = true;
+      iframe.src = shopUrl.toString();
+      overlay.classList.remove("hidden");
+    }
+
+    function closeShopModal() {
+      const overlay = document.getElementById("shop-plugin-overlay");
+      const iframe = document.getElementById("shop-plugin-iframe");
+      state.shopModalOpen = false;
+      if (overlay) overlay.classList.add("hidden");
+      if (iframe) iframe.src = "about:blank";
+    }
+
+    document.getElementById("shop-plugin-overlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "shop-plugin-overlay") closeShopModal();
+    });
+
+    // 雙軌金流轉接器預留（網頁第三方付費平台 / 未來 App 原生內購可透過 window.BABY_STAMP_PAYMENT_ADAPTER 注入）
+    async function runShopExternalCheckout(order) {
+      if (typeof window.BABY_STAMP_PAYMENT_ADAPTER?.checkout === "function") {
+        return window.BABY_STAMP_PAYMENT_ADAPTER.checkout(order);
+      }
+      showToast("第三方付費平台尚未啟用");
+      return { ok: false, reason: "not_configured" };
+    }
+
+    async function purchaseShopItemWithCoins(category, itemId) {
+      const item = getShopCatalogItem(category, itemId);
+      if (!item) return { ok: false, error: "找不到商品資料" };
+      if (isShopItemOwned(category, itemId)) return { ok: false, error: "您已經擁有此商品" };
+      const priceCoins = Math.max(0, Math.floor(Number(item.priceCoins) || 0));
+      const myUid = getCurrentUid();
+      if (!FAMILY_KEY || !myUid) return { ok: false, error: "登入狀態異常" };
+
+      const buyerName = state.dbData.members?.[myUid]?.name || state.authUser?.displayName || state.authUser?.email || "家長";
+      let deductBreakdown = {};
+      let txError = "";
+
+      const res = await runTransaction(ref(db, `${ROOT_PATH}/shop`), (current) => {
+        const shopData = (current && typeof current === "object") ? current : {};
+        if (!shopData.owned) shopData.owned = {};
+        if (!shopData.owned[category]) shopData.owned[category] = {};
+        if (shopData.owned[category][itemId]) {
+          txError = "您已經擁有此商品";
+          return;
+        }
+        const shareCoins = shopData.settings?.shareCoins !== false;
+        if (!shopData.wallets) shopData.wallets = {};
+        const myBal = Math.max(0, Math.floor(Number(shopData.wallets[myUid]?.balance) || 0));
+
+        if (!shareCoins) {
+          if (myBal < priceCoins) {
+            txError = `個人金幣不足（還差 ${priceCoins - myBal} 枚）`;
+            return;
+          }
+          shopData.wallets[myUid] = { balance: myBal - priceCoins, updatedAt: Date.now() };
+          deductBreakdown = priceCoins > 0 ? { [myUid]: priceCoins } : {};
+        } else {
+          let totalBal = 0;
+          const entries = Object.entries(shopData.wallets).map(([u, w]) => {
+            const b = Math.max(0, Math.floor(Number(w?.balance) || 0));
+            totalBal += b;
+            return { uid: u, balance: b };
+          });
+          if (totalBal < priceCoins) {
+            txError = `家庭共用金幣不足（還差 ${priceCoins - totalBal} 枚）`;
+            return;
+          }
+          let remain = priceCoins;
+          const breakdown = {};
+          const takeMy = Math.min(myBal, remain);
+          if (takeMy > 0) {
+            shopData.wallets[myUid] = { balance: myBal - takeMy, updatedAt: Date.now() };
+            breakdown[myUid] = takeMy;
+            remain -= takeMy;
+          }
+          if (remain > 0) {
+            entries
+              .filter((e) => e.uid !== myUid && e.balance > 0)
+              .sort((a, b) => b.balance - a.balance)
+              .forEach((e) => {
+                if (remain <= 0) return;
+                const take = Math.min(e.balance, remain);
+                shopData.wallets[e.uid] = { balance: e.balance - take, updatedAt: Date.now() };
+                breakdown[e.uid] = take;
+                remain -= take;
+              });
+          }
+          deductBreakdown = breakdown;
+        }
+
+        const now = Date.now();
+        const txId = uid("tx");
+        shopData.owned[category][itemId] = {
+          purchasedAt: now,
+          buyerUid: myUid,
+          payMethod: "coins",
+          priceCoins
+        };
+        if (!shopData.ledger) shopData.ledger = {};
+        shopData.ledger[txId] = {
+          id: txId,
+          type: "item_spend_coins",
+          uid: myUid,
+          buyerName,
+          category,
+          itemId,
+          itemName: item.name || itemId,
+          coinsDelta: -priceCoins,
+          amountTwd: 0,
+          deductBreakdown,
+          timestamp: now
+        };
+        return shopData;
+      });
+
+      if (!res.committed) {
+        return { ok: false, error: txError || "購買失敗，請重試" };
+      }
+      return { ok: true };
+    }
+
+    async function handleShopPluginMessage(data) {
+      if (data.type === "SHOP_READY") {
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_CLOSE") {
+        closeShopModal();
+        return;
+      }
+      if (data.type === "SHOP_SET_SHARE_COINS") {
+        if (!isFamilyOwner(FAMILY_KEY)) {
+          showToast("僅限家庭擁有者可設定金幣共用");
+          postShopSyncState();
+          return;
+        }
+        const enabled = Boolean(data.enabled);
+        await update(ref(db, `${ROOT_PATH}/shop/settings`), {
+          shareCoins: enabled,
+          updatedAt: Date.now(),
+          updatedBy: getCurrentUid()
+        });
+        showToast(enabled ? "已開啟家庭共用金幣" : "已切換為各帳號獨立金幣");
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_EQUIP") {
+        const { category, itemId } = data;
+        if (!FAMILY_KEY || !state.currentKidId) return;
+        if (itemId && !isShopItemOwned(category, itemId)) {
+          showToast("請先購買此商品再套用");
+          return;
+        }
+        if (category === "themes") {
+          const nextId = itemId || "";
+          applyKidThemePack(nextId);
+          await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/themeId`), nextId || null);
+          showToast(nextId ? "已套用主題風格" : "已恢復預設簡約風");
+        } else if (category === "frames") {
+          const nextId = itemId || "";
+          await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/equippedFrameId`), nextId || null);
+          showToast(nextId ? "已套用頭像外框" : "已切回等級外框");
+        } else if (category === "stamps") {
+          const gid = state.currentGuardianId;
+          if (!gid) return;
+          const updates = {};
+          if (itemId) {
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "shop";
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = itemId;
+          } else {
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "avatar";
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = null;
+          }
+          await update(ref(db), updates);
+          showToast(itemId ? "已切換商店圖章" : "已恢復關主預設圖章");
+        }
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_PURCHASE") {
+        const { category, itemId, payMethod } = data;
+        if (payMethod === "twd") {
+          const item = getShopCatalogItem(category, itemId);
+          if (!item) return showToast("找不到商品資料");
+          if (isShopItemOwned(category, itemId)) return showToast("您已經擁有此商品");
+          const coinRate = Number(state.shopCatalog?.coinRateTwd) || 5;
+          const amountTwd = Number(item.priceTwd) || ((Number(item.priceCoins) || 0) * coinRate);
+          await runShopExternalCheckout({
+            kind: "item",
+            familyId: FAMILY_KEY,
+            uid: getCurrentUid(),
+            category,
+            itemId,
+            sku: item.sku || `bs_${category}_${itemId}`,
+            itemName: item.name || itemId,
+            amountTwd
+          });
+          postShopSyncState();
+          return;
+        }
+        const result = await purchaseShopItemWithCoins(category, itemId);
+        if (result.ok) {
+          showToast("購買成功！");
+        } else {
+          showToast(result.error || "購買失敗");
+        }
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_BUY_COINS") {
+        const pack = getShopCatalogItem("coinPacks", data.packId);
+        if (!pack) return showToast("找不到金幣方案");
+        await runShopExternalCheckout({
+          kind: "coin_pack",
+          familyId: FAMILY_KEY,
+          uid: getCurrentUid(),
+          packId: pack.id || data.packId,
+          sku: pack.sku || `bs_coin_${data.packId}`,
+          itemName: pack.name || "金幣禮包",
+          coins: Number(pack.coins) || 0,
+          bonusCoins: Number(pack.bonusCoins) || 0,
+          amountTwd: Number(pack.priceTwd) || 0
+        });
+        postShopSyncState();
+      }
+    }
 
     // === 外框圖片處理（GIF 直接保留動圖，其餘格式壓縮為透明 WebP）===
     function compressFrameImageFile(file) {
@@ -7109,6 +7624,9 @@
         openLevelFramesModal();
       } else if (state.framePreviewModalLvl !== null) {
         openFramePreviewModal(state.framePreviewModalLvl);
+      }
+      if (state.shopModalOpen) {
+        postShopSyncState();
       }
     }
 
@@ -7296,7 +7814,7 @@
             <div style="width:80px; height:80px; border-radius:50%; overflow:hidden; position:absolute; top:20px; left:20px;">
               ${renderKidAvatarHTML(kid)}
             </div>
-            <div class="avatar-frame" style="width:120px; height:120px;">${getFrameSVG(lvl)}</div>
+            <div class="avatar-frame" style="width:120px; height:120px;">${getKidFrameHTML(kid, lvl)}</div>
           </div>
           <div class="kid-card-name" title="${escapeHTML(kid.name)}">${escapeHTML(kid.name)}</div>
           <div class="kid-card-meta">
@@ -7337,7 +7855,7 @@
       const staticThumbReady = cachedLegacyThumb && cachedLegacyThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
       const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
       const customFrameImg = getCustomFrameImage(lvl);
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${subActive ? 1 : 0}|${staticThumbReady}`;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -7345,7 +7863,7 @@
           <div class="header-avatar-inner">
             ${renderKidAvatarHTML(kid)}
           </div>
-          <div class="avatar-frame">${getFrameSVG(lvl)}</div>`;
+          <div class="avatar-frame">${getKidFrameHTML(kid, lvl)}</div>`;
       }
 
       document.getElementById("header-kid-name").textContent = kid.name;
@@ -7358,7 +7876,7 @@
       const stampPreviewEl = document.getElementById("header-stamp-preview");
       if (stampPreviewEl) {
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
-        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
+        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.shopStampId || ""}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
         if (stampPreviewEl.dataset.renderKey !== stampKey) {
           stampPreviewEl.dataset.renderKey = stampKey;
           stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
@@ -8801,6 +9319,7 @@
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
+          shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
           offsetX,
           offsetY,
           rot,
@@ -10692,6 +11211,7 @@
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
+          shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
           offsetX,
           offsetY,
           rot,
@@ -13196,20 +13716,117 @@
     }
 
 
+    // 設定選單單色線條 SVG 圖示集（對稱工整線稿風）
+    const SETTINGS_MENU_ICONS = {
+      guardian: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 23 A13 13 0 0 1 34.5 15.5" />
+        <polyline points="30.5 15.8 35 16 34.6 11.4" />
+        <path d="M37 25 A13 13 0 0 1 13.5 32.5" />
+        <polyline points="17.5 32.2 13 32 13.4 36.6" />
+        <circle cx="24" cy="20.5" r="4.2" />
+        <path d="M17.2 30.8 C17.6 26.8, 20.5 25.2, 24 25.2 C27.5 25.2, 30.4 26.8, 30.8 30.8 Z" />
+      </svg>`,
+      kid: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 10.5 A9.5 9.5 0 0 1 30 10.5" />
+        <polyline points="27.2 8.2 30.4 10.7 27.6 13" />
+        <path d="M30 38.5 A9.5 9.5 0 0 1 18 38.5" />
+        <polyline points="20.8 40.8 17.6 38.3 20.4 36" />
+        <circle cx="16.5" cy="22.5" r="5" />
+        <path d="M12.2 21.2 Q16.5 17.6 20.8 21.2" />
+        <circle cx="14.9" cy="22.8" r="0.7" fill="currentColor" stroke="none" />
+        <circle cx="18.1" cy="22.8" r="0.7" fill="currentColor" stroke="none" />
+        <path d="M15 24.8 Q16.5 26 18 24.8" />
+        <path d="M11 33.2 C11.4 29.6, 13.7 28.2, 16.5 28.2 C19.3 28.2, 21.6 29.6, 22 33.2 Z" />
+        <circle cx="31.5" cy="22.5" r="5" />
+        <path d="M27 21.4 Q31.5 18.2 36 21.4" />
+        <path d="M26.5 21.5 C24.6 22.2, 24.4 25, 26.2 26.2" />
+        <path d="M36.5 21.5 C38.4 22.2, 38.6 25, 36.8 26.2" />
+        <circle cx="29.9" cy="22.8" r="0.7" fill="currentColor" stroke="none" />
+        <circle cx="33.1" cy="22.8" r="0.7" fill="currentColor" stroke="none" />
+        <path d="M30 24.8 Q31.5 26 33 24.8" />
+        <path d="M26 33.2 C26.4 29.6, 28.7 28.2, 31.5 28.2 C34.3 28.2, 36.6 29.6, 37 33.2 Z" />
+      </svg>`,
+      theme: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M23.5 11 C14.8 11, 9 17.2, 9 25 C9 32.8, 15.2 37.5, 22.2 37.5 C24.8 37.5, 26.2 35.8, 25.5 33.8 C24.9 32, 26 30.2, 28.2 30.2 L31.2 30.2 C35.8 30.2, 38.5 27.2, 38.5 22.8 C38.5 16.2, 31.8 11, 23.5 11 Z" />
+        <circle cx="16" cy="23.5" r="1.9" />
+        <circle cx="19" cy="17.5" r="1.9" />
+        <circle cx="25.5" cy="16.5" r="1.9" />
+        <circle cx="18.2" cy="29.5" r="1.9" />
+        <path d="M38.5 11.5 L31.8 26.5" />
+        <path d="M31.8 26.5 C29.5 27.6, 28.8 30.2, 27.6 32.4 C30.6 32.4, 33.4 30.8, 33.8 27.8 Z" />
+      </svg>`,
+      shop: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8.5 13.5 H14 L17.6 29.5 H34.8 L38.5 17.5 H15" />
+        <circle cx="20" cy="35.2" r="2.6" />
+        <circle cx="32.5" cy="35.2" r="2.6" />
+      </svg>`,
+      family: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.5 23.5 L24 11.5 L38.5 23.5" />
+        <path d="M14 20.5 V36.5 H34 V20.5" />
+        <path d="M20.5 36.5 V28.5 A3.5 3.5 0 0 1 27.5 28.5 V36.5" />
+        <path d="M30 16.5 V12.5 H33.5 V19.2" />
+        <path d="M31.8 9.6 C30.6 8.2, 28.5 8.5, 28.5 10.2 C28.5 11.6, 31.8 13.4, 31.8 13.4 C31.8 13.4, 35.1 11.6, 35.1 10.2 C35.1 8.5, 33 8.2, 31.8 9.6 Z" />
+      </svg>`,
+      addTask: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="14.5" />
+        <line x1="24" y1="17" x2="24" y2="31" />
+        <line x1="17" y1="24" x2="31" y2="24" />
+      </svg>`,
+      guide: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.5 21.5 V35.5 C15 33.8, 20.5 34.4, 24 36.8 C27.5 34.4, 33 33.8, 37.5 35.5 V21.5" />
+        <path d="M13 19.5 C17.5 18.8, 21.5 19.8, 24 22.5 C26.5 19.8, 30.5 18.8, 35 19.5 V32.2 C31 31.2, 27 31.8, 24 34.2 C21 31.8, 17 31.2, 13 32.2 Z" />
+        <line x1="24" y1="22.5" x2="24" y2="34.2" />
+        <path d="M20.8 13.5 C20.8 11.2, 22.4 9.8, 24.4 9.8 C26.4 9.8, 27.8 11.1, 27.8 12.8 C27.8 14.5, 26.2 15.2, 24.8 16 C24.2 16.4, 24 16.9, 24 17.7" />
+        <circle cx="24" cy="20.4" r="0.9" fill="currentColor" stroke="none" />
+      </svg>`,
+      admin: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15.5 11.5 A5.5 5.5 0 0 0 11.5 15.5 L15 19 L19 15 Z" />
+        <path d="M18.5 15.5 L26 23 M15.5 18.5 L23 26" />
+        <path d="M35.5 11.5 L31.5 13.5 L29.5 17.5 L14.5 32.5 A2.8 2.8 0 0 0 18.5 36.5 L33.5 21.5 L37.5 19.5 L39.5 15.5 Z" />
+        <circle cx="31.5" cy="31.5" r="3.4" />
+        <path d="M31.5 25.6 V27.2 M31.5 35.8 V37.4 M25.6 31.5 H27.2 M35.8 31.5 H37.4 M27.3 27.3 L28.5 28.5 M34.5 34.5 L35.7 35.7 M35.7 27.3 L34.5 28.5 M28.5 34.5 L27.3 35.7" />
+      </svg>`
+    };
+
     // 齒輪設定 Modal
     function openSettingsModal() {
       exitEditMode();
+      const useShop = Boolean(state.shopAvailable);
       openModal(`
         <h3 class="modal-title">設定選單</h3>
-        <button class="menu-list-btn" id="set-switch-guardian"><span>返回選擇關主</span><span>›</span></button>
-        <button class="menu-list-btn" id="set-switch-kid"><span>切換寶貝</span><span>›</span></button>
-        <button class="menu-list-btn" id="set-add-task"><span>添加任務</span><span>＋</span></button>
-        <button class="menu-list-btn" id="set-theme-pack"><span>${getUIIcon("palette")}主題風格</span><span>›</span></button>
-        <button class="menu-list-btn" id="set-family-info"><span>${getUIIcon("home")}家庭資訊與邀請碼</span><span>›</span></button>
-        <button class="menu-list-btn" id="set-user-guide"><span>${getUIIcon("book")}使用說明</span><span>›</span></button>
-        ${isAdminUser() ? `<button class="menu-list-btn" id="set-admin-mode" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;"><span>🛠️ 管理員模式</span><span>›</span></button>` : ""}
+        <div class="settings-icon-grid">
+          <button type="button" class="settings-icon-btn" id="set-switch-guardian">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.guardian}</span>
+            <span class="settings-icon-label">返回選擇關主</span>
+          </button>
+          <button type="button" class="settings-icon-btn" id="set-switch-kid">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.kid}</span>
+            <span class="settings-icon-label">切換寶貝</span>
+          </button>
+          <button type="button" class="settings-icon-btn" id="set-theme-or-shop">
+            <span class="settings-icon-circle">${useShop ? SETTINGS_MENU_ICONS.shop : SETTINGS_MENU_ICONS.theme}</span>
+            <span class="settings-icon-label">${useShop ? "商店" : "主題風格"}</span>
+          </button>
+          <button type="button" class="settings-icon-btn" id="set-family-info">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.family}</span>
+            <span class="settings-icon-label">家庭資訊</span>
+          </button>
+          <button type="button" class="settings-icon-btn" id="set-add-task">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.addTask}</span>
+            <span class="settings-icon-label">新增任務</span>
+          </button>
+          <button type="button" class="settings-icon-btn" id="set-user-guide">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.guide}</span>
+            <span class="settings-icon-label">使用說明</span>
+          </button>
+          ${isAdminUser() ? `
+          <button type="button" class="settings-icon-btn is-admin-slot" id="set-admin-mode">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.admin}</span>
+            <span class="settings-icon-label">管理員模式</span>
+          </button>` : ""}
+        </div>
         <div class="modal-actions">
-          <button class="btn btn-secondary" id="m-close">關閉</button>
+          <button class="btn btn-primary" id="m-close">關閉</button>
         </div>`);
 
       document.getElementById("m-close").onclick = closeModal;
@@ -13218,12 +13835,30 @@
         showPage("guardian");
       };
       document.getElementById("set-switch-kid").onclick = openSwitchKidModal;
-      document.getElementById("set-add-task").onclick = openAddTaskModal;
-      document.getElementById("set-theme-pack").onclick = openThemePickerModal;
+      document.getElementById("set-theme-or-shop").onclick = () => {
+        if (state.shopAvailable) openShopModal("themes");
+        else openThemePickerModal();
+      };
       document.getElementById("set-family-info").onclick = openFamilyInfoModal;
+      document.getElementById("set-add-task").onclick = openAddTaskModal;
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
       const adminBtn = document.getElementById("set-admin-mode");
       if (adminBtn) adminBtn.onclick = openAdminModeModal;
+
+      // 若尚未偵測完成或先前未偵測到商店，開啟設定時背景補測一次，偵測到即無痛切換
+      if (!state.shopAvailable) {
+        detectShopPlugin(true).then((available) => {
+          if (!available) return;
+          const btn = document.getElementById("set-theme-or-shop");
+          const overlayEl = document.getElementById("modal-overlay");
+          if (btn && overlayEl && !overlayEl.classList.contains("hidden")) {
+            const circle = btn.querySelector(".settings-icon-circle");
+            const label = btn.querySelector(".settings-icon-label");
+            if (circle) circle.innerHTML = SETTINGS_MENU_ICONS.shop;
+            if (label) label.textContent = "商店";
+          }
+        });
+      }
     }
 
     function openAdminModeModal() {
@@ -16575,6 +17210,7 @@
       // 先關閉層級高於 modal-overlay (z-index: 100) 的外掛與慶祝特效層，避免離開確認視窗被遮住
       closeGifMakerModal();
       closeFrameEditorModal();
+      closeShopModal();
       closeBigRewardCelebration();
       const levelupOverlay = document.getElementById("levelup-overlay");
       if (levelupOverlay && !levelupOverlay.classList.contains("hidden")) {
@@ -16641,7 +17277,7 @@
       state.dbData = {
         meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {},
         redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {},
-        archivedStats: {}, settings: { ...DEFAULT_SETTINGS }
+        archivedStats: {}, shop: {}, settings: { ...DEFAULT_SETTINGS }
       };
       state.mediaCache = { avatars: {}, avatarAnims: {}, frames: {}, stamps: {} };
       state.mediaInFlight.clear();
@@ -16890,7 +17526,7 @@
 
       // 2. 分流監聽此家庭的 Firebase 節點（圖檔本體改為按需單張抓取，不再全量監聽）
       const loadedPaths = new Set();
-      const corePaths = ["meta", "members", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats", "customStampsMeta", "customFramesMeta"];
+      const corePaths = ["meta", "members", "guardians", "kids", "settings", "tasks", "stamps", "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats", "customStampsMeta", "customFramesMeta", "shop"];
 
       function updateSyncStatus() {
         const el = document.getElementById("sync-status");
@@ -17282,6 +17918,7 @@
       if (!user) {
         detachFamilyListeners();
         detachAdminConfigListeners();
+        detachShopCatalogListener();
         resetDbData();
         state.userFamilies = {};
         FAMILY_KEY = "";
@@ -17296,6 +17933,7 @@
         setLoginViewMode("loading", "登入中...", "正在讀取家庭集章資料");
       }
       bindAdminConfigListeners(user);
+      bindShopCatalogListener();
       syncEl.textContent = "驗證家庭綁定中...";
       try {
         const userSnap = await get(ref(db, `users/${user.uid}`));
