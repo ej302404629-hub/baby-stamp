@@ -80,53 +80,58 @@
       }
       .xmas-aurora-layer {
         position: absolute;
-        inset: 0 0 38% 0;
+        top: 50%;
+        left: 0;
+        right: 0;
+        bottom: 6%;
         overflow: hidden;
         pointer-events: none;
         z-index: 0;
         mix-blend-mode: screen;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 80%, transparent 100%);
       }
       .xmas-aurora-ribbon {
         position: absolute;
-        top: -18%;
+        top: 12%;
         left: -25%;
         width: 150%;
-        height: 82%;
+        height: 74%;
         border-radius: 50%;
-        filter: blur(28px);
+        filter: blur(26px);
         will-change: transform, opacity;
       }
       .xmas-aurora-a {
         background: linear-gradient(
           105deg,
           transparent 8%,
-          rgba(46, 232, 165, 0.42) 32%,
-          rgba(56, 204, 240, 0.34) 56%,
-          rgba(124, 92, 255, 0.24) 76%,
+          rgba(46, 232, 165, 0.52) 32%,
+          rgba(56, 204, 240, 0.42) 56%,
+          rgba(124, 92, 255, 0.30) 76%,
           transparent 92%
         );
         animation: xmasAuroraDriftA 13s ease-in-out infinite alternate;
       }
       .xmas-aurora-b {
-        top: -10%;
-        height: 70%;
+        top: 20%;
+        height: 66%;
         background: linear-gradient(
           78deg,
           transparent 12%,
-          rgba(88, 245, 198, 0.36) 36%,
-          rgba(162, 114, 255, 0.32) 62%,
-          rgba(45, 212, 191, 0.26) 80%,
+          rgba(88, 245, 198, 0.44) 36%,
+          rgba(162, 114, 255, 0.38) 62%,
+          rgba(45, 212, 191, 0.32) 80%,
           transparent 95%
         );
         animation: xmasAuroraDriftB 17s ease-in-out infinite alternate;
       }
       .xmas-aurora-c {
-        top: -24%;
-        height: 64%;
+        top: 8%;
+        height: 68%;
         background: radial-gradient(
           ellipse 60% 55% at 52% 45%,
-          rgba(74, 242, 178, 0.34) 0%,
-          rgba(64, 180, 255, 0.22) 45%,
+          rgba(74, 242, 178, 0.42) 0%,
+          rgba(64, 180, 255, 0.28) 45%,
           transparent 75%
         );
         animation: xmasAuroraDriftC 11s ease-in-out infinite alternate;
