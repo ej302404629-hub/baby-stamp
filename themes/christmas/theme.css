@@ -1,0 +1,456 @@
+/* =========================================================
+   寶貝集章主題：聖誕雪夜 (christmas)
+   ========================================================= */
+
+html[data-theme="christmas"] {
+  --xmas-night-top: #0b192c;
+  --xmas-night-mid: #142c47;
+  --xmas-night-bot: #1f4264;
+  --xmas-red: #c81e2b;
+  --xmas-red-deep: #981320;
+  --xmas-green: #1d5b3a;
+  --xmas-green-deep: #134028;
+  --xmas-gold: #f3c653;
+  --xmas-gold-deep: #c98f1d;
+  --xmas-snow: #fffdf8;
+  --xmas-cream: #fff7ea;
+  --xmas-ink: #243242;
+  --xmas-muted: #5a6a7d;
+
+  /* 冷卻進度條（6 個必要變數） */
+  --cd-card-bg: linear-gradient(135deg, #fff9f0 0%, #f4f8fc 100%);
+  --cd-card-border: #d9b56a;
+  --cd-fill-bg: linear-gradient(90deg, rgba(200, 30, 43, 0.22) 0%, rgba(243, 198, 83, 0.34) 100%);
+  --cd-fill-edge: #c81e2b;
+  --cd-text-color: #243242;
+  --cd-time-color: #b11b27;
+
+  /* 提前裝框按鈕變數 */
+  --early-frame-radius: 999px;
+  --early-frame-border: 2px solid #f3c653;
+  --early-frame-bg: linear-gradient(135deg, #c81e2b 0%, #9b1521 100%);
+  --early-frame-color: #fffdf7;
+  --early-frame-shadow: 0 6px 16px rgba(152, 19, 32, 0.38), inset 0 1px 0 rgba(255, 244, 214, 0.55);
+  --early-frame-exit-bg: linear-gradient(135deg, #1d5b3a 0%, #134028 100%);
+  --early-frame-exit-color: #fff9e6;
+  --early-frame-exit-border: 2px solid #f3c653;
+}
+
+/* ---------------- 頁面背景與同步列 ---------------- */
+html[data-theme="christmas"] body.main-page-active {
+  isolation: isolate;
+  background-color: var(--xmas-night-top);
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(243, 198, 83, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 82% 20%, rgba(160, 214, 255, 0.14) 0%, transparent 40%),
+    linear-gradient(180deg, var(--xmas-night-top) 0%, var(--xmas-night-mid) 52%, var(--xmas-night-bot) 100%);
+  background-attachment: scroll, fixed, fixed;
+  color: #f8fbff;
+}
+
+html[data-theme="christmas"] .sync-bar {
+  background: rgba(13, 30, 50, 0.78);
+  color: #e9f2ff;
+  border-bottom: 1px solid rgba(243, 198, 83, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------------- 頁首與頁籤 ---------------- */
+html[data-theme="christmas"] .main-header {
+  background: linear-gradient(180deg, rgba(16, 39, 64, 0.92) 0%, rgba(20, 49, 77, 0.86) 100%);
+  border-bottom: 2px solid rgba(243, 198, 83, 0.45);
+  box-shadow: 0 6px 20px rgba(5, 13, 24, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+html[data-theme="christmas"] .header-kid-name {
+  color: #fffdf5;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="christmas"] .header-guardian-tag {
+  background: rgba(200, 30, 43, 0.88);
+  color: #fff8e7;
+  border: 1px solid rgba(243, 198, 83, 0.7);
+}
+
+html[data-theme="christmas"] .lvl-badge {
+  background: linear-gradient(135deg, #f7d674 0%, #d49621 100%);
+  color: #3a2104;
+  border: 1.5px solid #fff6d6;
+  box-shadow: 0 2px 8px rgba(243, 198, 83, 0.35);
+}
+
+html[data-theme="christmas"] .gear-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+html[data-theme="christmas"] .tabs {
+  background: rgba(12, 28, 48, 0.74);
+  border: 1.5px solid rgba(243, 198, 83, 0.35);
+  padding: 5px;
+  border-radius: 18px;
+  box-shadow: 0 6px 16px rgba(5, 13, 24, 0.28);
+}
+
+html[data-theme="christmas"] .tab-btn {
+  color: #dce9f9;
+  border-radius: 13px;
+  transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-theme="christmas"] .tab-btn.active {
+  background: linear-gradient(135deg, #d12331 0%, #9f1420 100%);
+  color: #fffdf7;
+  border: 1.5px solid rgba(243, 198, 83, 0.85);
+  box-shadow: 0 4px 12px rgba(164, 21, 33, 0.42), inset 0 1px 0 rgba(255, 245, 220, 0.45);
+}
+
+/* ---------------- 日期列與每日統計 ---------------- */
+html[data-theme="christmas"] .date-bar {
+  background: linear-gradient(135deg, rgba(255, 250, 241, 0.96) 0%, rgba(241, 248, 255, 0.94) 100%);
+  border: 2px solid rgba(243, 198, 83, 0.75);
+  border-radius: 20px;
+  box-shadow: 0 8px 20px rgba(7, 17, 30, 0.24), inset 0 2px 0 #ffffff;
+}
+
+html[data-theme="christmas"] .date-text {
+  color: #1c3147;
+}
+
+html[data-theme="christmas"] .date-sub {
+  color: #9e1b26;
+  font-weight: 600;
+}
+
+html[data-theme="christmas"] .date-nav-btn {
+  background: linear-gradient(135deg, #1f633f 0%, #15462c 100%);
+  color: #fff9e6;
+  border: 1.5px solid #f3c653;
+  box-shadow: 0 3px 8px rgba(15, 56, 34, 0.3);
+}
+
+html[data-theme="christmas"] .date-nav-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+html[data-theme="christmas"] .daily-stamp-summary {
+  background: linear-gradient(135deg, #c81e2b 0%, #9b1521 100%);
+  color: #fff9eb;
+  border: 1.5px solid #f3c653;
+  box-shadow: 0 4px 12px rgba(155, 21, 33, 0.32);
+}
+
+html[data-theme="christmas"] .daily-stamp-count {
+  color: #ffe28a;
+}
+
+/* ---------------- 任務牆 ---------------- */
+html[data-theme="christmas"] .task-item {
+  position: relative;
+  border-radius: 20px;
+  border: 2px solid rgba(243, 198, 83, 0.72);
+  box-shadow: 0 8px 18px rgba(6, 16, 28, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+html[data-theme="christmas"] .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
+  background: linear-gradient(135deg, #fffdf8 0%, #fff4e8 100%);
+  border-left: 6px solid var(--xmas-red);
+}
+
+html[data-theme="christmas"] .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
+  background: linear-gradient(135deg, #f7fcfa 0%, #edf7f1 100%);
+  border-left: 6px solid var(--xmas-green);
+}
+
+html[data-theme="christmas"] .task-item:not(.past-task):not(.achievement-task)::after {
+  content: "❄";
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 13px;
+  color: rgba(201, 143, 29, 0.38);
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .task-title {
+  color: var(--xmas-ink);
+}
+
+html[data-theme="christmas"] .task-meta {
+  color: var(--xmas-muted);
+}
+
+html[data-theme="christmas"] .task-item.achievement-task {
+  background: linear-gradient(135deg, #fff9e5 0%, #ffeec2 100%);
+  border: 2px solid #e5a932;
+  box-shadow: 0 8px 20px rgba(212, 150, 33, 0.28);
+}
+
+html[data-theme="christmas"] .task-item.past-task {
+  background: rgba(244, 248, 253, 0.9);
+  border: 1.5px solid rgba(190, 212, 234, 0.85);
+}
+
+html[data-theme="christmas"] .stamp-box:not(.stamped) {
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px dashed rgba(200, 30, 43, 0.45);
+  box-shadow: inset 0 2px 6px rgba(15, 34, 56, 0.08);
+}
+
+html[data-theme="christmas"] .task-add-btn {
+  background: linear-gradient(135deg, #c81e2b 0%, #99131f 100%);
+  color: #fffdf7;
+  border: 2px solid #f3c653;
+  box-shadow: 0 8px 20px rgba(153, 19, 31, 0.42), inset 0 2px 0 rgba(255, 247, 224, 0.45);
+}
+
+html[data-theme="christmas"] .task-add-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+html[data-theme="christmas"] .early-frame-btn {
+  border-radius: var(--early-frame-radius);
+  border: var(--early-frame-border);
+  background: var(--early-frame-bg);
+  color: var(--early-frame-color);
+  box-shadow: var(--early-frame-shadow);
+}
+
+html[data-theme="christmas"] .early-frame-btn.is-sim-exit {
+  background: var(--early-frame-exit-bg);
+  color: var(--early-frame-exit-color);
+  border: var(--early-frame-exit-border);
+}
+
+/* ---------------- 集章銀行、獎勵與兌換 ---------------- */
+html[data-theme="christmas"] .bank-stats,
+html[data-theme="christmas"] .stamp-bank-grid {
+  background: linear-gradient(135deg, rgba(255, 252, 245, 0.96) 0%, rgba(242, 248, 255, 0.94) 100%);
+  border: 2px solid rgba(243, 198, 83, 0.72);
+  color: var(--xmas-ink);
+  box-shadow: 0 8px 22px rgba(6, 16, 28, 0.25);
+}
+
+html[data-theme="christmas"] .stat-main-num {
+  color: var(--xmas-red);
+}
+
+html[data-theme="christmas"] .bank-subtabs {
+  background: rgba(13, 30, 50, 0.72);
+  border: 1.5px solid rgba(243, 198, 83, 0.35);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+html[data-theme="christmas"] .bank-subtab-btn {
+  color: #dce9f9;
+  border-radius: 10px;
+}
+
+html[data-theme="christmas"] .bank-subtab-btn.active {
+  background: linear-gradient(135deg, #1f633f 0%, #14452b 100%);
+  color: #fff9e6;
+  border: 1px solid #f3c653;
+}
+
+html[data-theme="christmas"] .love-btn {
+  background: linear-gradient(135deg, #d92b3a 0%, #a51623 100%);
+  color: #fffdf7;
+  border: 2px solid #f3c653;
+  box-shadow: 0 6px 16px rgba(165, 22, 35, 0.38);
+}
+
+html[data-theme="christmas"] .big-reward-card {
+  background: linear-gradient(135deg, #fffaf0 0%, #ffefc9 100%);
+  border: 2px solid #e0a62d;
+  color: var(--xmas-ink);
+  box-shadow: 0 10px 24px rgba(12, 25, 42, 0.28);
+}
+
+html[data-theme="christmas"] .big-reward-badge {
+  background: linear-gradient(135deg, #c81e2b 0%, #9b1521 100%);
+  color: #fff8e6;
+  border: 1px solid #f3c653;
+}
+
+html[data-theme="christmas"] .quick-reward-card {
+  background: linear-gradient(135deg, #fffdf8 0%, #f3f8fc 100%);
+  border: 2px solid rgba(243, 198, 83, 0.65);
+  color: var(--xmas-ink);
+}
+
+html[data-theme="christmas"] .quick-reward-card.empty {
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px dashed rgba(243, 198, 83, 0.52);
+  color: #e8f2ff;
+}
+
+html[data-theme="christmas"] .quick-reward-card.ready {
+  background: linear-gradient(135deg, #fffaf0 0%, #eef9f2 100%);
+  border: 2px solid #1f633f;
+  box-shadow: 0 6px 16px rgba(29, 91, 58, 0.28);
+}
+
+html[data-theme="christmas"] .quick-reward-card.is-cooldown {
+  background: var(--cd-card-bg);
+  border-color: var(--cd-card-border);
+}
+
+html[data-theme="christmas"] .quick-reward-cd-fill {
+  background: var(--cd-fill-bg);
+  border-right: 2px solid var(--cd-fill-edge);
+}
+
+html[data-theme="christmas"] .quick-reward-cd-time {
+  color: var(--cd-time-color);
+}
+
+html[data-theme="christmas"] .redemption-item {
+  background: rgba(255, 252, 246, 0.95);
+  border: 1.5px solid rgba(243, 198, 83, 0.6);
+  color: var(--xmas-ink);
+}
+
+html[data-theme="christmas"] .redeem-bar {
+  background: rgba(16, 39, 64, 0.94);
+  border-top: 2px solid #f3c653;
+  color: #fffdf7;
+}
+
+/* ---------------- 成就牆 ---------------- */
+html[data-theme="christmas"] .achievement-card {
+  background:
+    radial-gradient(circle at 90% 14%, rgba(243, 198, 83, 0.24) 0%, transparent 40%),
+    linear-gradient(135deg, #fffdf8 0%, #f2f8f4 100%);
+  border: 2px solid #d9b056;
+  box-shadow: 0 8px 18px rgba(7, 17, 30, 0.24);
+}
+
+html[data-theme="christmas"] .achievement-name {
+  color: #1d3548;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+html[data-theme="christmas"] .achievement-meta {
+  color: #54687a;
+}
+
+html[data-theme="christmas"] .achievement-age-tag {
+  background: linear-gradient(135deg, #1f633f 0%, #15462c 100%);
+  color: #fff9e6;
+  border: 1px solid #f3c653;
+}
+
+html[data-theme="christmas"] .achievement-card.rose-gold {
+  background:
+    radial-gradient(circle at 86% 16%, rgba(255, 240, 190, 0.55) 0%, transparent 45%),
+    linear-gradient(135deg, #fff6e8 0%, #ffe6d4 100%);
+  border: 2px solid #d9825b;
+}
+
+/* ---------------- 歷史畫框與獎章 ---------------- */
+html[data-theme="christmas"] .history-frame-box:not(.anim-frame-staging) {
+  background: linear-gradient(180deg, rgba(16, 37, 60, 0.92) 0%, rgba(23, 52, 80, 0.9) 100%);
+  box-shadow: 0 14px 32px rgba(4, 10, 20, 0.45);
+}
+
+html[data-theme="christmas"] .history-frame-content {
+  background: linear-gradient(180deg, rgba(255, 252, 246, 0.96) 0%, rgba(240, 247, 254, 0.95) 100%);
+}
+
+html[data-theme="christmas"] .history-glass-layer {
+  background: linear-gradient(
+    130deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    rgba(255, 244, 214, 0.14) 72%,
+    rgba(255, 255, 255, 0.24) 100%
+  );
+}
+
+html[data-theme="christmas"] .history-medal-badge {
+  filter: drop-shadow(0 6px 12px rgba(8, 18, 32, 0.35));
+}
+
+html[data-theme="christmas"] .zero-wind-main {
+  color: #4f6d8a;
+}
+
+html[data-theme="christmas"] .zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(18, 42, 68, 0.28) 0%, transparent 72%);
+}
+
+html[data-theme="christmas"] .zero-medal-caption {
+  color: #4b647d;
+}
+
+/* ---------------- 彈窗與按鈕 ---------------- */
+html[data-theme="christmas"] .modal-box {
+  background: linear-gradient(180deg, #fffdf8 0%, #f6f9fd 100%);
+  border: 2.5px solid #e2b54d;
+  color: var(--xmas-ink);
+  box-shadow: 0 18px 42px rgba(4, 12, 24, 0.48);
+}
+
+html[data-theme="christmas"] .modal-title {
+  color: #9f1622;
+}
+
+html[data-theme="christmas"] .menu-list-btn {
+  background: #ffffff;
+  color: #243242;
+  border: 1.5px solid #e5d5b3;
+}
+
+html[data-theme="christmas"] .menu-list-btn:hover {
+  background: #fff7e8;
+  border-color: #d69c2c;
+}
+
+/* 深色主題家庭切換列表可讀性保護 */
+html[data-theme="christmas"] #my-families-switch-list .menu-list-btn {
+  color: #1e293b;
+}
+
+html[data-theme="christmas"] .btn {
+  border-radius: 14px;
+  font-weight: 700;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+html[data-theme="christmas"] .btn-primary {
+  background: linear-gradient(135deg, #cf2130 0%, #9c1420 100%);
+  color: #fffdf7;
+  border: 1.5px solid #f3c653;
+  box-shadow: 0 5px 14px rgba(156, 20, 32, 0.34), inset 0 1px 0 rgba(255, 246, 224, 0.45);
+}
+
+html[data-theme="christmas"] .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+html[data-theme="christmas"] .btn-secondary {
+  background: linear-gradient(135deg, #1f633f 0%, #15462c 100%);
+  color: #fff9e8;
+  border: 1.5px solid #e8be59;
+  box-shadow: 0 4px 12px rgba(21, 70, 44, 0.28);
+}
+
+html[data-theme="christmas"] .btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}

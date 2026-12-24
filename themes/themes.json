@@ -68,8 +68,15 @@
     "desc": "3D 卡通美人魚伴游、動態 SVG 臉部表情、珍珠貝殼畫框與海星獎章",
     "css": "themes/mermaid-3d/theme.css",
     "preview": ["#dff6ff", "#ffffff", "#38bdf8", "#fb7185"]
-  }
+  },
 
+  {
+    "id": "christmas",
+    "name": "聖誕雪夜",
+    "desc": "飄雪夜空、雪人聖誕樹與奔跑撒禮物的迷你聖誕老人，搭配花圈鈴鐺設定鈕與松枝金飾畫框",
+    "css": "themes/christmas/theme.css",
+    "preview": ["#0f2238", "#fff9f0", "#c81e2b", "#f3c653"]
+  }
   
     
 
