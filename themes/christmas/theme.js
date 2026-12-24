@@ -18,6 +18,7 @@
   let sleighEl = null;
   let sleighSantaEl = null;
   let santaActorEl = null;
+  let elvesLayerEl = null;
   let santaGiftsLayer = null;
   let settingsObserver = null;
 
@@ -33,7 +34,8 @@
     dir: 1,
     speed: 52,
     tossCooldown: 0,
-    gifts: []
+    gifts: [],
+    elves: []
   };
 
   function isThemeActive() {
@@ -158,6 +160,98 @@
         height: 54px;
         will-change: transform;
         transform-origin: center bottom;
+      }
+      .xmas-elf-actor {
+        position: absolute;
+        bottom: 4px;
+        left: 0;
+        width: 32px;
+        height: 38px;
+        will-change: transform;
+        transform-origin: center bottom;
+      }
+      .xmas-elf-actor.is-dancing .elf-body-wrap {
+        transform-origin: 18px 36px;
+        animation: xmasElfDanceBody 0.68s ease-in-out infinite;
+      }
+      .xmas-elf-actor.is-dancing .elf-leg-l {
+        transform-origin: 14px 31px;
+        animation: xmasElfDanceLegL 0.68s ease-in-out infinite;
+      }
+      .xmas-elf-actor.is-dancing .elf-leg-r {
+        transform-origin: 22px 31px;
+        animation: xmasElfDanceLegR 0.68s ease-in-out infinite;
+      }
+      .xmas-elf-actor.is-dancing .elf-arm-l {
+        transform-origin: 12px 23px;
+        animation: xmasElfDanceArmL 0.68s ease-in-out infinite;
+      }
+      .xmas-elf-actor.is-dancing .elf-arm-r {
+        transform-origin: 24px 23px;
+        animation: xmasElfDanceArmR 0.68s ease-in-out infinite;
+      }
+      .xmas-elf-actor.is-chasing .elf-body-wrap {
+        transform-origin: 18px 36px;
+        animation: xmasElfChaseHop 0.28s ease-in-out infinite alternate;
+      }
+      .xmas-elf-actor.is-chasing .elf-leg-l {
+        transform-origin: 14px 31px;
+        animation: xmasElfRunLegL 0.22s ease-in-out infinite alternate;
+      }
+      .xmas-elf-actor.is-chasing .elf-leg-r {
+        transform-origin: 22px 31px;
+        animation: xmasElfRunLegR 0.22s ease-in-out infinite alternate;
+      }
+      .xmas-elf-actor.is-chasing .elf-arm-l {
+        transform-origin: 12px 23px;
+        animation: xmasElfWaveL 0.18s ease-in-out infinite alternate;
+      }
+      .xmas-elf-actor.is-chasing .elf-arm-r {
+        transform-origin: 24px 23px;
+        animation: xmasElfWaveR 0.18s ease-in-out infinite alternate;
+      }
+      @keyframes xmasElfDanceBody {
+        0% { transform: translateY(0px) rotate(-10deg); }
+        25% { transform: translateY(-6px) rotate(0deg); }
+        50% { transform: translateY(0px) rotate(10deg); }
+        75% { transform: translateY(-6px) rotate(0deg); }
+        100% { transform: translateY(0px) rotate(-10deg); }
+      }
+      @keyframes xmasElfDanceLegL {
+        0%, 100% { transform: rotate(-16deg) translateY(-2px); }
+        50% { transform: rotate(10deg) translateY(0px); }
+      }
+      @keyframes xmasElfDanceLegR {
+        0%, 100% { transform: rotate(10deg) translateY(0px); }
+        50% { transform: rotate(-16deg) translateY(-2px); }
+      }
+      @keyframes xmasElfDanceArmL {
+        0%, 100% { transform: rotate(22deg); }
+        50% { transform: rotate(-16deg); }
+      }
+      @keyframes xmasElfDanceArmR {
+        0%, 100% { transform: rotate(-16deg); }
+        50% { transform: rotate(22deg); }
+      }
+      @keyframes xmasElfChaseHop {
+        0% { transform: translateY(0px) rotate(6deg); }
+        100% { transform: translateY(-7px) rotate(13deg); }
+      }
+      @keyframes xmasElfRunLegL {
+        0% { transform: rotate(-28deg); }
+        100% { transform: rotate(28deg); }
+      }
+      @keyframes xmasElfRunLegR {
+        0% { transform: rotate(28deg); }
+        100% { transform: rotate(-28deg); }
+      }
+      @keyframes xmasElfWaveL {
+        0% { transform: rotate(62deg); }
+        100% { transform: rotate(118deg); }
+      }
+      @keyframes xmasElfWaveR {
+        0% { transform: rotate(-118deg); }
+        100% { transform: rotate(-62deg); }
       }
       #xmas-santa-actor.is-running .santa-body-wrap {
         animation: xmasSantaHop 0.36s ease-in-out infinite alternate;
@@ -336,7 +430,12 @@
         #xmas-santa-actor .santa-arm-toss,
         #xmas-santa-actor .santa-sack,
         #xmas-sleigh-rig .reindeer-row-front,
-        #xmas-sleigh-rig .reindeer-row-back {
+        #xmas-sleigh-rig .reindeer-row-back,
+        .xmas-elf-actor .elf-body-wrap,
+        .xmas-elf-actor .elf-leg-l,
+        .xmas-elf-actor .elf-leg-r,
+        .xmas-elf-actor .elf-arm-l,
+        .xmas-elf-actor .elf-arm-r {
           animation: none !important;
         }
       }
@@ -663,6 +762,8 @@
           </g>
         </svg>
       </div>
+      <!-- 三個小矮人（2 綠 1 紅） -->
+      <div id="xmas-elves-layer"></div>
 
       <div id="xmas-gifts-layer"></div>
 
@@ -717,9 +818,112 @@
     document.body.appendChild(santaStageEl);
     sleighEl = santaStageEl.querySelector("#xmas-sleigh-rig");
     sleighSantaEl = santaStageEl.querySelector("#xmas-sleigh-santa");
+    elvesLayerEl = santaStageEl.querySelector("#xmas-elves-layer");
     santaActorEl = santaStageEl.querySelector("#xmas-santa-actor");
     santaGiftsLayer = santaStageEl.querySelector("#xmas-gifts-layer");
+    initElvesDOM();
     resetSleighCycle();
+  }
+
+  function createElfSVG(outfitColor) {
+    return `
+      <svg viewBox="0 0 36 42" width="32" height="38" aria-hidden="true">
+        <g class="elf-body-wrap">
+          <!-- 雙腳 -->
+          <g class="elf-leg-l">
+            <rect x="12" y="30" width="4" height="7" rx="2" fill="${outfitColor}"/>
+            <ellipse cx="13.5" cy="37.5" rx="3.4" ry="2" fill="#1e293b"/>
+          </g>
+          <g class="elf-leg-r">
+            <rect x="20" y="30" width="4" height="7" rx="2" fill="${outfitColor}"/>
+            <ellipse cx="22.5" cy="37.5" rx="3.4" ry="2" fill="#1e293b"/>
+          </g>
+          <!-- 雙手 -->
+          <g class="elf-arm-l">
+            <path d="M12 22 L6 26" stroke="${outfitColor}" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="5.5" cy="26.5" r="2.1" fill="#ffdfc4"/>
+          </g>
+          <g class="elf-arm-r">
+            <path d="M24 22 L30 26" stroke="${outfitColor}" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="30.5" cy="26.5" r="2.1" fill="#ffdfc4"/>
+          </g>
+          <!-- 衣服與腰帶 -->
+          <path d="M12 20 L24 20 L26 31 L10 31 Z" fill="${outfitColor}"/>
+          <rect x="10" y="29" width="16" height="2.8" rx="1.4" fill="#ffffff"/>
+          <rect x="11" y="24.5" width="14" height="2.6" fill="#1e293b"/>
+          <rect x="16.2" y="24.2" width="3.6" height="3.2" rx="0.7" fill="#f3c653"/>
+          <!-- 小尖耳與頭部 -->
+          <polygon points="10.5,14 6.5,12.5 10.5,16.8" fill="#ffdfc4"/>
+          <polygon points="25.5,14 29.5,12.5 25.5,16.8" fill="#ffdfc4"/>
+          <circle cx="18" cy="14.5" r="6" fill="#ffdfc4"/>
+          <circle cx="15.8" cy="14" r="1" fill="#1e293b"/>
+          <circle cx="20.2" cy="14" r="1" fill="#1e293b"/>
+          <circle cx="14.4" cy="15.8" r="1.1" fill="#f87171" opacity="0.6"/>
+          <circle cx="21.6" cy="15.8" r="1.1" fill="#f87171" opacity="0.6"/>
+          <path d="M16.2 16.8 Q18 18.4 19.8 16.8" fill="none" stroke="#9a3412" stroke-width="1" stroke-linecap="round"/>
+          <!-- 聖誕帽 -->
+          <path d="M11.5 11.5 C13 4.5, 22.5 4.5, 24.5 11.5 Z" fill="${outfitColor}"/>
+          <path d="M16 6.5 C19 4, 24 5.5, 26.5 9.5" fill="none" stroke="${outfitColor}" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="27" cy="10" r="2.3" fill="#ffffff"/>
+          <rect x="11" y="10" width="14" height="3" rx="1.5" fill="#ffffff"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  function initElvesDOM() {
+    if (!elvesLayerEl || santaState.elves.length) return;
+    // 兩個綠色衣服＋綠帽，一個紅色衣服＋紅帽
+    const elfSpecs = [
+      { color: "#1d7a46", offsetX: -36, jumpDelay: 0.04, danceDelay: "0s", chaseDelay: 0.06, chaseSpeed: 102 },
+      { color: "#d62331", offsetX: 54, jumpDelay: 0.24, danceDelay: "-0.22s", chaseDelay: 0.16, chaseSpeed: 112 },
+      { color: "#15803d", offsetX: 90, jumpDelay: 0.44, danceDelay: "-0.45s", chaseDelay: 0.28, chaseSpeed: 94 }
+    ];
+    santaState.elves = elfSpecs.map((spec) => {
+      const el = document.createElement("div");
+      el.className = "xmas-elf-actor xmas-actor-hidden";
+      el.innerHTML = createElfSVG(spec.color);
+      const bodyWrap = el.querySelector(".elf-body-wrap");
+      if (bodyWrap) bodyWrap.style.animationDelay = spec.danceDelay;
+      elvesLayerEl.appendChild(el);
+      return {
+        ...spec,
+        el,
+        state: "hidden", // "hidden" | "jump-out" | "dance" | "chase" | "offscreen"
+        t: 0,
+        startX: 0,
+        targetX: 0,
+        x: 0,
+        y: 0,
+        dir: 1
+      };
+    });
+  }
+
+  function triggerElvesJumpOut() {
+    const w = window.innerWidth || 390;
+    santaState.elves.forEach((elf, idx) => {
+      elf.state = "jump-out";
+      elf.t = 0;
+      elf.startX = santaState.landX + 16 + idx * 5;
+      elf.targetX = Math.max(16, Math.min(w - 42, santaState.landX + elf.offsetX));
+      elf.x = elf.startX;
+      elf.y = 22;
+      elf.dir = elf.targetX >= elf.startX ? 1 : -1;
+      elf.el.classList.add("xmas-actor-hidden");
+      elf.el.classList.remove("is-dancing", "is-chasing");
+    });
+  }
+
+  function triggerElvesChase() {
+    santaState.elves.forEach((elf) => {
+      elf.state = "chase";
+      elf.t = 0;
+      elf.y = 0;
+      elf.dir = 1;
+      elf.el.classList.remove("xmas-actor-hidden", "is-dancing");
+      elf.el.classList.add("is-chasing");
+    });
   }
 
   function resetSleighCycle() {
@@ -741,6 +945,13 @@
       santaActorEl.classList.remove("is-tossing");
       santaActorEl.classList.add("is-running");
     }
+    santaState.elves.forEach((elf) => {
+      elf.state = "hidden";
+      elf.t = 0;
+      elf.y = 0;
+      elf.el.classList.add("xmas-actor-hidden");
+      elf.el.classList.remove("is-dancing", "is-chasing");
+    });
   }
 
   function spawnGiftFromSanta() {
@@ -824,7 +1035,7 @@
       snowCtx.globalAlpha = 1;
     }
 
-    // 2. 麋鹿雪橇進場 -> 跳下 -> 左右走動灑禮物 5 秒 -> 跳上雪橇飛走循環
+    // 2. 麋鹿雪橇進場 -> 聖誕老人與三小矮人跳下 -> 撒禮物 7 秒＋小矮人跳舞 -> 聖誕老人飛走、小矮人追出螢幕 -> 間隔 3 秒循環
     if (sleighEl && santaActorEl) {
       santaState.phaseTime += dt;
       santaState.landX = Math.max(122, Math.min(w - 184, w * 0.44));
@@ -861,6 +1072,8 @@
           santaState.y = 0;
           santaState.tossCooldown = 0.12;
           santaActorEl.classList.add("is-running", "is-tossing");
+          // 聖誕老人跳下車後，三個小矮人才從雪橇裡冒出並跳下
+          triggerElvesJumpOut();
         }
       } else if (santaState.phase === "walk-toss") {
         const minWalkX = Math.max(12, santaState.landX - 95);
@@ -880,8 +1093,8 @@
           santaState.tossCooldown = 0.34;
         }
 
-        // 灑滿 5 秒後準備回到雪橇
-        if (santaState.phaseTime >= 5.0) {
+        // 發禮物時間 7 秒後準備回到雪橇
+        if (santaState.phaseTime >= 7.0) {
           santaState.phase = "return-sleigh";
           santaState.phaseTime = 0;
           santaActorEl.classList.remove("is-tossing");
@@ -912,24 +1125,60 @@
           santaActorEl.classList.add("xmas-actor-hidden");
           if (sleighSantaEl) sleighSantaEl.classList.remove("xmas-actor-hidden");
           sleighEl.classList.add("is-flying");
+          // 聖誕老人飛走，三個小矮人沒上車，開始揮手著急跑跳追趕
+          triggerElvesChase();
         }
       } else if (santaState.phase === "fly-out") {
         const dur = 2.4;
         const p = Math.min(1, santaState.phaseTime / dur);
         const ease = p * p;
-        santaState.sleighX = santaState.landX + (w + 45 - santaState.landX) * ease;
+        santaState.sleighX = santaState.landX + (w + 60 - santaState.landX) * ease;
         santaState.sleighY = 195 * Math.pow(p, 1.8);
         santaState.sleighRot = -16 * Math.min(1, p * 1.4);
 
-        if (p >= 1) {
+        const allElvesGone = santaState.elves.every((elf) => elf.state === "offscreen");
+        if (p >= 1 && allElvesGone) {
           santaState.phase = "offscreen-wait";
           santaState.phaseTime = 0;
         }
       } else if (santaState.phase === "offscreen-wait") {
-        if (santaState.phaseTime >= 2.2) {
+        // 每個循環中間間隔 3 秒
+        if (santaState.phaseTime >= 3.0) {
           resetSleighCycle();
         }
       }
+
+      // 更新三個小矮人動作（冒出跳下 -> 地上左右搖擺跳舞 -> 揮手追出螢幕）
+      santaState.elves.forEach((elf) => {
+        if (elf.state === "jump-out") {
+          elf.t += dt;
+          if (elf.t < elf.jumpDelay) return;
+          elf.el.classList.remove("xmas-actor-hidden");
+          const dur = 0.52;
+          const p = Math.min(1, (elf.t - elf.jumpDelay) / dur);
+          elf.x = elf.startX + (elf.targetX - elf.startX) * p;
+          elf.y = (1 - p) * 22 + Math.sin(p * Math.PI) * 36;
+          if (p >= 1) {
+            elf.state = "dance";
+            elf.y = 0;
+            elf.el.classList.add("is-dancing");
+          }
+        } else if (elf.state === "chase") {
+          elf.t += dt;
+          if (elf.t >= elf.chaseDelay) {
+            elf.x += elf.chaseSpeed * dt;
+            if (elf.x > w + 46) {
+              elf.state = "offscreen";
+              elf.el.classList.add("xmas-actor-hidden");
+              elf.el.classList.remove("is-chasing");
+            }
+          }
+        }
+
+        if (elf.state !== "hidden" && elf.state !== "offscreen") {
+          elf.el.style.transform = `translate3d(${elf.x.toFixed(1)}px, ${(-elf.y).toFixed(1)}px, 0) scaleX(${elf.dir})`;
+        }
+      });
 
       sleighEl.style.transform = `translate3d(${santaState.sleighX.toFixed(1)}px, ${(-santaState.sleighY).toFixed(1)}px, 0) rotate(${santaState.sleighRot.toFixed(1)}deg)`;
       santaActorEl.style.transform = `translate3d(${santaState.x.toFixed(1)}px, ${(-santaState.y).toFixed(1)}px, 0) scaleX(${santaState.dir})`;
