@@ -4541,6 +4541,9 @@
       shopPluginChecked: false,
       shopCatalog: null,
       shopModalOpen: false,
+      shopMediaCache: {},
+      shopMediaInFlight: new Map(),
+      shopMediaMissing: new Set(),
       mediaCache: { avatars: {}, avatarAnims: {}, frames: {}, stamps: {} },
       mediaInFlight: new Map(),
       mediaMissing: new Set(),
@@ -6502,7 +6505,7 @@
 
       if (stamp.mode === "shop" && stamp.shopStampId) {
         const shopItem = getShopCatalogItem("stamps", stamp.shopStampId);
-        const imgUrl = shopItem?.imageUrl || shopItem?.image || "";
+        const imgUrl = getShopItemMediaUrl("stamps", shopItem);
         if (imgUrl) {
           return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(shopItem?.name || "商店圖章")}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
         }
@@ -7167,11 +7170,135 @@
       return false;
     }
 
+    // === 商店媒體按需抓取與全域 IndexedDB 快取（支援 RTDB config/shopMedia 與未來 Firebase Storage 無痛搬家）===
+    let cachedShopMediaDB = null;
+    let cachedShopMediaDBPromise = null;
+
+    function openShopMediaDB() {
+      if (cachedShopMediaDB) return Promise.resolve(cachedShopMediaDB);
+      if (cachedShopMediaDBPromise) return cachedShopMediaDBPromise;
+      cachedShopMediaDBPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open("baby_stamp_shop_media_v1", 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains("kv")) {
+              req.result.createObjectStore("kv");
+            }
+          };
+          req.onsuccess = () => {
+            cachedShopMediaDB = req.result;
+            cachedShopMediaDB.onclose = () => {
+              cachedShopMediaDB = null;
+              cachedShopMediaDBPromise = null;
+            };
+            resolve(cachedShopMediaDB);
+          };
+          req.onerror = () => { cachedShopMediaDBPromise = null; resolve(null); };
+          req.onblocked = () => { cachedShopMediaDBPromise = null; resolve(null); };
+        } catch (e) {
+          cachedShopMediaDBPromise = null;
+          resolve(null);
+        }
+      });
+      return cachedShopMediaDBPromise;
+    }
+
+    async function shopIdbGet(key) {
+      const idb = await openShopMediaDB();
+      if (!idb) return null;
+      try {
+        return await new Promise((resolve) => {
+          const req = idb.transaction("kv", "readonly").objectStore("kv").get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function shopIdbSet(key, val) {
+      const idb = await openShopMediaDB();
+      if (!idb) return;
+      try {
+        idb.transaction("kv", "readwrite").objectStore("kv").put(val, key);
+      } catch (e) {}
+    }
+
+    function postShopMediaLoaded(mediaMap) {
+      const iframe = document.getElementById("shop-plugin-iframe");
+      if (!state.shopModalOpen || !iframe || !iframe.contentWindow) return;
+      try {
+        iframe.contentWindow.postMessage({ type: "SHOP_MEDIA_LOADED", mediaMap }, window.location.origin);
+      } catch (e) {}
+    }
+
+    function getShopMediaMapSnapshot() {
+      const out = {};
+      Object.entries(state.shopMediaCache || {}).forEach(([k, entry]) => {
+        if (entry && isSafeImageDataUrl(entry.image)) out[k] = entry.image;
+      });
+      return out;
+    }
+
+    function ensureShopMediaAsset(category, itemId, cloudVer) {
+      const cat = String(category || "").trim();
+      const id = String(itemId || "").trim();
+      const ver = Number(cloudVer) || 0;
+      if (!cat || !id) return;
+      const key = `${cat}:${id}`;
+      const mem = state.shopMediaCache[key];
+      if (mem && (!ver || mem.ver === ver) && isSafeImageDataUrl(mem.image)) return;
+
+      const inflightKey = `${key}|${ver}`;
+      if (state.shopMediaInFlight.has(inflightKey) || state.shopMediaMissing.has(inflightKey)) return;
+
+      const task = (async () => {
+        try {
+          const cached = await shopIdbGet(key);
+          if (cached && (!ver || Number(cached.ver) === ver) && isSafeImageDataUrl(cached.image)) {
+            state.shopMediaCache[key] = { ver: Number(cached.ver) || ver, image: cached.image.trim() };
+            postShopMediaLoaded({ [key]: cached.image.trim() });
+            scheduleRender();
+            return;
+          }
+          const snap = await get(ref(db, `config/shopMedia/${cat}/${id}`));
+          const rawVal = snap.val();
+          const img = typeof rawVal === "string" ? rawVal.trim() : (typeof rawVal?.image === "string" ? rawVal.image.trim() : "");
+          if (isSafeImageDataUrl(img)) {
+            const entry = { ver: ver || Number(rawVal?.ver) || Date.now(), image: img };
+            state.shopMediaCache[key] = entry;
+            shopIdbSet(key, entry);
+            postShopMediaLoaded({ [key]: img });
+            scheduleRender();
+          } else {
+            state.shopMediaMissing.add(inflightKey);
+          }
+        } catch (e) {
+        } finally {
+          state.shopMediaInFlight.delete(inflightKey);
+        }
+      })();
+      state.shopMediaInFlight.set(inflightKey, task);
+    }
+
+    function getShopItemMediaUrl(category, item) {
+      if (!item || !item.id) return "";
+      const directUrl = item.imageUrl || item.thumbnailUrl || item.image || item.thumbnail || "";
+      if (typeof directUrl === "string" && directUrl.trim()) return directUrl.trim();
+      const key = `${category}:${item.id}`;
+      const ver = Number(item.mediaVer) || 0;
+      const mem = state.shopMediaCache[key];
+      if (mem && (!ver || mem.ver === ver) && isSafeImageDataUrl(mem.image)) return mem.image;
+      if (ver > 0) ensureShopMediaAsset(category, item.id, ver);
+      return "";
+    }
+
     function getKidFrameHTML(kid, lvl) {
       const equippedId = kid?.equippedFrameId || "";
       if (equippedId && isShopItemOwned("frames", equippedId)) {
         const item = getShopCatalogItem("frames", equippedId);
-        const imgUrl = item?.imageUrl || item?.image || "";
+        const imgUrl = getShopItemMediaUrl("frames", item);
         if (imgUrl) {
           return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item?.name || "商店外框")}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
         }
@@ -7249,7 +7376,8 @@
         },
         ledger: visibleLedger,
         catalog: state.shopCatalog || { coinRateTwd: 5, coinPacks: {}, themes: {}, stamps: {}, frames: {} },
-        themeCatalog: Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG
+        themeCatalog: Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG,
+        mediaMap: getShopMediaMapSnapshot()
       };
     }
 
@@ -7297,8 +7425,96 @@
       if (typeof window.BABY_STAMP_PAYMENT_ADAPTER?.checkout === "function") {
         return window.BABY_STAMP_PAYMENT_ADAPTER.checkout(order);
       }
-      showToast("第三方付費平台尚未啟用");
-      return { ok: false, reason: "not_configured" };
+      if (!isAdminUser()) {
+        showToast("第三方付費平台即將上線，敬請期待");
+        return { ok: false, reason: "not_configured" };
+      }
+      const myUid = getCurrentUid();
+      if (!FAMILY_KEY || !myUid) return { ok: false, reason: "no_auth" };
+      const buyerName = state.dbData.members?.[myUid]?.name || state.authUser?.displayName || state.authUser?.email || "管理員";
+
+      if (order.kind === "coin_pack") {
+        const totalCoins = Math.max(0, Math.floor((Number(order.coins) || 0) + (Number(order.bonusCoins) || 0)));
+        if (totalCoins <= 0) return { ok: false, reason: "invalid_pack" };
+        if (!confirm(`【管理員模擬結帳】\n確定模擬儲值「${order.itemName}」（+${totalCoins} 枚金幣 / NT$ ${order.amountTwd}）嗎？`)) {
+          return { ok: false, reason: "cancelled" };
+        }
+        const res = await runTransaction(ref(db, `${ROOT_PATH}/shop`), (current) => {
+          const shopData = (current && typeof current === "object") ? current : {};
+          const now = Date.now();
+          if (!shopData.wallets) shopData.wallets = {};
+          const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[myUid]?.balance) || 0));
+          shopData.wallets[myUid] = { balance: prevBal + totalCoins, updatedAt: now };
+          if (!shopData.ledger) shopData.ledger = {};
+          const txId = uid("tx");
+          shopData.ledger[txId] = {
+            id: txId,
+            type: "coin_topup",
+            uid: myUid,
+            buyerName,
+            packId: order.packId || "",
+            itemName: `${order.itemName}（+${totalCoins} 枚）`,
+            coinsDelta: totalCoins,
+            amountTwd: Number(order.amountTwd) || 0,
+            paymentProvider: "admin_sim",
+            timestamp: now
+          };
+          return shopData;
+        });
+        if (res.committed) {
+          showToast(`模擬儲值成功！獲得 ${totalCoins} 枚金幣`);
+          return { ok: true, simulated: true };
+        }
+        showToast("模擬儲值失敗，請重試");
+        return { ok: false, reason: "tx_failed" };
+      }
+
+      if (order.kind === "item") {
+        if (!confirm(`【管理員模擬結帳】\n確定模擬台幣直購「${order.itemName}」（NT$ ${order.amountTwd}）嗎？`)) {
+          return { ok: false, reason: "cancelled" };
+        }
+        let txErr = "";
+        const res = await runTransaction(ref(db, `${ROOT_PATH}/shop`), (current) => {
+          const shopData = (current && typeof current === "object") ? current : {};
+          if (!shopData.owned) shopData.owned = {};
+          if (!shopData.owned[order.category]) shopData.owned[order.category] = {};
+          if (shopData.owned[order.category][order.itemId]) {
+            txErr = "您已經擁有此商品";
+            return;
+          }
+          const now = Date.now();
+          shopData.owned[order.category][order.itemId] = {
+            purchasedAt: now,
+            buyerUid: myUid,
+            payMethod: "twd",
+            amountTwd: Number(order.amountTwd) || 0,
+            paymentProvider: "admin_sim"
+          };
+          if (!shopData.ledger) shopData.ledger = {};
+          const txId = uid("tx");
+          shopData.ledger[txId] = {
+            id: txId,
+            type: "item_buy_twd",
+            uid: myUid,
+            buyerName,
+            category: order.category,
+            itemId: order.itemId,
+            itemName: order.itemName || order.itemId,
+            coinsDelta: 0,
+            amountTwd: Number(order.amountTwd) || 0,
+            paymentProvider: "admin_sim",
+            timestamp: now
+          };
+          return shopData;
+        });
+        if (res.committed) {
+          showToast(`模擬購買成功：${order.itemName}`);
+          return { ok: true, simulated: true };
+        }
+        showToast(txErr || "模擬購買失敗，請重試");
+        return { ok: false, reason: "tx_failed" };
+      }
+      return { ok: false, reason: "unknown_order" };
     }
 
     async function purchaseShopItemWithCoins(category, itemId) {
@@ -7400,6 +7616,24 @@
     async function handleShopPluginMessage(data) {
       if (data.type === "SHOP_READY") {
         postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_REQUEST_MEDIA" && Array.isArray(data.items)) {
+        const immediate = {};
+        data.items.forEach((it) => {
+          if (!it || !it.category || !it.itemId) return;
+          const key = `${it.category}:${it.itemId}`;
+          const ver = Number(it.ver) || 0;
+          const mem = state.shopMediaCache[key];
+          if (mem && (!ver || mem.ver === ver) && isSafeImageDataUrl(mem.image)) {
+            immediate[key] = mem.image;
+          } else {
+            ensureShopMediaAsset(it.category, it.itemId, ver);
+          }
+        });
+        if (Object.keys(immediate).length > 0) {
+          postShopMediaLoaded(immediate);
+        }
         return;
       }
       if (data.type === "SHOP_CLOSE") {
@@ -7876,7 +8110,8 @@
       const staticThumbReady = cachedLegacyThumb && cachedLegacyThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
       const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
       const customFrameImg = getCustomFrameImage(lvl);
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
+      const shopFrameMediaLen = kid.equippedFrameId ? (state.shopMediaCache[`frames:${kid.equippedFrameId}`]?.image?.length || 0) : 0;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${shopFrameMediaLen}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -13747,10 +13982,16 @@
       guardian: getSettingsIconSprite(16, 14),
       kid: getSettingsIconSprite(50, 14),
       theme: getSettingsIconSprite(84, 14),
-      shop: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M8.5 13.5 H14 L17.6 29.5 H34.8 L38.5 17.5 H15" />
-        <circle cx="20" cy="35.2" r="2.6" />
-        <circle cx="32.5" cy="35.2" r="2.6" />
+      shop: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.5 19 L13 11.5 H35 L37.5 19" />
+        <path d="M10.5 19 A3.4 3.4 0 0 0 17.25 19 A3.4 3.4 0 0 0 24 19 A3.4 3.4 0 0 0 30.75 19 A3.4 3.4 0 0 0 37.5 19" />
+        <line x1="17.25" y1="19" x2="18.2" y2="11.5" />
+        <line x1="24" y1="19" x2="24" y2="11.5" />
+        <line x1="30.75" y1="19" x2="29.8" y2="11.5" />
+        <path d="M13 22.2 V36.5 H35 V22.2" />
+        <line x1="10" y1="36.5" x2="38" y2="36.5" />
+        <path d="M17 36.5 V28.2 A3.2 3.2 0 0 1 23.4 28.2 V36.5" />
+        <rect x="26.2" y="25.8" width="5.6" height="5.4" rx="1.2" />
       </svg>`,
       family: getSettingsIconSprite(16, 47),
       addTask: getSettingsIconSprite(50, 47),
