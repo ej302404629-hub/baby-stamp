@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>模擬第三方付款閘道</title>
+  <style>
+    :root {
+      --theme-color: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #111827;
+      --sub: #6b7280;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .hidden { display: none !important; }
+
+    .pay-shell {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pay-header {
+      background: #111827;
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pay-header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .sandbox-tag {
+      font-size: 10px;
+      font-weight: 800;
+      background: #f59e0b;
+      color: #111827;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pay-body {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .order-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    .order-row + .order-row { border-top: 1px dashed #f1f5f9; }
+    .order-label { color: var(--sub); font-weight: 600; }
+    .order-val { font-weight: 800; text-align: right; word-break: break-word; }
+
+    .amount-box {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1.5px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .amount-num {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--theme-color);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #374151;
+      margin: 0 0 10px;
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .method-btn {
+      border: 2px solid var(--border);
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #374151;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .method-btn.active {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+      color: var(--theme-color);
+    }
+
+    .notice-box {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .error-box {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #991b1b;
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--theme-color); color: #ffffff; }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-danger-outline { background: #ffffff; color: var(--danger); border: 1.5px solid #fca5a5; }
+    .btn-secondary { background: #e5e7eb; color: #374151; }
+
+    .status-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 12px;
+      gap: 10px;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 4px solid #e5e7eb;
+      border-top-color: var(--theme-color);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+    }
+    .result-icon.ok { background: #dcfce7; color: #16a34a; }
+    .result-icon.fail { background: #fee2e2; color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="pay-shell">
+    <header class="pay-header">
+      <div class="pay-header-title">
+        <span>💳 第三方付款閘道</span>
+        <span class="sandbox-tag">模擬測試</span>
+      </div>
+      <button type="button" class="close-btn" id="btn-close-top" aria-label="取消付款">×</button>
+    </header>
+
+    <!-- 畫面 1：確認訂單與付款方式 -->
+    <main class="pay-body" id="view-checkout">
+      <div class="card">
+        <div class="order-row">
+          <span class="order-label">交易單號</span>
+          <span class="order-val" id="ord-no">-</span>
+        </div>
+        <div class="order-row">
+          <span class="order-label">購買項目</span>
+          <span class="order-val" id="ord-name">載入訂單中...</span>
+        </div>
+        <div class="order-row">
+          <span class="order-label">商品代號 (SKU)</span>
+          <span class="order-val" id="ord-sku">-</span>
+        </div>
+        <div class="order-row">
+          <span class="order-label">入帳家庭</span>
+          <span class="order-val" id="ord-family">-</span>
+        </div>
+        <div class="amount-box">
+          <span class="order-label" style="font-size:14px;">應付金額</span>
+          <span class="amount-num" id="ord-amount">NT$ 0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="section-title">選擇付款方式（模擬）</p>
+        <div class="method-grid" id="method-grid">
+          <button type="button" class="method-btn active" data-channel="credit_card">💳 信用卡</button>
+          <button type="button" class="method-btn" data-channel="line_pay">🟢 LINE Pay</button>
+          <button type="button" class="method-btn" data-channel="jko_pay">🔴 街口支付</button>
+          <button type="button" class="method-btn" data-channel="atm">🏧 ATM 轉帳</button>
+        </div>
+      </div>
+
+      <div class="notice-box">
+        此為模擬交易外掛（不會產生真實扣款）。交易成功後會直接寫入家庭資料庫 <code style="font-weight:800;">families/&lt;id&gt;/shop</code>，商店將即時更新為已購買狀態。
+      </div>
+
+      <div id="checkout-error" class="error-box hidden"></div>
+
+      <div class="btn-stack">
+        <button type="button" class="btn btn-primary" id="btn-pay-confirm" disabled>確認付款（模擬成功）</button>
+        <button type="button" class="btn btn-danger-outline" id="btn-pay-fail" disabled>模擬付款失敗</button>
+        <button type="button" class="btn btn-secondary" id="btn-pay-cancel">取消返回商店</button>
+      </div>
+    </main>
+
+    <!-- 畫面 2：處理中 -->
+    <main class="pay-body hidden" id="view-processing">
+      <div class="status-stage">
+        <div class="spinner"></div>
+        <div style="font-size:16px; font-weight:800;">正在與付款平台確認交易...</div>
+        <div style="font-size:13px; color:var(--sub);">請勿關閉視窗，完成後將自動寫入家庭資料庫</div>
+      </div>
+    </main>
+
+    <!-- 畫面 3：交易結果 -->
+    <main class="pay-body hidden" id="view-result">
+      <div class="status-stage">
+        <div class="result-icon ok" id="res-icon">✓</div>
+        <div style="font-size:19px; font-weight:900;" id="res-title">付款成功</div>
+        <div style="font-size:13px; color:var(--sub); line-height:1.6;" id="res-desc"></div>
+      </div>
+      <div class="btn-stack">
+        <button type="button" class="btn btn-success" id="btn-res-done">返回商店使用</button>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getDatabase, ref, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA4rjiN-kY3x-p8PA-nu0iFwixbgjblA7o",
+      authDomain: "baby-scollection.firebaseapp.com",
+      databaseURL: "https://baby-scollection-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "baby-scollection",
+      storageBucket: "baby-scollection.firebasestorage.app",
+      messagingSenderId: "23229963817",
+      appId: "1:23229963817:web:2d862adc2d452c261e4638",
+      measurementId: "G-8KRQ90NX5S"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const payState = {
+      user: null,
+      authReady: false,
+      order: null,
+      orderNo: "",
+      channel: "credit_card",
+      lastSuccess: false
+    };
+
+    // 套用主題色
+    (function initTheme() {
+      const theme = new URLSearchParams(window.location.search).get("theme");
+      if (theme && /^#[0-9a-fA-F]{3,8}$/.test(theme)) {
+        document.documentElement.style.setProperty("--theme-color", theme);
+      }
+    })();
+
+    function postToShop(payload) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, window.location.origin);
+      }
+    }
+
+    function genOrderNo() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `SIM${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${rand}`;
+    }
+
+    function showView(name) {
+      document.getElementById("view-checkout").classList.toggle("hidden", name !== "checkout");
+      document.getElementById("view-processing").classList.toggle("hidden", name !== "processing");
+      document.getElementById("view-result").classList.toggle("hidden", name !== "result");
+    }
+
+    function showCheckoutError(msg) {
+      const el = document.getElementById("checkout-error");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    function updateReadyButtons() {
+      const ready = Boolean(payState.authReady && payState.user && payState.order);
+      document.getElementById("btn-pay-confirm").disabled = !ready;
+      document.getElementById("btn-pay-fail").disabled = !ready;
+      if (payState.authReady && !payState.user) {
+        showCheckoutError("尚未偵測到 Google 登入狀態，請先回到主程式登入。");
+      }
+    }
+
+    function renderOrder() {
+      const o = payState.order;
+      if (!o) return;
+      payState.orderNo = genOrderNo();
+      document.getElementById("ord-no").textContent = payState.orderNo;
+      let displayName = o.itemName || o.itemId || o.packId || "商店商品";
+      if (o.kind === "coin_pack") {
+        const total = (Number(o.coins) || 0) + (Number(o.bonusCoins) || 0);
+        displayName = `${displayName}（共 ${total} 枚金幣）`;
+      }
+      document.getElementById("ord-name").textContent = displayName;
+      document.getElementById("ord-sku").textContent = o.sku || "-";
+      document.getElementById("ord-family").textContent = o.familyId || "-";
+      document.getElementById("ord-amount").textContent = `NT$ ${Math.max(0, Math.floor(Number(o.amountTwd) || 0))}`;
+      updateReadyButtons();
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      payState.user = user;
+      payState.authReady = true;
+      updateReadyButtons();
+    });
+
+    document.querySelectorAll("#method-grid .method-btn").forEach((btn) => {
+      btn.onclick = () => {
+        payState.channel = btn.dataset.channel;
+        document.querySelectorAll("#method-grid .method-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    async function commitSimulatedPayment() {
+      const o = payState.order;
+      const user = payState.user;
+      if (!o || !user) return;
+      if (!o.familyId) {
+        showCheckoutError("缺少家庭 ID，無法入帳");
+        return;
+      }
+
+      showCheckoutError("");
+      showView("processing");
+
+      // 模擬網路與金流回呼延遲
+      await new Promise((r) => setTimeout(r, 700));
+
+      const uid = user.uid;
+      const buyerName = o.buyerName || user.displayName || user.email || "家長";
+      const now = Date.now();
+      const txId = `tx_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      const amountTwd = Math.max(0, Math.floor(Number(o.amountTwd) || 0));
+      let txErr = "";
+
+      try {
+        const res = await runTransaction(ref(db, `families/${o.familyId}/shop`), (current) => {
+          const shopData = (current && typeof current === "object") ? current : {};
+          if (!shopData.ledger) shopData.ledger = {};
+
+          if (o.kind === "coin_pack") {
+            const totalCoins = Math.max(0, Math.floor((Number(o.coins) || 0) + (Number(o.bonusCoins) || 0)));
+            if (totalCoins <= 0) {
+              txErr = "金幣方案數量異常";
+              return;
+            }
+            if (!shopData.wallets) shopData.wallets = {};
+            const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[uid]?.balance) || 0));
+            shopData.wallets[uid] = {
+              balance: prevBal + totalCoins,
+              updatedAt: now
+            };
+            shopData.ledger[txId] = {
+              id: txId,
+              type: "coin_topup",
+              uid,
+              buyerName,
+              packId: o.packId || "",
+              itemName: `${o.itemName || "金幣禮包"}（+${totalCoins} 枚）`,
+              coinsDelta: totalCoins,
+              amountTwd,
+              paymentProvider: "sim_gateway",
+              payChannel: payState.channel,
+              orderNo: payState.orderNo,
+              timestamp: now
+            };
+            return shopData;
+          }
+
+          if (o.kind === "item") {
+            if (!o.category || !o.itemId) {
+              txErr = "商品資訊不完整";
+              return;
+            }
+            if (!shopData.owned) shopData.owned = {};
+            if (!shopData.owned[o.category]) shopData.owned[o.category] = {};
+            if (shopData.owned[o.category][o.itemId]) {
+              txErr = "此商品已購買，無須重複付款";
+              return;
+            }
+            shopData.owned[o.category][o.itemId] = {
+              purchasedAt: now,
+              buyerUid: uid,
+              payMethod: "twd",
+              amountTwd,
+              paymentProvider: "sim_gateway",
+              payChannel: payState.channel,
+              orderNo: payState.orderNo
+            };
+            shopData.ledger[txId] = {
+              id: txId,
+              type: "item_buy_twd",
+              uid,
+              buyerName,
+              category: o.category,
+              itemId: o.itemId,
+              itemName: o.itemName || o.itemId,
+              coinsDelta: 0,
+              amountTwd,
+              paymentProvider: "sim_gateway",
+              payChannel: payState.channel,
+              orderNo: payState.orderNo,
+              timestamp: now
+            };
+            return shopData;
+          }
+
+          txErr = "不支援的交易類型";
+          return;
+        });
+
+        if (!res.committed) {
+          showView("checkout");
+          showCheckoutError(txErr || "交易未完成，請重試");
+          return;
+        }
+
+        payState.lastSuccess = true;
+        const iconEl = document.getElementById("res-icon");
+        iconEl.className = "result-icon ok";
+        iconEl.textContent = "✓";
+        document.getElementById("res-title").textContent = "交易完成！";
+        document.getElementById("res-desc").textContent = o.kind === "coin_pack"
+          ? `單號 ${payState.orderNo} 已入帳，金幣餘額已即時同步至家庭資料庫。`
+          : `單號 ${payState.orderNo} 已入帳，「${o.itemName}」已解鎖並可供全家庭寶貝使用。`;
+        const doneBtn = document.getElementById("btn-res-done");
+        doneBtn.className = "btn btn-success";
+        doneBtn.textContent = "返回商店使用";
+        showView("result");
+      } catch (err) {
+        showView("checkout");
+        const msg = String(err?.code || err?.message || "");
+        if (msg.toLowerCase().includes("permission_denied")) {
+          showCheckoutError("寫入遭資料庫安全規則拒絕：請確認目前帳號具備寫入 families/<id>/shop 的權限（例如管理員帳號）。");
+        } else {
+          showCheckoutError(`交易寫入失敗：${msg}`);
+        }
+      }
+    }
+
+    document.getElementById("btn-pay-confirm").onclick = commitSimulatedPayment;
+
+    document.getElementById("btn-pay-fail").onclick = () => {
+      payState.lastSuccess = false;
+      const iconEl = document.getElementById("res-icon");
+      iconEl.className = "result-icon fail";
+      iconEl.textContent = "!";
+      document.getElementById("res-title").textContent = "模擬付款失敗";
+      document.getElementById("res-desc").textContent = "本次模擬交易未完成，資料庫未進行任何寫入。";
+      const doneBtn = document.getElementById("btn-res-done");
+      doneBtn.className = "btn btn-secondary";
+      doneBtn.textContent = "返回商店";
+      showView("result");
+    };
+
+    const closeSelf = () => {
+      postToShop({ type: payState.lastSuccess ? "PAY_SUCCESS" : "PAY_CLOSE" });
+    };
+    document.getElementById("btn-close-top").onclick = closeSelf;
+    document.getElementById("btn-pay-cancel").onclick = closeSelf;
+    document.getElementById("btn-res-done").onclick = closeSelf;
+
+    window.addEventListener("message", (e) => {
+      if (e.origin !== window.location.origin) return;
+      const data = e.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "PAY_INIT" && data.order) {
+        payState.order = data.order;
+        payState.lastSuccess = false;
+        showCheckoutError("");
+        showView("checkout");
+        renderOrder();
+      }
+    });
+
+    postToShop({ type: "PAY_READY" });
+  </script>
+</body>
+</html>

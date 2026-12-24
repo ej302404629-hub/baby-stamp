@@ -799,6 +799,32 @@
       color: var(--text-sub);
       margin-top: 2px;
     }
+    /* 第三方模擬付款外掛視窗 */
+    .pay-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 80;
+    }
+    .pay-modal {
+      width: 100%;
+      max-width: 400px;
+      height: min(640px, 92vh);
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.34);
+    }
+    .pay-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -842,6 +868,12 @@
   <div class="modal-mask hidden" id="shop-modal-mask">
     <div class="modal-card" id="shop-modal-card"></div>
   </div>
+  <!-- 第三方模擬付款外掛容器 -->
+  <div class="pay-overlay hidden" id="pay-plugin-overlay">
+    <div class="pay-modal">
+      <iframe id="pay-plugin-iframe" class="pay-iframe" title="第三方付款視窗"></iframe>
+    </div>
+  </div>
 
   <script>
     const DEFAULT_COIN_RATE_TWD = 5;
@@ -854,6 +886,8 @@
       isOwner: false,
       isAdmin: false,
       uid: "",
+      familyId: "",
+      pendingPayOrder: null,
       shareCoins: true,
       myBalance: 0,
       totalBalance: 0,
@@ -1348,8 +1382,52 @@
       document.getElementById("m-cancel").onclick = closeModalCard;
       document.getElementById("m-confirm").onclick = () => {
         closeModalCard();
-        postToHost({ type: "SHOP_PURCHASE", category, itemId, payMethod });
+        if (payMethod === "twd") {
+          openPaymentPlugin({
+            kind: "item",
+            category,
+            itemId,
+            sku: item.sku || `bs_${category}_${itemId}`,
+            itemName: item.name || itemId,
+            amountTwd: priceTwd,
+            priceCoins
+          });
+        } else {
+          postToHost({ type: "SHOP_PURCHASE", category, itemId, payMethod });
+        }
       };
+    }
+
+    // === 第三方模擬付款外掛（shop/payment-sim.html）串接 ===
+    function openPaymentPlugin(order) {
+      if (!shopState.familyId || !shopState.uid) {
+        alert("商店尚未完成家庭資料同步，請稍後再試");
+        return;
+      }
+      const overlay = document.getElementById("pay-plugin-overlay");
+      const iframe = document.getElementById("pay-plugin-iframe");
+      if (!overlay || !iframe) return;
+
+      shopState.pendingPayOrder = {
+        ...order,
+        familyId: shopState.familyId,
+        uid: shopState.uid,
+        buyerName: shopState.guardian?.name || "",
+        themeColor: shopState.guardian?.color || "#3b82f6"
+      };
+      const payUrl = new URL("payment-sim.html", window.location.href);
+      payUrl.searchParams.set("theme", shopState.guardian?.color || "#3b82f6");
+      payUrl.searchParams.set("t", String(Date.now()));
+      iframe.src = payUrl.toString();
+      overlay.classList.remove("hidden");
+    }
+
+    function closePaymentPlugin() {
+      const overlay = document.getElementById("pay-plugin-overlay");
+      const iframe = document.getElementById("pay-plugin-iframe");
+      shopState.pendingPayOrder = null;
+      if (overlay) overlay.classList.add("hidden");
+      if (iframe) iframe.src = "about:blank";
     }
 
     // === 彈窗：金幣購買明細（點擊金幣餘額開啟，由新到舊）===
@@ -1464,7 +1542,20 @@
       } else if (act === "buy") {
         openPurchaseConfirmModal(cat, id);
       } else if (act === "buy-pack") {
-        postToHost({ type: "SHOP_BUY_COINS", packId: id });
+        const pack = findCatalogItem("coinPacks", id);
+        if (!pack) return;
+        const baseCoins = Math.max(0, Math.floor(Number(pack.coins) || 0));
+        const bonusCoins = Math.max(0, Math.floor(Number(pack.bonusCoins) || 0));
+        const amountTwd = Math.max(1, Math.floor(Number(pack.priceTwd) || baseCoins * getCoinRate()));
+        openPaymentPlugin({
+          kind: "coin_pack",
+          packId: pack.id || id,
+          sku: pack.sku || `bs_coin_${id}`,
+          itemName: pack.name || `${baseCoins + bonusCoins} 枚金幣`,
+          coins: baseCoins,
+          bonusCoins,
+          amountTwd
+        });
       }
     };
 
@@ -1479,6 +1570,7 @@
         shopState.isOwner = Boolean(data.isOwner);
         shopState.isAdmin = Boolean(data.isAdmin);
         shopState.uid = data.uid || "";
+        shopState.familyId = data.familyId || "";
         shopState.shareCoins = data.shareCoins !== false;
         shopState.myBalance = Math.max(0, Math.floor(Number(data.myBalance) || 0));
         shopState.totalBalance = Math.max(0, Math.floor(Number(data.totalBalance) || 0));
@@ -1512,6 +1604,19 @@
           });
         }
         if (updated) renderBody();
+      } else if (data.type === "PAY_READY") {
+        const iframe = document.getElementById("pay-plugin-iframe");
+        if (iframe && iframe.contentWindow && shopState.pendingPayOrder) {
+          iframe.contentWindow.postMessage({
+            type: "PAY_INIT",
+            order: shopState.pendingPayOrder
+          }, window.location.origin);
+        }
+      } else if (data.type === "PAY_SUCCESS") {
+        closePaymentPlugin();
+        postToHost({ type: "SHOP_READY" });
+      } else if (data.type === "PAY_CLOSE") {
+        closePaymentPlugin();
       }
     });
 
