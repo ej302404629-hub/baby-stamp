@@ -915,14 +915,13 @@
     });
   }
 
-  function triggerElvesChase() {
+  function triggerElvesNotice() {
     santaState.elves.forEach((elf) => {
-      elf.state = "chase";
+      elf.state = "stunned";
       elf.t = 0;
       elf.y = 0;
       elf.dir = 1;
-      elf.el.classList.remove("xmas-actor-hidden", "is-dancing");
-      elf.el.classList.add("is-chasing");
+      elf.el.classList.remove("xmas-actor-hidden", "is-dancing", "is-chasing");
     });
   }
 
@@ -1125,8 +1124,6 @@
           santaActorEl.classList.add("xmas-actor-hidden");
           if (sleighSantaEl) sleighSantaEl.classList.remove("xmas-actor-hidden");
           sleighEl.classList.add("is-flying");
-          // 聖誕老人飛走，三個小矮人沒上車，開始揮手著急跑跳追趕
-          triggerElvesChase();
         }
       } else if (santaState.phase === "fly-out") {
         const dur = 2.4;
@@ -1136,8 +1133,15 @@
         santaState.sleighY = 195 * Math.pow(p, 1.8);
         santaState.sleighRot = -16 * Math.min(1, p * 1.4);
 
+        if (p >= 1) {
+          // 聖誕老人完全飛出螢幕後，小矮人才發現並停下來愣住
+          santaState.phase = "elves-react";
+          santaState.phaseTime = 0;
+          triggerElvesNotice();
+        }
+      } else if (santaState.phase === "elves-react") {
         const allElvesGone = santaState.elves.every((elf) => elf.state === "offscreen");
-        if (p >= 1 && allElvesGone) {
+        if (allElvesGone) {
           santaState.phase = "offscreen-wait";
           santaState.phaseTime = 0;
         }
@@ -1148,7 +1152,7 @@
         }
       }
 
-      // 更新三個小矮人動作（冒出跳下 -> 地上左右搖擺跳舞 -> 揮手追出螢幕）
+      // 更新三個小矮人動作（冒出跳下 -> 跳舞 -> 原地愣住 1 秒 -> 跳起來 -> 揮手追出螢幕）
       santaState.elves.forEach((elf) => {
         if (elf.state === "jump-out") {
           elf.t += dt;
@@ -1162,6 +1166,23 @@
             elf.state = "dance";
             elf.y = 0;
             elf.el.classList.add("is-dancing");
+          }
+        } else if (elf.state === "stunned") {
+          elf.t += dt;
+          if (elf.t >= 1.0) {
+            elf.state = "startle";
+            elf.t = 0;
+            elf.el.classList.add("is-chasing");
+          }
+        } else if (elf.state === "startle") {
+          elf.t += dt;
+          const dur = 0.34;
+          const p = Math.min(1, elf.t / dur);
+          elf.y = Math.sin(p * Math.PI) * 28;
+          if (p >= 1) {
+            elf.y = 0;
+            elf.state = "chase";
+            elf.t = 0;
           }
         } else if (elf.state === "chase") {
           elf.t += dt;
