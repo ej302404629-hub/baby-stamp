@@ -586,6 +586,9 @@
       }
     });
   }
+  function removeSettingsWreath() {
+    document.querySelectorAll(".xmas-wreath-icon").forEach((el) => el.remove());
+  }
 
   /* =========================================================
      底部雪景背景（雪坡、聖誕樹、雪人）與飄雪 Canvas
@@ -1365,6 +1368,7 @@
         rafId = null;
       }
       clearGifts();
+      removeSettingsWreath();
       return;
     }
 
