@@ -13973,7 +13973,7 @@
 
 
     // 設定選單貼圖裁切產生器（使用 image/icons/icons.webp 精準定位各圖示中心）
-    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=2";
+    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=3";
     function getSettingsIconSprite(cx, cy) {
       return `<span class="settings-icon-sprite" aria-hidden="true"><img src="${SETTINGS_ICON_SPRITE_SRC}" alt="" draggable="false" style="transform:translate(-${cx}%, -${cy}%);" /></span>`;
     }
@@ -13981,18 +13981,8 @@
     const SETTINGS_MENU_ICONS = {
       guardian: getSettingsIconSprite(16, 14),
       kid: getSettingsIconSprite(50, 14),
-      theme: getSettingsIconSprite(84, 14),
-      shop: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M10.5 19 L13 11.5 H35 L37.5 19" />
-        <path d="M10.5 19 A3.4 3.4 0 0 0 17.25 19 A3.4 3.4 0 0 0 24 19 A3.4 3.4 0 0 0 30.75 19 A3.4 3.4 0 0 0 37.5 19" />
-        <line x1="17.25" y1="19" x2="18.2" y2="11.5" />
-        <line x1="24" y1="19" x2="24" y2="11.5" />
-        <line x1="30.75" y1="19" x2="29.8" y2="11.5" />
-        <path d="M13 22.2 V36.5 H35 V22.2" />
-        <line x1="10" y1="36.5" x2="38" y2="36.5" />
-        <path d="M17 36.5 V28.2 A3.2 3.2 0 0 1 23.4 28.2 V36.5" />
-        <rect x="26.2" y="25.8" width="5.6" height="5.4" rx="1.2" />
-      </svg>`,
+      theme: getSettingsIconSprite(82, 14),
+      shop: getSettingsIconSprite(82, 14),
       family: getSettingsIconSprite(16, 47),
       addTask: getSettingsIconSprite(50, 47),
       guide: getSettingsIconSprite(84, 47),
