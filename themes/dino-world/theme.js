@@ -35,7 +35,7 @@
     slot: -1,
     taskCount: -1,
     isFramed: false,
-    scrollBound: false,
+    resetBtn: null,
     speciesImgs: [null, null, null],
     speciesLoading: false
   };
@@ -340,6 +340,42 @@
           opacity: 0;
           transform: translate(-50%, -50%) translate3d(var(--dx, 0px), var(--dy, -26px), 0) scale(0.35) rotate(var(--rot, 90deg));
         }
+      }
+      .dn-dig-reset-btn {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        z-index: 6;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+        border: 2.2px solid #6c3914;
+        background: linear-gradient(180deg, #fffdf7 0%, #f6e7cc 100%);
+        color: #92400e;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 3px 0 rgba(78, 39, 12, 0.34), 0 4px 10px rgba(58, 28, 8, 0.26);
+        transition: transform 0.14s ease, filter 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .dn-dig-reset-btn:active {
+        transform: scale(0.92);
+      }
+      .dn-dig-reset-btn svg {
+        width: 21px;
+        height: 21px;
+        display: block;
+        pointer-events: none;
+      }
+      .dn-dig-reset-btn.is-spinning svg {
+        animation: dnDigResetSpin 0.42s cubic-bezier(0.22, 1.15, 0.36, 1);
+      }
+      @keyframes dnDigResetSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(-360deg); }
       }
 
       /* === 跨日裱框動畫 1：鏟子往左邊螢幕旋轉一圈拋物線丟出 === */
@@ -897,20 +933,18 @@
     renderDigCanvas();
   }
 
-  function checkDigZoneScrollReset() {
-    if (document.documentElement.dataset.theme !== "dino-world") return;
-    if (!dnDigState.hasDig) return;
-    const zone = dnDigState.zone;
-    if (!zone || !zone.isConnected) return;
-    const tabTasks = document.getElementById("tab-tasks");
-    if (!tabTasks || tabTasks.classList.contains("hidden")) return;
-
-    const scrollEl = document.getElementById("task-wall-scroll");
-    const viewBottom = scrollEl ? scrollEl.getBoundingClientRect().bottom : window.innerHeight;
-    const rect = zone.getBoundingClientRect();
-    if (rect.height > 0 && rect.top >= viewBottom) {
-      resetDigSoil();
-    }
+  function createDigResetButton() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dn-dig-reset-btn";
+    btn.title = "重新填土";
+    btn.setAttribute("aria-label", "重新填土");
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 4 21 10 15 10" />
+      </svg>`;
+    return btn;
   }
 
   function ensureDigOffscreenCanvases() {
@@ -1182,6 +1216,7 @@
         pitArea.appendChild(canvas);
         zone.appendChild(pitArea);
         zone.appendChild(createDigMoundSVG());
+        zone.appendChild(createDigResetButton());
         const anchor = tabTasks.querySelector(".task-add-btn") || document.getElementById("task-wall-list");
         if (anchor && anchor.parentElement) {
           anchor.insertAdjacentElement("afterend", zone);
@@ -1193,6 +1228,24 @@
       dnDigState.pitArea = zone.querySelector(".dn-dig-pit-area");
       dnDigState.canvas = zone.querySelector(".dn-dig-canvas");
       dnDigState.ctx = dnDigState.canvas ? dnDigState.canvas.getContext("2d") : null;
+      let resetBtn = zone.querySelector(".dn-dig-reset-btn");
+      if (!resetBtn) {
+        resetBtn = createDigResetButton();
+        zone.appendChild(resetBtn);
+      }
+      dnDigState.resetBtn = resetBtn;
+      if (!resetBtn.dataset.dnResetBound) {
+        resetBtn.dataset.dnResetBound = "1";
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (document.documentElement.dataset.theme !== "dino-world") return;
+          if (document.body.classList.contains("midnight-lock")) return;
+          resetDigSoil();
+          resetBtn.classList.remove("is-spinning");
+          void resetBtn.offsetWidth;
+          resetBtn.classList.add("is-spinning");
+        });
+      }
       if (!zone.dataset.dnSwipeBlockBound) {
         zone.dataset.dnSwipeBlockBound = "1";
         const stopSwipeBubble = (e) => e.stopPropagation();
@@ -1214,11 +1267,6 @@
           carveIrregularHole(x, y);
         });
       }
-    }
-
-    if (!dnDigState.scrollBound) {
-      dnDigState.scrollBound = true;
-      window.addEventListener("scroll", checkDigZoneScrollReset, { passive: true, capture: true });
     }
 
     if (!isTodayWall) {
