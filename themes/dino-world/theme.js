@@ -36,6 +36,8 @@
     taskCount: -1,
     isFramed: false,
     resetBtn: null,
+    dustTimer: 0,
+    refillTimer: 0,
     speciesImgs: [null, null, null],
     speciesLoading: false
   };
@@ -375,7 +377,64 @@
       }
       @keyframes dnDigResetSpin {
         0% { transform: rotate(0deg); }
-        100% { transform: rotate(-360deg); }
+        100% { transform: rotate(360deg); }
+      }
+      .dn-dig-dust-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        overflow: hidden;
+      }
+      .dn-dust-haze {
+        position: absolute;
+        inset: -12%;
+        background:
+          radial-gradient(ellipse 68% 58% at 28% 32%, rgba(154, 92, 42, 0.78) 0%, rgba(188, 122, 62, 0.36) 56%, rgba(188, 122, 62, 0) 100%),
+          radial-gradient(ellipse 72% 62% at 72% 68%, rgba(138, 80, 32, 0.8) 0%, rgba(178, 114, 56, 0.38) 56%, rgba(178, 114, 56, 0) 100%),
+          radial-gradient(ellipse 88% 78% at 50% 50%, rgba(176, 112, 52, 0.68) 0%, rgba(206, 146, 86, 0.28) 68%, rgba(206, 146, 86, 0) 100%);
+        opacity: 0;
+        will-change: transform, opacity;
+        animation: dnDustHazeFlow 2s ease-out forwards;
+      }
+      .dn-dig-dust-puff {
+        position: absolute;
+        width: var(--dust-sz, 110px);
+        height: var(--dust-sz, 110px);
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 46% 44%,
+          var(--dust-c1, rgba(156, 94, 42, 0.92)) 0%,
+          var(--dust-c2, rgba(196, 134, 74, 0.52)) 48%,
+          rgba(196, 134, 74, 0) 76%
+        );
+        opacity: 0;
+        will-change: transform, opacity;
+        animation: dnDustPuffFlow var(--dust-dur, 1.95s) cubic-bezier(0.22, 0.78, 0.36, 1) var(--dust-delay, 0ms) forwards;
+      }
+      @keyframes dnDustHazeFlow {
+        0% { opacity: 0; transform: scale(0.9) translate3d(0, 12px, 0); }
+        24% { opacity: 0.96; transform: scale(1.02) translate3d(0, 0, 0); }
+        40% { opacity: 0.92; transform: scale(1.05) translate3d(0, -4px, 0); }
+        100% { opacity: 0; transform: scale(1.16) translate3d(0, -18px, 0); }
+      }
+      @keyframes dnDustPuffFlow {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) translate3d(0px, 16px, 0) scale(0.35);
+        }
+        24% {
+          opacity: var(--dust-op, 0.88);
+          transform: translate(-50%, -50%) translate3d(calc(var(--dx, 0px) * 0.2), calc(var(--dy, -26px) * 0.18), 0) scale(1.04);
+        }
+        42% {
+          opacity: calc(var(--dust-op, 0.88) * 0.92);
+          transform: translate(-50%, -50%) translate3d(calc(var(--dx, 0px) * 0.44), calc(var(--dy, -26px) * 0.4), 0) scale(1.16);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) translate3d(var(--dx, 0px), var(--dy, -26px), 0) scale(1.48);
+        }
       }
 
       /* === 跨日裱框動畫 1：鏟子往左邊螢幕旋轉一圈拋物線丟出 === */
@@ -473,7 +532,8 @@
           animation: none;
           opacity: 0;
         }
-        .dn-dig-crumb {
+        .dn-dig-crumb,
+        .dn-dig-dust-layer {
           display: none;
         }
       }
@@ -941,10 +1001,127 @@
     btn.setAttribute("aria-label", "重新填土");
     btn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-        <polyline points="21 4 21 10 15 10" />
+        <path d="M17.6 18.2 A8.4 8.4 0 1 1 19.1 7.6" />
+        <polyline points="19.8 3.2 19.2 7.8 14.6 7.3" />
       </svg>`;
     return btn;
+  }
+
+  function clearDigDustLayer() {
+    if (dnDigState.refillTimer) {
+      clearTimeout(dnDigState.refillTimer);
+      dnDigState.refillTimer = 0;
+    }
+    if (dnDigState.dustTimer) {
+      clearTimeout(dnDigState.dustTimer);
+      dnDigState.dustTimer = 0;
+    }
+    if (dnDigState.pitArea) {
+      dnDigState.pitArea.querySelectorAll(".dn-dig-dust-layer").forEach((el) => el.remove());
+    }
+  }
+
+  function playDigResetWithDust() {
+    const pitArea = dnDigState.pitArea;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!pitArea || reduced) {
+      resetDigSoil();
+      return;
+    }
+
+    clearDigDustLayer();
+
+    const layer = document.createElement("div");
+    layer.className = "dn-dig-dust-layer";
+    layer.setAttribute("aria-hidden", "true");
+
+    const haze = document.createElement("div");
+    haze.className = "dn-dust-haze";
+    layer.appendChild(haze);
+
+    // 6 個土塵聚落：每處由「濃核心」與「淡外圍」疊加出濃淡層次
+    const clusters = [
+      { cx: 22, cy: 20, density: 1.0 },
+      { cx: 74, cy: 24, density: 0.92 },
+      { cx: 46, cy: 46, density: 1.0 },
+      { cx: 24, cy: 68, density: 0.88 },
+      { cx: 76, cy: 66, density: 0.96 },
+      { cx: 50, cy: 84, density: 0.9 }
+    ];
+
+    const densePalettes = [
+      ["rgba(136, 76, 30, 0.94)", "rgba(176, 110, 52, 0.56)"],
+      ["rgba(154, 88, 36, 0.92)", "rgba(192, 126, 66, 0.52)"],
+      ["rgba(122, 66, 24, 0.9)", "rgba(166, 102, 46, 0.5)"]
+    ];
+    const lightPalettes = [
+      ["rgba(208, 146, 84, 0.62)", "rgba(228, 178, 120, 0.28)"],
+      ["rgba(224, 170, 110, 0.54)", "rgba(242, 200, 148, 0.22)"],
+      ["rgba(192, 128, 68, 0.58)", "rgba(218, 162, 102, 0.24)"]
+    ];
+
+    const frag = document.createDocumentFragment();
+    clusters.forEach((cl, cIdx) => {
+      // 濃核心（2 團）
+      for (let i = 0; i < 2; i++) {
+        const puff = document.createElement("span");
+        puff.className = "dn-dig-dust-puff";
+        const px = cl.cx + (Math.random() - 0.5) * 14;
+        const py = cl.cy + (Math.random() - 0.5) * 12;
+        const sz = 118 + Math.random() * 68;
+        const pal = densePalettes[(cIdx + i) % densePalettes.length];
+        const delay = Math.round(Math.random() * 90);
+        const dur = (2000 - delay) / 1000;
+        puff.style.left = `${px.toFixed(1)}%`;
+        puff.style.top = `${py.toFixed(1)}%`;
+        puff.style.setProperty("--dust-sz", `${Math.round(sz)}px`);
+        puff.style.setProperty("--dust-c1", pal[0]);
+        puff.style.setProperty("--dust-c2", pal[1]);
+        puff.style.setProperty("--dust-op", (0.86 * cl.density + Math.random() * 0.1).toFixed(2));
+        puff.style.setProperty("--dx", `${((Math.random() - 0.5) * 44).toFixed(1)}px`);
+        puff.style.setProperty("--dy", `${(-18 - Math.random() * 34).toFixed(1)}px`);
+        puff.style.setProperty("--dust-delay", `${delay}ms`);
+        puff.style.setProperty("--dust-dur", `${dur.toFixed(2)}s`);
+        frag.appendChild(puff);
+      }
+      // 淡外圍（3 團）
+      for (let i = 0; i < 3; i++) {
+        const puff = document.createElement("span");
+        puff.className = "dn-dig-dust-puff";
+        const px = cl.cx + (Math.random() - 0.5) * 32;
+        const py = cl.cy + (Math.random() - 0.5) * 26;
+        const sz = 92 + Math.random() * 76;
+        const pal = lightPalettes[(cIdx + i) % lightPalettes.length];
+        const delay = Math.round(40 + Math.random() * 140);
+        const dur = (2000 - delay) / 1000;
+        puff.style.left = `${px.toFixed(1)}%`;
+        puff.style.top = `${py.toFixed(1)}%`;
+        puff.style.setProperty("--dust-sz", `${Math.round(sz)}px`);
+        puff.style.setProperty("--dust-c1", pal[0]);
+        puff.style.setProperty("--dust-c2", pal[1]);
+        puff.style.setProperty("--dust-op", (0.48 + Math.random() * 0.24).toFixed(2));
+        puff.style.setProperty("--dx", `${((Math.random() - 0.5) * 62).toFixed(1)}px`);
+        puff.style.setProperty("--dy", `${(-24 - Math.random() * 42).toFixed(1)}px`);
+        puff.style.setProperty("--dust-delay", `${delay}ms`);
+        puff.style.setProperty("--dust-dur", `${dur.toFixed(2)}s`);
+        frag.appendChild(puff);
+      }
+    });
+
+    layer.appendChild(frag);
+    pitArea.appendChild(layer);
+
+    // 土塵最濃覆蓋挖掘區時（約 580ms）在底層恢復填滿土，待土塵飄散即現出新土
+    dnDigState.refillTimer = setTimeout(() => {
+      dnDigState.refillTimer = 0;
+      resetDigSoil();
+    }, 580);
+
+    // 2 秒飄散完畢後移除特效層
+    dnDigState.dustTimer = setTimeout(() => {
+      dnDigState.dustTimer = 0;
+      layer.remove();
+    }, 2050);
   }
 
   function ensureDigOffscreenCanvases() {
@@ -1240,7 +1417,7 @@
           e.stopPropagation();
           if (document.documentElement.dataset.theme !== "dino-world") return;
           if (document.body.classList.contains("midnight-lock")) return;
-          resetDigSoil();
+          playDigResetWithDust();
           resetBtn.classList.remove("is-spinning");
           void resetBtn.offsetWidth;
           resetBtn.classList.add("is-spinning");
@@ -1589,7 +1766,7 @@
       const domObserver = new MutationObserver((mutations) => {
         if (document.documentElement.dataset.theme !== "dino-world") return;
         const hasRealChange = mutations.some((m) => (
-          [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && n.classList?.contains("dn-dig-crumb")))
+          [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && (n.classList?.contains("dn-dig-crumb") || n.classList?.contains("dn-dig-dust-layer"))))
         ));
         if (hasRealChange) {
           scheduleSyncAll();
