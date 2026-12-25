@@ -4032,6 +4032,82 @@
     .task-tpl-item:active {
       transform: scale(0.95);
     }
+    /* 主題測試沙盒／試用模式頂部控制列（取代同步狀態條，不遮擋底部操作列） */
+    body.sandbox-mode-active .sync-bar {
+      display: none !important;
+    }
+    .sandbox-bar {
+      flex-shrink: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      border-bottom: 2px solid #f59e0b;
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+    .sandbox-bar-title {
+      font-weight: 800;
+      color: #fde68a;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sandbox-bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .sandbox-bar-btn {
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sandbox-bar-btn:active {
+      transform: scale(0.94);
+    }
+    .sandbox-bar-btn.is-exit {
+      background: #ef4444;
+      border-color: #fca5a5;
+      color: #ffffff;
+    }
+    .sandbox-status-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .sandbox-status-pill.is-draft {
+      background: #e5e7eb;
+      color: #4b5563;
+    }
+    .sandbox-status-pill.is-published {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .sandbox-status-pill.is-delisted {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -4039,6 +4115,7 @@
 <body>
   <div class="app-container">
     <div class="sync-bar" id="sync-status">雲端連線中...</div>
+    <div class="sandbox-bar hidden" id="sandbox-bar"></div>
 
     <!-- 頁面 0A：Google 登入 -->
     <section id="page-login" class="page-section" style="justify-content:center;">
@@ -4400,7 +4477,87 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, onValue, set, update, remove, get, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getDatabase, ref as fbRef, onValue, set as fbSet, update as fbUpdate, remove as fbRemove, get, runTransaction as fbRunTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    // === 沙盒模式寫入攔截層（沙盒期間 0 雲端寫入，全部寫入改作用於本地記憶體）===
+    const refPathMap = new WeakMap();
+    function ref(database, path) {
+      const cleanPath = typeof path === "string" ? path.replace(/^\/+|\/+$/g, "") : "";
+      const r = cleanPath ? fbRef(database, cleanPath) : fbRef(database);
+      refPathMap.set(r, cleanPath);
+      return r;
+    }
+
+    function applySandboxDbWrite(fullPath, value) {
+      const normPath = String(fullPath || "").replace(/^\/+|\/+$/g, "");
+      const rootPrefix = ROOT_PATH ? `${ROOT_PATH}/` : "";
+      if (!rootPrefix || !normPath.startsWith(rootPrefix)) return null;
+      const rel = normPath.slice(rootPrefix.length);
+      const parts = rel.split("/").filter(Boolean);
+      if (parts.length === 0) return null;
+
+      let cursor = state.dbData;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const key = parts[i];
+        if (!cursor[key] || typeof cursor[key] !== "object") {
+          if (value === null || value === undefined) return parts[0];
+          cursor[key] = {};
+        }
+        cursor = cursor[key];
+      }
+      const lastKey = parts[parts.length - 1];
+      if (value === null || value === undefined) {
+        delete cursor[lastKey];
+      } else {
+        cursor[lastKey] = JSON.parse(JSON.stringify(value));
+      }
+      return parts[0];
+    }
+
+    function set(refObj, value) {
+      if (state.sandbox?.active) {
+        const touched = applySandboxDbWrite(refPathMap.get(refObj) || "", value);
+        if (touched === "stamps") rebuildStampIndex();
+        scheduleRender();
+        return Promise.resolve();
+      }
+      return fbSet(refObj, value);
+    }
+
+    function update(refObj, updatesObj) {
+      if (state.sandbox?.active) {
+        const basePath = refPathMap.get(refObj) || "";
+        let touchedStamps = false;
+        Object.entries(updatesObj || {}).forEach(([relKey, val]) => {
+          const cleanRel = String(relKey || "").replace(/^\/+|\/+$/g, "");
+          const fullPath = basePath ? `${basePath}/${cleanRel}` : cleanRel;
+          const touched = applySandboxDbWrite(fullPath, val);
+          if (touched === "stamps") touchedStamps = true;
+        });
+        if (touchedStamps) rebuildStampIndex();
+        scheduleRender();
+        return Promise.resolve();
+      }
+      return fbUpdate(refObj, updatesObj);
+    }
+
+    function remove(refObj) {
+      if (state.sandbox?.active) {
+        const touched = applySandboxDbWrite(refPathMap.get(refObj) || "", null);
+        if (touched === "stamps") rebuildStampIndex();
+        scheduleRender();
+        return Promise.resolve();
+      }
+      return fbRemove(refObj);
+    }
+
+    function runTransaction(refObj, updateFn, options) {
+      if (state.sandbox?.active) {
+        showToast("沙盒預覽模式不支援雲端交易");
+        return Promise.resolve({ committed: false, snapshot: null });
+      }
+      return fbRunTransaction(refObj, updateFn, options);
+    }
 
     // === Firebase 設定 ===
     const firebaseConfig = {
@@ -4577,7 +4734,8 @@
       loadedNodes: new Set(),
       themeCatalog: null,
       activeThemeId: "",
-      earlyFrameSim: { enabled: false, framed: false, kidId: null }
+      earlyFrameSim: { enabled: false, framed: false, kidId: null },
+      sandbox: { active: false, source: "", themeId: "", themeName: "", backup: null }
     };
 
     // === 工具函式 ===
@@ -4747,7 +4905,7 @@
       const entry = { ver: Number(ver) || Date.now(), image: image.trim() };
       state.mediaCache[bucket][key] = entry;
       if (FAMILY_KEY) state.mediaMissing.delete(`${FAMILY_KEY}|${type}|${key}|${entry.ver}`);
-      if (persist) idbSet(`${type}:${key}`, entry);
+      if (persist && !state.sandbox?.active) idbSet(`${type}:${key}`, entry);
     }
 
     function removeMediaLocal(type, id, { persist = true } = {}) {
@@ -4755,7 +4913,7 @@
       if (!key) return;
       const bucket = getMediaBucket(type);
       delete state.mediaCache[bucket][key];
-      if (persist) idbDelete(`${type}:${key}`);
+      if (persist && !state.sandbox?.active) idbDelete(`${type}:${key}`);
     }
 
     function ensureMediaAsset(type, id, cloudVer) {
@@ -4806,6 +4964,9 @@
 
     function getKidAvatarUrl(kid, { preferStatic = false } = {}) {
       if (!kid || !kid.id) return "";
+      if (state.sandbox?.active && typeof kid.demoAvatarUrl === "string" && kid.demoAvatarUrl.trim()) {
+        return kid.demoAvatarUrl.trim();
+      }
       const ver = Number(kid.avatarVer) || 0;
       if (ver) {
         const useAnim = Boolean(kid.isGifAvatar) && !preferStatic && isSubscriptionActive();
@@ -4912,7 +5073,7 @@
     let isArchivingStamps = false;
 
     async function cleanupExpiredRedeemedStamps() {
-      if (isArchivingStamps || !FAMILY_KEY) return;
+      if (isArchivingStamps || !FAMILY_KEY || state.sandbox?.active) return;
       isArchivingStamps = true;
       const targetFam = FAMILY_KEY;
       try {
@@ -6258,7 +6419,7 @@
           }
           return getDefaultKidSVG();
         }
-        return `<img src="${avatarSrc}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
+        return `<img src="${escapeHTML(avatarSrc)}" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
       }
       return getDefaultKidSVG();
     }
@@ -6679,7 +6840,7 @@
       return (reg && typeof reg[id] === "object") ? reg[id] : null;
     }
 
-    function ensureThemeScriptLoaded(themeId, found) {
+    function ensureThemeScriptLoaded(themeId, found, { forceRetry = false } = {}) {
       const id = typeof themeId === "string" ? themeId.trim() : "";
       if (!id) return Promise.resolve(null);
       if (window.BABY_STAMP_THEMES?.[id]) return Promise.resolve(window.BABY_STAMP_THEMES[id]);
@@ -6690,12 +6851,12 @@
         : `themes/${encodeURIComponent(id)}/theme.js`;
       const loadKey = `${id}|${jsSrc}`;
       if (themeScriptLoadPromises.has(loadKey)) return themeScriptLoadPromises.get(loadKey);
-      if (themeScriptLoadStatus.get(loadKey) === "none") return Promise.resolve(null);
+      if (!forceRetry && themeScriptLoadStatus.get(loadKey) === "none") return Promise.resolve(null);
 
       themeScriptLoadStatus.set(loadKey, "loading");
       const promise = new Promise((resolve) => {
         const script = document.createElement("script");
-        script.src = jsSrc;
+        script.src = forceRetry ? `${jsSrc}${jsSrc.includes("?") ? "&" : "?"}t=${Date.now()}` : jsSrc;
         script.async = true;
         script.dataset.themeScript = id;
         script.onload = () => {
@@ -6831,7 +6992,7 @@
       }
     }
 
-    function applyKidThemePack(themeId = "") {
+    function applyKidThemePack(themeId = "", { bustCache = false, onCssApplied = null } = {}) {
       const targetId = typeof themeId === "string" ? themeId.trim() : "";
       const linkEl = document.getElementById("theme-pack-link");
       if (!linkEl) return;
@@ -6841,28 +7002,462 @@
       }
 
       if (!targetId) {
+        linkEl.onload = null;
+        linkEl.onerror = null;
+        delete linkEl.dataset.baseHref;
         if (state.activeThemeId !== "" || linkEl.getAttribute("href")) {
           linkEl.setAttribute("href", "");
           state.activeThemeId = "";
         }
         delete document.documentElement.dataset.theme;
+        if (state.sandbox?.active) syncSandboxDemoKidFromCss("", "");
+        if (typeof onCssApplied === "function") onCssApplied(true);
         return;
       }
 
       const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
       const found = catalog.find((t) => t && t.id === targetId);
-      const cssHref = (found && found.css) ? found.css : `themes/${encodeURIComponent(targetId)}/theme.css`;
+      const baseCssHref = (found && found.css) ? found.css : `themes/${encodeURIComponent(targetId)}/theme.css`;
+      const cssHref = bustCache
+        ? `${baseCssHref}${baseCssHref.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : baseCssHref;
 
-      if (state.activeThemeId !== targetId || linkEl.getAttribute("href") !== cssHref) {
+      const needReload = bustCache
+        || state.activeThemeId !== targetId
+        || linkEl.dataset.baseHref !== baseCssHref
+        || !linkEl.getAttribute("href");
+
+      if (needReload) {
+        linkEl.dataset.baseHref = baseCssHref;
+        linkEl.onload = () => {
+          if (state.sandbox?.active && state.activeThemeId === targetId) {
+            syncSandboxDemoKidFromCss(targetId, baseCssHref);
+          }
+          if (typeof onCssApplied === "function") onCssApplied(true);
+        };
+        linkEl.onerror = () => {
+          if (state.sandbox?.active && state.activeThemeId === targetId) {
+            syncSandboxDemoKidFromCss(targetId, baseCssHref);
+            showToast(`找不到主題樣式檔：${baseCssHref}`);
+          }
+          if (typeof onCssApplied === "function") onCssApplied(false);
+        };
         linkEl.setAttribute("href", cssHref);
         state.activeThemeId = targetId;
+      } else {
+        if (state.sandbox?.active) syncSandboxDemoKidFromCss(targetId, baseCssHref);
+        if (typeof onCssApplied === "function") onCssApplied(true);
       }
       document.documentElement.dataset.theme = targetId;
-      ensureThemeScriptLoaded(targetId, found);
+      ensureThemeScriptLoaded(targetId, found, { forceRetry: bustCache });
     }
 
     // 背景預載主題清單
     loadThemeCatalog();
+    // === 主題上架狀態判讀與主題測試／試用沙盒核心 ===
+    let sandboxDemoLoadSeq = 0;
+
+    function getThemePublishStatus(themeId) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      if (!id) return "published";
+      const item = getShopCatalogItem("themes", id);
+      if (!item) return "draft";
+      const raw = typeof item.status === "string" ? item.status.trim().toLowerCase() : "";
+      if (raw === "draft" || raw === "published" || raw === "delisted") return raw;
+      if (item.enabled === false) return "delisted";
+      return "published";
+    }
+
+    function getThemePublishStatusMeta(status) {
+      if (status === "published") return { text: "已上架", cls: "is-published" };
+      if (status === "delisted") return { text: "已下架", cls: "is-delisted" };
+      return { text: "未上架", cls: "is-draft" };
+    }
+
+    function buildVisibleShopCatalog(ownedMap = {}) {
+      const raw = state.shopCatalog || { coinRateTwd: 5, coinPacks: {}, themes: {}, stamps: {}, frames: {} };
+      const out = {
+        ...raw,
+        coinRateTwd: Number(raw.coinRateTwd) || 5,
+        coinPacks: raw.coinPacks || {},
+        themes: {},
+        stamps: {},
+        frames: {}
+      };
+      ["themes", "stamps", "frames"].forEach((cat) => {
+        const group = raw[cat];
+        if (!group || typeof group !== "object") return;
+        const entries = Array.isArray(group)
+          ? group.filter((it) => it && it.id).map((it) => [it.id, it])
+          : Object.entries(group);
+        entries.forEach(([id, item]) => {
+          if (!item || typeof item !== "object") return;
+          const rawStatus = typeof item.status === "string" ? item.status.trim().toLowerCase() : "";
+          const status = (rawStatus === "draft" || rawStatus === "published" || rawStatus === "delisted")
+            ? rawStatus
+            : (item.enabled === false ? "delisted" : "published");
+          const isOwned = Boolean(ownedMap?.[cat]?.[id]);
+          if (status === "draft") return;
+          if (status === "delisted" && !isOwned) return;
+          out[cat][id] = { ...item, id: item.id || id, status };
+        });
+      });
+      return out;
+    }
+
+    function buildVisibleThemeCatalog(ownedMap = {}) {
+      const list = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      return list.filter((t) => {
+        if (!t || !t.id) return false;
+        const status = getThemePublishStatus(t.id);
+        if (status === "published") return true;
+        if (status === "delisted" && ownedMap?.themes?.[t.id]) return true;
+        return false;
+      });
+    }
+
+    function parseCssDemoString(raw) {
+      let s = String(raw || "").trim();
+      if (!s || s.toLowerCase() === "none") return "";
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        s = s.slice(1, -1).replace(/\\(["'\\])/g, "$1");
+      }
+      return s.trim();
+    }
+
+    function parseCssDemoAvatarUrl(raw, baseCssHref) {
+      let s = String(raw || "").trim();
+      if (!s || s.toLowerCase() === "none") return "";
+      const urlMatch = s.match(/^url\(([\s\S]*)\)$/i);
+      if (urlMatch) s = urlMatch[1].trim();
+      s = parseCssDemoString(s);
+      if (!s) return "";
+      if (isSafeImageDataUrl(s) || /^data:image\/svg\+xml;(utf8|charset=utf-8),/i.test(s)) return s;
+      if (/^https?:\/\//i.test(s) || s.startsWith("/") || s.startsWith("themes/")) return s;
+      try {
+        const baseUrl = new URL(baseCssHref || `themes/${encodeURIComponent(state.activeThemeId || "")}/theme.css`, getAppBasePath());
+        return new URL(s, baseUrl).href;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function syncSandboxDemoKidFromCss(themeId, baseCssHref) {
+      if (!state.sandbox?.active) return;
+      const kid = state.dbData.kids?.sandbox_kid;
+      if (!kid) return;
+
+      const seq = ++sandboxDemoLoadSeq;
+      const cs = window.getComputedStyle(document.documentElement);
+      const parsedName = themeId ? parseCssDemoString(cs.getPropertyValue("--theme-demo-kid-name")) : "";
+      const parsedAvatar = themeId ? parseCssDemoAvatarUrl(cs.getPropertyValue("--theme-demo-kid-avatar"), baseCssHref) : "";
+
+      kid.name = parsedName || "寶貝";
+      if (!parsedAvatar) {
+        kid.demoAvatarUrl = "";
+        renderMainHeader();
+        return;
+      }
+
+      const probe = new Image();
+      probe.onload = () => {
+        if (!state.sandbox?.active || seq !== sandboxDemoLoadSeq) return;
+        if (state.dbData.kids?.sandbox_kid) {
+          state.dbData.kids.sandbox_kid.demoAvatarUrl = parsedAvatar;
+          renderMainHeader();
+        }
+      };
+      probe.onerror = () => {
+        if (!state.sandbox?.active || seq !== sandboxDemoLoadSeq) return;
+        if (state.dbData.kids?.sandbox_kid) {
+          state.dbData.kids.sandbox_kid.demoAvatarUrl = "";
+          renderMainHeader();
+        }
+      };
+      probe.src = parsedAvatar;
+      renderMainHeader();
+    }
+
+    function buildSandboxDbData(themeId) {
+      const today = getTodayStr();
+      const yest = addDays(today, -1);
+      const day3 = addDays(today, -3);
+      const myUid = getCurrentUid() || "sandbox_uid";
+      const allWeekdays = [0, 1, 2, 3, 4, 5, 6];
+      const now = Date.now();
+
+      const stamps = {
+        sb_st_t1: { id: "sb_st_t1", kidId: "sandbox_kid", taskId: "sb_t1", slotIndex: 0, date: today, guardianId: "sandbox_g_1", mode: "avatar", offsetX: -3, offsetY: 2, rot: -4, timestamp: now - 3600000, redeemedId: null },
+        sb_st_t2: { id: "sb_st_t2", kidId: "sandbox_kid", taskId: "sb_t2", slotIndex: 0, date: today, guardianId: "sandbox_g_2", mode: "heart", offsetX: 4, offsetY: -2, rot: 5, timestamp: now - 1800000, redeemedId: null },
+        sb_st_y1: { id: "sb_st_y1", kidId: "sandbox_kid", taskId: "sb_t1", slotIndex: 0, date: yest, guardianId: "sandbox_g_1", mode: "avatar", offsetX: 0, offsetY: 0, rot: -2, timestamp: now - 90000000, redeemedId: null },
+        sb_st_y2: { id: "sb_st_y2", kidId: "sandbox_kid", taskId: "sb_t1", slotIndex: 1, date: yest, guardianId: "sandbox_g_2", mode: "star", offsetX: 2, offsetY: 3, rot: 4, timestamp: now - 89000000, redeemedId: null },
+        sb_st_y3: { id: "sb_st_y3", kidId: "sandbox_kid", taskId: "sb_t3", slotIndex: 0, date: yest, guardianId: "sandbox_g_1", mode: "rabbit", offsetX: -2, offsetY: 1, rot: -3, timestamp: now - 88000000, redeemedId: null }
+      };
+      for (let i = 0; i < 8; i++) {
+        const sid = `sb_st_bank_${i}`;
+        stamps[sid] = {
+          id: sid,
+          kidId: "sandbox_kid",
+          taskId: i % 2 === 0 ? "sb_t1" : "sb_t2",
+          slotIndex: i % 2,
+          date: day3,
+          guardianId: i % 2 === 0 ? "sandbox_g_1" : "sandbox_g_2",
+          mode: i % 3 === 0 ? "star" : (i % 3 === 1 ? "heart" : "avatar"),
+          offsetX: 0,
+          offsetY: 0,
+          rot: (i % 2 === 0 ? -3 : 3),
+          timestamp: now - (260000000 - i * 60000),
+          redeemedId: null
+        };
+      }
+
+      const simpleStamps = {};
+      for (let i = 0; i < 4; i++) {
+        simpleStamps[i] = {
+          guardianId: i % 2 === 0 ? "sandbox_g_1" : "sandbox_g_2",
+          mode: i % 2 === 0 ? "star" : "heart",
+          offsetX: 0,
+          offsetY: 0,
+          rot: i % 2 === 0 ? -4 : 4,
+          timestamp: now - (4 - i) * 3600000
+        };
+      }
+
+      return {
+        meta: { name: "主題測試沙盒", ownerUid: myUid },
+        members: { [myUid]: { name: "測試家長", role: "owner" } },
+        guardians: {
+          sandbox_g_1: { id: "sandbox_g_1", name: "爸爸", color: "#3b82f6", bg: "#eff6ff", avatarType: "dad", ownerUid: myUid },
+          sandbox_g_2: { id: "sandbox_g_2", name: "媽媽", color: "#ec4899", bg: "#fdf2f8", avatarType: "mom", ownerUid: myUid }
+        },
+        kids: {
+          sandbox_kid: {
+            id: "sandbox_kid",
+            name: "寶貝",
+            birthday: `${new Date().getFullYear() - 5}-06-15`,
+            themeId: themeId || null,
+            demoAvatarUrl: "",
+            createdDate: day3
+          }
+        },
+        tasks: {
+          sb_t1: { id: "sb_t1", name: "自己刷牙洗臉", stampCount: 2, isSingle: false, isAchievement: false, startDate: day3, weekdays: allWeekdays, kidIds: ["sandbox_kid"], order: 0 },
+          sb_t2: { id: "sb_t2", name: "主動收拾玩具", stampCount: 3, isSingle: false, isAchievement: false, startDate: day3, weekdays: allWeekdays, kidIds: ["sandbox_kid"], order: 1 },
+          sb_t3: { id: "sb_t3", name: "閱讀繪本 15 分鐘", stampCount: 1, isSingle: false, isAchievement: false, startDate: day3, weekdays: allWeekdays, kidIds: ["sandbox_kid"], order: 2 },
+          sb_t4: { id: "sb_t4", name: "勇敢自己睡覺", stampCount: 2, isSingle: true, isAchievement: true, singleDate: today, startDate: today, weekdays: [], kidIds: ["sandbox_kid"], order: 3 }
+        },
+        stamps,
+        redemptions: {
+          sb_red_1: { id: "sb_red_1", kidId: "sandbox_kid", itemName: "週末去公園玩", count: 3, stampIds: [], date: yest, timestamp: now - 86400000, guardianId: "sandbox_g_1" }
+        },
+        rewards: {
+          sandbox_kid: {
+            big: { name: "神秘大寶箱獎勵", target: 10, image: "" },
+            quick: {
+              0: { name: "看卡通 30 分鐘", target: 3, cdHours: 1, cdMinutes: 0 },
+              1: { name: "吃一球冰淇淋", target: 5, cdHours: 0, cdMinutes: 30 }
+            }
+          }
+        },
+        achievements: {
+          sb_ach_1: { id: "sb_ach_1", kidId: "sandbox_kid", taskId: "sb_t_old", name: "學會騎兩輪腳踏車", date: yest, ageAtCompletion: "5歲", timestamp: now - 86400000 },
+          sb_ach_2: { id: "sb_ach_2", kidId: "sandbox_kid", type: "simple_goal", name: "連續一週早睡早起", target: 7, date: day3, ageAtCompletion: "5歲", timestamp: now - 250000000 }
+        },
+        simpleGoals: {
+          sandbox_kid: { goalId: "sb_sg_1", name: "看完 10 本繪本", target: 10, deadline: addDays(today, 14), createdAt: now - 86400000, stamps: simpleStamps }
+        },
+        customStampsMeta: {},
+        customFramesMeta: {},
+        archivedStats: {},
+        shop: {},
+        settings: { ...DEFAULT_SETTINGS, lvlThreshold: 10 }
+      };
+    }
+
+    function renderSandboxBar() {
+      const bar = document.getElementById("sandbox-bar");
+      if (!bar) return;
+      const isActive = Boolean(state.sandbox?.active);
+      document.body.classList.toggle("sandbox-mode-active", isActive);
+      bar.classList.toggle("hidden", !isActive);
+      if (!isActive) {
+        bar.innerHTML = "";
+        return;
+      }
+
+      const isShop = state.sandbox.source === "shop";
+      const labelName = state.sandbox.themeName || state.sandbox.themeId || "預設簡約風";
+      if (isShop) {
+        bar.innerHTML = `
+          <span class="sandbox-bar-title">✨ 試用中：${escapeHTML(labelName)}</span>
+          <div class="sandbox-bar-actions">
+            <button type="button" class="sandbox-bar-btn is-exit" id="sb-btn-back-shop">結束試用</button>
+          </div>`;
+        document.getElementById("sb-btn-back-shop").onclick = () => exitThemeSandbox({ reopenShop: true });
+      } else {
+        bar.innerHTML = `
+          <span class="sandbox-bar-title">🧪 沙盒：${escapeHTML(labelName)}</span>
+          <div class="sandbox-bar-actions">
+            <button type="button" class="sandbox-bar-btn" id="sb-btn-welcome">歡迎</button>
+            <button type="button" class="sandbox-bar-btn" id="sb-btn-frame">裱框</button>
+            <button type="button" class="sandbox-bar-btn" id="sb-btn-bigreward">大獎勵</button>
+            <button type="button" class="sandbox-bar-btn" id="sb-btn-switch">換主題</button>
+            <button type="button" class="sandbox-bar-btn is-exit" id="sb-btn-exit">退出</button>
+          </div>`;
+        document.getElementById("sb-btn-welcome").onclick = () => {
+          triggerKidWelcome({ kidId: "sandbox_kid", reason: "enter", prevThemeId: "" });
+        };
+        document.getElementById("sb-btn-frame").onclick = () => {
+          if (state.mainMode !== "periodic") switchMainMode("periodic", false);
+          if (state.currentTab !== "tasks") switchMainTab("tasks");
+          const today = getTodayStr();
+          if (state.viewDate !== today) {
+            state.viewDate = today;
+            resetTaskWallTrackInstant();
+          }
+          if (state.dbData.kids?.sandbox_kid) {
+            delete state.dbData.kids.sandbox_kid.earlyFramedDate;
+          }
+          renderTaskWall();
+          setTimeout(() => playEarlyFrameTransition({ isSim: false }), 100);
+        };
+        document.getElementById("sb-btn-bigreward").onclick = () => {
+          primeBigRewardCheersAudio();
+          playBigRewardCelebration({
+            kidId: "sandbox_kid",
+            name: "神秘大寶箱獎勵",
+            target: 10,
+            image: ""
+          });
+        };
+        document.getElementById("sb-btn-switch").onclick = openAdminThemeSandboxModal;
+        document.getElementById("sb-btn-exit").onclick = () => exitThemeSandbox({ reopenShop: false });
+      }
+    }
+
+    function enterThemeSandbox({ themeId = "", source = "admin", themeName = "" } = {}) {
+      const targetId = typeof themeId === "string" ? themeId.trim() : "";
+      const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      const found = catalog.find((t) => t && t.id === targetId);
+      const resolvedName = themeName || found?.name || targetId || "預設簡約風";
+
+      closeModal();
+      closeShopModal();
+      exitEditMode();
+      abortKidWelcomeAnimation();
+      closeBigRewardCelebration();
+
+      if (!state.sandbox.active) {
+        const syncEl = document.getElementById("sync-status");
+        state.sandbox.backup = {
+          dbData: state.dbData,
+          currentKidId: state.currentKidId,
+          currentGuardianId: state.currentGuardianId,
+          currentPage: state.currentPage,
+          mainMode: state.mainMode,
+          currentTab: state.currentTab,
+          bankSubTab: state.bankSubTab,
+          viewDate: state.viewDate,
+          activeThemeId: state.activeThemeId,
+          earlyFrameSim: { ...state.earlyFrameSim },
+          loadedNodes: new Set(state.loadedNodes),
+          syncStatusText: syncEl ? syncEl.textContent : ""
+        };
+      }
+
+      if (!ROOT_PATH) ROOT_PATH = "families/__sandbox__";
+      state.sandbox.active = true;
+      state.sandbox.source = source;
+      state.sandbox.themeId = targetId;
+      state.sandbox.themeName = resolvedName;
+
+      state.dbData = buildSandboxDbData(targetId);
+      state.loadedNodes = new Set([
+        "meta", "members", "guardians", "kids", "settings", "tasks", "stamps",
+        "redemptions", "rewards", "achievements", "simpleGoals", "archivedStats",
+        "customStampsMeta", "customFramesMeta", "shop"
+      ]);
+      state.currentGuardianId = "sandbox_g_1";
+      state.currentKidId = "sandbox_kid";
+      state.mainMode = "periodic";
+      state.currentTab = "tasks";
+      state.bankSubTab = "my";
+      state.viewDate = getTodayStr();
+      state.selectedStampIds.clear();
+      state.earlyFrameSim = { enabled: false, framed: false, kidId: null };
+      rebuildStampIndex();
+
+      const headerAvatar = document.getElementById("header-kid-avatar");
+      if (headerAvatar) delete headerAvatar.dataset.renderKey;
+
+      let welcomeFired = false;
+      const fireSandboxWelcome = () => {
+        if (welcomeFired || !state.sandbox.active || state.sandbox.themeId !== targetId) return;
+        welcomeFired = true;
+        triggerKidWelcome({ kidId: "sandbox_kid", reason: "enter", prevThemeId: "" });
+      };
+
+      applyKidThemePack(targetId, {
+        bustCache: source === "admin",
+        onCssApplied: () => setTimeout(fireSandboxWelcome, 60)
+      });
+
+      if (state.currentPage !== "main") {
+        showPage("main");
+      } else {
+        resetTaskWallTrackInstant();
+        renderAll();
+      }
+      renderSandboxBar();
+      setTimeout(fireSandboxWelcome, 380);
+      showToast(source === "shop" ? `開始試用主題：${resolvedName}` : `已進入沙盒測試：${resolvedName}`);
+    }
+
+    function exitThemeSandbox({ reopenShop = false, restoreUI = true } = {}) {
+      if (!state.sandbox?.active) return;
+      const backup = state.sandbox.backup;
+      sandboxDemoLoadSeq++;
+
+      closeModal();
+      exitEditMode();
+      abortKidWelcomeAnimation();
+      closeBigRewardCelebration();
+
+      state.sandbox = { active: false, source: "", themeId: "", themeName: "", backup: null };
+      if (ROOT_PATH === "families/__sandbox__") ROOT_PATH = FAMILY_KEY ? `families/${FAMILY_KEY}` : "";
+
+      if (backup) {
+        state.dbData = backup.dbData;
+        state.currentKidId = backup.currentKidId;
+        state.currentGuardianId = backup.currentGuardianId;
+        state.mainMode = backup.mainMode;
+        state.currentTab = backup.currentTab;
+        state.bankSubTab = backup.bankSubTab;
+        state.viewDate = backup.viewDate;
+        state.earlyFrameSim = backup.earlyFrameSim || { enabled: false, framed: false, kidId: null };
+        state.loadedNodes = backup.loadedNodes || new Set();
+        const syncEl = document.getElementById("sync-status");
+        if (syncEl && backup.syncStatusText) syncEl.textContent = backup.syncStatusText;
+      }
+      state.selectedStampIds.clear();
+      rebuildStampIndex();
+
+      const headerAvatar = document.getElementById("header-kid-avatar");
+      if (headerAvatar) delete headerAvatar.dataset.renderKey;
+
+      renderSandboxBar();
+
+      if (restoreUI) {
+        const targetPage = backup?.currentPage || "main";
+        resetTaskWallTrackInstant();
+        showPage(targetPage);
+        if (reopenShop && state.shopAvailable) {
+          setTimeout(() => openShopModal("themes"), 60);
+        } else {
+          showToast("已退出主題沙盒");
+        }
+      }
+    }
     function getThemeBridge() {
       return {
         getContext() {
@@ -7164,7 +7759,8 @@
       const owned = state.dbData.shop?.owned?.[category]?.[itemId];
       if (owned) return true;
       const item = getShopCatalogItem(category, itemId);
-      if (item && (item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0))) {
+      if (item && item.status !== "draft" && item.status !== "delisted"
+        && (item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0))) {
         return true;
       }
       return false;
@@ -7375,8 +7971,8 @@
           shopStampId: gSettings.stampMode === "shop" ? (gSettings.shopStampId || "") : ""
         },
         ledger: visibleLedger,
-        catalog: state.shopCatalog || { coinRateTwd: 5, coinPacks: {}, themes: {}, stamps: {}, frames: {} },
-        themeCatalog: Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG,
+        catalog: buildVisibleShopCatalog(shop.owned || {}),
+        themeCatalog: buildVisibleThemeCatalog(shop.owned || {}),
         mediaMap: getShopMediaMapSnapshot()
       };
     }
@@ -7520,6 +8116,9 @@
     async function purchaseShopItemWithCoins(category, itemId) {
       const item = getShopCatalogItem(category, itemId);
       if (!item) return { ok: false, error: "找不到商品資料" };
+      if (item.status === "draft" || item.status === "delisted") {
+        return { ok: false, error: "此商品目前未上架或已下架" };
+      }
       if (isShopItemOwned(category, itemId)) return { ok: false, error: "您已經擁有此商品" };
       const priceCoins = Math.max(0, Math.floor(Number(item.priceCoins) || 0));
       const myUid = getCurrentUid();
@@ -7640,6 +8239,13 @@
         closeShopModal();
         return;
       }
+      if (data.type === "SHOP_TRIAL_THEME") {
+        const trialThemeId = typeof data.themeId === "string" ? data.themeId.trim() : "";
+        const trialThemeName = typeof data.themeName === "string" ? data.themeName.trim() : "";
+        closeShopModal();
+        enterThemeSandbox({ themeId: trialThemeId, source: "shop", themeName: trialThemeName });
+        return;
+      }
       if (data.type === "SHOP_SET_SHARE_COINS") {
         if (!isFamilyOwner(FAMILY_KEY)) {
           showToast("僅限家庭擁有者可設定金幣共用");
@@ -7694,6 +8300,7 @@
         if (payMethod === "twd") {
           const item = getShopCatalogItem(category, itemId);
           if (!item) return showToast("找不到商品資料");
+          if (item.status === "draft" || item.status === "delisted") return showToast("此商品目前未上架或已下架");
           if (isShopItemOwned(category, itemId)) return showToast("您已經擁有此商品");
           const coinRate = Number(state.shopCatalog?.coinRateTwd) || 5;
           const amountTwd = Number(item.priceTwd) || ((Number(item.priceCoins) || 0) * coinRate);
@@ -8111,7 +8718,7 @@
       const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
       const customFrameImg = getCustomFrameImage(lvl);
       const shopFrameMediaLen = kid.equippedFrameId ? (state.shopMediaCache[`frames:${kid.equippedFrameId}`]?.image?.length || 0) : 0;
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${shopFrameMediaLen}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kid.demoAvatarUrl || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${shopFrameMediaLen}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -13993,8 +14600,13 @@
     function openSettingsModal() {
       exitEditMode();
       const useShop = Boolean(state.shopAvailable);
+      const inSandbox = Boolean(state.sandbox?.active);
       openModal(`
-        <h3 class="modal-title">設定選單</h3>
+        <h3 class="modal-title">${inSandbox ? "設定選單（沙盒中）" : "設定選單"}</h3>
+        ${inSandbox ? `
+        <button type="button" class="btn btn-danger btn-block" id="set-exit-sandbox" style="margin-bottom:14px; padding:10px 14px; font-size:14px;">
+          ${state.sandbox.source === "shop" ? "結束主題試用並返回商店" : "退出主題測試沙盒（返回真實家庭）"}
+        </button>` : ""}
         <div class="settings-icon-grid">
           <button type="button" class="settings-icon-btn" id="set-switch-guardian">
             <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.guardian}</span>
@@ -14031,16 +14643,32 @@
         </div>`);
 
       document.getElementById("m-close").onclick = closeModal;
+      const exitSbBtn = document.getElementById("set-exit-sandbox");
+      if (exitSbBtn) {
+        exitSbBtn.onclick = () => exitThemeSandbox({ reopenShop: state.sandbox.source === "shop" });
+      }
       document.getElementById("set-switch-guardian").onclick = () => {
+        if (state.sandbox?.active) return showToast("請先退出沙盒再切換關主");
         closeModal();
         showPage("guardian");
       };
-      document.getElementById("set-switch-kid").onclick = openSwitchKidModal;
+      document.getElementById("set-switch-kid").onclick = () => {
+        if (state.sandbox?.active) return showToast("沙盒內僅含模擬寶貝，請先退出沙盒");
+        openSwitchKidModal();
+      };
       document.getElementById("set-theme-or-shop").onclick = () => {
+        if (state.sandbox?.active) {
+          if (state.sandbox.source === "admin" && isAdminUser()) openAdminThemeSandboxModal();
+          else exitThemeSandbox({ reopenShop: true });
+          return;
+        }
         if (state.shopAvailable) openShopModal("themes");
         else openThemePickerModal();
       };
-      document.getElementById("set-family-info").onclick = openFamilyInfoModal;
+      document.getElementById("set-family-info").onclick = () => {
+        if (state.sandbox?.active) return showToast("請先退出沙盒再管理家庭資訊");
+        openFamilyInfoModal();
+      };
       document.getElementById("set-add-task").onclick = openAddTaskModal;
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
       const adminBtn = document.getElementById("set-admin-mode");
@@ -14069,6 +14697,7 @@
         <p style="text-align:center; font-size:12px; color:#6b7280; margin:-8px 0 14px;">
           僅限管理員帳號可見（${escapeHTML(state.authUser?.email || "")}）
         </p>
+        <button class="menu-list-btn" id="adm-open-theme-sandbox"><span>🧪 主題測試沙盒（未上架也可測）</span><span>›</span></button>
         <button class="menu-list-btn" id="adm-open-anim-test"><span>🎬 動畫測試</span><span>›</span></button>
         <button class="menu-list-btn" id="adm-toggle-early-frame-sim">
           <span>🖼️ ${state.earlyFrameSim.enabled ? "關閉提前裱框模擬（目前開啟）" : "開啟提前裱框按鈕（隨時模擬）"}</span>
@@ -14080,6 +14709,7 @@
           <button class="btn btn-primary" id="m-adm-close">關閉</button>
         </div>`);
 
+      document.getElementById("adm-open-theme-sandbox").onclick = openAdminThemeSandboxModal;
       document.getElementById("adm-open-anim-test").onclick = openAdminAnimTestModal;
       document.getElementById("adm-toggle-early-frame-sim").onclick = () => {
         const nextEnabled = !state.earlyFrameSim.enabled;
@@ -14114,6 +14744,81 @@
       };
       document.getElementById("m-adm-back").onclick = openSettingsModal;
       document.getElementById("m-adm-close").onclick = closeModal;
+    }
+    async function openAdminThemeSandboxModal() {
+      if (!isAdminUser()) return;
+      const catalog = await loadThemeCatalog(true);
+      const currentSbId = state.sandbox?.active ? state.sandbox.themeId : "";
+
+      openModal(`
+        <h3 class="modal-title">🧪 主題測試沙盒</h3>
+        <p style="text-align:center; font-size:12px; color:#6b7280; margin:-8px 0 12px; line-height:1.5;">
+          全程使用模擬寶貝且不寫入雲端；若 CSS 未標記名稱與頭像，預設顯示「寶貝」與預設 SVG 頭像。
+        </p>
+        <div class="form-group">
+          <label class="form-label" for="sb-custom-folder-input">直接測試未寫入清單的資料夾（themes/&lt;id&gt;/）</label>
+          <div class="task-name-row">
+            <input type="text" id="sb-custom-folder-input" class="form-input" placeholder="例如：ocean-party" value="${escapeHTML(currentSbId)}" />
+            <button type="button" class="task-tpl-trigger-btn" id="sb-launch-custom">測試</button>
+          </div>
+        </div>
+        <div style="font-size:13px; font-weight:800; color:#4b5563; margin:0 0 8px;">已部署主題清單（含未上架與已下架）</div>
+        <div class="theme-picker-list" id="sb-theme-list">
+          ${catalog.map((item) => {
+            const st = getThemePublishStatus(item.id);
+            const meta = getThemePublishStatusMeta(st);
+            const isTesting = state.sandbox?.active && currentSbId === item.id;
+            const swatches = (Array.isArray(item.preview) ? item.preview : [])
+              .slice(0, 4)
+              .map((c) => `<span class="theme-swatch-dot" style="background:${escapeHTML(c)};"></span>`)
+              .join("");
+            return `
+              <button type="button" class="theme-option-card ${isTesting ? "active" : ""}" data-sb-theme-id="${escapeHTML(item.id)}" data-sb-theme-name="${escapeHTML(item.name || item.id)}">
+                <div class="theme-option-info">
+                  <div class="theme-option-name">
+                    <span>${escapeHTML(item.name || item.id)}</span>
+                    <span class="sandbox-status-pill ${meta.cls}">${meta.text}</span>
+                  </div>
+                  <div class="theme-option-desc">${escapeHTML(item.id)}${item.desc ? ` · ${escapeHTML(item.desc)}` : ""}</div>
+                </div>
+                <div class="theme-swatches">${swatches}</div>
+              </button>`;
+          }).join("")}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-sb-back">返回管理員</button>
+          ${state.sandbox?.active
+            ? `<button class="btn btn-danger" id="m-sb-exit">退出沙盒</button>`
+            : `<button class="btn btn-primary" id="m-sb-close">關閉</button>`}
+        </div>`);
+
+      const customInput = document.getElementById("sb-custom-folder-input");
+      const launchCustom = () => {
+        const folderId = customInput.value.trim();
+        if (!folderId) return showToast("請輸入主題資料夾代號");
+        if (!/^[a-zA-Z0-9_-]+$/.test(folderId)) return showToast("資料夾代號僅限英數字、- 或 _");
+        enterThemeSandbox({ themeId: folderId, source: "admin", themeName: folderId });
+      };
+      document.getElementById("sb-launch-custom").onclick = launchCustom;
+      customInput.onkeydown = (e) => {
+        if (e.key === "Enter") launchCustom();
+      };
+
+      document.querySelectorAll("#sb-theme-list .theme-option-card").forEach((btn) => {
+        btn.onclick = () => {
+          enterThemeSandbox({
+            themeId: btn.dataset.sbThemeId || "",
+            source: "admin",
+            themeName: btn.dataset.sbThemeName || ""
+          });
+        };
+      });
+
+      document.getElementById("m-sb-back").onclick = openAdminModeModal;
+      const exitBtn = document.getElementById("m-sb-exit");
+      if (exitBtn) exitBtn.onclick = () => exitThemeSandbox({ reopenShop: false });
+      const closeBtn = document.getElementById("m-sb-close");
+      if (closeBtn) closeBtn.onclick = closeModal;
     }
 
     function openAdminAnimTestModal() {
@@ -17543,7 +18248,7 @@
     let saveCoreCacheTimer = null;
 
     function saveCoreCache() {
-      if (!FAMILY_KEY) return;
+      if (!FAMILY_KEY || state.sandbox?.active) return;
       const targetFamKey = FAMILY_KEY;
       const cacheKey = getCoreCacheKey();
       clearTimeout(saveCoreCacheTimer);
@@ -17747,6 +18452,16 @@
         const unsub = onValue(ref(db, `${ROOT_PATH}/${key}`), (snapshot) => {
           if (FAMILY_KEY !== sessionFamilyId) return;
           const val = snapshot.val();
+          if (state.sandbox?.active) {
+            if (state.sandbox.backup?.dbData) {
+              state.sandbox.backup.dbData[key] = key === "settings"
+                ? { ...DEFAULT_SETTINGS, ...(val || {}) }
+                : (val || {});
+            }
+            loadedPaths.add(key);
+            state.sandbox.backup?.loadedNodes?.add(key);
+            return;
+          }
           state.dbData[key] = key === "settings"
             ? { ...DEFAULT_SETTINGS, ...(val || {}) }
             : (val || {});
@@ -18117,6 +18832,7 @@
       const syncEl = document.getElementById("sync-status");
 
       if (!user) {
+        if (state.sandbox?.active) exitThemeSandbox({ restoreUI: false });
         detachFamilyListeners();
         detachAdminConfigListeners();
         detachShopCatalogListener();
