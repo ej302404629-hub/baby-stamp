@@ -4697,6 +4697,7 @@
       shopAvailable: false,
       shopPluginChecked: false,
       shopCatalog: null,
+      shopCatalogLoaded: false,
       shopModalOpen: false,
       shopMediaCache: {},
       shopMediaInFlight: new Map(),
@@ -7074,8 +7075,330 @@
       return { text: "未上架", cls: "is-draft" };
     }
 
+    // === 節日限定主題核心判斷、原主題追蹤與提醒視窗 ===
+    let holidayPromptTimer = null;
+    const holidayPromptSessionDismissed = new Set();
+
+    function isValidDateStrYMD(str) {
+      return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str.trim());
+    }
+
+    function getShopItemPublishStatus(item) {
+      if (!item || typeof item !== "object") return "published";
+      const raw = typeof item.status === "string" ? item.status.trim().toLowerCase() : "";
+      if (raw === "draft" || raw === "published" || raw === "delisted") return raw;
+      if (item.enabled === false) return "delisted";
+      return "published";
+    }
+
+    function isHolidayThemeItem(item) {
+      return Boolean(item && typeof item === "object" && item.isHoliday === true);
+    }
+
+    function getHolidayWindowKey(item) {
+      if (!isHolidayThemeItem(item)) return "";
+      const start = typeof item.holidayStart === "string" ? item.holidayStart.trim() : "";
+      const end = typeof item.holidayEnd === "string" ? item.holidayEnd.trim() : "";
+      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end) || start > end) return "";
+      return `${start}_${end}`;
+    }
+
+    function isHolidayThemeInWindow(item, todayStr = getTodayStr()) {
+      if (!isHolidayThemeItem(item)) return false;
+      const start = typeof item.holidayStart === "string" ? item.holidayStart.trim() : "";
+      const end = typeof item.holidayEnd === "string" ? item.holidayEnd.trim() : "";
+      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end) || start > end) return false;
+      return todayStr >= start && todayStr <= end;
+    }
+
+    function isHolidayThemeAvailableForCurrentUser(item, todayStr = getTodayStr()) {
+      if (!isHolidayThemeItem(item)) return false;
+      if (getShopItemPublishStatus(item) !== "published") return false;
+      if (!isHolidayThemeInWindow(item, todayStr)) return false;
+      const requireSub = item.subscriberOnly !== false;
+      if (requireSub && !isSubscriptionActive()) return false;
+      return true;
+    }
+
+    function getActiveHolidayThemes(todayStr = getTodayStr()) {
+      const group = state.shopCatalog?.themes;
+      if (!group || typeof group !== "object") return [];
+      const arr = Array.isArray(group)
+        ? group.filter((it) => it && it.id)
+        : Object.entries(group).map(([id, it]) => (it && typeof it === "object" ? { id, ...it } : null)).filter(Boolean);
+      return arr
+        .filter((it) => isHolidayThemeAvailableForCurrentUser(it, todayStr))
+        .sort((a, b) => {
+          const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 9999;
+          const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 9999;
+          if (oa !== ob) return oa - ob;
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
+    }
+
+    function isThemeUsableNow(themeId, todayStr = getTodayStr()) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      if (!id) return true;
+      const item = getShopCatalogItem("themes", id);
+      if (isHolidayThemeItem(item)) {
+        return isHolidayThemeAvailableForCurrentUser(item, todayStr);
+      }
+      return true;
+    }
+
+    function getEffectiveKidThemeId(kid, todayStr = getTodayStr()) {
+      if (!kid) return "";
+      const rawId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+      if (!rawId) return "";
+      if (state.sandbox?.active) return rawId;
+      if (state.shopCatalogLoaded) {
+        const item = getShopCatalogItem("themes", rawId);
+        if (isHolidayThemeItem(item) && !isHolidayThemeAvailableForCurrentUser(item, todayStr)) {
+          const prevId = typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "";
+          if (prevId && prevId !== rawId && isThemeUsableNow(prevId, todayStr)) {
+            return prevId;
+          }
+          return "";
+        }
+      }
+      return rawId;
+    }
+
+    async function setKidThemeWithHolidayTracking(kidId, nextThemeId = "", { promptWindowKey = "" } = {}) {
+      const kid = state.dbData.kids?.[kidId];
+      if (!kid || !ROOT_PATH) return { ok: false, error: "找不到寶貝資料" };
+      const cleanNextId = typeof nextThemeId === "string" ? nextThemeId.trim() : "";
+      const nextItem = cleanNextId ? getShopCatalogItem("themes", cleanNextId) : null;
+      const nextIsHoliday = isHolidayThemeItem(nextItem);
+
+      if (nextIsHoliday && !isHolidayThemeAvailableForCurrentUser(nextItem)) {
+        return { ok: false, error: "此節日主題目前未開放或僅限訂閱用戶使用" };
+      }
+
+      const prevSnapshotThemeId = kid.themeId || null;
+      const prevSnapshotPrevThemeId = kid.prevThemeId;
+      const prevSnapshotSeen = kid.holidayPromptSeen ? { ...kid.holidayPromptSeen } : undefined;
+
+      const curThemeId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+      const curItem = curThemeId ? getShopCatalogItem("themes", curThemeId) : null;
+      const curIsHoliday = isHolidayThemeItem(curItem);
+
+      const updates = {};
+      updates[`${ROOT_PATH}/kids/${kidId}/themeId`] = cleanNextId || null;
+
+      if (nextIsHoliday) {
+        if (!curIsHoliday) {
+          updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = curThemeId;
+          kid.prevThemeId = curThemeId;
+        }
+        const winKey = promptWindowKey || getHolidayWindowKey(nextItem);
+        if (winKey) {
+          updates[`${ROOT_PATH}/kids/${kidId}/holidayPromptSeen/${cleanNextId}`] = winKey;
+          holidayPromptSessionDismissed.add(`${kidId}|${cleanNextId}|${winKey}`);
+          if (!kid.holidayPromptSeen || typeof kid.holidayPromptSeen !== "object") {
+            kid.holidayPromptSeen = {};
+          }
+          kid.holidayPromptSeen[cleanNextId] = winKey;
+        }
+      } else {
+        updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = null;
+        delete kid.prevThemeId;
+      }
+
+      kid.themeId = cleanNextId || null;
+      if (kidId === state.currentKidId && state.currentPage === "main") {
+        applyKidThemePack(cleanNextId);
+      }
+
+      try {
+        await update(ref(db), updates);
+        return { ok: true, nextThemeId: cleanNextId };
+      } catch (err) {
+        kid.themeId = prevSnapshotThemeId;
+        if (prevSnapshotPrevThemeId === undefined) delete kid.prevThemeId;
+        else kid.prevThemeId = prevSnapshotPrevThemeId;
+        if (prevSnapshotSeen === undefined) delete kid.holidayPromptSeen;
+        else kid.holidayPromptSeen = prevSnapshotSeen;
+        if (kidId === state.currentKidId && state.currentPage === "main") {
+          applyKidThemePack(getEffectiveKidThemeId(kid));
+        }
+        return { ok: false, error: err?.message || "主題切換失敗，請重試" };
+      }
+    }
+
+    function reconcileHolidayThemes({ silent = false } = {}) {
+      if (!FAMILY_KEY || !ROOT_PATH || state.sandbox?.active) return;
+      if (!state.shopCatalogLoaded || !state.loadedNodes.has("meta") || !state.loadedNodes.has("kids")) return;
+
+      const kids = getActiveKids();
+      const todayStr = getTodayStr();
+      const updates = {};
+      let currentKidRestored = false;
+      let restoredToThemeId = "";
+
+      Object.values(kids).forEach((kid) => {
+        if (!kid || !kid.id) return;
+        const curId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+        if (!curId) return;
+        const item = getShopCatalogItem("themes", curId);
+        if (!isHolidayThemeItem(item)) return;
+        if (isHolidayThemeAvailableForCurrentUser(item, todayStr)) return;
+
+        let fallbackId = typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "";
+        if (fallbackId === curId || !isThemeUsableNow(fallbackId, todayStr)) {
+          fallbackId = "";
+        }
+        updates[`${ROOT_PATH}/kids/${kid.id}/themeId`] = fallbackId || null;
+        updates[`${ROOT_PATH}/kids/${kid.id}/prevThemeId`] = null;
+        kid.themeId = fallbackId || null;
+        delete kid.prevThemeId;
+
+        if (kid.id === state.currentKidId) {
+          currentKidRestored = true;
+          restoredToThemeId = fallbackId;
+        }
+      });
+
+      if (Object.keys(updates).length > 0) {
+        update(ref(db), updates).catch(() => {});
+        if (currentKidRestored && state.currentPage === "main") {
+          applyKidThemePack(restoredToThemeId);
+          if (!silent) showToast("節日主題已結束，已自動恢復原本主題");
+        }
+        if (state.shopModalOpen) postShopSyncState();
+      }
+    }
+
+    function markHolidayPromptSeen(kidId, themeId, winKey) {
+      if (!kidId || !themeId || !winKey) return;
+      holidayPromptSessionDismissed.add(`${kidId}|${themeId}|${winKey}`);
+      if (state.dbData.kids?.[kidId]) {
+        if (!state.dbData.kids[kidId].holidayPromptSeen || typeof state.dbData.kids[kidId].holidayPromptSeen !== "object") {
+          state.dbData.kids[kidId].holidayPromptSeen = {};
+        }
+        state.dbData.kids[kidId].holidayPromptSeen[themeId] = winKey;
+      }
+      if (ROOT_PATH && !state.sandbox?.active) {
+        set(ref(db, `${ROOT_PATH}/kids/${kidId}/holidayPromptSeen/${themeId}`), winKey).catch(() => {});
+      }
+    }
+
+    function openHolidayThemePromptModal(kid, holidayItem, winKey) {
+      if (!kid || !holidayItem) return;
+      const catalogList = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      const matchedCatalog = catalogList.find((t) => t && t.id === holidayItem.id);
+      const themeName = holidayItem.name || matchedCatalog?.name || holidayItem.id;
+      const themeDesc = holidayItem.desc || matchedCatalog?.desc || "";
+      const startDisp = String(holidayItem.holidayStart || "").replace(/-/g, "/");
+      const endDisp = String(holidayItem.holidayEnd || "").replace(/-/g, "/");
+      const swatches = Array.isArray(holidayItem.preview) && holidayItem.preview.length > 0
+        ? holidayItem.preview
+        : (Array.isArray(matchedCatalog?.preview) ? matchedCatalog.preview : []);
+      const imgUrl = getShopItemMediaUrl("themes", holidayItem);
+
+      const previewBlockHTML = imgUrl
+        ? `<div style="width:92px; height:92px; border-radius:18px; overflow:hidden; margin:0 auto 10px; border:2px solid #fde68a; box-shadow:0 4px 12px rgba(0,0,0,0.12);"><img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(themeName)}" style="width:100%;height:100%;object-fit:cover;" /></div>`
+        : (swatches.length > 0
+            ? `<div style="display:flex; justify-content:center; gap:8px; margin:4px 0 12px;">${swatches.slice(0, 4).map((c) => `<span class="theme-swatch-dot" style="width:24px; height:24px; background:${escapeHTML(sanitizeHexColor(c, "#ffffff"))};"></span>`).join("")}</div>`
+            : "");
+
+      let handledByApply = false;
+      openModal(`
+        <div style="text-align:center; padding:4px 2px;">
+          <div style="margin-bottom:6px;">${getUIIcon("party", "hero")}</div>
+          <h3 class="modal-title" style="color:#d97706; margin-bottom:8px;">節日限定主題登場！</h3>
+          ${previewBlockHTML}
+          <p style="font-size:17px; font-weight:900; color:#1f2937; background:#fffbeb; border:2px solid #fcd34d; border-radius:14px; padding:10px 14px; margin:0 0 10px;">
+            ${escapeHTML(themeName)}
+          </p>
+          ${themeDesc ? `<p style="font-size:13px; color:#4b5563; line-height:1.5; margin:0 0 8px;">${escapeHTML(themeDesc)}</p>` : ""}
+          <p style="font-size:13px; font-weight:700; color:var(--theme-text-color, var(--theme-color)); margin:0 0 6px;">
+            限定開放：${escapeHTML(startDisp)} ～ ${escapeHTML(endDisp)}
+          </p>
+          <p style="font-size:12px; color:#6b7280; line-height:1.5; margin:0;">
+            訂閱用戶免費套用！期間內可隨時更換或至商店重新套用，節日結束後將自動恢復原本主題。
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-holiday-skip">暫不套用</button>
+          <button class="btn btn-primary" id="m-holiday-apply">立即套用</button>
+        </div>`);
+
+      state.activeModalCleanup = () => {
+        if (!handledByApply) {
+          markHolidayPromptSeen(kid.id, holidayItem.id, winKey);
+        }
+      };
+
+      document.getElementById("m-holiday-skip").onclick = () => {
+        markHolidayPromptSeen(kid.id, holidayItem.id, winKey);
+        closeModal();
+      };
+
+      const applyBtn = document.getElementById("m-holiday-apply");
+      applyBtn.onclick = async () => {
+        if (applyBtn.disabled) return;
+        applyBtn.disabled = true;
+        const prevThemeId = state.activeThemeId || "";
+        const res = await setKidThemeWithHolidayTracking(kid.id, holidayItem.id, { promptWindowKey: winKey });
+        if (res.ok) {
+          handledByApply = true;
+          closeModal();
+          showToast(`已套用節日主題：${themeName}`);
+          triggerKidWelcome({ kidId: kid.id, reason: "enter", prevThemeId });
+        } else {
+          applyBtn.disabled = false;
+          showToast(res.error || "套用失敗，請稍後再試");
+        }
+      };
+    }
+
+    function maybePromptHolidayTheme(kidId = state.currentKidId) {
+      if (!kidId || kidId !== state.currentKidId) return;
+      if (state.currentPage !== "main" || state.sandbox?.active) return;
+      if (!state.shopCatalogLoaded || !state.loadedNodes.has("meta") || !state.loadedNodes.has("kids")) return;
+      if (state.editMode || midnightAnimRunning || state.shopModalOpen || document.body.classList.contains("theme-stage-lock")) return;
+
+      const blockingIds = [
+        "modal-overlay", "levelup-overlay", "bigreward-overlay",
+        "gif-maker-overlay", "frame-editor-overlay", "shop-plugin-overlay"
+      ];
+      if (blockingIds.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      })) return;
+
+      const kid = getActiveKids()[kidId];
+      if (!kid) return;
+
+      const activeHolidays = getActiveHolidayThemes();
+      if (activeHolidays.length === 0) return;
+
+      const target = activeHolidays.find((h) => {
+        const winKey = getHolidayWindowKey(h);
+        if (!winKey) return false;
+        if (kid.themeId === h.id) return false;
+        if (kid.holidayPromptSeen?.[h.id] === winKey) return false;
+        if (holidayPromptSessionDismissed.has(`${kidId}|${h.id}|${winKey}`)) return false;
+        return true;
+      });
+      if (!target) return;
+
+      openHolidayThemePromptModal(kid, target, getHolidayWindowKey(target));
+    }
+
+    function scheduleHolidayThemePrompt(kidId = state.currentKidId, delayMs = 320) {
+      clearTimeout(holidayPromptTimer);
+      if (!kidId) return;
+      holidayPromptTimer = setTimeout(() => {
+        holidayPromptTimer = null;
+        maybePromptHolidayTheme(kidId);
+      }, delayMs);
+    }
+
     function buildVisibleShopCatalog(ownedMap = {}) {
       const raw = state.shopCatalog || { coinRateTwd: 5, coinPacks: {}, themes: {}, stamps: {}, frames: {} };
+      const todayStr = getTodayStr();
       const out = {
         ...raw,
         coinRateTwd: Number(raw.coinRateTwd) || 5,
@@ -7092,10 +7415,19 @@
           : Object.entries(group);
         entries.forEach(([id, item]) => {
           if (!item || typeof item !== "object") return;
-          const rawStatus = typeof item.status === "string" ? item.status.trim().toLowerCase() : "";
-          const status = (rawStatus === "draft" || rawStatus === "published" || rawStatus === "delisted")
-            ? rawStatus
-            : (item.enabled === false ? "delisted" : "published");
+          const status = getShopItemPublishStatus(item);
+          if (cat === "themes" && isHolidayThemeItem(item)) {
+            if (!isHolidayThemeAvailableForCurrentUser(item, todayStr)) return;
+            out.themes[id] = {
+              ...item,
+              id: item.id || id,
+              status: "published",
+              free: true,
+              priceCoins: 0,
+              priceTwd: 0
+            };
+            return;
+          }
           const isOwned = Boolean(ownedMap?.[cat]?.[id]);
           if (status === "draft") return;
           if (status === "delisted" && !isOwned) return;
@@ -7107,8 +7439,13 @@
 
     function buildVisibleThemeCatalog(ownedMap = {}) {
       const list = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      const todayStr = getTodayStr();
       return list.filter((t) => {
         if (!t || !t.id) return false;
+        const item = getShopCatalogItem("themes", t.id);
+        if (isHolidayThemeItem(item)) {
+          return isHolidayThemeAvailableForCurrentUser(item, todayStr);
+        }
         const status = getThemePublishStatus(t.id);
         if (status === "published") return true;
         if (status === "delisted" && ownedMap?.themes?.[t.id]) return true;
@@ -7450,6 +7787,7 @@
       if (restoreUI) {
         const targetPage = backup?.currentPage || "main";
         resetTaskWallTrackInstant();
+        reconcileHolidayThemes({ silent: false });
         showPage(targetPage);
         if (reopenShop && state.shopAvailable) {
           setTimeout(() => openShopModal("themes"), 60);
@@ -7732,17 +8070,27 @@
         try { shopCatalogUnsub(); } catch (e) {}
       }
       shopCatalogUnsub = null;
+      state.shopCatalogLoaded = false;
     }
 
     function bindShopCatalogListener() {
       detachShopCatalogListener();
+      state.shopCatalogLoaded = false;
       shopCatalogUnsub = onValue(ref(db, "config/shopCatalog"), (snapshot) => {
         const val = snapshot.val();
         state.shopCatalog = (val && typeof val === "object") ? val : null;
+        state.shopCatalogLoaded = true;
+        reconcileHolidayThemes({ silent: false });
         if (state.shopModalOpen) postShopSyncState();
-        if (state.currentPage === "main" || state.currentPage === "kid") scheduleRender();
+        if (state.currentPage === "main" || state.currentPage === "kid") {
+          scheduleRender();
+          if (state.currentPage === "main" && state.currentKidId) {
+            scheduleHolidayThemePrompt(state.currentKidId, 380);
+          }
+        }
       }, () => {
         state.shopCatalog = null;
+        state.shopCatalogLoaded = true;
       });
     }
 
@@ -7756,10 +8104,13 @@
 
     function isShopItemOwned(category, itemId) {
       if (!category || !itemId) return false;
+      const item = getShopCatalogItem(category, itemId);
+      if (category === "themes" && isHolidayThemeItem(item)) {
+        return isHolidayThemeAvailableForCurrentUser(item);
+      }
       const owned = state.dbData.shop?.owned?.[category]?.[itemId];
       if (owned) return true;
-      const item = getShopCatalogItem(category, itemId);
-      if (item && item.status !== "draft" && item.status !== "delisted"
+      if (item && getShopItemPublishStatus(item) === "published"
         && (item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0))) {
         return true;
       }
@@ -7939,18 +8290,20 @@
           buyerName: tx.buyerName || members[tx.uid]?.name || members[tx.uid]?.email || "家庭成員"
         }));
 
+      const effectiveThemeId = kid ? getEffectiveKidThemeId(kid) : "";
       return {
         type: "SHOP_SYNC_STATE",
         familyId: FAMILY_KEY,
         uid: myUid,
         isOwner: isFamilyOwner(FAMILY_KEY),
         isAdmin: isAdminUser(),
+        isSubscribed: isSubscriptionActive(),
         themeColor: guardian.color || "#3b82f6",
         kid: kid ? {
           id: kid.id,
           name: kid.name,
           lvl,
-          themeId: kid.themeId || "",
+          themeId: effectiveThemeId,
           equippedFrameId: kid.equippedFrameId || "",
           avatarUrl: getKidAvatarUrl(kid)
         } : null,
@@ -7965,7 +8318,7 @@
         visibleBalance: bal.visibleBalance,
         owned: shop.owned || {},
         equipped: {
-          themeId: kid?.themeId || "",
+          themeId: effectiveThemeId,
           frameId: kid?.equippedFrameId || "",
           stampMode: gSettings.stampMode || "avatar",
           shopStampId: gSettings.stampMode === "shop" ? (gSettings.shopStampId || "") : ""
@@ -8116,7 +8469,10 @@
     async function purchaseShopItemWithCoins(category, itemId) {
       const item = getShopCatalogItem(category, itemId);
       if (!item) return { ok: false, error: "找不到商品資料" };
-      if (item.status === "draft" || item.status === "delisted") {
+      if (category === "themes" && isHolidayThemeItem(item)) {
+        return { ok: false, error: "節日限定主題僅供訂閱用戶免費套用，不需購買" };
+      }
+      if (getShopItemPublishStatus(item) !== "published") {
         return { ok: false, error: "此商品目前未上架或已下架" };
       }
       if (isShopItemOwned(category, itemId)) return { ok: false, error: "您已經擁有此商品" };
@@ -8266,14 +8622,23 @@
         const { category, itemId } = data;
         if (!FAMILY_KEY || !state.currentKidId) return;
         if (itemId && !isShopItemOwned(category, itemId)) {
-          showToast("請先購買此商品再套用");
+          const blockedItem = getShopCatalogItem(category, itemId);
+          if (category === "themes" && isHolidayThemeItem(blockedItem)) {
+            showToast("此節日主題目前未開放或僅限訂閱用戶使用");
+          } else {
+            showToast("請先購買此商品再套用");
+          }
+          postShopSyncState();
           return;
         }
         if (category === "themes") {
           const nextId = itemId || "";
-          applyKidThemePack(nextId);
-          await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/themeId`), nextId || null);
-          showToast(nextId ? "已套用主題風格" : "已恢復預設簡約風");
+          const res = await setKidThemeWithHolidayTracking(state.currentKidId, nextId);
+          if (!res.ok) {
+            showToast(res.error || "主題套用失敗");
+          } else {
+            showToast(nextId ? "已套用主題風格" : "已恢復預設簡約風");
+          }
         } else if (category === "frames") {
           const nextId = itemId || "";
           await set(ref(db, `${ROOT_PATH}/kids/${state.currentKidId}/equippedFrameId`), nextId || null);
@@ -8300,7 +8665,12 @@
         if (payMethod === "twd") {
           const item = getShopCatalogItem(category, itemId);
           if (!item) return showToast("找不到商品資料");
-          if (item.status === "draft" || item.status === "delisted") return showToast("此商品目前未上架或已下架");
+          if (category === "themes" && isHolidayThemeItem(item)) {
+            return showToast("節日限定主題僅供訂閱用戶免費套用，不需購買");
+          }
+          if (getShopItemPublishStatus(item) !== "published") {
+            return showToast("此商品目前未上架或已下架");
+          }
           if (isShopItemOwned(category, itemId)) return showToast("您已經擁有此商品");
           const coinRate = Number(state.shopCatalog?.coinRateTwd) || 5;
           const amountTwd = Number(item.priceTwd) || ((Number(item.priceCoins) || 0) * coinRate);
@@ -8467,7 +8837,7 @@
           return;
         }
         const currentKid = state.currentKidId ? kids[state.currentKidId] : null;
-        applyKidThemePack(currentKid?.themeId || "");
+        applyKidThemePack(getEffectiveKidThemeId(currentKid));
         renderMainHeader();
         syncMainModeVisibility();
         if (state.mainMode === "simple") {
@@ -8697,6 +9067,8 @@
           state.selectedStampIds.clear();
           showPage("main");
           triggerKidWelcome({ kidId: kid.id, reason: "enter", prevThemeId: "" });
+          reconcileHolidayThemes({ silent: false });
+          scheduleHolidayThemePrompt(kid.id, 320);
         };
         list.appendChild(card);
       });
@@ -14767,6 +15139,11 @@
           ${catalog.map((item) => {
             const st = getThemePublishStatus(item.id);
             const meta = getThemePublishStatusMeta(st);
+            const shopItem = getShopCatalogItem("themes", item.id);
+            const isHoliday = isHolidayThemeItem(shopItem);
+            const holidayDates = isHoliday && shopItem?.holidayStart && shopItem?.holidayEnd
+              ? ` · 檔期 ${shopItem.holidayStart}～${shopItem.holidayEnd}`
+              : "";
             const isTesting = state.sandbox?.active && currentSbId === item.id;
             const swatches = (Array.isArray(item.preview) ? item.preview : [])
               .slice(0, 4)
@@ -14775,11 +15152,12 @@
             return `
               <button type="button" class="theme-option-card ${isTesting ? "active" : ""}" data-sb-theme-id="${escapeHTML(item.id)}" data-sb-theme-name="${escapeHTML(item.name || item.id)}">
                 <div class="theme-option-info">
-                  <div class="theme-option-name">
+                  <div class="theme-option-name" style="flex-wrap:wrap;">
                     <span>${escapeHTML(item.name || item.id)}</span>
                     <span class="sandbox-status-pill ${meta.cls}">${meta.text}</span>
+                    ${isHoliday ? `<span class="sandbox-status-pill" style="background:#fef3c7;color:#b45309;">🎄 節日</span>` : ""}
                   </div>
-                  <div class="theme-option-desc">${escapeHTML(item.id)}${item.desc ? ` · ${escapeHTML(item.desc)}` : ""}</div>
+                  <div class="theme-option-desc">${escapeHTML(item.id)}${escapeHTML(holidayDates)}${item.desc ? ` · ${escapeHTML(item.desc)}` : ""}</div>
                 </div>
                 <div class="theme-swatches">${swatches}</div>
               </button>`;
@@ -14882,8 +15260,9 @@
       const kid = getActiveKids()[state.currentKidId];
       if (!kid) return;
 
-      const catalog = await loadThemeCatalog(true);
-      const currentThemeId = kid.themeId || "";
+      await loadThemeCatalog(true);
+      const visibleCatalog = buildVisibleThemeCatalog(state.dbData.shop?.owned || {});
+      const currentThemeId = getEffectiveKidThemeId(kid);
 
       const allOptions = [
         {
@@ -14892,7 +15271,7 @@
           desc: "乾淨清爽的經典介面，隨關主顏色自動變換底色",
           preview: ["#eff6ff", "#ffffff", "#3b82f6", "#e5e7eb"]
         },
-        ...catalog
+        ...visibleCatalog
       ];
 
       openModal(`
@@ -14903,6 +15282,11 @@
         <div class="theme-picker-list" id="theme-picker-list">
           ${allOptions.map((item) => {
             const isActive = item.id === currentThemeId;
+            const shopItem = item.id ? getShopCatalogItem("themes", item.id) : null;
+            const isHoliday = isHolidayThemeItem(shopItem);
+            const holidayBadge = isHoliday
+              ? `<span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d;">節日限定 · 至 ${escapeHTML(String(shopItem.holidayEnd || "").slice(5).replace("-", "/"))}</span>`
+              : "";
             const swatches = (Array.isArray(item.preview) ? item.preview : [])
               .slice(0, 4)
               .map((c) => `<span class="theme-swatch-dot" style="background:${escapeHTML(c)};"></span>`)
@@ -14910,8 +15294,9 @@
             return `
               <button type="button" class="theme-option-card ${isActive ? "active" : ""}" data-theme-id="${escapeHTML(item.id)}">
                 <div class="theme-option-info">
-                  <div class="theme-option-name">
+                  <div class="theme-option-name" style="flex-wrap:wrap;">
                     <span>${escapeHTML(item.name)}</span>
+                    ${holidayBadge}
                     ${isActive ? `<span style="font-size:11px; color:var(--theme-text-color, var(--theme-color));">✓ 使用中</span>` : ""}
                   </div>
                   <div class="theme-option-desc">${escapeHTML(item.desc || "")}</div>
@@ -14929,27 +15314,18 @@
         btn.onclick = async () => {
           if (btn.disabled) return;
           const nextId = btn.dataset.themeId || "";
-          const prevThemeId = state.dbData.kids?.[kid.id]?.themeId || "";
           const targetOpt = allOptions.find((o) => o.id === nextId);
           btn.disabled = true;
-          applyKidThemePack(nextId);
-          if (state.dbData.kids && state.dbData.kids[kid.id]) {
-            state.dbData.kids[kid.id].themeId = nextId || null;
-          }
-          try {
-            await set(ref(db, `${ROOT_PATH}/kids/${kid.id}/themeId`), nextId || null);
+          const res = await setKidThemeWithHolidayTracking(kid.id, nextId);
+          if (res.ok) {
             showToast(`已套用：${targetOpt ? targetOpt.name : "主題風格"}`);
             const overlayEl = document.getElementById("modal-overlay");
             if (overlayEl && !overlayEl.classList.contains("hidden") && document.getElementById("theme-picker-list")) {
               openThemePickerModal();
             }
-          } catch (err) {
-            applyKidThemePack(prevThemeId);
-            if (state.dbData.kids && state.dbData.kids[kid.id]) {
-              state.dbData.kids[kid.id].themeId = prevThemeId || null;
-            }
+          } else {
             btn.disabled = false;
-            showToast("主題切換失敗，請重試");
+            showToast(res.error || "主題切換失敗，請重試");
           }
         };
       });
@@ -16091,6 +16467,10 @@
           if (isChanged) {
             triggerKidWelcome({ kidId: k.id, reason: "modal", prevThemeId });
           }
+          reconcileHolidayThemes({ silent: false });
+          if (isChanged) {
+            scheduleHolidayThemePrompt(k.id, 320);
+          }
         };
         container.appendChild(btn);
       });
@@ -16588,6 +16968,8 @@
         renderAll();
         playKidSwitchEffect(nextKid.id);
         triggerKidWelcome({ kidId: nextKid.id, reason: "quick-switch", prevThemeId });
+        reconcileHolidayThemes({ silent: false });
+        scheduleHolidayThemePrompt(nextKid.id, 1100);
       } else {
         lastHeaderAvatarTap = now;
         showToast("再點一下切換寶貝");
@@ -17703,6 +18085,12 @@
         document.documentElement.style.removeProperty("--midnight-scale");
         document.body.classList.remove("midnight-lock");
         renderTaskWall();
+        if (!isPreview) {
+          reconcileHolidayThemes({ silent: false });
+          if (state.currentPage === "main" && state.currentKidId) {
+            scheduleHolidayThemePrompt(state.currentKidId, 500);
+          }
+        }
       }
 
     }
@@ -17751,7 +18139,11 @@
             if (state.viewDate === state.lastKnownToday) state.viewDate = nowToday;
             state.lastKnownToday = nowToday;
             cleanupExpiredRedeemedStamps();
+            reconcileHolidayThemes({ silent: false });
             renderAll();
+            if (state.currentPage === "main" && state.currentKidId) {
+              scheduleHolidayThemePrompt(state.currentKidId, 450);
+            }
           }
         }
         scheduleMidnightRollover();
@@ -17804,11 +18196,22 @@
         }
         state.lastKnownToday = nowToday;
         cleanupExpiredRedeemedStamps();
+        reconcileHolidayThemes({ silent: false });
         renderAll();
+        if (state.currentPage === "main" && state.currentKidId) {
+          scheduleHolidayThemePrompt(state.currentKidId, 450);
+        }
       } else if (subChanged) {
+        reconcileHolidayThemes({ silent: false });
         renderAll();
-      } else if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
-        renderRewardGoals();
+        if (state.currentPage === "main" && state.currentKidId) {
+          scheduleHolidayThemePrompt(state.currentKidId, 450);
+        }
+      } else {
+        reconcileHolidayThemes({ silent: false });
+        if (state.currentPage === "main" && state.mainMode === "periodic" && state.currentTab === "history") {
+          renderRewardGoals();
+        }
       }
       updateEarlyFrameButton();
     });
@@ -18196,6 +18599,9 @@
 
       abortKidWelcomeAnimation();
       stopQuickCooldownTimer();
+      clearTimeout(holidayPromptTimer);
+      holidayPromptTimer = null;
+      holidayPromptSessionDismissed.clear();
       state.currentGuardianId = "";
       state.currentKidId = null;
       state.mainMode = "periodic";
@@ -18560,6 +18966,12 @@
           const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStampsMeta", "simpleGoals"];
           if (cleanupDeps.includes(key) && cleanupDeps.every((k) => loadedPaths.has(k))) {
             cleanupExpiredRedeemedStamps();
+          }
+          if ((key === "meta" || key === "kids") && loadedPaths.has("meta") && loadedPaths.has("kids")) {
+            reconcileHolidayThemes({ silent: false });
+            if (state.currentPage === "main" && state.currentKidId) {
+              scheduleHolidayThemePrompt(state.currentKidId, 380);
+            }
           }
 
           scheduleRender();

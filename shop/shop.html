@@ -279,6 +279,10 @@
       border-color: var(--theme-color);
       background: #f8fbff;
     }
+    .theme-card.is-holiday:not(.is-equipped) {
+      border-color: #fcd34d;
+      background: linear-gradient(135deg, #ffffff 0%, #fffdf5 100%);
+    }
 
     .theme-thumb {
       width: 68px;
@@ -358,6 +362,11 @@
       background: #f3f4f6;
       color: #6b7280;
       border: 1px solid #d1d5db;
+    }
+    .status-tag.holiday {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
     }
 
     .item-desc {
@@ -898,6 +907,7 @@
       synced: false,
       isOwner: false,
       isAdmin: false,
+      isSubscribed: true,
       uid: "",
       familyId: "",
       pendingPayOrder: null,
@@ -981,8 +991,18 @@
       return "published";
     }
 
+    function isHolidayTheme(item) {
+      return Boolean(item && typeof item === "object" && item.isHoliday === true);
+    }
+
+    function formatShortDateMD(ymd) {
+      const m = String(ymd || "").trim().match(/^\d{4}-(\d{2})-(\d{2})$/);
+      return m ? `${m[1]}/${m[2]}` : "";
+    }
+
     function isItemOwned(category, item) {
       if (!item || !item.id) return false;
+      if (category === "themes" && isHolidayTheme(item)) return true;
       if (shopState.owned?.[category]?.[item.id]) return true;
       if (getItemStatus(item) === "published" && isItemFree(item)) return true;
       return false;
@@ -1147,6 +1167,8 @@
         const owned = isItemOwned("themes", item);
         const equipped = shopState.equipped.themeId === item.id;
         const isDelisted = getItemStatus(item) === "delisted";
+        const isHoliday = isHolidayTheme(item);
+        const endMD = isHoliday ? formatShortDateMD(item.holidayEnd) : "";
         const imgUrl = resolveItemMedia("themes", item, pendingMedia);
         const swatches = Array.isArray(item.preview) && item.preview.length > 0
           ? item.preview.slice(0, 4)
@@ -1157,11 +1179,11 @@
           : `<div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>`;
 
         const tagHTML = [
-          equipped
-            ? `<span class="status-tag equipped">使用中</span>`
-            : (isItemFree(item) && !isDelisted
-                ? `<span class="status-tag free">免費</span>`
-                : (owned ? `<span class="status-tag owned">已擁有</span>` : "")),
+          equipped ? `<span class="status-tag equipped">使用中</span>` : "",
+          isHoliday ? `<span class="status-tag holiday">🎄 節日限定${endMD ? ` · 至 ${escapeHTML(endMD)}` : ""}</span>` : "",
+          !equipped && isHoliday ? `<span class="status-tag free">${item.subscriberOnly !== false ? "訂閱免費" : "限時免費"}</span>` : "",
+          !equipped && !isHoliday && isItemFree(item) && !isDelisted ? `<span class="status-tag free">免費</span>` : "",
+          !equipped && !isHoliday && !isItemFree(item) && owned ? `<span class="status-tag owned">已擁有</span>` : "",
           isDelisted ? `<span class="status-tag delisted">已下架</span>` : ""
         ].join("");
 
@@ -1170,7 +1192,7 @@
           : "";
 
         return `
-          <div class="theme-card ${equipped ? "is-equipped" : ""}">
+          <div class="theme-card ${equipped ? "is-equipped" : ""} ${isHoliday ? "is-holiday" : ""}">
             <div class="theme-thumb">${thumbHTML}</div>
             <div class="theme-info">
               <div class="item-name-row">
@@ -1374,6 +1396,7 @@
       const item = findCatalogItem(category, itemId);
       if (!item) return;
       if (getItemStatus(item) !== "published") return;
+      if (category === "themes" && isHolidayTheme(item)) return;
 
       const payMethod = shopState.priceMode;
       const priceCoins = getItemPriceCoins(item);
@@ -1609,6 +1632,7 @@
         shopState.synced = true;
         shopState.isOwner = Boolean(data.isOwner);
         shopState.isAdmin = Boolean(data.isAdmin);
+        shopState.isSubscribed = data.isSubscribed !== false;
         shopState.uid = data.uid || "";
         shopState.familyId = data.familyId || "";
         shopState.shareCoins = data.shareCoins !== false;

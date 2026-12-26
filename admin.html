@@ -312,6 +312,14 @@
       font-weight: 700;
     }
     .shop-quick-price .input { width: 84px; padding: 5px 8px; font-size: 13px; text-align: center; }
+    .shop-quick-price .input.date-input { width: 142px; text-align: left; }
+    .holiday-fields-box {
+      background: var(--warn-soft);
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
 
     .toast {
       position: fixed;
@@ -785,6 +793,26 @@
               <label style="font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding-bottom:8px;">
                 <input type="checkbox" id="sh-free" /> 設為免費商品（售價歸 0）
               </label>
+            </div>
+            <div id="sh-holiday-box" class="holiday-fields-box">
+              <div class="form-row" style="align-items:center; margin-bottom:0;">
+                <label style="font-size:13px; font-weight:800; color:#92400e; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <input type="checkbox" id="sh-is-holiday" /> 🎄 設為節日限定主題（期間內自動跳提醒，到期自動恢復原主題）
+                </label>
+              </div>
+              <div id="sh-holiday-dates-row" class="form-row hidden" style="margin-top:10px; margin-bottom:0;">
+                <div class="form-field" style="max-width:190px;">
+                  <label for="sh-holiday-start">節日開放開始日期</label>
+                  <input type="date" id="sh-holiday-start" class="input" />
+                </div>
+                <div class="form-field" style="max-width:190px;">
+                  <label for="sh-holiday-end">節日開放結束日期（含當日）</label>
+                  <input type="date" id="sh-holiday-end" class="input" />
+                </div>
+                <label style="font-size:13px; font-weight:700; color:#78350f; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding-bottom:8px;">
+                  <input type="checkbox" id="sh-subscriber-only" checked /> 僅限訂閱用戶免費使用（免購買）
+                </label>
+              </div>
             </div>
 
             <div class="form-row" id="sh-media-row">
@@ -2559,6 +2587,22 @@
       if (status === "delisted") return { text: "已下架", cls: "badge-red" };
       return { text: "未上架", cls: "badge-gray" };
     }
+    function syncHolidayFormUI() {
+      const box = document.getElementById("sh-holiday-box");
+      const datesRow = document.getElementById("sh-holiday-dates-row");
+      const isHolidayCb = document.getElementById("sh-is-holiday");
+      if (!box || !datesRow || !isHolidayCb) return;
+
+      const isThemesTab = state.shopSubTab === "themes";
+      box.classList.toggle("hidden", !isThemesTab);
+      const checked = isThemesTab && isHolidayCb.checked;
+      datesRow.classList.toggle("hidden", !checked);
+      if (checked) {
+        document.getElementById("sh-free").checked = true;
+        document.getElementById("sh-price-coins").value = "0";
+        document.getElementById("sh-price-twd").value = "0";
+      }
+    }
 
     function compressShopImageFile(file, { allowGif = false } = {}) {
       return new Promise((resolve, reject) => {
@@ -2639,6 +2683,11 @@
       document.getElementById("sh-free").checked = false;
       document.getElementById("sh-status").value = "draft";
       document.getElementById("sh-img-file").value = "";
+      document.getElementById("sh-is-holiday").checked = false;
+      document.getElementById("sh-subscriber-only").checked = true;
+      document.getElementById("sh-holiday-start").value = "";
+      document.getElementById("sh-holiday-end").value = "";
+      syncHolidayFormUI();
       document.getElementById("sh-img-url").value = "";
       document.getElementById("sh-img-preview").innerHTML = "無圖";
 
@@ -2665,6 +2714,7 @@
       document.querySelectorAll("#shop-subtabs .shop-subtab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.shopSub === state.shopSubTab);
       });
+      syncHolidayFormUI();
       renderShopItemsList();
     }
 
@@ -2734,7 +2784,8 @@
             showToast(`已更新「${item.name}」售價並同步資料庫`);
           };
         } else {
-          const isFree = Boolean(item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0));
+          const isHoliday = cat === "themes" && item.isHoliday === true;
+          const isFree = isHoliday || Boolean(item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0));
           const coins = isFree ? 0 : Math.max(0, Math.floor(Number(item.priceCoins) || 0));
           const twd = isFree ? 0 : Math.max(0, Math.floor(Number(item.priceTwd) || coins * rate));
           const itemStatus = getAdminShopItemStatus(item);
@@ -2754,6 +2805,31 @@
             thumbInner = `<div style="display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%;">${item.preview.slice(0, 4).map((c) => `<span style="background:${sanitizeHexColor(c)};"></span>`).join("")}</div>`;
           }
 
+          const holidayPeriodLabel = isHoliday
+            ? (item.holidayStart && item.holidayEnd ? `${item.holidayStart}～${item.holidayEnd}` : "未設日期")
+            : "";
+
+          const priceOrHolidayBadges = isHoliday
+            ? `<span class="badge badge-warn">🎄 節日限定 (${escapeHTML(holidayPeriodLabel)})</span>${item.subscriberOnly !== false ? `<span class="badge badge-blue">訂閱免費</span>` : `<span class="badge badge-blue">全用戶免費</span>`}`
+            : (isFree ? `<span class="badge badge-blue">免費</span>` : `<span class="badge badge-warn">${coins} 枚 / NT$${twd}</span>`);
+
+          const quickBarHTML = isHoliday
+            ? `<div class="shop-quick-price">
+                <span>🎄 開放期間</span>
+                <input type="date" class="input date-input" data-qp="h-start" value="${escapeHTML(item.holidayStart || "")}" />
+                <span>～</span>
+                <input type="date" class="input date-input" data-qp="h-end" value="${escapeHTML(item.holidayEnd || "")}" />
+                <button type="button" class="btn btn-success btn-sm" data-act="quick-save-holiday">💾 更新檔期</button>
+              </div>`
+            : `<div class="shop-quick-price">
+                <span>金幣</span><input type="number" class="input" data-qp="coins" min="0" value="${coins}" />
+                <span>NT$</span><input type="number" class="input" data-qp="twd" min="0" value="${twd}" />
+                <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                  <input type="checkbox" data-qp="free" ${isFree ? "checked" : ""} /> 免費
+                </label>
+                <button type="button" class="btn btn-success btn-sm" data-act="quick-save">💾 更新售價</button>
+              </div>`;
+
           card.innerHTML = `
             <div class="family-top" style="margin-bottom:0;">
               <div style="display:flex; gap:12px; align-items:center; flex:1; min-width:0;">
@@ -2762,7 +2838,7 @@
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <strong style="font-size:15px;">${escapeHTML(item.name || item.id)}</strong>
                     <span class="mono">${escapeHTML(item.id)}</span>
-                    ${isFree ? `<span class="badge badge-blue">免費</span>` : `<span class="badge badge-warn">${coins} 枚 / NT$${twd}</span>`}
+                    ${priceOrHolidayBadges}
                     <span class="badge ${statusMeta.cls}">${statusMeta.text}</span>
                   </div>
                   <div class="family-meta">
@@ -2781,41 +2857,52 @@
                 <button class="btn btn-danger btn-sm" data-act="del">刪除</button>
               </div>
             </div>
-            <div class="shop-quick-price">
-              <span>金幣</span><input type="number" class="input" data-qp="coins" min="0" value="${coins}" />
-              <span>NT$</span><input type="number" class="input" data-qp="twd" min="0" value="${twd}" />
-              <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-                <input type="checkbox" data-qp="free" ${isFree ? "checked" : ""} /> 免費
-              </label>
-              <button type="button" class="btn btn-success btn-sm" data-act="quick-save">💾 更新售價</button>
-            </div>`;
+            ${quickBarHTML}`;
 
-          const qpCoins = card.querySelector('[data-qp="coins"]');
-          const qpTwd = card.querySelector('[data-qp="twd"]');
-          const qpFree = card.querySelector('[data-qp="free"]');
-          qpCoins.oninput = () => {
-            const c = Math.max(0, Math.floor(Number(qpCoins.value) || 0));
-            qpTwd.value = String(c * getShopCoinRate());
-            qpFree.checked = c === 0;
-          };
-          qpFree.onchange = () => {
-            if (qpFree.checked) {
-              qpCoins.value = "0";
-              qpTwd.value = "0";
-            }
-          };
-          card.querySelector('[data-act="quick-save"]').onclick = async () => {
-            const nextFree = qpFree.checked;
-            const nextCoins = nextFree ? 0 : Math.max(0, Math.floor(Number(qpCoins.value) || 0));
-            const nextTwd = nextFree ? 0 : Math.max(0, Math.floor(Number(qpTwd.value) || 0));
-            await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
-              priceCoins: nextCoins,
-              priceTwd: nextTwd,
-              free: nextFree || (nextCoins === 0 && nextTwd === 0),
-              updatedAt: Date.now()
-            });
-            showToast(`已更新「${item.name}」售價並同步資料庫`);
-          };
+          if (isHoliday) {
+            card.querySelector('[data-act="quick-save-holiday"]').onclick = async () => {
+              const nextStart = (card.querySelector('[data-qp="h-start"]').value || "").trim();
+              const nextEnd = (card.querySelector('[data-qp="h-end"]').value || "").trim();
+              if (!nextStart || !nextEnd) return showToast("請選擇完整的開放開始與結束日期");
+              if (nextStart > nextEnd) return showToast("結束日期不可早於開始日期");
+              await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
+                holidayStart: nextStart,
+                holidayEnd: nextEnd,
+                free: true,
+                priceCoins: 0,
+                priceTwd: 0,
+                updatedAt: Date.now()
+              });
+              showToast(`已更新「${item.name}」節日檔期（${nextStart}～${nextEnd}）`);
+            };
+          } else {
+            const qpCoins = card.querySelector('[data-qp="coins"]');
+            const qpTwd = card.querySelector('[data-qp="twd"]');
+            const qpFree = card.querySelector('[data-qp="free"]');
+            qpCoins.oninput = () => {
+              const c = Math.max(0, Math.floor(Number(qpCoins.value) || 0));
+              qpTwd.value = String(c * getShopCoinRate());
+              qpFree.checked = c === 0;
+            };
+            qpFree.onchange = () => {
+              if (qpFree.checked) {
+                qpCoins.value = "0";
+                qpTwd.value = "0";
+              }
+            };
+            card.querySelector('[data-act="quick-save"]').onclick = async () => {
+              const nextFree = qpFree.checked;
+              const nextCoins = nextFree ? 0 : Math.max(0, Math.floor(Number(qpCoins.value) || 0));
+              const nextTwd = nextFree ? 0 : Math.max(0, Math.floor(Number(qpTwd.value) || 0));
+              await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
+                priceCoins: nextCoins,
+                priceTwd: nextTwd,
+                free: nextFree || (nextCoins === 0 && nextTwd === 0),
+                updatedAt: Date.now()
+              });
+              showToast(`已更新「${item.name}」售價並同步資料庫`);
+            };
+          }
         }
 
         card.querySelector('[data-act="edit"]').onclick = async () => {
@@ -2847,6 +2934,11 @@
             document.getElementById("sh-free").checked = Boolean(item.free);
             document.getElementById("sh-status").value = getAdminShopItemStatus(item);
             document.getElementById("sh-img-url").value = item.imageUrl || "";
+            document.getElementById("sh-is-holiday").checked = cat === "themes" && item.isHoliday === true;
+            document.getElementById("sh-subscriber-only").checked = item.subscriberOnly !== false;
+            document.getElementById("sh-holiday-start").value = item.holidayStart || "";
+            document.getElementById("sh-holiday-end").value = item.holidayEnd || "";
+            syncHolidayFormUI();
             document.getElementById("sh-img-file").value = "";
             const existingImg = item.imageUrl || state.shopMediaCache[`${cat}:${item.id}`] || "";
             document.getElementById("sh-img-preview").innerHTML = existingImg
@@ -2926,6 +3018,7 @@
         document.getElementById("sh-price-twd").value = "0";
       }
     };
+    document.getElementById("sh-is-holiday").onchange = syncHolidayFormUI;
 
     document.getElementById("pk-coins").oninput = (e) => {
       const c = Math.max(0, Math.floor(Number(e.target.value) || 0));
@@ -2965,20 +3058,27 @@
         const hasPrev = Boolean(existing[th.id]);
         const prev = existing[th.id] || {};
         const nextStatus = hasPrev ? getAdminShopItemStatus(prev) : "draft";
+        const keepHoliday = prev.isHoliday === true;
         updates[`config/shopCatalog/themes/${th.id}`] = {
           id: th.id,
           sku: prev.sku || `bs_theme_${th.id}`,
           name: th.name || th.id,
           desc: th.desc || "",
           preview: Array.isArray(th.preview) ? th.preview : [],
-          priceCoins: prev.priceCoins !== undefined ? Number(prev.priceCoins) : 0,
-          priceTwd: prev.priceTwd !== undefined ? Number(prev.priceTwd) : 0,
-          free: prev.free !== undefined ? Boolean(prev.free) : true,
+          priceCoins: keepHoliday ? 0 : (prev.priceCoins !== undefined ? Number(prev.priceCoins) : 0),
+          priceTwd: keepHoliday ? 0 : (prev.priceTwd !== undefined ? Number(prev.priceTwd) : 0),
+          free: keepHoliday ? true : (prev.free !== undefined ? Boolean(prev.free) : true),
           mediaVer: Number(prev.mediaVer) || 0,
           imageUrl: prev.imageUrl || "",
           order: prev.order !== undefined ? Number(prev.order) : (idx + 1),
           status: nextStatus,
           enabled: nextStatus === "published",
+          ...(keepHoliday ? {
+            isHoliday: true,
+            subscriberOnly: prev.subscriberOnly !== false,
+            holidayStart: prev.holidayStart || "",
+            holidayEnd: prev.holidayEnd || ""
+          } : {}),
           updatedAt: now
         };
       });
@@ -3026,6 +3126,28 @@
       };
       if (cat === "frames") itemData.isAnimated = Boolean(state.shopPendingImage ? state.shopPendingIsGif : prev.isAnimated);
       if (cat === "themes" && Array.isArray(prev.preview)) itemData.preview = prev.preview;
+      if (cat === "themes") {
+        const isHoliday = document.getElementById("sh-is-holiday").checked;
+        if (isHoliday) {
+          const holidayStart = (document.getElementById("sh-holiday-start").value || "").trim();
+          const holidayEnd = (document.getElementById("sh-holiday-end").value || "").trim();
+          const subscriberOnly = document.getElementById("sh-subscriber-only").checked;
+          if (!holidayStart || !holidayEnd) return showToast("節日限定主題請設定開放開始與結束日期");
+          if (holidayStart > holidayEnd) return showToast("結束日期不可早於開始日期");
+          itemData.isHoliday = true;
+          itemData.subscriberOnly = subscriberOnly;
+          itemData.holidayStart = holidayStart;
+          itemData.holidayEnd = holidayEnd;
+          itemData.free = true;
+          itemData.priceCoins = 0;
+          itemData.priceTwd = 0;
+        } else {
+          itemData.isHoliday = null;
+          itemData.subscriberOnly = null;
+          itemData.holidayStart = null;
+          itemData.holidayEnd = null;
+        }
+      }
 
       const updates = {};
       updates[`config/shopCatalog/${cat}/${id}`] = itemData;
