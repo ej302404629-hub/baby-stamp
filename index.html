@@ -4995,12 +4995,53 @@
       const planId = sub.planId === "yearly" ? "yearly" : (sub.planId === "monthly" ? "monthly" : "");
       const planMeta = SUBSCRIPTION_PLANS[planId] || null;
       const monthlyCoins = Math.max(0, Math.floor(Number(sub.monthlyCoins) || planMeta?.monthlyCoins || 0));
-      const autoRenew = sub.autoRenew !== false && !canceledAt && sub.status !== "canceled";
+      const autoRenew = sub.autoRenew !== false && !canceledAt && sub.status !== "canceled" && sub.status !== "upgrading";
+      const rawPending = (sub.pendingUpgrade && typeof sub.pendingUpgrade === "object") ? sub.pendingUpgrade : null;
+      const pendingStartsAt = rawPending ? parseSubscriptionTs(rawPending.startsAt) : 0;
+      const pendingExpiresAt = rawPending ? parseSubscriptionTs(rawPending.expiresAt) : 0;
+
+      // 若排程中的年訂閱升級已到達起算日，自動切換為以該年訂閱為主體
+      if (rawPending && pendingStartsAt > 0 && now >= pendingStartsAt && pendingExpiresAt > now) {
+        const pPlanId = rawPending.planId === "yearly" ? "yearly" : "monthly";
+        const pMeta = SUBSCRIPTION_PLANS[pPlanId] || SUBSCRIPTION_PLANS.yearly;
+        const pCanceledAt = parseSubscriptionTs(rawPending.canceledAt);
+        const pAutoRenew = rawPending.autoRenew !== false && !pCanceledAt && rawPending.status !== "canceled";
+        return {
+          active: true,
+          isPaidActive: true,
+          isTrial: false,
+          planId: pPlanId,
+          planName: rawPending.planName || pMeta.name,
+          autoRenew: pAutoRenew,
+          startedAt: pendingStartsAt,
+          expiresAt: pendingExpiresAt,
+          monthlyCoins: Math.max(0, Math.floor(Number(rawPending.monthlyCoins) || pMeta.monthlyCoins)),
+          totalGrantMonths: Math.max(1, Math.floor(Number(rawPending.months) || pMeta.months)),
+          termId: String(rawPending.termId || pendingStartsAt),
+          canceledAt: pCanceledAt,
+          subscriberUid: typeof rawPending.subscriberUid === "string" ? rawPending.subscriberUid : "",
+          pendingUpgrade: null,
+          isFromPendingUpgrade: true
+        };
+      }
 
       // 取消訂閱後不立即降級，須等 expiresAt 到期後才退回一般用戶
       const isPaidActive = expiresAt > now || (sub.active === true && !expiresAt);
       const isTrialActive = !isPaidActive && trialEndTs > now;
       const active = isPaidActive || isTrialActive;
+
+      const activePending = (rawPending && pendingStartsAt > now && pendingExpiresAt > pendingStartsAt)
+        ? {
+            planId: rawPending.planId === "yearly" ? "yearly" : "monthly",
+            planName: rawPending.planName || SUBSCRIPTION_PLANS.yearly.name,
+            startsAt: pendingStartsAt,
+            expiresAt: pendingExpiresAt,
+            monthlyCoins: Math.max(0, Math.floor(Number(rawPending.monthlyCoins) || SUBSCRIPTION_PLANS.yearly.monthlyCoins)),
+            autoRenew: rawPending.autoRenew !== false && !parseSubscriptionTs(rawPending.canceledAt) && rawPending.status !== "canceled",
+            subscriberUid: typeof rawPending.subscriberUid === "string" ? rawPending.subscriberUid : "",
+            subscriberName: typeof rawPending.subscriberName === "string" ? rawPending.subscriberName : ""
+          }
+        : null;
 
       return {
         active,
@@ -5012,9 +5053,52 @@
         startedAt,
         expiresAt: isPaidActive ? expiresAt : (isTrialActive ? trialEndTs : expiresAt),
         monthlyCoins,
+        totalGrantMonths: Math.max(1, Math.floor(Number(sub.totalGrantMonths) || planMeta?.months || (planId === "yearly" ? 12 : 1))),
+        termId: String(sub.termId || startedAt || ""),
         canceledAt,
-        subscriberUid: typeof sub.subscriberUid === "string" ? sub.subscriberUid : ""
+        subscriberUid: typeof sub.subscriberUid === "string" ? sub.subscriberUid : "",
+        pendingUpgrade: activePending,
+        isFromPendingUpgrade: false
       };
+    }
+
+    function maybeShowSubscriptionUpgradeNotice() {
+      if (!FAMILY_KEY || state.sandbox?.active) return;
+      if (state.currentPage !== "main" && state.currentPage !== "kid") return;
+      const notice = state.dbData.meta?.subscription?.upgradeNotice;
+      if (!notice || typeof notice !== "object" || !notice.id) return;
+      const myUid = getCurrentUid();
+      if (!myUid || notice.upgraderUid === myUid) return;
+      const expTs = parseSubscriptionTs(notice.expiresAt);
+      if (expTs > 0 && expTs <= Date.now()) return;
+
+      const seenKey = `bs_sub_upgrade_seen_${FAMILY_KEY}_${myUid}`;
+      try {
+        if (localStorage.getItem(seenKey) === String(notice.id)) return;
+      } catch (e) {}
+
+      const modalOverlay = document.getElementById("modal-overlay");
+      if (modalOverlay && !modalOverlay.classList.contains("hidden")) return;
+
+      const startStr = formatDateYMDFromTs(parseSubscriptionTs(notice.startsAt));
+      const upgraderName = notice.upgraderName || "家人";
+      try { localStorage.setItem(seenKey, String(notice.id)); } catch (e) {}
+
+      openModal(`
+        <div style="text-align:center; padding:6px 4px;">
+          <div style="margin-bottom:6px;">${getUIIcon("party", "hero")}</div>
+          <h3 class="modal-title" style="color:#059669; margin-bottom:8px;">家庭訂閱已升級！</h3>
+          <p style="font-size:15px; font-weight:700; color:#1f2937; line-height:1.6; margin:0 0 10px;">
+            <strong>${escapeHTML(upgraderName)}</strong> 已將本家庭升級為「<strong>年訂閱方案</strong>」！
+          </p>
+          <p style="font-size:13px; color:#4b5563; background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:10px 12px; line-height:1.6; margin:0;">
+            原本的月訂閱到期後將不再扣款，新的年訂閱將於 <strong>${escapeHTML(startStr)}</strong>（目前月訂閱到期後）開始計算，並於新週期起每月贈送 5 枚金幣。
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="m-sub-upg-ok">我知道了</button>
+        </div>`);
+      document.getElementById("m-sub-upg-ok").onclick = closeModal;
     }
 
     function isSubscriptionActive() {
@@ -5066,8 +5150,8 @@
         return 0;
       }
 
-      const rawTermId = String(sub?.termId || info.startedAt).replace(/[^a-zA-Z0-9_-]/g, "_");
-      const maxCycles = Math.max(1, Math.min(24, Math.floor(Number(sub?.totalGrantMonths) || (info.planId === "yearly" ? 12 : 1))));
+      const rawTermId = String(info.termId || sub?.termId || info.startedAt).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const maxCycles = Math.max(1, Math.min(24, Math.floor(Number(info.totalGrantMonths) || Number(sub?.totalGrantMonths) || (info.planId === "yearly" ? 12 : 1))));
       const existingGrants = state.dbData.shop?.subCoinGrants || {};
       const dueList = [];
 
@@ -5200,22 +5284,50 @@
       }
     }
 
-    async function cancelFamilySubscription() {
+    async function cancelFamilySubscription({ target = "current" } = {}) {
       if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
-      if (!isFamilyOwner(FAMILY_KEY) && !isAdminUser()) {
-        showToast("僅限家庭擁有者可管理訂閱狀態");
-        return { ok: false };
-      }
+      const myUid = getCurrentUid();
       const curInfo = getSubscriptionInfo();
+      const now = Date.now();
+
+      if (target === "pending" || (curInfo.isFromPendingUpgrade && state.dbData.meta?.subscription?.pendingUpgrade)) {
+        const pSub = curInfo.pendingUpgrade || state.dbData.meta?.subscription?.pendingUpgrade;
+        if (!pSub) {
+          showToast("找不到排程中的年訂閱資料");
+          return { ok: false };
+        }
+        if (!myUid || pSub.subscriberUid !== myUid) {
+          showToast("僅限該筆訂閱的訂閱帳號本人可取消訂閱");
+          return { ok: false };
+        }
+        try {
+          await update(ref(db, `${ROOT_PATH}/meta/subscription/pendingUpgrade`), {
+            autoRenew: false,
+            status: "canceled",
+            canceledAt: now,
+            updatedAt: now
+          });
+          showToast(`已取消年訂閱自動續訂，權益保留至 ${formatDateYMDFromTs(parseSubscriptionTs(pSub.expiresAt))}`);
+          renderAll();
+          return { ok: true };
+        } catch (err) {
+          showToast(`取消訂閱失敗：${err?.message || "權限不足或網路異常"}`);
+          return { ok: false };
+        }
+      }
+
       if (!curInfo.isPaidActive) {
         showToast("目前沒有進行中的付費訂閱");
+        return { ok: false };
+      }
+      if (!myUid || curInfo.subscriberUid !== myUid) {
+        showToast("僅限該筆訂閱的訂閱帳號本人可取消訂閱");
         return { ok: false };
       }
       if (!curInfo.autoRenew) {
         showToast(`已取消自動續訂，權益保留至 ${formatDateYMDFromTs(curInfo.expiresAt)}`);
         return { ok: true };
       }
-      const now = Date.now();
       try {
         await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
           autoRenew: false,
@@ -5237,18 +5349,50 @@
       }
     }
 
-    async function resumeFamilySubscription() {
+    async function resumeFamilySubscription({ target = "current" } = {}) {
       if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
-      if (!isFamilyOwner(FAMILY_KEY) && !isAdminUser()) {
-        showToast("僅限家庭擁有者可管理訂閱狀態");
-        return { ok: false };
-      }
+      const myUid = getCurrentUid();
       const curInfo = getSubscriptionInfo();
+      const now = Date.now();
+
+      if (target === "pending" || (curInfo.isFromPendingUpgrade && state.dbData.meta?.subscription?.pendingUpgrade)) {
+        const pSub = curInfo.pendingUpgrade || state.dbData.meta?.subscription?.pendingUpgrade;
+        if (!pSub) {
+          showToast("找不到排程中的年訂閱資料");
+          return { ok: false };
+        }
+        if (!myUid || pSub.subscriberUid !== myUid) {
+          showToast("僅限該筆訂閱的訂閱帳號本人可恢復續訂");
+          return { ok: false };
+        }
+        try {
+          await update(ref(db, `${ROOT_PATH}/meta/subscription/pendingUpgrade`), {
+            autoRenew: true,
+            status: "active",
+            canceledAt: null,
+            updatedAt: now
+          });
+          showToast("已恢復年訂閱自動續訂！");
+          renderAll();
+          return { ok: true };
+        } catch (err) {
+          showToast(`恢復續訂失敗：${err?.message || "權限不足或網路異常"}`);
+          return { ok: false };
+        }
+      }
+
       if (!curInfo.isPaidActive) {
         showToast("訂閱已到期，請重新選擇方案訂閱");
         return { ok: false };
       }
-      const now = Date.now();
+      if (!myUid || curInfo.subscriberUid !== myUid) {
+        showToast("僅限該筆訂閱的訂閱帳號本人可恢復續訂");
+        return { ok: false };
+      }
+      if (curInfo.pendingUpgrade) {
+        showToast("已排程升級年訂閱，原月訂閱到期後不再扣款");
+        return { ok: false };
+      }
       try {
         await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
           autoRenew: true,
@@ -9171,12 +9315,12 @@
         return;
       }
       if (data.type === "SHOP_CANCEL_SUBSCRIPTION") {
-        await cancelFamilySubscription();
+        await cancelFamilySubscription({ target: data.target || "current" });
         postShopSyncState();
         return;
       }
       if (data.type === "SHOP_RESUME_SUBSCRIPTION") {
-        await resumeFamilySubscription();
+        await resumeFamilySubscription({ target: data.target || "current" });
         postShopSyncState();
         return;
       }
@@ -19491,6 +19635,9 @@
           updateSyncStatus();
           if ((key === "meta" || key === "shop") && loadedPaths.has("meta") && loadedPaths.has("shop")) {
             claimDueSubscriptionCoins();
+          }
+          if (key === "meta") {
+            setTimeout(maybeShowSubscriptionUpgradeNotice, 450);
           }
 
           const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStampsMeta", "simpleGoals"];

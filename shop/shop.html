@@ -969,6 +969,14 @@
         <stop offset="45%" stop-color="#fde047" />
         <stop offset="100%" stop-color="#facc15" />
       </linearGradient>
+      <linearGradient id="coinGlossGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.58" />
+        <stop offset="55%" stop-color="#fffbeb" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+      </linearGradient>
+      <clipPath id="coinWholeClip">
+        <path d="M 44 7 L 56 7 A 37 43 0 0 1 56 93 L 44 93 A 37 43 0 0 1 44 7 Z" />
+      </clipPath>
       <symbol id="thumb-coin-symbol" viewBox="0 0 100 100">
         <!-- 3D 側邊厚度外殼 -->
         <path d="M 44 7 L 56 7 A 37 43 0 0 1 56 93 L 44 93 A 37 43 0 0 0 44 7 Z" fill="url(#coinSideGrad)" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round" />
@@ -984,20 +992,21 @@
         <path d="M 18 42 A 28 33 0 0 1 58 20" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" opacity="0.55" />
         <!-- 內凹右下反光弧線 -->
         <path d="M 34 82 A 28 33 0 0 0 70 60" fill="none" stroke="#fef9c3" stroke-width="2" stroke-linecap="round" opacity="0.6" />
-        <!-- 中央浮雕：大拇指比讚（依 logo 圓潤比例設計） -->
-        <g transform="translate(44, 50) scale(0.86, 1) rotate(-4) translate(-50, -50)">
+        <!-- 中央浮雕：純比讚手勢（已去除袖子並置中） -->
+        <g transform="translate(44, 50) scale(0.98, 1.08) rotate(-5) translate(-57.5, -47.5)">
           <!-- 浮雕右下立體投影 -->
-          <g transform="translate(2.6, 2.8)" fill="#b45309" opacity="0.62">
-            <rect x="23" y="45" width="12.5" height="27.5" rx="4.8" />
-            <path d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
-          </g>
+          <path transform="translate(2.6, 2.8)" fill="#b45309" opacity="0.62"
+            d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
           <!-- 浮雕亮金本體 -->
-          <g fill="url(#coinEmbossGrad)" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round">
-            <rect x="23" y="45" width="12.5" height="27.5" rx="4.8" />
-            <path d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
-          </g>
+          <path fill="url(#coinEmbossGrad)" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round"
+            d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
           <!-- 浮雕左上亮邊高光 -->
-          <path d="M 26.5 49 V 65 M 44 43 C 47 39, 50 33, 52.5 27.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+          <path d="M 43.5 43.5 C 46.8 39, 50 33, 52.5 27.2" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" opacity="0.78" />
+        </g>
+        <!-- 全金幣斜向玻璃感高光反光層 -->
+        <g clip-path="url(#coinWholeClip)" pointer-events="none">
+          <polygon points="16,-6 44,-6 0,98 -18,98" fill="url(#coinGlossGrad)" />
+          <polygon points="54,-6 68,-6 24,98 10,98" fill="#ffffff" opacity="0.26" />
         </g>
       </symbol>
     </defs>
@@ -1526,9 +1535,33 @@
       };
       const isActive = Boolean(sub.active || shopState.isSubscribed);
       const expText = sub.expiresAt ? formatSubDate(sub.expiresAt) : "-";
+      const pendingUpg = sub.pendingUpgrade || null;
+      const isMySub = Boolean(shopState.uid && sub.subscriberUid && shopState.uid === sub.subscriberUid);
+      const isMyPending = Boolean(pendingUpg && shopState.uid && pendingUpg.subscriberUid && shopState.uid === pendingUpg.subscriberUid);
+
       const statusBadge = isActive
-        ? `<span class="status-tag owned">${sub.autoRenew ? "訂閱中・自動續訂" : "已取消續訂・到期前有效"}</span>`
+        ? (pendingUpg
+            ? `<span class="status-tag promo">已排程升級年訂</span>`
+            : `<span class="status-tag owned">${sub.autoRenew ? "訂閱中・自動續訂" : "已取消續訂・到期前有效"}</span>`)
         : `<span class="status-tag delisted">尚未訂閱</span>`;
+
+      const pendingBoxHTML = pendingUpg ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#eff6ff; border:1px solid #bfdbfe; font-size:12px; color:#1e40af; line-height:1.5;">
+          <strong>已排程升級年訂閱：</strong>原月訂閱到期後不再扣款，新的年訂閱將於 <strong>${escapeHTML(formatSubDate(pendingUpg.startsAt))}</strong> 開始計算（至 ${escapeHTML(formatSubDate(pendingUpg.expiresAt))}）。
+          ${isMyPending ? `
+            <div style="margin-top:8px;">
+              ${pendingUpg.autoRenew
+                ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub" data-target="pending">取消年訂閱自動續訂</button>`
+                : `<button type="button" class="action-btn btn-equip block" data-act="resume-sub" data-target="pending">恢復年訂閱自動續訂</button>`}
+            </div>` : ""}
+        </div>` : "";
+
+      const manageCurrentHTML = (sub.isPaidActive && !pendingUpg) ? (isMySub ? `
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          ${sub.autoRenew
+            ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub" data-target="current">取消訂閱（到期才降級）</button>`
+            : `<button type="button" class="action-btn btn-equip block" data-act="resume-sub" data-target="current">恢復自動續訂</button>`}
+        </div>` : `<div style="margin-top:8px; font-size:11px; color:var(--text-sub);">此訂閱由其他家庭成員開通，僅限訂閱帳號本人可取消續訂</div>`) : "";
 
       const statusCardHTML = `
         <div class="sub-status-card ${isActive ? "" : "is-inactive"}">
@@ -1539,23 +1572,30 @@
           <div class="sub-status-meta">
             ${isActive
               ? `<div>有效期限至：<strong>${escapeHTML(expText)}</strong>（每月贈幣：<strong>${Number(sub.monthlyCoins) || 0}</strong> 枚）</div>
-                 <div>${sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。"}</div>`
+                 <div>${pendingUpg ? "原月訂閱到期後將自動銜接年訂閱。" : (sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。")}</div>`
               : `<div>目前僅支援 1 位寶貝可蓋新章；升級訂閱立即解鎖最多 5 位寶貝、GIF 動態頭像、自訂頭框、自訂圖章與節日限定主題。</div>`}
           </div>
-          ${sub.isPaidActive ? ((shopState.isOwner || shopState.isAdmin) ? `
-            <div style="margin-top:10px; display:flex; gap:8px;">
-              ${sub.autoRenew
-                ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub">取消訂閱（到期才降級）</button>`
-                : `<button type="button" class="action-btn btn-equip block" data-act="resume-sub">恢復自動續訂</button>`}
-            </div>` : `<div style="margin-top:8px; font-size:11px; color:var(--text-sub);">僅限家庭擁有者可管理或取消續訂</div>`) : ""}
+          ${pendingBoxHTML}
+          ${manageCurrentHTML}
         </div>`;
 
       const monthly = plans.monthly;
       const yearly = plans.yearly;
+      const canBuyMonthly = !isActive;
+      const canUpgradeToYearly = isActive && sub.planId === "monthly" && !pendingUpg;
+      const canBuyYearly = !isActive || canUpgradeToYearly;
+
+      const monthlyBtnHTML = canBuyMonthly
+        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="monthly">NT$ ${monthly.priceTwd}</button>`
+        : `<button type="button" class="action-btn btn-equipped" disabled>${sub.planId === "monthly" ? "訂閱中" : "已訂閱"}</button>`;
+
+      const yearlyBtnHTML = canBuyYearly
+        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="yearly">${canUpgradeToYearly ? "升級年訂 " : ""}NT$ ${yearly.priceTwd}</button>`
+        : `<button type="button" class="action-btn btn-equipped" disabled>${pendingUpg ? "已排程升級" : "訂閱中"}</button>`;
 
       return `
         <p class="section-hint">
-          <span>訂閱僅套用於目前家庭，且僅限台幣付款（不可使用金幣）。</span>
+          <span>所有家庭成員皆可為本家庭訂閱（僅限台幣）；已訂閱時不可重複訂閱，月訂閱可升級為年訂閱。</span>
         </p>
         ${statusCardHTML}
         <div class="sub-plan-list">
@@ -1567,7 +1607,7 @@
               </div>
               <div class="sub-plan-desc">1 個月週期・新週期開始立即發放 ${monthly.monthlyCoins} 枚金幣・解鎖全套訂閱功能</div>
             </div>
-            <button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="monthly">NT$ ${monthly.priceTwd}</button>
+            ${monthlyBtnHTML}
           </div>
           <div class="sub-plan-card is-featured">
             <div>
@@ -1576,9 +1616,9 @@
                 <span class="status-tag promo">省 NT$100</span>
                 <span class="status-tag free">月贈 ${yearly.monthlyCoins} 幣</span>
               </div>
-              <div class="sub-plan-desc">12 個月週期・每月發放 ${yearly.monthlyCoins} 枚金幣・解鎖全套訂閱功能</div>
+              <div class="sub-plan-desc">${canUpgradeToYearly ? "升級後原月訂閱到期不再扣款，年訂閱將於原月訂閱到期後接續計算" : `12 個月週期・每月發放 ${yearly.monthlyCoins} 枚金幣・解鎖全套訂閱功能`}</div>
             </div>
-            <button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="yearly">NT$ ${yearly.priceTwd}</button>
+            ${yearlyBtnHTML}
           </div>
         </div>`;
     }
@@ -1848,11 +1888,13 @@
           monthlyCoins: plan.monthlyCoins
         });
       } else if (act === "cancel-sub") {
+        const target = btn.dataset.target || "current";
         if (confirm("確定要取消自動續訂嗎？取消後仍可使用至目前訂閱週期到期日。")) {
-          postToHost({ type: "SHOP_CANCEL_SUBSCRIPTION" });
+          postToHost({ type: "SHOP_CANCEL_SUBSCRIPTION", target });
         }
       } else if (act === "resume-sub") {
-        postToHost({ type: "SHOP_RESUME_SUBSCRIPTION" });
+        const target = btn.dataset.target || "current";
+        postToHost({ type: "SHOP_RESUME_SUBSCRIPTION", target });
       } else if (act === "trial") {
         postToHost({ type: "SHOP_TRIAL_THEME", themeId: id, themeName: btn.dataset.name || id });
       } else if (act === "buy") {

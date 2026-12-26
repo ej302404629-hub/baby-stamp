@@ -467,11 +467,63 @@
           const termId = `sub_${now}_${Math.random().toString(36).slice(2, 6)}`;
           let newExpiresAt = 0;
 
+          let isScheduledUpgrade = false;
+          let upgradeStartsAt = 0;
+          let subTxErr = "";
+
           const subRes = await runTransaction(ref(db, `families/${o.familyId}/meta/subscription`), (current) => {
             const prevSub = (current && typeof current === "object") ? current : {};
             const prevExp = Number(prevSub.expiresAt) || 0;
-            const baseEnd = prevExp > now ? prevExp : now;
-            newExpiresAt = addMonthsMs(baseEnd, months);
+            const prevActive = prevExp > now;
+            const hasPending = Boolean(prevSub.pendingUpgrade && Number(prevSub.pendingUpgrade.expiresAt) > now);
+
+            if (prevActive) {
+              if (prevSub.planId === "monthly" && !hasPending && planId === "yearly") {
+                isScheduledUpgrade = true;
+                upgradeStartsAt = prevExp;
+                newExpiresAt = addMonthsMs(prevExp, months);
+                return {
+                  ...prevSub,
+                  autoRenew: false,
+                  status: "upgrading",
+                  pendingUpgrade: {
+                    planId: "yearly",
+                    planName,
+                    priceTwd: amountTwd,
+                    months,
+                    monthlyCoins,
+                    autoRenew: true,
+                    status: "active",
+                    startsAt: prevExp,
+                    expiresAt: newExpiresAt,
+                    canceledAt: null,
+                    termId,
+                    subscriberUid: uid,
+                    subscriberName: buyerName,
+                    paymentProvider: "sim_gateway",
+                    payChannel: payState.channel,
+                    orderId: payState.orderNo,
+                    createdAt: now,
+                    updatedAt: now
+                  },
+                  upgradeNotice: {
+                    id: `upg_${now}`,
+                    upgraderUid: uid,
+                    upgraderName: buyerName,
+                    startsAt: prevExp,
+                    expiresAt: newExpiresAt,
+                    createdAt: now
+                  },
+                  updatedAt: now
+                };
+              }
+              subTxErr = hasPending
+                ? "本家庭已排程升級年訂閱，無須重複訂閱"
+                : "本家庭已有進行中的訂閱，無法重複訂閱";
+              return;
+            }
+
+            newExpiresAt = addMonthsMs(now, months);
             return {
               active: true,
               status: "active",
@@ -484,6 +536,8 @@
               startedAt: now,
               expiresAt: newExpiresAt,
               canceledAt: null,
+              pendingUpgrade: null,
+              upgradeNotice: null,
               termId,
               subscriberUid: uid,
               paymentProvider: "sim_gateway",
@@ -495,7 +549,7 @@
 
           if (!subRes.committed) {
             showView("checkout");
-            showCheckoutError("訂閱狀態寫入失敗，請重試");
+            showCheckoutError(subTxErr || "訂閱狀態寫入失敗，請重試");
             return;
           }
 
@@ -506,17 +560,19 @@
             if (!shopData.wallets) shopData.wallets = {};
             if (!shopData.subCoinGrants) shopData.subCoinGrants = {};
 
-            const grantKey = `${termId}_m0`;
-            if (monthlyCoins > 0 && !shopData.subCoinGrants[grantKey]) {
-              const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[uid]?.balance) || 0));
-              shopData.wallets[uid] = { balance: prevBal + monthlyCoins, updatedAt: now };
-              shopData.subCoinGrants[grantKey] = {
-                coins: monthlyCoins,
-                planId,
-                cycleIndex: 0,
-                grantedAt: now
-              };
-              grantedCoins = monthlyCoins;
+            if (!isScheduledUpgrade) {
+              const grantKey = `${termId}_m0`;
+              if (monthlyCoins > 0 && !shopData.subCoinGrants[grantKey]) {
+                const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[uid]?.balance) || 0));
+                shopData.wallets[uid] = { balance: prevBal + monthlyCoins, updatedAt: now };
+                shopData.subCoinGrants[grantKey] = {
+                  coins: monthlyCoins,
+                  planId,
+                  cycleIndex: 0,
+                  grantedAt: now
+                };
+                grantedCoins = monthlyCoins;
+              }
             }
 
             shopData.ledger[txId] = {
@@ -524,7 +580,7 @@
               type: "item_buy_twd",
               uid,
               buyerName,
-              itemName: `家庭訂閱：${planName}`,
+              itemName: isScheduledUpgrade ? `家庭訂閱升級：${planName}` : `家庭訂閱：${planName}`,
               coinsDelta: 0,
               amountTwd,
               paymentProvider: "sim_gateway",
@@ -554,8 +610,10 @@
           const iconEl = document.getElementById("res-icon");
           iconEl.className = "result-icon ok";
           iconEl.textContent = "✓";
-          document.getElementById("res-title").textContent = "訂閱完成！";
-          document.getElementById("res-desc").textContent = `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}${grantedCoins > 0 ? `，並已發放本期贈幣 ${grantedCoins} 枚` : ""}。`;
+          document.getElementById("res-title").textContent = isScheduledUpgrade ? "升級年訂閱完成！" : "訂閱完成！";
+          document.getElementById("res-desc").textContent = isScheduledUpgrade
+            ? `單號 ${payState.orderNo} 已入帳！原月訂閱到期後將不再扣款，新的年訂閱將於 ${formatDateYMD(upgradeStartsAt)} 開始計算（至 ${formatDateYMD(newExpiresAt)}）。`
+            : `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}${grantedCoins > 0 ? `，並已發放本期贈幣 ${grantedCoins} 枚` : ""}。`;
           const doneBtn = document.getElementById("btn-res-done");
           doneBtn.className = "btn btn-success";
           doneBtn.textContent = "返回商店使用";
