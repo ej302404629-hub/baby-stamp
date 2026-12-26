@@ -358,6 +358,22 @@
       const rand = Math.floor(1000 + Math.random() * 9000);
       return `SIM${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${rand}`;
     }
+    function addMonthsMs(startTs, months) {
+      const d = new Date(Number(startTs) || Date.now());
+      const origDay = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + Math.max(0, Math.floor(Number(months) || 0)));
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(origDay, lastDay));
+      return d.getTime();
+    }
+
+    function formatDateYMD(ts) {
+      const d = new Date(Number(ts) || Date.now());
+      if (isNaN(d.getTime())) return "-";
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+    }
 
     function showView(name) {
       document.getElementById("view-checkout").classList.toggle("hidden", name !== "checkout");
@@ -394,6 +410,10 @@
       if (o.kind === "coin_pack") {
         const total = (Number(o.coins) || 0) + (Number(o.bonusCoins) || 0);
         displayName = `${displayName}（共 ${total} 枚金幣）`;
+      } else if (o.kind === "subscription") {
+        const months = Math.max(1, Math.floor(Number(o.months) || 1));
+        const monthlyCoins = Math.max(0, Math.floor(Number(o.monthlyCoins) || 0));
+        displayName = `${displayName}（${months} 個月・月贈 ${monthlyCoins} 枚金幣）`;
       }
       document.getElementById("ord-name").textContent = displayName;
       document.getElementById("ord-sku").textContent = o.sku || "-";
@@ -438,6 +458,111 @@
       let txErr = "";
 
       try {
+        if (o.kind === "subscription") {
+          const isYearly = o.planId === "yearly";
+          const planId = isYearly ? "yearly" : "monthly";
+          const planName = o.itemName || (isYearly ? "年訂閱方案" : "月訂閱方案");
+          const months = Math.max(1, Math.floor(Number(o.months) || (isYearly ? 12 : 1)));
+          const monthlyCoins = Math.max(0, Math.floor(Number(o.monthlyCoins) || (isYearly ? 5 : 3)));
+          const termId = `sub_${now}_${Math.random().toString(36).slice(2, 6)}`;
+          let newExpiresAt = 0;
+
+          const subRes = await runTransaction(ref(db, `families/${o.familyId}/meta/subscription`), (current) => {
+            const prevSub = (current && typeof current === "object") ? current : {};
+            const prevExp = Number(prevSub.expiresAt) || 0;
+            const baseEnd = prevExp > now ? prevExp : now;
+            newExpiresAt = addMonthsMs(baseEnd, months);
+            return {
+              active: true,
+              status: "active",
+              planId,
+              planName,
+              priceTwd: amountTwd,
+              monthlyCoins,
+              totalGrantMonths: months,
+              autoRenew: true,
+              startedAt: now,
+              expiresAt: newExpiresAt,
+              canceledAt: null,
+              termId,
+              subscriberUid: uid,
+              paymentProvider: "sim_gateway",
+              payChannel: payState.channel,
+              orderId: payState.orderNo,
+              updatedAt: now
+            };
+          });
+
+          if (!subRes.committed) {
+            showView("checkout");
+            showCheckoutError("訂閱狀態寫入失敗，請重試");
+            return;
+          }
+
+          let grantedCoins = 0;
+          await runTransaction(ref(db, `families/${o.familyId}/shop`), (current) => {
+            const shopData = (current && typeof current === "object") ? current : {};
+            if (!shopData.ledger) shopData.ledger = {};
+            if (!shopData.wallets) shopData.wallets = {};
+            if (!shopData.subCoinGrants) shopData.subCoinGrants = {};
+
+            const grantKey = `${termId}_m0`;
+            if (monthlyCoins > 0 && !shopData.subCoinGrants[grantKey]) {
+              const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[uid]?.balance) || 0));
+              shopData.wallets[uid] = { balance: prevBal + monthlyCoins, updatedAt: now };
+              shopData.subCoinGrants[grantKey] = {
+                coins: monthlyCoins,
+                planId,
+                cycleIndex: 0,
+                grantedAt: now
+              };
+              grantedCoins = monthlyCoins;
+            }
+
+            shopData.ledger[txId] = {
+              id: txId,
+              type: "item_buy_twd",
+              uid,
+              buyerName,
+              itemName: `家庭訂閱：${planName}`,
+              coinsDelta: 0,
+              amountTwd,
+              paymentProvider: "sim_gateway",
+              payChannel: payState.channel,
+              orderNo: payState.orderNo,
+              timestamp: now
+            };
+            if (grantedCoins > 0) {
+              const bonusTxId = `tx_${now}_sub_${Math.random().toString(36).slice(2, 6)}`;
+              shopData.ledger[bonusTxId] = {
+                id: bonusTxId,
+                type: "coin_topup",
+                uid,
+                buyerName,
+                itemName: `${planName}每月贈幣（第 1/${months} 期）`,
+                coinsDelta: grantedCoins,
+                amountTwd: 0,
+                paymentProvider: "subscription_bonus",
+                orderNo: payState.orderNo,
+                timestamp: now
+              };
+            }
+            return shopData;
+          });
+
+          payState.lastSuccess = true;
+          const iconEl = document.getElementById("res-icon");
+          iconEl.className = "result-icon ok";
+          iconEl.textContent = "✓";
+          document.getElementById("res-title").textContent = "訂閱完成！";
+          document.getElementById("res-desc").textContent = `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}${grantedCoins > 0 ? `，並已發放本期贈幣 ${grantedCoins} 枚` : ""}。`;
+          const doneBtn = document.getElementById("btn-res-done");
+          doneBtn.className = "btn btn-success";
+          doneBtn.textContent = "返回商店使用";
+          showView("result");
+          return;
+        }
+
         const res = await runTransaction(ref(db, `families/${o.familyId}/shop`), (current) => {
           const shopData = (current && typeof current === "object") ? current : {};
           if (!shopData.ledger) shopData.ledger = {};
@@ -558,7 +683,10 @@
     };
 
     const closeSelf = () => {
-      postToShop({ type: payState.lastSuccess ? "PAY_SUCCESS" : "PAY_CLOSE" });
+      postToShop({
+        type: payState.lastSuccess ? "PAY_SUCCESS" : "PAY_CLOSE",
+        orderNo: payState.orderNo
+      });
     };
     document.getElementById("btn-close-top").onclick = closeSelf;
     document.getElementById("btn-pay-cancel").onclick = closeSelf;

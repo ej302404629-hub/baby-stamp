@@ -203,12 +203,12 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
     }
 
-    /* 四大分頁 */
+    /* 五大分頁 */
     .shop-tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 8px 12px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      padding: 8px 10px;
       background: #ffffff;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
@@ -218,9 +218,9 @@
       border: none;
       background: #f3f4f6;
       color: #4b5563;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
-      padding: 8px 4px;
+      padding: 8px 2px;
       border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
@@ -233,6 +233,10 @@
     }
     .shop-tab-btn.tab-coins.active {
       background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+    }
+    .shop-tab-btn.tab-sub.active {
+      background: linear-gradient(135deg, #059669, #10b981);
       color: #ffffff;
     }
 
@@ -608,6 +612,76 @@
       padding: 6px 12px;
       font-size: 12px;
     }
+    /* 訂閱分頁卡片 */
+    .sub-status-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border: 2px solid #86efac;
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .sub-status-card.is-inactive {
+      background: #ffffff;
+      border-color: var(--border);
+    }
+    .sub-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sub-status-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #111827;
+    }
+    .sub-status-meta {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+    .sub-plan-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sub-plan-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sub-plan-card.is-featured {
+      border-color: #34d399;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+    }
+    .sub-plan-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sub-plan-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .btn-subscribe {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      padding: 10px 14px;
+    }
 
     .reset-strip {
       display: flex;
@@ -881,6 +955,7 @@
       <button type="button" class="shop-tab-btn" data-tab="stamps">圖章</button>
       <button type="button" class="shop-tab-btn" data-tab="frames">頭框</button>
       <button type="button" class="shop-tab-btn tab-coins" data-tab="coins">買金幣</button>
+      <button type="button" class="shop-tab-btn tab-sub" data-tab="subscription">訂閱</button>
     </nav>
 
     <main class="shop-body" id="shop-body"></main>
@@ -901,13 +976,18 @@
     const DEFAULT_COIN_RATE_TWD = 5;
 
     const shopState = {
-      activeTab: "themes", // "themes" | "stamps" | "frames" | "coins"
+      activeTab: "themes", // "themes" | "stamps" | "frames" | "coins" | "subscription"
       priceMode: "coins",  // "coins" | "twd"
       ledgerOpen: false,
       synced: false,
       isOwner: false,
       isAdmin: false,
-      isSubscribed: true,
+      isSubscribed: false,
+      subscription: { active: false, isPaidActive: false, isTrial: false, planId: "", planName: "", autoRenew: false, expiresAt: 0, monthlyCoins: 0 },
+      subscriptionPlans: {
+        monthly: { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 },
+        yearly: { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
+      },
       uid: "",
       familyId: "",
       pendingPayOrder: null,
@@ -930,7 +1010,7 @@
     (function initFromQuery() {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      if (["themes", "stamps", "frames", "coins"].includes(tab)) {
+      if (["themes", "stamps", "frames", "coins", "subscription"].includes(tab)) {
         shopState.activeTab = tab;
       }
       const themeColor = params.get("theme");
@@ -1351,6 +1431,80 @@
         <div class="coin-pack-list">${cardsHTML}</div>`;
     }
 
+    function formatSubDate(ts) {
+      const n = Number(ts);
+      if (!n) return "-";
+      const d = new Date(n);
+      if (isNaN(d.getTime())) return "-";
+      const p = (x) => String(x).padStart(2, "0");
+      return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+    }
+
+    function renderSubscriptionTab() {
+      const sub = shopState.subscription || {};
+      const plans = shopState.subscriptionPlans || {
+        monthly: { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 },
+        yearly: { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
+      };
+      const isActive = Boolean(sub.active || shopState.isSubscribed);
+      const expText = sub.expiresAt ? formatSubDate(sub.expiresAt) : "-";
+      const statusBadge = isActive
+        ? `<span class="status-tag owned">${sub.autoRenew ? "訂閱中・自動續訂" : "已取消續訂・到期前有效"}</span>`
+        : `<span class="status-tag delisted">尚未訂閱</span>`;
+
+      const statusCardHTML = `
+        <div class="sub-status-card ${isActive ? "" : "is-inactive"}">
+          <div class="sub-status-top">
+            <span class="sub-status-title">${escapeHTML(sub.planName || (isActive ? "家庭訂閱生效中" : "一般免費方案"))}</span>
+            ${statusBadge}
+          </div>
+          <div class="sub-status-meta">
+            ${isActive
+              ? `<div>有效期限至：<strong>${escapeHTML(expText)}</strong>（每月贈幣：<strong>${Number(sub.monthlyCoins) || 0}</strong> 枚）</div>
+                 <div>${sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。"}</div>`
+              : `<div>目前僅支援 1 位寶貝可蓋新章；升級訂閱立即解鎖最多 5 位寶貝、GIF 動態頭像、自訂頭框、自訂圖章與節日限定主題。</div>`}
+          </div>
+          ${sub.isPaidActive ? `
+            <div style="margin-top:10px; display:flex; gap:8px;">
+              ${sub.autoRenew
+                ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub">取消訂閱（到期才降級）</button>`
+                : `<button type="button" class="action-btn btn-equip block" data-act="resume-sub">恢復自動續訂</button>`}
+            </div>` : ""}
+        </div>`;
+
+      const monthly = plans.monthly;
+      const yearly = plans.yearly;
+
+      return `
+        <p class="section-hint">
+          <span>訂閱僅套用於目前家庭，且僅限台幣付款（不可使用金幣）。</span>
+        </p>
+        ${statusCardHTML}
+        <div class="sub-plan-list">
+          <div class="sub-plan-card">
+            <div>
+              <div class="sub-plan-name">
+                <span>${escapeHTML(monthly.name)}</span>
+                <span class="status-tag free">月贈 ${monthly.monthlyCoins} 幣</span>
+              </div>
+              <div class="sub-plan-desc">1 個月週期・新週期開始立即發放 ${monthly.monthlyCoins} 枚金幣・解鎖全套訂閱功能</div>
+            </div>
+            <button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="monthly">NT$ ${monthly.priceTwd}</button>
+          </div>
+          <div class="sub-plan-card is-featured">
+            <div>
+              <div class="sub-plan-name">
+                <span>${escapeHTML(yearly.name)}</span>
+                <span class="status-tag promo">省 NT$100</span>
+                <span class="status-tag free">月贈 ${yearly.monthlyCoins} 幣</span>
+              </div>
+              <div class="sub-plan-desc">12 個月週期・每月發放 ${yearly.monthlyCoins} 枚金幣・解鎖全套訂閱功能</div>
+            </div>
+            <button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="yearly">NT$ ${yearly.priceTwd}</button>
+          </div>
+        </div>`;
+    }
+
     function renderBody() {
       const body = document.getElementById("shop-body");
       const pendingMedia = [];
@@ -1359,7 +1513,8 @@
       if (shopState.activeTab === "themes") html = renderThemesTab(pendingMedia);
       else if (shopState.activeTab === "stamps") html = renderStampsTab(pendingMedia);
       else if (shopState.activeTab === "frames") html = renderFramesTab(pendingMedia);
-      else html = renderCoinsTab();
+      else if (shopState.activeTab === "coins") html = renderCoinsTab();
+      else html = renderSubscriptionTab();
 
       body.innerHTML = html;
       flushMediaRequests(pendingMedia);
@@ -1576,7 +1731,7 @@
         if (!mode || shopState.priceMode === mode) return;
         shopState.priceMode = mode;
         renderHeader();
-        if (shopState.activeTab !== "coins") renderBody();
+        if (shopState.activeTab !== "coins" && shopState.activeTab !== "subscription") renderBody();
       };
     });
 
@@ -1600,6 +1755,26 @@
 
       if (act === "equip") {
         postToHost({ type: "SHOP_EQUIP", category: cat, itemId: id || null });
+      } else if (act === "subscribe") {
+        const planId = btn.dataset.plan === "yearly" ? "yearly" : "monthly";
+        const plan = shopState.subscriptionPlans?.[planId] || (planId === "yearly"
+          ? { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
+          : { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 });
+        openPaymentPlugin({
+          kind: "subscription",
+          planId: plan.id,
+          sku: plan.sku,
+          itemName: plan.name,
+          amountTwd: plan.priceTwd,
+          months: plan.months,
+          monthlyCoins: plan.monthlyCoins
+        });
+      } else if (act === "cancel-sub") {
+        if (confirm("確定要取消自動續訂嗎？取消後仍可使用至目前訂閱週期到期日。")) {
+          postToHost({ type: "SHOP_CANCEL_SUBSCRIPTION" });
+        }
+      } else if (act === "resume-sub") {
+        postToHost({ type: "SHOP_RESUME_SUBSCRIPTION" });
       } else if (act === "trial") {
         postToHost({ type: "SHOP_TRIAL_THEME", themeId: id, themeName: btn.dataset.name || id });
       } else if (act === "buy") {
@@ -1632,7 +1807,13 @@
         shopState.synced = true;
         shopState.isOwner = Boolean(data.isOwner);
         shopState.isAdmin = Boolean(data.isAdmin);
-        shopState.isSubscribed = data.isSubscribed !== false;
+        shopState.isSubscribed = data.subscription ? Boolean(data.subscription.active) : Boolean(data.isSubscribed);
+        if (data.subscription && typeof data.subscription === "object") {
+          shopState.subscription = data.subscription;
+        }
+        if (data.subscriptionPlans && typeof data.subscriptionPlans === "object") {
+          shopState.subscriptionPlans = data.subscriptionPlans;
+        }
         shopState.uid = data.uid || "";
         shopState.familyId = data.familyId || "";
         shopState.shareCoins = data.shareCoins !== false;
@@ -1677,8 +1858,13 @@
           }, window.location.origin);
         }
       } else if (data.type === "PAY_SUCCESS") {
+        const paidOrder = shopState.pendingPayOrder;
         closePaymentPlugin();
-        postToHost({ type: "SHOP_READY" });
+        if (paidOrder && paidOrder.kind === "subscription") {
+          postToHost({ type: "SHOP_SUBSCRIPTION_ACTIVATED" });
+        } else {
+          postToHost({ type: "SHOP_READY" });
+        }
       } else if (data.type === "PAY_CLOSE") {
         closePaymentPlugin();
       }

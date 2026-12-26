@@ -4108,6 +4108,76 @@
       background: #fee2e2;
       color: #b91c1c;
     }
+    /* 非訂閱狀態：多出寶貝的蓋章鎖定標記與任務牆提示條 */
+    .kid-card.is-stamp-locked {
+      border-color: #fde68a;
+      background: rgba(255, 251, 235, 0.94);
+    }
+    .kid-locked-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .kid-sub-lock-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .kid-sub-lock-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #92400e;
+      line-height: 1.4;
+      flex: 1;
+      min-width: 0;
+    }
+    .kid-sub-lock-banner-btn {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .kid-sub-lock-banner-btn:active {
+      transform: scale(0.95);
+    }
+    .stamp-box.sub-stamp-locked {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+    .stamp-lock-mini {
+      width: 22px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.72;
+      pointer-events: none;
+    }
   </style>
   <!-- 模組化主題套件動態載入點（位於主樣式之後以便覆寫） -->
   <link id="theme-pack-link" rel="stylesheet" href="" />
@@ -4826,41 +4896,360 @@
         return "";
       }
     }
-    // === 訂閱與試用狀態判斷接口（未訂閱或試用到期時鎖定付費上傳與動圖／自訂圖檔）===
-    function isSubscriptionActive() {
-      const sub = state.dbData.meta?.subscription;
-      if (!sub || typeof sub !== "object") return true;
-      const now = Date.now();
-      const parseTs = (v) => {
-        if (typeof v === "number" && !isNaN(v)) {
-          return v > 0 && v < 1e11 ? v * 1000 : v;
-        }
-        if (typeof v === "string") {
-          const s = v.trim();
-          if (!s) return 0;
-          if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-            const [y, m, d] = s.split("-").map(Number);
-            return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
-          }
-          const num = Number(s);
-          if (!isNaN(num)) {
-            return num > 0 && num < 1e11 ? num * 1000 : num;
-          }
-          const parsed = Date.parse(s);
-          if (!isNaN(parsed)) return parsed;
-        }
-        return 0;
-      };
-      const trialEndTs = parseTs(sub.trialEndAt);
-      if (sub.active === true) {
-        const expTs = parseTs(sub.expiresAt);
-        if (!expTs || expTs > now) return true;
-        return trialEndTs > now;
+    // === 訂閱方案、狀態判斷、寶貝數量上限與每月贈幣核心 ===
+    const SUBSCRIPTION_PLANS = {
+      monthly: {
+        id: "monthly",
+        sku: "bs_sub_monthly",
+        name: "月訂閱方案",
+        priceTwd: 50,
+        months: 1,
+        monthlyCoins: 3
+      },
+      yearly: {
+        id: "yearly",
+        sku: "bs_sub_yearly",
+        name: "年訂閱方案",
+        priceTwd: 500,
+        months: 12,
+        monthlyCoins: 5
       }
-      if (trialEndTs > now) return true;
-      if (sub.active === false) return false;
-      if (trialEndTs > 0 && trialEndTs <= now) return false;
-      return true;
+    };
+
+    function parseSubscriptionTs(v) {
+      if (typeof v === "number" && !isNaN(v)) {
+        return v > 0 && v < 1e11 ? v * 1000 : v;
+      }
+      if (typeof v === "string") {
+        const s = v.trim();
+        if (!s) return 0;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+          const [y, m, d] = s.split("-").map(Number);
+          return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+        }
+        const num = Number(s);
+        if (!isNaN(num)) {
+          return num > 0 && num < 1e11 ? num * 1000 : num;
+        }
+        const parsed = Date.parse(s);
+        if (!isNaN(parsed)) return parsed;
+      }
+      return 0;
+    }
+
+    function addMonthsMs(startTs, months) {
+      const d = new Date(Number(startTs) || Date.now());
+      const origDay = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + Math.max(0, Math.floor(Number(months) || 0)));
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(origDay, lastDay));
+      return d.getTime();
+    }
+
+    function formatDateYMDFromTs(ts) {
+      const n = Number(ts);
+      if (!n) return "";
+      const d = new Date(n);
+      if (isNaN(d.getTime())) return "";
+      const pad = (x) => String(x).padStart(2, "0");
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    }
+
+    function getSubscriptionInfo(now = Date.now()) {
+      if (state.sandbox?.active) {
+        return {
+          active: true,
+          isPaidActive: true,
+          isTrial: false,
+          planId: "yearly",
+          planName: SUBSCRIPTION_PLANS.yearly.name,
+          autoRenew: true,
+          startedAt: now,
+          expiresAt: addMonthsMs(now, 12),
+          monthlyCoins: SUBSCRIPTION_PLANS.yearly.monthlyCoins,
+          canceledAt: 0,
+          subscriberUid: getCurrentUid()
+        };
+      }
+      const sub = state.dbData.meta?.subscription;
+      if (!sub || typeof sub !== "object") {
+        return {
+          active: false,
+          isPaidActive: false,
+          isTrial: false,
+          planId: "",
+          planName: "",
+          autoRenew: false,
+          startedAt: 0,
+          expiresAt: 0,
+          monthlyCoins: 0,
+          canceledAt: 0,
+          subscriberUid: ""
+        };
+      }
+      const startedAt = parseSubscriptionTs(sub.startedAt);
+      const expiresAt = parseSubscriptionTs(sub.expiresAt);
+      const trialEndTs = parseSubscriptionTs(sub.trialEndAt);
+      const canceledAt = parseSubscriptionTs(sub.canceledAt);
+      const planId = sub.planId === "yearly" ? "yearly" : (sub.planId === "monthly" ? "monthly" : "");
+      const planMeta = SUBSCRIPTION_PLANS[planId] || null;
+      const monthlyCoins = Math.max(0, Math.floor(Number(sub.monthlyCoins) || planMeta?.monthlyCoins || 0));
+      const autoRenew = sub.autoRenew !== false && !canceledAt && sub.status !== "canceled";
+
+      // 取消訂閱後不立即降級，須等 expiresAt 到期後才退回一般用戶
+      const isPaidActive = expiresAt > now || (sub.active === true && !expiresAt);
+      const isTrialActive = !isPaidActive && trialEndTs > now;
+      const active = isPaidActive || isTrialActive;
+
+      return {
+        active,
+        isPaidActive,
+        isTrial: isTrialActive,
+        planId,
+        planName: sub.planName || planMeta?.name || (isTrialActive ? "試用方案" : ""),
+        autoRenew: isPaidActive ? autoRenew : false,
+        startedAt,
+        expiresAt: isPaidActive ? expiresAt : (isTrialActive ? trialEndTs : expiresAt),
+        monthlyCoins,
+        canceledAt,
+        subscriberUid: typeof sub.subscriberUid === "string" ? sub.subscriberUid : ""
+      };
+    }
+
+    function isSubscriptionActive() {
+      return getSubscriptionInfo().active;
+    }
+
+    function getKidCreationSortKey(kid) {
+      if (!kid) return Number.MAX_SAFE_INTEGER;
+      if (kid.createdAt !== undefined && kid.createdAt !== null && !isNaN(Number(kid.createdAt))) {
+        return Number(kid.createdAt);
+      }
+      const m = /^kid_(\d{13})_/.exec(String(kid.id || ""));
+      if (m) return Number(m[1]);
+      if (typeof kid.createdDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(kid.createdDate)) {
+        const ts = Date.parse(`${kid.createdDate}T00:00:00`);
+        if (!isNaN(ts)) return ts;
+      }
+      return Number.MAX_SAFE_INTEGER;
+    }
+
+    function getPrimaryKidId() {
+      const kids = Object.values(getActiveKids()).filter((k) => k && k.id);
+      if (kids.length === 0) return "";
+      kids.sort((a, b) => {
+        const diff = getKidCreationSortKey(a) - getKidCreationSortKey(b);
+        if (diff !== 0) return diff;
+        return String(a.id).localeCompare(String(b.id));
+      });
+      return kids[0].id;
+    }
+
+    function isKidStampLocked(kidId = state.currentKidId) {
+      if (!kidId || state.sandbox?.active) return false;
+      if (isSubscriptionActive()) return false;
+      const primaryId = getPrimaryKidId();
+      return Boolean(primaryId && kidId !== primaryId);
+    }
+
+    let isClaimingSubCoins = false;
+
+    async function claimDueSubscriptionCoins() {
+      if (isClaimingSubCoins || !FAMILY_KEY || !ROOT_PATH || state.sandbox?.active) return 0;
+      if (!state.loadedNodes.has("meta") || !state.loadedNodes.has("shop")) return 0;
+
+      const now = Date.now();
+      const sub = state.dbData.meta?.subscription;
+      const info = getSubscriptionInfo(now);
+      if (!info.isPaidActive || !info.monthlyCoins || !info.startedAt || !info.expiresAt || info.expiresAt <= info.startedAt) {
+        return 0;
+      }
+
+      const rawTermId = String(sub?.termId || info.startedAt).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const maxCycles = Math.max(1, Math.min(24, Math.floor(Number(sub?.totalGrantMonths) || (info.planId === "yearly" ? 12 : 1))));
+      const existingGrants = state.dbData.shop?.subCoinGrants || {};
+      const dueList = [];
+
+      for (let i = 0; i < maxCycles; i++) {
+        const cycleStart = addMonthsMs(info.startedAt, i);
+        if (cycleStart > now || cycleStart >= info.expiresAt) break;
+        const grantKey = `${rawTermId}_m${i}`;
+        if (!existingGrants[grantKey]) {
+          dueList.push({ grantKey, cycleIndex: i, coins: info.monthlyCoins });
+        }
+      }
+      if (dueList.length === 0) return 0;
+
+      const targetUid = info.subscriberUid || state.dbData.meta?.ownerUid || getCurrentUid();
+      if (!targetUid) return 0;
+      const memberName = state.dbData.members?.[targetUid]?.name || state.dbData.members?.[targetUid]?.email || "訂閱回饋";
+      const planLabel = info.planName || (info.planId === "yearly" ? "年訂閱方案" : "月訂閱方案");
+      const targetFam = FAMILY_KEY;
+
+      isClaimingSubCoins = true;
+      let totalGranted = 0;
+      try {
+        const res = await runTransaction(ref(db, `${ROOT_PATH}/shop`), (current) => {
+          const shopData = (current && typeof current === "object") ? current : {};
+          if (!shopData.subCoinGrants) shopData.subCoinGrants = {};
+          if (!shopData.wallets) shopData.wallets = {};
+          if (!shopData.ledger) shopData.ledger = {};
+
+          let grantedNow = 0;
+          dueList.forEach((g) => {
+            if (shopData.subCoinGrants[g.grantKey]) return;
+            const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[targetUid]?.balance) || 0));
+            const ts = Date.now();
+            shopData.wallets[targetUid] = { balance: prevBal + g.coins, updatedAt: ts };
+            shopData.subCoinGrants[g.grantKey] = {
+              coins: g.coins,
+              planId: info.planId,
+              cycleIndex: g.cycleIndex,
+              grantedAt: ts
+            };
+            const txId = uid("tx");
+            shopData.ledger[txId] = {
+              id: txId,
+              type: "coin_topup",
+              uid: targetUid,
+              buyerName: memberName,
+              itemName: `${planLabel}每月贈幣（第 ${g.cycleIndex + 1}/${maxCycles} 期）`,
+              coinsDelta: g.coins,
+              amountTwd: 0,
+              paymentProvider: "subscription_bonus",
+              timestamp: ts
+            };
+            grantedNow += g.coins;
+          });
+
+          if (grantedNow === 0) return;
+          totalGranted = grantedNow;
+          return shopData;
+        });
+
+        if (FAMILY_KEY === targetFam && res.committed && totalGranted > 0) {
+          showToast(`訂閱每月贈幣已入帳：+${totalGranted} 枚金幣`);
+          if (state.shopModalOpen) postShopSyncState();
+          return totalGranted;
+        }
+      } catch (e) {
+      } finally {
+        isClaimingSubCoins = false;
+      }
+      return 0;
+    }
+
+    async function activateFamilySubscription({ planId, paymentProvider = "payment_sim", orderId = "" } = {}) {
+      const plan = SUBSCRIPTION_PLANS[planId];
+      const myUid = getCurrentUid();
+      if (!plan || !FAMILY_KEY || !ROOT_PATH || !myUid) {
+        return { ok: false, error: "訂閱資料異常" };
+      }
+      const now = Date.now();
+      const curInfo = getSubscriptionInfo(now);
+      const baseEnd = (curInfo.isPaidActive && curInfo.expiresAt > now) ? curInfo.expiresAt : now;
+      const newExpiresAt = addMonthsMs(baseEnd, plan.months);
+      const termId = uid("sub");
+      const subPayload = {
+        active: true,
+        status: "active",
+        planId: plan.id,
+        planName: plan.name,
+        priceTwd: plan.priceTwd,
+        monthlyCoins: plan.monthlyCoins,
+        totalGrantMonths: plan.months,
+        autoRenew: true,
+        startedAt: now,
+        expiresAt: newExpiresAt,
+        canceledAt: null,
+        termId,
+        subscriberUid: myUid,
+        paymentProvider,
+        orderId: orderId || uid("ord"),
+        updatedAt: now
+      };
+
+      const buyerName = state.dbData.members?.[myUid]?.name || state.authUser?.displayName || state.authUser?.email || "家長";
+      const txId = uid("tx");
+      const updates = {};
+      updates[`${ROOT_PATH}/meta/subscription`] = subPayload;
+      updates[`${ROOT_PATH}/shop/ledger/${txId}`] = {
+        id: txId,
+        type: "item_buy_twd",
+        uid: myUid,
+        buyerName,
+        itemName: `家庭訂閱：${plan.name}`,
+        coinsDelta: 0,
+        amountTwd: plan.priceTwd,
+        paymentProvider,
+        timestamp: now
+      };
+
+      try {
+        await update(ref(db), updates);
+        if (!state.dbData.meta) state.dbData.meta = {};
+        state.dbData.meta.subscription = subPayload;
+        await claimDueSubscriptionCoins();
+        showToast(`訂閱成功！已開通「${plan.name}」至 ${formatDateYMDFromTs(newExpiresAt)}`);
+        renderAll();
+        return { ok: true, subscription: getSubscriptionInfo() };
+      } catch (err) {
+        showToast(`訂閱開通失敗：${err.message}`);
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function cancelFamilySubscription() {
+      if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
+      const curInfo = getSubscriptionInfo();
+      if (!curInfo.isPaidActive) {
+        showToast("目前沒有進行中的付費訂閱");
+        return { ok: false };
+      }
+      if (!curInfo.autoRenew) {
+        showToast(`已取消自動續訂，權益保留至 ${formatDateYMDFromTs(curInfo.expiresAt)}`);
+        return { ok: true };
+      }
+      const now = Date.now();
+      await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
+        autoRenew: false,
+        status: "canceled",
+        canceledAt: now,
+        updatedAt: now
+      });
+      if (state.dbData.meta?.subscription) {
+        state.dbData.meta.subscription.autoRenew = false;
+        state.dbData.meta.subscription.status = "canceled";
+        state.dbData.meta.subscription.canceledAt = now;
+      }
+      showToast(`已取消自動續訂，訂閱權益將保留至 ${formatDateYMDFromTs(curInfo.expiresAt)}`);
+      renderAll();
+      return { ok: true };
+    }
+
+    async function resumeFamilySubscription() {
+      if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
+      const curInfo = getSubscriptionInfo();
+      if (!curInfo.isPaidActive) {
+        showToast("訂閱已到期，請重新選擇方案訂閱");
+        return { ok: false };
+      }
+      const now = Date.now();
+      await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
+        autoRenew: true,
+        status: "active",
+        canceledAt: null,
+        updatedAt: now
+      });
+      if (state.dbData.meta?.subscription) {
+        state.dbData.meta.subscription.autoRenew = true;
+        state.dbData.meta.subscription.status = "active";
+        state.dbData.meta.subscription.canceledAt = null;
+      }
+      showToast("已恢復自動續訂！");
+      renderAll();
+      return { ok: true };
     }
 
     function getSubLockBadgeHTML() {
@@ -4874,20 +5263,30 @@
             ${getHandDrawnLockSVG({ unlocked: false })}
           </div>
           <h3 class="modal-title" style="color:#d97706; margin-bottom:8px;">訂閱專屬功能</h3>
-          <p style="font-size:15px; font-weight:700; color:#374151; line-height:1.6; margin:0 0 6px;">
+          <p style="font-size:15px; font-weight:700; color:#374151; line-height:1.6; margin:0 0 8px;">
             請先升級訂閱解鎖${featureName ? `「${escapeHTML(featureName)}」` : "此功能"}！
           </p>
-          <p style="font-size:13px; color:#6b7280; line-height:1.5; margin:0;">
-            升級訂閱後即可開啟 GIF 動態頭像、自訂等級頭框與自訂圖章等功能。
+          <p style="font-size:13px; color:#6b7280; line-height:1.55; margin:0;">
+            月訂 NT$50（月贈 3 金幣）／年訂 NT$500（月贈 5 金幣），立即解鎖最多 5 位寶貝、GIF 動態頭像、自訂頭框、自訂圖章與節日限定主題。
           </p>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-primary" id="m-sub-upgrade-ok">我知道了</button>
+          <button class="btn btn-secondary" id="m-sub-upgrade-later">稍後再說</button>
+          <button class="btn btn-primary" id="m-sub-upgrade-go">前往訂閱</button>
         </div>`);
 
-      document.getElementById("m-sub-upgrade-ok").onclick = () => {
+      document.getElementById("m-sub-upgrade-later").onclick = () => {
         if (typeof onBack === "function") onBack();
         else closeModal();
+      };
+      document.getElementById("m-sub-upgrade-go").onclick = async () => {
+        closeModal();
+        if (!state.shopAvailable) await detectShopPlugin(true);
+        if (state.shopAvailable) {
+          openShopModal("subscription");
+        } else {
+          showToast("商店尚未載入，請稍後再試");
+        }
       };
     }
 
@@ -8299,6 +8698,8 @@
         isAdmin: isAdminUser(),
         isSubscribed: isSubscriptionActive(),
         themeColor: guardian.color || "#3b82f6",
+        subscription: getSubscriptionInfo(),
+        subscriptionPlans: SUBSCRIPTION_PLANS,
         kid: kid ? {
           id: kid.id,
           name: kid.name,
@@ -8462,6 +8863,14 @@
         }
         showToast(txErr || "模擬購買失敗，請重試");
         return { ok: false, reason: "tx_failed" };
+      }
+      if (order.kind === "subscription") {
+        const plan = SUBSCRIPTION_PLANS[order.planId];
+        if (!plan) return { ok: false, reason: "invalid_plan" };
+        if (!confirm(`【管理員模擬結帳】\n確定模擬訂閱「${plan.name}」（NT$ ${plan.priceTwd}，每月贈 ${plan.monthlyCoins} 枚金幣）嗎？`)) {
+          return { ok: false, reason: "cancelled" };
+        }
+        return activateFamilySubscription({ planId: plan.id, paymentProvider: "admin_sim" });
       }
       return { ok: false, reason: "unknown_order" };
     }
@@ -8711,6 +9120,47 @@
           amountTwd: Number(pack.priceTwd) || 0
         });
         postShopSyncState();
+      }
+      if (data.type === "SHOP_SUBSCRIBE") {
+        const plan = SUBSCRIPTION_PLANS[data.planId];
+        if (!plan) return showToast("找不到訂閱方案");
+        await runShopExternalCheckout({
+          kind: "subscription",
+          familyId: FAMILY_KEY,
+          uid: getCurrentUid(),
+          planId: plan.id,
+          sku: plan.sku,
+          itemName: plan.name,
+          amountTwd: plan.priceTwd,
+          months: plan.months,
+          monthlyCoins: plan.monthlyCoins
+        });
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_SUBSCRIPTION_ACTIVATED") {
+        const planId = typeof data.planId === "string" ? data.planId.trim() : "";
+        if (SUBSCRIPTION_PLANS[planId]) {
+          await activateFamilySubscription({
+            planId,
+            paymentProvider: data.paymentProvider || "payment_sim",
+            orderId: data.orderId || ""
+          });
+        } else {
+          await claimDueSubscriptionCoins();
+        }
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_CANCEL_SUBSCRIPTION") {
+        await cancelFamilySubscription();
+        postShopSyncState();
+        return;
+      }
+      if (data.type === "SHOP_RESUME_SUBSCRIPTION") {
+        await resumeFamilySubscription();
+        postShopSyncState();
+        return;
       }
     }
 
@@ -9024,9 +9474,13 @@
       list.innerHTML = "";
 
       const kidArr = Object.values(kids);
+      const subActive = isSubscriptionActive();
       const addKidBtn = document.getElementById("btn-open-add-kid");
       if (addKidBtn) {
         addKidBtn.classList.toggle("hidden", kidArr.length >= MAX_KIDS);
+        const addLocked = !subActive && kidArr.length >= 1;
+        addKidBtn.classList.toggle("sub-locked-btn", addLocked);
+        addKidBtn.innerHTML = addLocked ? `＋ 新增寶貝${getSubLockBadgeHTML()}` : "＋ 新增寶貝";
       }
 
       if (kidArr.length === 0) {
@@ -9036,9 +9490,10 @@
 
       kidArr.forEach((kid) => {
         const isEditSel = isEditing && state.editSelectedIds.has(kid.id);
+        const isLockedKid = isKidStampLocked(kid.id);
         const { lvl } = getKidLevelAndTotal(kid.id);
         const card = document.createElement("div");
-        card.className = `kid-card ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
+        card.className = `kid-card ${isLockedKid ? "is-stamp-locked" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""}`;
         card.innerHTML = `
           ${isEditing ? `<div class="edit-check-badge">${isEditSel ? "✓" : ""}</div>` : ""}
           <!-- 這裡套用 SVG 等級外框 -->
@@ -9053,6 +9508,7 @@
             <span class="lvl-badge" style="font-size:10px; padding:1px 5px; cursor:default;">LVL ${lvl}</span>
             <span class="kid-card-age">${calcAge(kid.birthday)}</span>
           </div>
+          ${isLockedKid ? `<div class="kid-locked-pill"><span class="inline-lock-icon" style="width:13px;height:16px;vertical-align:-3px;margin-right:2px;">${getHandDrawnLockSVG({ unlocked: false })}</span>不可蓋章 · 可兌換</div>` : ""}
         `;
 
         attachLongPress(card, () => enterEditMode("kid", kid.id));
@@ -9966,6 +10422,7 @@
       const canEditToday = isToday && !isEarlyFramed;
       const isEditing = interactive && canEditToday && state.editMode === "task";
       const todayStr = getTodayStr();
+      const kidStampLocked = isKidStampLocked(state.currentKidId);
 
       const formatTaskWeekdays = (weekdays) => {
         if (!Array.isArray(weekdays) || weekdays.length === 0) return "";
@@ -9980,6 +10437,12 @@
 
       const buildStampBoxView = (existingStamp) => {
         if (!existingStamp) {
+          if (kidStampLocked && canEditToday) {
+            return {
+              sig: "LOCKED_EMPTY",
+              html: `<span class="stamp-lock-mini" aria-hidden="true">${getHandDrawnLockSVG({ unlocked: false })}</span>`
+            };
+          }
           return { sig: "EMPTY", html: "" };
         }
         const g = getGuardianForDisplay(existingStamp.guardianId);
@@ -10024,7 +10487,7 @@
 
       // 今日任務牆非編輯狀態：若任務清單結構未變，只局部更新變動的章格與文字，避免整頁重畫
       const wallStructKey = (interactive && canEditToday && !isEditing)
-        ? `${state.currentKidId}|${dateStr}|${tasks.map(({ task, modeOnDate }) => `${task.id}:${Math.max(1, Math.min(20, Number(task.stampCount) || 1))}:${task.isAchievement ? 1 : 0}:${modeOnDate}`).join(",")}`
+        ? `${state.currentKidId}|${dateStr}|${kidStampLocked ? 1 : 0}|${tasks.map(({ task, modeOnDate }) => `${task.id}:${Math.max(1, Math.min(20, Number(task.stampCount) || 1))}:${task.isAchievement ? 1 : 0}:${modeOnDate}`).join(",")}`
         : "";
 
       if (wallStructKey && listEl.dataset.wallStructKey === wallStructKey) {
@@ -10063,7 +10526,7 @@
               const boxView = buildStampBoxView(existingStamp);
               if (box.dataset.stampSig !== boxView.sig) {
                 box.dataset.stampSig = boxView.sig;
-                box.className = `stamp-box ${existingStamp ? "stamped" : ""}`;
+                box.className = `stamp-box ${existingStamp ? "stamped" : (kidStampLocked && canEditToday ? "sub-stamp-locked" : "")}`;
                 box.innerHTML = boxView.html;
               }
             }
@@ -10081,6 +10544,20 @@
 
       listEl.innerHTML = "";
       listEl.dataset.wallStructKey = wallStructKey;
+      if (interactive && canEditToday && !isEditing && kidStampLocked) {
+        const banner = document.createElement("div");
+        banner.className = "kid-sub-lock-banner";
+        banner.innerHTML = `
+          <div class="kid-sub-lock-banner-text">
+            <span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: false })}</span>
+            <span>非訂閱僅最早建立的寶貝可蓋新章；此寶貝仍可兌換圖章與切換主題</span>
+          </div>
+          <button type="button" class="kid-sub-lock-banner-btn">前往訂閱</button>`;
+        banner.querySelector(".kid-sub-lock-banner-btn").onclick = () => {
+          openSubscriptionUpgradeModal("解鎖多位寶貝蓋章");
+        };
+        listEl.appendChild(banner);
+      }
 
       let taskParentEl = listEl;
       if (isFramedView) {
@@ -10141,7 +10618,7 @@
           const existingStamp = taskStamps.find((s) => (s.slotIndex ?? 0) === slotIndex);
           const boxView = buildStampBoxView(existingStamp);
           const box = document.createElement("div");
-          box.className = `stamp-box ${existingStamp ? "stamped" : ""} ${!canEditToday || isEditing ? "readonly" : ""}`;
+          box.className = `stamp-box ${existingStamp ? "stamped" : (kidStampLocked && canEditToday ? "sub-stamp-locked" : "")} ${!canEditToday || isEditing ? "readonly" : ""}`;
           box.dataset.stampSig = boxView.sig;
           box.dataset.slotIndex = String(slotIndex);
           box.innerHTML = boxView.html;
@@ -10525,6 +11002,10 @@
       const tapKey = `${task.id}_${state.viewDate}_${slotIndex}`;
 
       if (!existingStamp) {
+        if (isKidStampLocked(state.currentKidId)) {
+          openSubscriptionUpgradeModal("為多位寶貝蓋新章");
+          return;
+        }
         const pendingKey = `${state.currentKidId}_${tapKey}`;
         if (handleStampClick._pendingKey === pendingKey && now - (handleStampClick._pendingAt || 0) < 500) {
           return;
@@ -12364,6 +12845,20 @@
 
       const goalCardEl = document.getElementById("simple-goal-card");
       attachLongPress(goalCardEl, () => openSimpleGoalModal(true));
+      if (isKidStampLocked(state.currentKidId)) {
+        const banner = document.createElement("div");
+        banner.className = "kid-sub-lock-banner";
+        banner.innerHTML = `
+          <div class="kid-sub-lock-banner-text">
+            <span class="inline-lock-icon">${getHandDrawnLockSVG({ unlocked: false })}</span>
+            <span>非訂閱僅最早建立的寶貝可蓋新章</span>
+          </div>
+          <button type="button" class="kid-sub-lock-banner-btn">前往訂閱</button>`;
+        banner.querySelector(".kid-sub-lock-banner-btn").onclick = () => {
+          openSubscriptionUpgradeModal("解鎖多位寶貝蓋章");
+        };
+        cardWrap.prepend(banner);
+      }
 
 
       const buildCellSig = (i, st) => {
@@ -12429,6 +12924,10 @@
       const now = Date.now();
 
       if (idx === stampedCount) {
+        if (isKidStampLocked(state.currentKidId)) {
+          openSubscriptionUpgradeModal("為多位寶貝蓋新章");
+          return;
+        }
         const pendingKey = `${state.currentKidId}_${idx}`;
         if (handleSimpleStampClick._pendingKey === pendingKey && now - (handleSimpleStampClick._pendingAt || 0) < 500) {
           return;
@@ -14901,7 +15400,12 @@
         const name = nameInput.value.trim();
         const birthday = birthInput.value;
         if (!name) return showToast("請輸入寶貝姓名");
-        if (Object.keys(getActiveKids()).length >= MAX_KIDS) {
+        const activeKidsCount = Object.keys(getActiveKids()).length;
+        if (!isSubscriptionActive() && activeKidsCount >= 1) {
+          openSubscriptionUpgradeModal("新增第 2 位以上寶貝（未訂閱上限 1 位）");
+          return;
+        }
+        if (activeKidsCount >= MAX_KIDS) {
           return showToast(`一個家庭最多只能新增 ${MAX_KIDS} 位寶貝`);
         }
         const isGif = Boolean(uploadedBase64 && isGifDataUrl(uploadedBase64));
@@ -17081,6 +17585,10 @@
     document.getElementById("btn-back-guardian").onclick = () => showPage("guardian");
     document.getElementById("btn-open-add-kid").onclick = () => {
       exitEditMode();
+      if (!isSubscriptionActive() && Object.keys(getActiveKids()).length >= 1) {
+        openSubscriptionUpgradeModal("新增第 2 位以上寶貝（未訂閱上限 1 位）");
+        return;
+      }
       openAddKidModal();
     };
     document.getElementById("btn-open-settings").onclick = openSettingsModal;
@@ -18181,6 +18689,7 @@
         return;
       }
       if (midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
+      claimDueSubscriptionCoins();
 
       const nowToday = getTodayStr();
       const subChanged = state.lastSubActive !== null && isSubscriptionActive() !== state.lastSubActive;
@@ -18962,6 +19471,9 @@
           }
 
           updateSyncStatus();
+          if ((key === "meta" || key === "shop") && loadedPaths.has("meta") && loadedPaths.has("shop")) {
+            claimDueSubscriptionCoins();
+          }
 
           const cleanupDeps = ["stamps", "redemptions", "archivedStats", "customStampsMeta", "simpleGoals"];
           if (cleanupDeps.includes(key) && cleanupDeps.every((k) => loadedPaths.has(k))) {

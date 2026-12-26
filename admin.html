@@ -320,6 +320,27 @@
       padding: 12px 14px;
       margin-bottom: 12px;
     }
+    .sub-admin-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 10px 0 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .sub-admin-bar.is-active {
+      background: var(--success-soft);
+      border-color: #86efac;
+    }
+    .sub-admin-bar.is-expired {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+    }
 
     .toast {
       position: fixed;
@@ -1051,6 +1072,133 @@
     function isSoftDeletedFamily(fam) {
       return Boolean(fam && fam.meta && fam.meta.hidden === true);
     }
+    function addMonthsMs(startTs, months) {
+      const d = new Date(Number(startTs) || Date.now());
+      const origDay = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + Math.floor(Number(months) || 0));
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(origDay, lastDay));
+      return d.getTime();
+    }
+
+    function getAdminSubInfo(fam) {
+      const sub = fam?.meta?.subscription;
+      if (!sub || typeof sub !== "object") {
+        return { state: "none", label: "未訂閱", detail: "一般免費方案（上限 1 位寶貝）", cls: "badge-gray", barCls: "" };
+      }
+      const now = Date.now();
+      const exp = Number(sub.expiresAt) || 0;
+      const planName = sub.planName || (sub.planId === "yearly" ? "年訂閱方案" : "月訂閱方案");
+      const monthlyCoins = Number(sub.monthlyCoins) || 0;
+      const grantsCount = Object.keys(fam?.shop?.subCoinGrants || {}).length;
+      const expStr = exp ? formatDateTime(exp).slice(0, 10) : "未設定";
+
+      if (exp > now || (sub.active === true && !exp)) {
+        const autoText = sub.autoRenew === false ? "已取消續訂・到期前有效" : "自動續訂中";
+        return {
+          state: "active",
+          label: `👑 ${planName}`,
+          detail: `到期日：${expStr}｜${autoText}｜月贈 ${monthlyCoins} 幣（已發 ${grantsCount} 期）`,
+          cls: "badge-green",
+          barCls: "is-active"
+        };
+      }
+      return {
+        state: "expired",
+        label: "訂閱已到期",
+        detail: `原方案：${planName}｜已於 ${expStr} 到期（目前降級為一般用戶）`,
+        cls: "badge-red",
+        barCls: "is-expired"
+      };
+    }
+
+    async function adminUpdateFamilySubscription(famId, action) {
+      const fam = state.families[famId];
+      if (!fam) return;
+      const now = Date.now();
+      const prevSub = fam.meta?.subscription || {};
+      const ownerUid = fam.meta?.ownerUid || Object.keys(fam.members || {})[0] || state.user?.uid || "";
+
+      if (action === "month" || action === "year") {
+        const isYearly = action === "year";
+        const months = isYearly ? 12 : 1;
+        const monthlyCoins = isYearly ? 5 : 3;
+        const priceTwd = isYearly ? 500 : 50;
+        const planName = isYearly ? "年訂閱方案" : "月訂閱方案";
+        const prevExp = Number(prevSub.expiresAt) || 0;
+        const baseEnd = prevExp > now ? prevExp : now;
+        const newExpiresAt = addMonthsMs(baseEnd, months);
+        const termId = `sub_${now}_${Math.random().toString(36).slice(2, 6)}`;
+
+        await set(ref(db, `families/${famId}/meta/subscription`), {
+          active: true,
+          status: "active",
+          planId: isYearly ? "yearly" : "monthly",
+          planName,
+          priceTwd,
+          monthlyCoins,
+          totalGrantMonths: months,
+          autoRenew: true,
+          startedAt: now,
+          expiresAt: newExpiresAt,
+          canceledAt: null,
+          termId,
+          subscriberUid: ownerUid,
+          paymentProvider: "admin_manual",
+          updatedAt: now
+        });
+        showToast(`已開通「${fam.meta?.name || famId}」${planName}（前台開啟時將自動補發本期贈幣）`);
+        return;
+      }
+
+      if (action === "back1m") {
+        const curStart = Number(prevSub.startedAt) || now;
+        const shiftedStart = addMonthsMs(curStart, -1);
+        await update(ref(db, `families/${famId}/meta/subscription`), {
+          startedAt: shiftedStart,
+          updatedAt: now
+        });
+        showToast("已將訂閱起算日往前推 1 個月（回前台即可測試自動補發下期贈幣）");
+        return;
+      }
+
+      if (action === "cancel") {
+        if (!prevSub.expiresAt || Number(prevSub.expiresAt) <= now) {
+          return showToast("此家庭目前沒有有效中的訂閱");
+        }
+        await update(ref(db, `families/${famId}/meta/subscription`), {
+          autoRenew: false,
+          status: "canceled",
+          canceledAt: now,
+          updatedAt: now
+        });
+        showToast("已設為取消自動續訂（到期前仍維持訂閱權益）");
+        return;
+      }
+
+      if (action === "expire") {
+        const expiredAt = now - 60000;
+        await update(ref(db, `families/${famId}/meta/subscription`), {
+          active: false,
+          status: "expired",
+          autoRenew: false,
+          expiresAt: expiredAt,
+          updatedAt: now
+        });
+        showToast("已將此家庭訂閱設為立即到期（可回前台測試降級行為）");
+        return;
+      }
+
+      if (action === "clear") {
+        if (!confirm(`確定要清除家庭「${fam.meta?.name || famId}」的訂閱資料與贈幣領取紀錄嗎？`)) return;
+        const updates = {};
+        updates[`families/${famId}/meta/subscription`] = null;
+        updates[`families/${famId}/shop/subCoinGrants`] = null;
+        await update(ref(db), updates);
+        showToast("已清除訂閱資料，恢復為未訂閱狀態");
+      }
+    }
 
     function getUserFamilyIds(u) {
       const setIds = new Set();
@@ -1541,6 +1689,7 @@
         const membersMap = fam.members || {};
         const memberUids = Object.keys(membersMap).filter((uid) => membersMap[uid] && membersMap[uid]?.role !== "archived_owner");
         const sizeStr = formatBytes(getByteSize(fam));
+        const subInfo = getAdminSubInfo(fam);
 
         const card = document.createElement("div");
         card.className = "family-card";
@@ -1552,6 +1701,7 @@
                 <span class="mono">${escapeHTML(famId)}</span>
                 <span class="badge badge-blue">邀請碼：${escapeHTML(inviteCode)}</span>
                 <span class="badge badge-green">${sizeStr}</span>
+                <span class="badge ${subInfo.cls}">${escapeHTML(subInfo.label)}</span>
               </div>
               <div class="family-meta">
                 <span>👶 寶貝：${kidsCount}</span>
@@ -1565,6 +1715,17 @@
               <button class="btn btn-secondary btn-sm" data-act="reset-code">重設邀請碼</button>
               <button class="btn btn-primary btn-sm" data-act="export">匯出備份</button>
               <button class="btn btn-danger btn-sm" data-act="delete">刪除家庭</button>
+            </div>
+          </div>
+          <div class="sub-admin-bar ${subInfo.barCls}">
+            <div style="color:#374151; font-weight:700;">${escapeHTML(subInfo.detail)}</div>
+            <div class="family-actions">
+              <button type="button" class="btn btn-success btn-sm" data-sub-act="month">開通月訂</button>
+              <button type="button" class="btn btn-primary btn-sm" data-sub-act="year">開通年訂</button>
+              ${subInfo.state === "active" ? `<button type="button" class="btn btn-secondary btn-sm" data-sub-act="back1m">前移1月(測補幣)</button>` : ""}
+              ${subInfo.state === "active" ? `<button type="button" class="btn btn-warn btn-sm" data-sub-act="cancel">取消續訂</button>` : ""}
+              ${subInfo.state === "active" ? `<button type="button" class="btn btn-danger btn-sm" data-sub-act="expire">模擬到期</button>` : ""}
+              ${subInfo.state !== "none" ? `<button type="button" class="btn btn-secondary btn-sm" data-sub-act="clear">清除訂閱</button>` : ""}
             </div>
           </div>
           <div style="font-size:12px; font-weight:700; color:#374151;">已綁定成員：</div>
@@ -1655,6 +1816,18 @@
             } catch (err) {
               btn.disabled = false;
               showToast(`移出失敗：${err.message}`);
+            }
+          };
+        });
+        card.querySelectorAll("[data-sub-act]").forEach((btn) => {
+          btn.onclick = async () => {
+            btn.disabled = true;
+            try {
+              await adminUpdateFamilySubscription(famId, btn.dataset.subAct);
+            } catch (err) {
+              showToast(`訂閱設定失敗：${err.message}`);
+            } finally {
+              btn.disabled = false;
             }
           };
         });
