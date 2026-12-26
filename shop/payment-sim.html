@@ -553,28 +553,9 @@
             return;
           }
 
-          let grantedCoins = 0;
           await runTransaction(ref(db, `families/${o.familyId}/shop`), (current) => {
             const shopData = (current && typeof current === "object") ? current : {};
             if (!shopData.ledger) shopData.ledger = {};
-            if (!shopData.wallets) shopData.wallets = {};
-            if (!shopData.subCoinGrants) shopData.subCoinGrants = {};
-
-            if (!isScheduledUpgrade) {
-              const grantKey = `${termId}_m0`;
-              if (monthlyCoins > 0 && !shopData.subCoinGrants[grantKey]) {
-                const prevBal = Math.max(0, Math.floor(Number(shopData.wallets[uid]?.balance) || 0));
-                shopData.wallets[uid] = { balance: prevBal + monthlyCoins, updatedAt: now };
-                shopData.subCoinGrants[grantKey] = {
-                  coins: monthlyCoins,
-                  planId,
-                  cycleIndex: 0,
-                  grantedAt: now
-                };
-                grantedCoins = monthlyCoins;
-              }
-            }
-
             shopData.ledger[txId] = {
               id: txId,
               type: "item_buy_twd",
@@ -588,21 +569,6 @@
               orderNo: payState.orderNo,
               timestamp: now
             };
-            if (grantedCoins > 0) {
-              const bonusTxId = `tx_${now}_sub_${Math.random().toString(36).slice(2, 6)}`;
-              shopData.ledger[bonusTxId] = {
-                id: bonusTxId,
-                type: "coin_topup",
-                uid,
-                buyerName,
-                itemName: `${planName}每月贈幣（第 1/${months} 期）`,
-                coinsDelta: grantedCoins,
-                amountTwd: 0,
-                paymentProvider: "subscription_bonus",
-                orderNo: payState.orderNo,
-                timestamp: now
-              };
-            }
             return shopData;
           });
 
@@ -613,7 +579,7 @@
           document.getElementById("res-title").textContent = isScheduledUpgrade ? "升級年訂閱完成！" : "訂閱完成！";
           document.getElementById("res-desc").textContent = isScheduledUpgrade
             ? `單號 ${payState.orderNo} 已入帳！原月訂閱到期後將不再扣款，新的年訂閱將於 ${formatDateYMD(upgradeStartsAt)} 開始計算（至 ${formatDateYMD(newExpiresAt)}）。`
-            : `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}${grantedCoins > 0 ? `，並已發放本期贈幣 ${grantedCoins} 枚` : ""}。`;
+            : `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}，本期贈幣將自動入帳。`;
           const doneBtn = document.getElementById("btn-res-done");
           doneBtn.className = "btn btn-success";
           doneBtn.textContent = "返回商店使用";
