@@ -184,6 +184,7 @@
     .badge-green { background: var(--success-soft); color: var(--success); }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
     .badge-red { background: var(--danger-soft); color: var(--danger); }
+    .badge-gray { background: #e5e7eb; color: #4b5563; }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -773,11 +774,16 @@
             </div>
 
             <div class="form-row" style="align-items:center;">
-              <label style="font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <div class="form-field" style="max-width:260px;">
+                <label for="sh-status">上架狀態（寫入資料庫）</label>
+                <select id="sh-status" class="select">
+                  <option value="draft">未上架（僅管理員沙盒可見）</option>
+                  <option value="published">已上架（商店顯示並販售）</option>
+                  <option value="delisted">已下架（商店隱藏，已購家庭仍可用）</option>
+                </select>
+              </div>
+              <label style="font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding-bottom:8px;">
                 <input type="checkbox" id="sh-free" /> 設為免費商品（售價歸 0）
-              </label>
-              <label style="font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                <input type="checkbox" id="sh-enabled" checked /> 上架啟用
               </label>
             </div>
 
@@ -2541,6 +2547,18 @@
     function getShopCoinRate() {
       return Math.max(1, Math.floor(Number(state.shopCatalog?.coinRateTwd) || 5));
     }
+    function getAdminShopItemStatus(item) {
+      const raw = typeof item?.status === "string" ? item.status.trim().toLowerCase() : "";
+      if (raw === "draft" || raw === "published" || raw === "delisted") return raw;
+      if (item?.enabled === false) return "delisted";
+      return "published";
+    }
+
+    function getAdminShopStatusMeta(status) {
+      if (status === "published") return { text: "已上架", cls: "badge-green" };
+      if (status === "delisted") return { text: "已下架", cls: "badge-red" };
+      return { text: "未上架", cls: "badge-gray" };
+    }
 
     function compressShopImageFile(file, { allowGif = false } = {}) {
       return new Promise((resolve, reject) => {
@@ -2619,7 +2637,7 @@
       document.getElementById("sh-price-twd").value = String(10 * rate);
       document.getElementById("sh-order").value = String(Object.keys(state.shopCatalog?.[state.shopSubTab] || {}).length + 1);
       document.getElementById("sh-free").checked = false;
-      document.getElementById("sh-enabled").checked = true;
+      document.getElementById("sh-status").value = "draft";
       document.getElementById("sh-img-file").value = "";
       document.getElementById("sh-img-url").value = "";
       document.getElementById("sh-img-preview").innerHTML = "無圖";
@@ -2719,6 +2737,8 @@
           const isFree = Boolean(item.free === true || (Number(item.priceCoins) === 0 && Number(item.priceTwd || 0) === 0));
           const coins = isFree ? 0 : Math.max(0, Math.floor(Number(item.priceCoins) || 0));
           const twd = isFree ? 0 : Math.max(0, Math.floor(Number(item.priceTwd) || coins * rate));
+          const itemStatus = getAdminShopItemStatus(item);
+          const statusMeta = getAdminShopStatusMeta(itemStatus);
           const directUrl = item.imageUrl || item.thumbnailUrl || "";
           const mediaKey = `${cat}:${item.id}`;
           let thumbSrc = directUrl;
@@ -2743,7 +2763,7 @@
                     <strong style="font-size:15px;">${escapeHTML(item.name || item.id)}</strong>
                     <span class="mono">${escapeHTML(item.id)}</span>
                     ${isFree ? `<span class="badge badge-blue">免費</span>` : `<span class="badge badge-warn">${coins} 枚 / NT$${twd}</span>`}
-                    <span class="badge ${item.enabled === false ? "badge-red" : "badge-green"}">${item.enabled === false ? "已下架" : "上架中"}</span>
+                    <span class="badge ${statusMeta.cls}">${statusMeta.text}</span>
                   </div>
                   <div class="family-meta">
                     <span>SKU：<span class="mono">${escapeHTML(item.sku || "-")}</span></span>
@@ -2752,8 +2772,12 @@
                 </div>
               </div>
               <div class="family-actions">
+                <select class="select" data-act="status-select" style="width:auto; padding:5px 8px; font-size:12px; font-weight:700;">
+                  <option value="draft" ${itemStatus === "draft" ? "selected" : ""}>未上架</option>
+                  <option value="published" ${itemStatus === "published" ? "selected" : ""}>已上架</option>
+                  <option value="delisted" ${itemStatus === "delisted" ? "selected" : ""}>已下架</option>
+                </select>
                 <button class="btn btn-primary btn-sm" data-act="edit">編輯</button>
-                <button class="btn btn-secondary btn-sm" data-act="toggle">${item.enabled === false ? "上架" : "下架"}</button>
                 <button class="btn btn-danger btn-sm" data-act="del">刪除</button>
               </div>
             </div>
@@ -2821,7 +2845,7 @@
             document.getElementById("sh-price-twd").value = String(item.priceTwd ?? 0);
             document.getElementById("sh-order").value = String(item.order ?? 1);
             document.getElementById("sh-free").checked = Boolean(item.free);
-            document.getElementById("sh-enabled").checked = item.enabled !== false;
+            document.getElementById("sh-status").value = getAdminShopItemStatus(item);
             document.getElementById("sh-img-url").value = item.imageUrl || "";
             document.getElementById("sh-img-file").value = "";
             const existingImg = item.imageUrl || state.shopMediaCache[`${cat}:${item.id}`] || "";
@@ -2832,11 +2856,36 @@
           window.scrollTo({ top: 0, behavior: "smooth" });
         };
 
-        card.querySelector('[data-act="toggle"]').onclick = async () => {
-          const nextEnabled = item.enabled === false;
-          await set(ref(db, `config/shopCatalog/${cat}/${item.id}/enabled`), nextEnabled);
-          showToast(nextEnabled ? `已上架：${item.name}` : `已下架：${item.name}`);
-        };
+        const toggleBtn = card.querySelector('[data-act="toggle"]');
+        if (toggleBtn) {
+          toggleBtn.onclick = async () => {
+            const nextEnabled = item.enabled === false;
+            await set(ref(db, `config/shopCatalog/${cat}/${item.id}/enabled`), nextEnabled);
+            showToast(nextEnabled ? `已上架：${item.name}` : `已下架：${item.name}`);
+          };
+        }
+
+        const statusSel = card.querySelector('[data-act="status-select"]');
+        if (statusSel) {
+          statusSel.onchange = async () => {
+            const nextStatus = statusSel.value;
+            const nextMeta = getAdminShopStatusMeta(nextStatus);
+            statusSel.disabled = true;
+            try {
+              await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
+                status: nextStatus,
+                enabled: nextStatus === "published",
+                updatedAt: Date.now()
+              });
+              showToast(`已將「${item.name || item.id}」切換為：${nextMeta.text}`);
+            } catch (err) {
+              statusSel.value = getAdminShopItemStatus(item);
+              showToast(`狀態更新失敗：${err.message}`);
+            } finally {
+              statusSel.disabled = false;
+            }
+          };
+        }
 
         card.querySelector('[data-act="del"]').onclick = async () => {
           if (!confirm(`確定要刪除商品「${item.name || item.id}」嗎？（已購買家庭的紀錄會保留，但商店不再顯示）`)) return;
@@ -2913,7 +2962,9 @@
       const now = Date.now();
       state.themes.forEach((th, idx) => {
         if (!th || !th.id) return;
+        const hasPrev = Boolean(existing[th.id]);
         const prev = existing[th.id] || {};
+        const nextStatus = hasPrev ? getAdminShopItemStatus(prev) : "draft";
         updates[`config/shopCatalog/themes/${th.id}`] = {
           id: th.id,
           sku: prev.sku || `bs_theme_${th.id}`,
@@ -2926,14 +2977,15 @@
           mediaVer: Number(prev.mediaVer) || 0,
           imageUrl: prev.imageUrl || "",
           order: prev.order !== undefined ? Number(prev.order) : (idx + 1),
-          enabled: prev.enabled !== undefined ? Boolean(prev.enabled) : true,
+          status: nextStatus,
+          enabled: nextStatus === "published",
           updatedAt: now
         };
       });
       await update(ref(db), updates);
       state.shopSubTab = "themes";
       renderShopSection();
-      showToast(`已同步 ${state.themes.length} 個主題至商店目錄，可直接調整售價`);
+      showToast(`已同步 ${state.themes.length} 個主題至商店目錄（新匯入預設為未上架，測試完再切換上架）`);
     };
 
     document.getElementById("btn-shop-save-item").onclick = async () => {
@@ -2947,7 +2999,8 @@
       const priceCoins = free ? 0 : Math.max(0, Math.floor(Number(document.getElementById("sh-price-coins").value) || 0));
       const priceTwd = free ? 0 : Math.max(0, Math.floor(Number(document.getElementById("sh-price-twd").value) || 0));
       const order = Math.floor(Number(document.getElementById("sh-order").value) || 1);
-      const enabled = document.getElementById("sh-enabled").checked;
+      const status = document.getElementById("sh-status").value || "draft";
+      const enabled = status === "published";
       const imageUrl = document.getElementById("sh-img-url").value.trim();
 
       if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return showToast("商品 ID 僅允許英數字、底線與連字號");
@@ -2965,6 +3018,7 @@
         priceTwd,
         free: free || (priceCoins === 0 && priceTwd === 0),
         order,
+        status,
         enabled,
         mediaVer,
         imageUrl,

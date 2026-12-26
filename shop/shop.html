@@ -354,6 +354,11 @@
       color: #dc2626;
       border: 1px solid #fecaca;
     }
+    .status-tag.delisted {
+      background: #f3f4f6;
+      color: #6b7280;
+      border: 1px solid #d1d5db;
+    }
 
     .item-desc {
       font-size: 12px;
@@ -366,8 +371,9 @@
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
+      align-items: stretch;
+      gap: 6px;
+      min-width: 82px;
     }
 
     /* 圖章與頭框（雙欄卡片） */
@@ -585,6 +591,13 @@
     .btn-secondary {
       background: #e5e7eb;
       color: #374151;
+    }
+    .btn-trial {
+      background: #eff6ff;
+      color: var(--theme-color);
+      border: 1.5px solid var(--theme-color);
+      padding: 6px 12px;
+      font-size: 12px;
     }
 
     .reset-strip {
@@ -961,19 +974,33 @@
       return Boolean(item && (item.free === true || (getItemPriceCoins(item) === 0 && getItemPriceTwd(item) === 0)));
     }
 
-    function isItemOwned(category, item) {
-      if (!item || !item.id) return false;
-      if (isItemFree(item)) return true;
-      return Boolean(shopState.owned?.[category]?.[item.id]);
+    function getItemStatus(item) {
+      const raw = typeof item?.status === "string" ? item.status.trim().toLowerCase() : "";
+      if (raw === "draft" || raw === "published" || raw === "delisted") return raw;
+      if (item?.enabled === false) return "delisted";
+      return "published";
     }
 
-    function toSortedList(rawGroup) {
+    function isItemOwned(category, item) {
+      if (!item || !item.id) return false;
+      if (shopState.owned?.[category]?.[item.id]) return true;
+      if (getItemStatus(item) === "published" && isItemFree(item)) return true;
+      return false;
+    }
+
+    function toSortedList(rawGroup, category = "") {
       if (!rawGroup) return [];
       const arr = Array.isArray(rawGroup)
         ? rawGroup.filter(Boolean)
         : Object.entries(rawGroup).map(([k, v]) => (v && typeof v === "object" ? { id: k, ...v } : null)).filter(Boolean);
       return arr
-        .filter((it) => it.enabled !== false)
+        .filter((it) => {
+          if (!category || category === "coinPacks") return it.enabled !== false;
+          const st = getItemStatus(it);
+          if (st === "draft") return false;
+          if (st === "delisted") return Boolean(shopState.owned?.[category]?.[it.id]);
+          return true;
+        })
         .sort((a, b) => {
           const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 9999;
           const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 9999;
@@ -1071,10 +1098,10 @@
     }
 
     function renderThemesTab(pendingMedia) {
-      const catalogThemes = toSortedList(shopState.catalog?.themes);
+      const catalogThemes = toSortedList(shopState.catalog?.themes, "themes");
       const catalogMap = new Map(catalogThemes.map((t) => [t.id, t]));
 
-      // 將現有免費主題清單合併進來，確保尚未在 RTDB 上架前也能無痛切換既有主題
+      // 將主程式過濾後的可見主題清單合併進來
       const merged = [...catalogThemes];
       (shopState.themeCatalog || []).forEach((t) => {
         if (t && t.id && !catalogMap.has(t.id)) {
@@ -1085,6 +1112,7 @@
             free: true,
             priceCoins: 0,
             priceTwd: 0,
+            status: "published",
             preview: Array.isArray(t.preview) ? t.preview : []
           });
         }
@@ -1118,6 +1146,7 @@
       const cardsHTML = merged.map((item) => {
         const owned = isItemOwned("themes", item);
         const equipped = shopState.equipped.themeId === item.id;
+        const isDelisted = getItemStatus(item) === "delisted";
         const imgUrl = resolveItemMedia("themes", item, pendingMedia);
         const swatches = Array.isArray(item.preview) && item.preview.length > 0
           ? item.preview.slice(0, 4)
@@ -1127,11 +1156,18 @@
           ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
           : `<div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>`;
 
-        const tagHTML = equipped
-          ? `<span class="status-tag equipped">使用中</span>`
-          : (isItemFree(item)
-              ? `<span class="status-tag free">免費</span>`
-              : (owned ? `<span class="status-tag owned">已擁有</span>` : ""));
+        const tagHTML = [
+          equipped
+            ? `<span class="status-tag equipped">使用中</span>`
+            : (isItemFree(item) && !isDelisted
+                ? `<span class="status-tag free">免費</span>`
+                : (owned ? `<span class="status-tag owned">已擁有</span>` : "")),
+          isDelisted ? `<span class="status-tag delisted">已下架</span>` : ""
+        ].join("");
+
+        const trialBtnHTML = !equipped
+          ? `<button type="button" class="action-btn btn-trial" data-act="trial" data-cat="themes" data-id="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name || item.id)}">試用</button>`
+          : "";
 
         return `
           <div class="theme-card ${equipped ? "is-equipped" : ""}">
@@ -1145,6 +1181,7 @@
             </div>
             <div class="theme-action-col">
               ${buildPurchaseBtnHTML("themes", item)}
+              ${trialBtnHTML}
             </div>
           </div>`;
       }).join("");
@@ -1158,7 +1195,7 @@
     }
 
     function renderStampsTab(pendingMedia) {
-      const items = toSortedList(shopState.catalog?.stamps);
+      const items = toSortedList(shopState.catalog?.stamps, "stamps");
       const usingShopStamp = shopState.equipped.stampMode === "shop" && Boolean(shopState.equipped.shopStampId);
       const resetStrip = usingShopStamp ? `
         <div class="reset-strip">
@@ -1201,7 +1238,7 @@
     }
 
     function renderFramesTab(pendingMedia) {
-      const items = toSortedList(shopState.catalog?.frames);
+      const items = toSortedList(shopState.catalog?.frames, "frames");
       const usingShopFrame = Boolean(shopState.equipped.frameId);
       const resetStrip = usingShopFrame ? `
         <div class="reset-strip">
@@ -1329,13 +1366,14 @@
     }
 
     function findCatalogItem(category, itemId) {
-      const list = toSortedList(shopState.catalog?.[category]);
+      const list = toSortedList(shopState.catalog?.[category], category);
       return list.find((it) => it.id === itemId) || null;
     }
 
     function openPurchaseConfirmModal(category, itemId) {
       const item = findCatalogItem(category, itemId);
       if (!item) return;
+      if (getItemStatus(item) !== "published") return;
 
       const payMethod = shopState.priceMode;
       const priceCoins = getItemPriceCoins(item);
@@ -1539,6 +1577,8 @@
 
       if (act === "equip") {
         postToHost({ type: "SHOP_EQUIP", category: cat, itemId: id || null });
+      } else if (act === "trial") {
+        postToHost({ type: "SHOP_TRIAL_THEME", themeId: id, themeName: btn.dataset.name || id });
       } else if (act === "buy") {
         openPurchaseConfirmModal(cat, id);
       } else if (act === "buy-pack") {
