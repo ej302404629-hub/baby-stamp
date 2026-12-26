@@ -1464,12 +1464,12 @@
                  <div>${sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。"}</div>`
               : `<div>目前僅支援 1 位寶貝可蓋新章；升級訂閱立即解鎖最多 5 位寶貝、GIF 動態頭像、自訂頭框、自訂圖章與節日限定主題。</div>`}
           </div>
-          ${sub.isPaidActive ? `
+          ${sub.isPaidActive ? ((shopState.isOwner || shopState.isAdmin) ? `
             <div style="margin-top:10px; display:flex; gap:8px;">
               ${sub.autoRenew
                 ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub">取消訂閱（到期才降級）</button>`
                 : `<button type="button" class="action-btn btn-equip block" data-act="resume-sub">恢復自動續訂</button>`}
-            </div>` : ""}
+            </div>` : `<div style="margin-top:8px; font-size:11px; color:var(--text-sub);">僅限家庭擁有者可管理或取消續訂</div>`) : ""}
         </div>`;
 
       const monthly = plans.monthly;

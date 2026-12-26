@@ -5202,6 +5202,10 @@
 
     async function cancelFamilySubscription() {
       if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
+      if (!isFamilyOwner(FAMILY_KEY) && !isAdminUser()) {
+        showToast("僅限家庭擁有者可管理訂閱狀態");
+        return { ok: false };
+      }
       const curInfo = getSubscriptionInfo();
       if (!curInfo.isPaidActive) {
         showToast("目前沒有進行中的付費訂閱");
@@ -5212,44 +5216,58 @@
         return { ok: true };
       }
       const now = Date.now();
-      await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
-        autoRenew: false,
-        status: "canceled",
-        canceledAt: now,
-        updatedAt: now
-      });
-      if (state.dbData.meta?.subscription) {
-        state.dbData.meta.subscription.autoRenew = false;
-        state.dbData.meta.subscription.status = "canceled";
-        state.dbData.meta.subscription.canceledAt = now;
+      try {
+        await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
+          autoRenew: false,
+          status: "canceled",
+          canceledAt: now,
+          updatedAt: now
+        });
+        if (state.dbData.meta?.subscription) {
+          state.dbData.meta.subscription.autoRenew = false;
+          state.dbData.meta.subscription.status = "canceled";
+          state.dbData.meta.subscription.canceledAt = now;
+        }
+        showToast(`已取消自動續訂，訂閱權益將保留至 ${formatDateYMDFromTs(curInfo.expiresAt)}`);
+        renderAll();
+        return { ok: true };
+      } catch (err) {
+        showToast(`取消訂閱失敗：${err?.message || "權限不足或網路異常"}`);
+        return { ok: false };
       }
-      showToast(`已取消自動續訂，訂閱權益將保留至 ${formatDateYMDFromTs(curInfo.expiresAt)}`);
-      renderAll();
-      return { ok: true };
     }
 
     async function resumeFamilySubscription() {
       if (!FAMILY_KEY || !ROOT_PATH) return { ok: false };
+      if (!isFamilyOwner(FAMILY_KEY) && !isAdminUser()) {
+        showToast("僅限家庭擁有者可管理訂閱狀態");
+        return { ok: false };
+      }
       const curInfo = getSubscriptionInfo();
       if (!curInfo.isPaidActive) {
         showToast("訂閱已到期，請重新選擇方案訂閱");
         return { ok: false };
       }
       const now = Date.now();
-      await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
-        autoRenew: true,
-        status: "active",
-        canceledAt: null,
-        updatedAt: now
-      });
-      if (state.dbData.meta?.subscription) {
-        state.dbData.meta.subscription.autoRenew = true;
-        state.dbData.meta.subscription.status = "active";
-        state.dbData.meta.subscription.canceledAt = null;
+      try {
+        await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
+          autoRenew: true,
+          status: "active",
+          canceledAt: null,
+          updatedAt: now
+        });
+        if (state.dbData.meta?.subscription) {
+          state.dbData.meta.subscription.autoRenew = true;
+          state.dbData.meta.subscription.status = "active";
+          state.dbData.meta.subscription.canceledAt = null;
+        }
+        showToast("已恢復自動續訂！");
+        renderAll();
+        return { ok: true };
+      } catch (err) {
+        showToast(`恢復續訂失敗：${err?.message || "權限不足或網路異常"}`);
+        return { ok: false };
       }
-      showToast("已恢復自動續訂！");
-      renderAll();
-      return { ok: true };
     }
 
     function getSubLockBadgeHTML() {
