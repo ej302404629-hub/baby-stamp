@@ -138,18 +138,32 @@
     .coin-pill:active { transform: scale(0.96); }
 
     .coin-icon {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #fde047, #f59e0b);
-      border: 1.5px solid #d97706;
-      color: #78350f;
-      font-size: 11px;
-      font-weight: 900;
+      width: 24px;
+      height: 24px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(180, 83, 9, 0.32));
+    }
+    .coin-icon svg,
+    .coin-inline-icon svg,
+    .coin-pack-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+    .coin-inline-icon {
+      width: 17px;
+      height: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: -3px;
+      margin-right: 4px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 1.5px rgba(120, 53, 15, 0.35));
     }
 
     .coin-balance-num {
@@ -532,25 +546,29 @@
     }
 
     .coin-pack-emblem {
-      width: 50px;
-      height: 50px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #fef08a, #f59e0b);
-      border: 2px solid #d97706;
-      color: #78350f;
-      font-size: 18px;
-      font-weight: 900;
+      width: 54px;
+      height: 54px;
+      position: relative;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      line-height: 1.05;
+      filter: drop-shadow(0 3px 6px rgba(180, 83, 9, 0.28));
     }
 
-    .coin-pack-emblem small {
-      font-size: 10px;
-      font-weight: 800;
+    .coin-pack-count-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -3px;
+      background: #78350f;
+      color: #fef08a;
+      border: 1.5px solid #fde047;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.25;
+      box-shadow: 0 2px 4px rgba(120, 53, 15, 0.3);
     }
 
     .coin-pack-meta {
@@ -924,6 +942,66 @@
   </style>
 </head>
 <body>
+  <!-- 共用 3D 黃金大拇指比讚金幣圖示定義 -->
+  <svg aria-hidden="true" style="position:absolute; width:0; height:0; overflow:hidden;">
+    <defs>
+      <linearGradient id="coinSideGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fff59d" />
+        <stop offset="22%" stop-color="#fde047" />
+        <stop offset="58%" stop-color="#f59e0b" />
+        <stop offset="88%" stop-color="#d97706" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+      <linearGradient id="coinRimGrad" x1="15%" y1="8%" x2="88%" y2="92%">
+        <stop offset="0%" stop-color="#fef9c3" />
+        <stop offset="28%" stop-color="#fde047" />
+        <stop offset="72%" stop-color="#facc15" />
+        <stop offset="100%" stop-color="#f59e0b" />
+      </linearGradient>
+      <linearGradient id="coinInnerGrad" x1="18%" y1="12%" x2="86%" y2="90%">
+        <stop offset="0%" stop-color="#d97706" />
+        <stop offset="32%" stop-color="#f59e0b" />
+        <stop offset="72%" stop-color="#fbbf24" />
+        <stop offset="100%" stop-color="#fde047" />
+      </linearGradient>
+      <linearGradient id="coinEmbossGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+        <stop offset="0%" stop-color="#fef9c3" />
+        <stop offset="45%" stop-color="#fde047" />
+        <stop offset="100%" stop-color="#facc15" />
+      </linearGradient>
+      <symbol id="thumb-coin-symbol" viewBox="0 0 100 100">
+        <!-- 3D 側邊厚度外殼 -->
+        <path d="M 44 7 L 56 7 A 37 43 0 0 1 56 93 L 44 93 A 37 43 0 0 0 44 7 Z" fill="url(#coinSideGrad)" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round" />
+        <!-- 側邊右上高光 -->
+        <path d="M 52 10 A 35 41 0 0 1 83 34" fill="none" stroke="#fffbeb" stroke-width="3" stroke-linecap="round" opacity="0.6" />
+        <!-- 正面凸起外金邊 -->
+        <ellipse cx="44" cy="50" rx="37" ry="43" fill="url(#coinRimGrad)" stroke="#d97706" stroke-width="1.8" />
+        <!-- 外金邊左上高光 -->
+        <path d="M 15 34 A 34 40 0 0 1 46 10" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.72" />
+        <!-- 正面內凹圓面 -->
+        <ellipse cx="44" cy="50" rx="29.5" ry="34.5" fill="url(#coinInnerGrad)" stroke="#c2410c" stroke-width="1.4" stroke-opacity="0.45" />
+        <!-- 內凹上緣陰影弧線 -->
+        <path d="M 18 42 A 28 33 0 0 1 58 20" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" opacity="0.55" />
+        <!-- 內凹右下反光弧線 -->
+        <path d="M 34 82 A 28 33 0 0 0 70 60" fill="none" stroke="#fef9c3" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+        <!-- 中央浮雕：大拇指比讚（依 logo 圓潤比例設計） -->
+        <g transform="translate(44, 50) scale(0.86, 1) rotate(-4) translate(-50, -50)">
+          <!-- 浮雕右下立體投影 -->
+          <g transform="translate(2.6, 2.8)" fill="#b45309" opacity="0.62">
+            <rect x="23" y="45" width="12.5" height="27.5" rx="4.8" />
+            <path d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
+          </g>
+          <!-- 浮雕亮金本體 -->
+          <g fill="url(#coinEmbossGrad)" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round">
+            <rect x="23" y="45" width="12.5" height="27.5" rx="4.8" />
+            <path d="M 38.5 46 C 42.5 43, 46.5 36, 49.5 27.5 C 51.2 22.8, 56 22, 59 24.8 C 61.5 27.2, 60.5 33, 58.2 39 L 69.5 39 C 74.5 39, 77 43, 75 46.8 C 78.2 48.2, 78.5 52.8, 75.5 55.2 C 77.8 57, 77.5 61.5, 74.2 63.4 C 76 66, 74 71, 69 71.5 L 43.5 71.5 C 40 71.5, 38.5 69.5, 38.5 66.5 Z" />
+          </g>
+          <!-- 浮雕左上亮邊高光 -->
+          <path d="M 26.5 49 V 65 M 44 43 C 47 39, 50 33, 52.5 27.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
   <div class="shop-shell">
     <header class="shop-header">
       <div class="header-top-row">
@@ -936,7 +1014,7 @@
 
       <div class="wallet-bar">
         <button type="button" class="coin-pill" id="btn-open-ledger" title="點擊查看金幣購買明細">
-          <span class="coin-icon">幣</span>
+          <span class="coin-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#thumb-coin-symbol" /></svg></span>
           <span class="coin-balance-num" id="coin-balance-num">0</span>
           <span>枚</span>
           <span class="pool-badge" id="pool-mode-badge">共用</span>
@@ -1194,7 +1272,7 @@
         return `<button type="button" class="action-btn btn-buy-twd${blockCls}" data-act="buy" data-cat="${category}" data-id="${escapeHTML(item.id)}">NT$ ${twd}</button>`;
       }
       const coins = getItemPriceCoins(item);
-      return `<button type="button" class="action-btn btn-buy-coin${blockCls}" data-act="buy" data-cat="${category}" data-id="${escapeHTML(item.id)}">${coins} 枚金幣</button>`;
+      return `<button type="button" class="action-btn btn-buy-coin${blockCls}" data-act="buy" data-cat="${category}" data-id="${escapeHTML(item.id)}"><span class="coin-inline-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#thumb-coin-symbol" /></svg></span>${coins} 枚</button>`;
     }
 
     function renderThemesTab(pendingMedia) {
@@ -1404,8 +1482,8 @@
           <div class="coin-pack-card">
             <div class="coin-pack-left">
               <div class="coin-pack-emblem">
-                <span>${total}</span>
-                <small>枚</small>
+                <svg class="coin-pack-svg" viewBox="0 0 100 100" aria-hidden="true"><use href="#thumb-coin-symbol" /></svg>
+                <span class="coin-pack-count-badge">${total}</span>
               </div>
               <div class="coin-pack-meta">
                 <div class="item-name-row" style="margin-bottom:2px;">
