@@ -2692,6 +2692,12 @@
       inset: 0;
       z-index: 150;
       pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px 20px;
       opacity: 1;
       transition: opacity 0.28s ease;
     }
@@ -2699,13 +2705,9 @@
       opacity: 0;
     }
     .welcome-avatar-fly {
-      position: fixed;
-      left: 50%;
-      top: 50%;
       width: 140px;
       height: 140px;
-      margin-left: -70px;
-      margin-top: -70px;
+      flex-shrink: 0;
       border-radius: 50%;
       overflow: hidden;
       display: flex;
@@ -2714,10 +2716,6 @@
       will-change: transform, opacity;
     }
     .welcome-greeting {
-      position: fixed;
-      left: 50%;
-      bottom: calc(50% + 86px);
-      transform: translate(-50%, 12px);
       width: min(460px, calc(100vw - 40px));
       font-size: 28px;
       font-weight: 900;
@@ -2728,12 +2726,13 @@
       overflow-wrap: anywhere;
       text-align: center;
       opacity: 0;
+      transform: translateY(12px);
       transition: opacity 0.4s ease, transform 0.4s ease;
       text-shadow: 0 2px 10px rgba(255, 255, 255, 0.85);
     }
     .welcome-greeting.show {
       opacity: 1;
-      transform: translate(-50%, 0);
+      transform: translateY(0);
     }
     /* 兌換紀錄頁籤：大獎勵與常用獎勵區塊 */
     .reward-goals-section {
@@ -17708,12 +17707,15 @@
         avatarEl.style.opacity = "1";
         avatarEl.style.transform = "translate(0px, 0px) scale(1)";
       } else {
+        avatarEl.style.transition = "none";
+        avatarEl.style.transform = "none";
+        const targetRect = avatarEl.getBoundingClientRect();
         const srcAvatar = document.querySelector(`#guardian-grid .guardian-card[data-gid="${state.currentGuardianId}"] .guardian-avatar`);
         let dx = 0, dy = 0, startScale = 0.45;
         if (srcAvatar) {
           const rect = srcAvatar.getBoundingClientRect();
-          dx = rect.left + rect.width / 2 - window.innerWidth / 2;
-          dy = rect.top + rect.height / 2 - window.innerHeight / 2;
+          dx = rect.left + rect.width / 2 - (targetRect.left + targetRect.width / 2);
+          dy = rect.top + rect.height / 2 - (targetRect.top + targetRect.height / 2);
           startScale = rect.width / 140;
           srcAvatar.style.visibility = "hidden";
           welcomeHiddenAvatar = srcAvatar;
