@@ -17692,7 +17692,7 @@
       const greetingEl = document.getElementById("welcome-greeting");
 
       avatarEl.innerHTML = getGuardianSVG(guardian);
-      greetingEl.textContent = `Hi ${guardian.name}`;
+      greetingEl.innerHTML = `<div>Hi</div><div>${escapeHTML(guardian.name)}</div>`;
       greetingEl.classList.remove("show");
       overlay.classList.remove("hidden", "fade-out");
 
