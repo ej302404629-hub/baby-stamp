@@ -2169,11 +2169,25 @@
     }
 
     /* 自訂圖章視窗與剪裁器 */
+    .modal-box.is-stamp-picker {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-box.is-stamp-picker .modal-title,
+    .modal-box.is-stamp-picker .stamp-subtabs-bar,
+    .modal-box.is-stamp-picker .modal-actions {
+      flex-shrink: 0;
+    }
+    .modal-box.is-stamp-picker .modal-actions {
+      margin-top: 12px;
+    }
     .custom-stamp-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin: 12px 0 16px;
+      margin: 8px 0 10px;
+      padding: 4px 2px;
       min-height: 90px;
     }
     .stamp-subtabs-bar {
@@ -2205,10 +2219,14 @@
       color: var(--theme-btn-text, #fff);
     }
     .stamp-pager-viewport {
+      flex: 1;
+      min-height: 0;
       overflow-x: auto;
+      overflow-y: hidden;
       scroll-snap-type: x mandatory;
       scroll-behavior: smooth;
       display: flex;
+      align-items: flex-start;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
@@ -2216,8 +2234,12 @@
     .stamp-pager-page {
       flex: 0 0 100%;
       width: 100%;
+      max-height: min(456px, 54vh);
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
       scroll-snap-align: start;
-      padding: 0 2px;
+      padding: 2px 4px 8px;
     }
     .stamp-shop-cta {
       text-align: center;
@@ -2230,6 +2252,12 @@
     .stamp-random-btn.is-active {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 4px 14px rgba(245, 158, 11, 0.45);
+    }
+    .custom-stamp-item.random-active-stamp,
+    .preset-stamp-icon.random-active-stamp {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.38), 0 0 12px rgba(251, 191, 36, 0.55);
     }
     .custom-stamp-item {
       width: 100%;
@@ -4865,7 +4893,7 @@
       customStampModalOpen: false,
       customStampEditMode: false,
       customStampEditSelectedIds: new Set(),
-      customStampSubTab: "custom",
+      customStampSubTab: "preset",
       levelFramesModalOpen: false,
       framePreviewModalLvl: null,
       activeModalCleanup: null,
@@ -5641,19 +5669,25 @@
     }
 
 
+    const PRESET_STAMP_MODES = ["avatar", "fingerprint", "heart", "star", "rabbit"];
+
     // === 取得各關主獨立的蓋章模式設定（未設定過預設關主圖示）===
     function getGuardianStampSettings(guardianId = state.currentGuardianId) {
       const allModes = (state.dbData.settings && state.dbData.settings.guardianModes) || {};
       const gSet = allModes[guardianId];
       if (gSet) {
         const rawMode = gSet.stampMode || "avatar";
-        if (rawMode === "custom" && !isSubscriptionActive()) {
+        const rawScope = typeof gSet.randomScope === "string"
+          ? gSet.randomScope.trim()
+          : (gSet.shopStampRandom && gSet.shopStampId ? `shop:${gSet.shopStampId}` : "");
+        if ((rawMode === "custom" || rawScope === "custom") && !isSubscriptionActive()) {
           return {
             stampMode: "avatar",
             selectedCustomStampId: "",
             shopStampId: "",
             shopStampRandom: false,
             shopStampIndex: 1,
+            randomScope: "",
             customStampImage: ""
           };
         }
@@ -5665,6 +5699,7 @@
           shopStampId: gSet.shopStampId || "",
           shopStampRandom: Boolean(gSet.shopStampRandom),
           shopStampIndex: Math.max(1, Math.floor(Number(gSet.shopStampIndex) || 1)),
+          randomScope: rawScope,
           customStampImage: csImg || (isSubscriptionActive() ? (gSet.customStampImage || "") : "")
         };
       }
@@ -5674,7 +5709,59 @@
         shopStampId: "",
         shopStampRandom: false,
         shopStampIndex: 1,
+        randomScope: "",
         customStampImage: ""
+      };
+    }
+
+    function resolveStampForPlacement(gSettings) {
+      const scope = gSettings.randomScope || "";
+      if (scope === "preset") {
+        const pickMode = PRESET_STAMP_MODES[Math.floor(Math.random() * PRESET_STAMP_MODES.length)];
+        return { ok: true, mode: pickMode, customStampId: null, shopStampId: null, shopStampIndex: null };
+      }
+      if (scope === "custom") {
+        if (!isSubscriptionActive()) {
+          return { ok: true, mode: "avatar", customStampId: null, shopStampId: null, shopStampIndex: null };
+        }
+        const activeCustom = Object.values(state.dbData.customStampsMeta || {}).filter((item) => item && !item.hidden);
+        if (activeCustom.length === 0) {
+          return { ok: false, error: "請先到選擇圖章新增自訂圖章" };
+        }
+        const pick = activeCustom[Math.floor(Math.random() * activeCustom.length)];
+        return { ok: true, mode: "custom", customStampId: pick.id, shopStampId: null, shopStampIndex: null };
+      }
+      if (scope.startsWith("shop:")) {
+        const packId = scope.slice(5);
+        const shopItem = packId ? getShopCatalogItem("stamps", packId) : null;
+        if (shopItem && isShopPackItem(shopItem)) {
+          const count = Math.max(1, Math.floor(Number(shopItem.count) || 20));
+          const randIdx = Math.floor(Math.random() * count) + 1;
+          return { ok: true, mode: "shop", customStampId: null, shopStampId: packId, shopStampIndex: randIdx };
+        }
+        return { ok: true, mode: "shop", customStampId: null, shopStampId: packId || null, shopStampIndex: 1 };
+      }
+
+      const mode = gSettings.stampMode || "avatar";
+      const customStampId = gSettings.selectedCustomStampId;
+      const customImg = gSettings.customStampImage;
+      if (mode === "custom" && !customStampId && !customImg) {
+        return { ok: false, error: "請先到設定選擇或上傳自訂圖章" };
+      }
+      if (mode === "shop") {
+        const shopPackItem = gSettings.shopStampId ? getShopCatalogItem("stamps", gSettings.shopStampId) : null;
+        const shopPackCount = shopPackItem && isShopPackItem(shopPackItem) ? Math.max(1, Math.floor(Number(shopPackItem.count) || 20)) : 0;
+        const resolvedShopIndex = shopPackCount > 0
+          ? Math.max(1, Math.min(shopPackCount, gSettings.shopStampIndex || 1))
+          : null;
+        return { ok: true, mode: "shop", customStampId: null, shopStampId: gSettings.shopStampId || null, shopStampIndex: resolvedShopIndex };
+      }
+      return {
+        ok: true,
+        mode,
+        customStampId: mode === "custom" ? (customStampId || null) : null,
+        shopStampId: null,
+        shopStampIndex: null
       };
     }
 
@@ -9357,11 +9444,13 @@
           if (itemId) {
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "shop";
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = itemId;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/randomScope`] = null;
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampRandom`] = false;
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampIndex`] = 1;
           } else {
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "avatar";
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/randomScope`] = null;
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampRandom`] = false;
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampIndex`] = null;
           }
@@ -9872,7 +9961,7 @@
       if (stampPreviewEl) {
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
         const shopStampMediaLen = gSettings.shopStampId ? (state.shopMediaCache[`stamps:${gSettings.shopStampId}`]?.image?.length || 0) : 0;
-        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.shopStampId || ""}|${gSettings.shopStampRandom ? 1 : 0}|${gSettings.shopStampIndex || 1}|${shopStampMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
+        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.shopStampId || ""}|${gSettings.randomScope || ""}|${gSettings.shopStampRandom ? 1 : 0}|${gSettings.shopStampIndex || 1}|${shopStampMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
         if (stampPreviewEl.dataset.renderKey !== stampKey) {
           stampPreviewEl.dataset.renderKey = stampKey;
           stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
@@ -11317,11 +11406,9 @@
           return;
         }
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
-        const mode = gSettings.stampMode;
-        const customStampId = gSettings.selectedCustomStampId;
-        const customImg = gSettings.customStampImage;
-        if (mode === "custom" && !customStampId && !customImg) {
-          showToast("請先到設定選擇或上傳自訂圖章");
+        const placed = resolveStampForPlacement(gSettings);
+        if (!placed.ok) {
+          showToast(placed.error);
           return;
         }
         const beforeStats = getKidLevelAndTotal(state.currentKidId);
@@ -11332,11 +11419,6 @@
         handleStampClick._pendingKey = pendingKey;
         handleStampClick._pendingAt = now;
         const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
-        const shopPackItem = (mode === "shop" && gSettings.shopStampId) ? getShopCatalogItem("stamps", gSettings.shopStampId) : null;
-        const shopPackCount = shopPackItem && isShopPackItem(shopPackItem) ? Math.max(1, Math.floor(Number(shopPackItem.count) || 20)) : 0;
-        const resolvedShopIndex = shopPackCount > 0
-          ? (gSettings.shopStampRandom ? (Math.floor(Math.random() * shopPackCount) + 1) : Math.max(1, Math.min(shopPackCount, gSettings.shopStampIndex || 1)))
-          : null;
         const newStamp = {
           id: stampId,
           kidId: state.currentKidId,
@@ -11344,10 +11426,10 @@
           slotIndex,
           date: state.viewDate,
           guardianId: state.currentGuardianId,
-          mode,
-          customStampId: mode === "custom" ? (customStampId || null) : null,
-          shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
-          shopStampIndex: mode === "shop" ? resolvedShopIndex : null,
+          mode: placed.mode,
+          customStampId: placed.customStampId,
+          shopStampId: placed.shopStampId,
+          shopStampIndex: placed.shopStampIndex,
           offsetX,
           offsetY,
           rot,
@@ -13246,25 +13328,18 @@
           return;
         }
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
-        const mode = gSettings.stampMode;
-        const customStampId = gSettings.selectedCustomStampId;
-        const customImg = gSettings.customStampImage;
-        if (mode === "custom" && !customStampId && !customImg) {
-          showToast("請先到設定選擇或上傳自訂圖章");
+        const placed = resolveStampForPlacement(gSettings);
+        if (!placed.ok) {
+          showToast(placed.error);
           return;
         }
         const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
-        const shopPackItem = (mode === "shop" && gSettings.shopStampId) ? getShopCatalogItem("stamps", gSettings.shopStampId) : null;
-        const shopPackCount = shopPackItem && isShopPackItem(shopPackItem) ? Math.max(1, Math.floor(Number(shopPackItem.count) || 20)) : 0;
-        const resolvedShopIndex = shopPackCount > 0
-          ? (gSettings.shopStampRandom ? (Math.floor(Math.random() * shopPackCount) + 1) : Math.max(1, Math.min(shopPackCount, gSettings.shopStampIndex || 1)))
-          : null;
         const newStamp = {
           guardianId: state.currentGuardianId,
-          mode,
-          customStampId: mode === "custom" ? (customStampId || null) : null,
-          shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
-          shopStampIndex: mode === "shop" ? resolvedShopIndex : null,
+          mode: placed.mode,
+          customStampId: placed.customStampId,
+          shopStampId: placed.shopStampId,
+          shopStampIndex: placed.shopStampIndex,
           offsetX,
           offsetY,
           rot,
@@ -14983,6 +15058,7 @@
       state.levelFramesModalOpen = false;
       state.framePreviewModalLvl = null;
       const modalContent = document.getElementById("modal-content");
+      modalContent.classList.remove("is-stamp-picker");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
@@ -14997,6 +15073,7 @@
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
       const modalContent = document.getElementById("modal-content");
+      modalContent.classList.remove("is-stamp-picker");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
@@ -16770,8 +16847,17 @@
       state.customStampEditSelectedIds.clear();
       state.customStampModalOpen = true;
       const gSet = getGuardianStampSettings(state.currentGuardianId);
-      state.customStampSubTab = (gSet.stampMode === "shop" && gSet.shopStampId) ? `shop:${gSet.shopStampId}` : "custom";
+      if (gSet.randomScope) {
+        state.customStampSubTab = gSet.randomScope;
+      } else if (gSet.stampMode === "shop" && gSet.shopStampId) {
+        state.customStampSubTab = `shop:${gSet.shopStampId}`;
+      } else if (gSet.stampMode === "custom") {
+        state.customStampSubTab = "custom";
+      } else {
+        state.customStampSubTab = "preset";
+      }
       const modalContent = document.getElementById("modal-content");
+      modalContent.classList.add("is-stamp-picker");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
@@ -16804,6 +16890,7 @@
       const currentMode = gSettings.stampMode || "avatar";
       const selectedId = gSettings.selectedCustomStampId;
       const selectedImg = gSettings.customStampImage;
+      const randomScope = gSettings.randomScope || "";
       const isEditing = subActive && state.customStampEditMode;
 
       const ownedStampsMap = state.dbData.shop?.owned?.stamps || {};
@@ -16832,6 +16919,7 @@
       const ownedShopStamps = [...paidShopStamps, ...freeShopStamps];
 
       const pages = [
+        { key: "preset", label: "預設圖章" },
         { key: "custom", label: "自訂圖章" },
         ...ownedShopStamps.map((entry) => ({
           key: `shop:${entry.id}`,
@@ -16842,10 +16930,10 @@
       ];
 
       if (isEditing) state.customStampSubTab = "custom";
-      let activeIdx = pages.findIndex((p) => p.key === (state.customStampSubTab || "custom"));
+      let activeIdx = pages.findIndex((p) => p.key === (state.customStampSubTab || "preset"));
       if (activeIdx < 0) {
         activeIdx = 0;
-        state.customStampSubTab = "custom";
+        state.customStampSubTab = "preset";
       }
 
       const box = document.getElementById("modal-content");
@@ -16856,8 +16944,7 @@
         .map((e) => `${e.id}:${e.purchasedAt}:${e.item.count || 1}:${state.shopMediaCache[`stamps:${e.id}`]?.image?.length || 0}`)
         .join(",") + `|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}`;
       const editSelSig = isEditing ? [...state.customStampEditSelectedIds].sort().join(",") : "";
-      const isRandomActive = currentMode === "shop" && Boolean(gSettings.shopStampRandom);
-      const customStampSig = `${subActive ? 1 : 0}|${g.id}|${g.color}|${g.avatarType}|${currentMode}|${selectedId}|${gSettings.shopStampId || ""}|${isRandomActive ? 1 : 0}|${gSettings.shopStampIndex || 1}|${selectedImg.length}|${isEditing ? 1 : 0}|${editSelSig}|${stampItemsSig}|${ownedShopSig}|${state.customStampSubTab}`;
+      const customStampSig = `${subActive ? 1 : 0}|${g.id}|${g.color}|${g.avatarType}|${currentMode}|${selectedId}|${gSettings.shopStampId || ""}|${randomScope}|${gSettings.shopStampIndex || 1}|${selectedImg.length}|${isEditing ? 1 : 0}|${editSelSig}|${stampItemsSig}|${ownedShopSig}|${state.customStampSubTab}`;
       if (box?.dataset.customStampSig === customStampSig) {
         return;
       }
@@ -16870,44 +16957,18 @@
         { mode: "rabbit", label: "兔子", svg: getCuteRabbitSVG(g.color) }
       ];
 
-      const prevStampScrollTop = box ? box.scrollTop : 0;
+      box.classList.add("is-stamp-picker");
       box.innerHTML = `
         <h3 class="modal-title">選擇圖章</h3>
-        <div class="stamp-picker-section-title">
-          <span>預設圖章</span>
-        </div>
-        <div class="preset-stamp-row ${isEditing ? "is-dimmed" : ""}" id="preset-stamp-row"></div>
-        <div class="stamp-picker-divider"></div>
         <div class="stamp-subtabs-bar" id="cs-subtabs-bar"></div>
         <div class="stamp-pager-viewport" id="cs-pager-viewport"></div>
         <div class="modal-actions">
           ${isEditing
             ? `<button class="btn btn-secondary" id="cs-cancel-edit">取消</button>
                <button class="btn btn-danger" id="cs-delete-btn" ${state.customStampEditSelectedIds.size === 0 ? "disabled" : ""}>刪除</button>`
-            : `<button class="btn btn-secondary stamp-random-btn ${isRandomActive ? "is-active" : ""}" id="cs-random-btn">🎲 隨機蓋章${isRandomActive ? " ✓" : ""}</button>
+            : `<button class="btn btn-secondary stamp-random-btn" id="cs-random-btn">隨機蓋章</button>
                <button class="btn btn-primary" id="cs-done">完成</button>`}
         </div>`;
-
-      const presetRow = document.getElementById("preset-stamp-row");
-      presetItems.forEach((preset) => {
-        const isPresetActive = !isEditing && currentMode === preset.mode;
-        const card = document.createElement("div");
-        card.className = "preset-stamp-card";
-        card.innerHTML = `
-          <div class="preset-stamp-icon ${isPresetActive ? "active-stamp" : ""}">
-            ${preset.svg}
-          </div>
-          <span class="preset-stamp-label">${preset.label}</span>`;
-        card.onclick = () => {
-          if (isEditing) return;
-          update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
-            stampMode: preset.mode,
-            shopStampRandom: false
-          });
-          showToast(`已切換為：${preset.label}圖章`);
-        };
-        presetRow.appendChild(card);
-      });
 
       const subtabsBar = document.getElementById("cs-subtabs-bar");
       const pagerViewport = document.getElementById("cs-pager-viewport");
@@ -16917,12 +16978,25 @@
       `).join("");
 
       pagerViewport.innerHTML = pages.map((p) => {
+        if (p.key === "preset") {
+          const isPresetRandom = randomScope === "preset";
+          return `<div class="stamp-pager-page">
+            <div class="stamp-picker-section-title">
+              <span>預設圖章</span>
+              <span style="font-size:11px; font-weight:700; color:${isPresetRandom ? "#d97706" : "#6b7280"};">
+                ${isPresetRandom ? "目前為隨機蓋章中" : "點選使用或按下方隨機蓋章"}
+              </span>
+            </div>
+            <div class="custom-stamp-grid" id="preset-stamp-grid"></div>
+          </div>`;
+        }
         if (p.key === "custom") {
+          const isCustomRandom = subActive && !isEditing && randomScope === "custom";
           return `<div class="stamp-pager-page">
             <div class="stamp-picker-section-title">
               <span>自訂圖章</span>
-              <span style="font-size:11px; font-weight:600; color:#6b7280;">
-                ${!subActive ? "訂閱解鎖自訂圖章" : (isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : "點選使用 · 長按可刪除")}
+              <span style="font-size:11px; font-weight:${isCustomRandom ? "700" : "600"}; color:${isCustomRandom ? "#d97706" : "#6b7280"};">
+                ${!subActive ? "訂閱解鎖自訂圖章" : (isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : (isCustomRandom ? "目前為隨機蓋章中" : "點選使用 · 長按可刪除"))}
               </span>
             </div>
             <div class="custom-stamp-grid" id="cs-grid"></div>
@@ -16937,39 +17011,77 @@
           </div>`;
         }
         const shopItem = p.shopItem;
+        const isThisShopRandom = randomScope === p.key;
         if (isShopPackItem(shopItem)) {
           const count = Math.max(1, Math.floor(Number(shopItem.count) || 20));
-          const isThisPackRandom = currentMode === "shop" && gSettings.shopStampId === shopItem.id && Boolean(gSettings.shopStampRandom);
           const cellsHTML = Array.from({ length: count }, (_, idx) => idx + 1).map((n) => {
-            const isSel = currentMode === "shop" && gSettings.shopStampId === shopItem.id && !gSettings.shopStampRandom && Number(gSettings.shopStampIndex) === n;
-            return `<div class="custom-stamp-item ${isSel ? "active-stamp" : ""}" data-shop-pack-id="${escapeHTML(shopItem.id)}" data-shop-pack-idx="${n}" title="#${n}">
+            const isSel = !isThisShopRandom && !randomScope && currentMode === "shop" && gSettings.shopStampId === shopItem.id && Number(gSettings.shopStampIndex) === n;
+            return `<div class="custom-stamp-item ${isThisShopRandom ? "random-active-stamp" : (isSel ? "active-stamp" : "")}" data-shop-pack-id="${escapeHTML(shopItem.id)}" data-shop-pack-idx="${n}" title="#${n}">
               ${renderShopPackGraphicHTML("stamps", shopItem, n, { borderColor: g.color })}
             </div>`;
           }).join("");
           return `<div class="stamp-pager-page">
             <div class="stamp-picker-section-title">
               <span>${escapeHTML(shopItem.name || shopItem.id)}（${count} 款）</span>
-              <span style="font-size:11px; font-weight:700; color:${isThisPackRandom ? "#d97706" : "#6b7280"};">
-                ${isThisPackRandom ? "🎲 目前為隨機蓋章中" : "點選單款或按下方隨機蓋章"}
+              <span style="font-size:11px; font-weight:700; color:${isThisShopRandom ? "#d97706" : "#6b7280"};">
+                ${isThisShopRandom ? "目前為隨機蓋章中" : "點選單款或按下方隨機蓋章"}
               </span>
             </div>
             <div class="custom-stamp-grid">${cellsHTML}</div>
           </div>`;
         }
         const imgUrl = getShopItemMediaUrl("stamps", shopItem);
-        const isSel = currentMode === "shop" && gSettings.shopStampId === shopItem.id;
+        const isSel = !isThisShopRandom && !randomScope && currentMode === "shop" && gSettings.shopStampId === shopItem.id;
         return `<div class="stamp-pager-page">
           <div class="stamp-picker-section-title">
             <span>${escapeHTML(shopItem.name || shopItem.id)}</span>
-            <span style="font-size:11px; font-weight:600; color:#6b7280;">點選使用</span>
+            <span style="font-size:11px; font-weight:${isThisShopRandom ? "700" : "600"}; color:${isThisShopRandom ? "#d97706" : "#6b7280"};">
+              ${isThisShopRandom ? "目前為隨機蓋章中" : "點選使用"}
+            </span>
           </div>
           <div class="custom-stamp-grid">
-            <div class="custom-stamp-item ${isSel ? "active-stamp" : ""}" data-shop-single-id="${escapeHTML(shopItem.id)}">
+            <div class="custom-stamp-item ${isThisShopRandom ? "random-active-stamp" : (isSel ? "active-stamp" : "")}" data-shop-single-id="${escapeHTML(shopItem.id)}">
               ${imgUrl ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(shopItem.name || "")}" />` : `<span style="font-size:11px;color:#9ca3af;">載入中</span>`}
             </div>
           </div>
         </div>`;
       }).join("");
+
+      const presetGrid = document.getElementById("preset-stamp-grid");
+      if (presetGrid) {
+        const isPresetRandom = !isEditing && randomScope === "preset";
+        presetItems.forEach((preset) => {
+          const isPresetActive = !isEditing && !randomScope && currentMode === preset.mode;
+          const card = document.createElement("div");
+          card.className = "preset-stamp-card";
+          card.innerHTML = `
+            <div class="preset-stamp-icon ${isPresetRandom ? "random-active-stamp" : (isPresetActive ? "active-stamp" : "")}">
+              ${preset.svg}
+            </div>
+            <span class="preset-stamp-label">${preset.label}</span>`;
+          card.onclick = () => {
+            if (isEditing) return;
+            update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+              stampMode: preset.mode,
+              randomScope: null,
+              shopStampRandom: false
+            });
+            showToast(`已切換為：${preset.label}圖章`);
+          };
+          presetGrid.appendChild(card);
+        });
+      }
+
+      const syncRandomBtnUI = () => {
+        const rBtn = document.getElementById("cs-random-btn");
+        if (!rBtn) return;
+        const curKey = state.customStampSubTab || "preset";
+        const isGoShop = curKey === "go-shop";
+        const isCurRandom = Boolean(randomScope && randomScope === curKey);
+        rBtn.disabled = isGoShop;
+        rBtn.classList.toggle("is-active", isCurRandom);
+        rBtn.textContent = "隨機蓋章";
+      };
 
       const syncSubtabActiveUI = (idx, smooth = true) => {
         const btns = subtabsBar.querySelectorAll(".stamp-subtab-btn");
@@ -16978,6 +17090,7 @@
         if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
           activeBtn.scrollIntoView({ behavior: smooth ? "smooth" : "auto", inline: "center", block: "nearest" });
         }
+        syncRandomBtnUI();
       };
 
       const scrollToPageIdx = (idx, smooth = true) => {
@@ -17034,6 +17147,7 @@
           await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
             stampMode: "shop",
             shopStampId: packId,
+            randomScope: null,
             shopStampRandom: false,
             shopStampIndex: idx
           });
@@ -17048,6 +17162,7 @@
           await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
             stampMode: "shop",
             shopStampId: singleId,
+            randomScope: null,
             shopStampRandom: false,
             shopStampIndex: 1
           });
@@ -17059,12 +17174,13 @@
       const fileInput = document.getElementById("cs-upload-input");
 
       if (grid) {
+        const isCustomRandom = subActive && !isEditing && randomScope === "custom";
         stampsList.forEach((item) => {
           const itemImg = subActive ? getCustomStampImage(item.id) : "";
-          const isActive = subActive && !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
+          const isActive = subActive && !isEditing && !randomScope && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
           const isEditSel = isEditing && state.customStampEditSelectedIds.has(item.id);
           const cell = document.createElement("div");
-          cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${subActive ? "" : "sub-locked-btn"}`;
+          cell.className = `custom-stamp-item ${isCustomRandom ? "random-active-stamp" : (isActive ? "active-stamp" : "")} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${subActive ? "" : "sub-locked-btn"}`;
           cell.innerHTML = subActive
             ? `${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
                ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`
@@ -17097,6 +17213,7 @@
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = item.id;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/randomScope`] = null;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/shopStampRandom`] = false;
             update(ref(db), updates);
             showToast("已切換自訂圖章！");
@@ -17131,33 +17248,63 @@
         document.getElementById("cs-delete-btn").onclick = openConfirmDeleteCustomStampsModal;
       } else {
         document.getElementById("cs-random-btn").onclick = async () => {
-          const ownedPacks = ownedShopStamps.filter((e) => isShopPackItem(e.item));
-          if (ownedPacks.length === 0) {
-            showToast("請先至圖章商店購買成組圖章再使用隨機蓋章");
-            scrollToPageIdx(pages.length - 1, true);
+          const curKey = state.customStampSubTab || "preset";
+          if (curKey === "go-shop") return;
+
+          if (curKey === "preset") {
+            const pick = PRESET_STAMP_MODES[Math.floor(Math.random() * PRESET_STAMP_MODES.length)];
+            await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+              stampMode: pick,
+              randomScope: "preset",
+              shopStampRandom: false
+            });
+            showToast("已啟用「預設圖章」隨機蓋章！");
             return;
           }
-          const curPage = pages.find((p) => p.key === state.customStampSubTab);
-          let targetPack = (curPage?.shopItem && isShopPackItem(curPage.shopItem))
-            ? curPage.shopItem
-            : (ownedPacks.find((e) => e.id === gSettings.shopStampId)?.item || ownedPacks[0].item);
-          const count = Math.max(1, Math.floor(Number(targetPack.count) || 20));
-          const randIdx = Math.floor(Math.random() * count) + 1;
-          const targetPageIdx = pages.findIndex((p) => p.key === `shop:${targetPack.id}`);
-          if (targetPageIdx >= 0) state.customStampSubTab = pages[targetPageIdx].key;
-          await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
-            stampMode: "shop",
-            shopStampId: targetPack.id,
-            shopStampRandom: true,
-            shopStampIndex: randIdx
-          });
-          showToast(`已啟用「${targetPack.name || targetPack.id}」隨機蓋章！`);
+
+          if (curKey === "custom") {
+            if (!isSubscriptionActive()) {
+              openSubscriptionUpgradeModal("使用自訂圖章", { onBack: openCustomStampsModal });
+              return;
+            }
+            if (stampsList.length === 0) {
+              showToast("請先新增自訂圖章再使用隨機蓋章");
+              return;
+            }
+            const pick = stampsList[Math.floor(Math.random() * stampsList.length)];
+            await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+              stampMode: "custom",
+              selectedCustomStampId: pick.id,
+              customStampImage: null,
+              randomScope: "custom",
+              shopStampRandom: false
+            });
+            showToast("已啟用「自訂圖章」隨機蓋章！");
+            return;
+          }
+
+          if (curKey.startsWith("shop:")) {
+            const curPage = pages.find((p) => p.key === curKey);
+            const targetItem = curPage?.shopItem;
+            if (!targetItem) return;
+            const isPack = isShopPackItem(targetItem);
+            const count = isPack ? Math.max(1, Math.floor(Number(targetItem.count) || 20)) : 1;
+            const randIdx = isPack ? (Math.floor(Math.random() * count) + 1) : 1;
+            await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+              stampMode: "shop",
+              shopStampId: targetItem.id,
+              randomScope: curKey,
+              shopStampRandom: isPack,
+              shopStampIndex: randIdx
+            });
+            showToast(`已啟用「${targetItem.name || targetItem.id}」隨機蓋章！`);
+          }
         };
         document.getElementById("cs-done").onclick = closeModal;
       }
 
+      syncRandomBtnUI();
       if (box) box.dataset.customStampSig = customStampSig;
-      if (box) box.scrollTop = prevStampScrollTop;
       requestAnimationFrame(() => scrollToPageIdx(activeIdx, false));
     }
 
@@ -17227,12 +17374,17 @@
 
         const allModes = (state.dbData.settings && state.dbData.settings.guardianModes) || {};
         Object.entries(allModes).forEach(([gid, gSet]) => {
-          if (gSet && deleteSet.has(gSet.selectedCustomStampId)) {
+          if (!gSet) return;
+          if (deleteSet.has(gSet.selectedCustomStampId)) {
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/selectedCustomStampId`] = nextId;
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/customStampImage`] = null;
             if (!nextId && gSet.stampMode === "custom") {
               updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "avatar";
+              updates[`${ROOT_PATH}/settings/guardianModes/${gid}/randomScope`] = null;
             }
+          } else if (!nextId && gSet.randomScope === "custom") {
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "avatar";
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/randomScope`] = null;
           }
         });
 
@@ -17445,6 +17597,8 @@
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = id;
             updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/randomScope`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/shopStampRandom`] = false;
 
             cacheMediaLocal("stamp", id, now, circleBase64, { persist: false });
             try {
