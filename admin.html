@@ -746,10 +746,11 @@
               <label>金幣匯率（1 枚金幣 = 台幣幾元）</label>
               <input type="number" id="shop-coin-rate" class="input" min="1" value="5" />
             </div>
-            <button class="btn btn-primary" id="btn-save-coin-rate">儲存匯率</button>
-            <div style="font-size:12px; color:var(--sub); flex:1; min-width:220px; line-height:1.5;">
-              文字與售價存於 <span class="mono">config/shopCatalog</span>；圖檔本體分離存於 <span class="mono">config/shopMedia</span>（未來開通 Storage 可整批搬家並改填 <span class="mono">imageUrl</span>）。
+            <div class="form-field" style="flex:2; min-width:240px;">
+              <label>全域圖床前綴 assetBaseUrl（Hosting 留空；搬去 R2/Storage 時填 https://網域/）</label>
+              <input type="text" id="shop-asset-base-url" class="input" placeholder="例如：https://assets.example.com/" />
             </div>
+            <button class="btn btn-primary" id="btn-save-coin-rate">儲存設定</button>
           </div>
         </div>
 
@@ -846,6 +847,46 @@
                 <input type="text" id="sh-img-url" class="input" placeholder="https://firebasestorage.googleapis.com/...（選填）" />
               </div>
               <div class="shop-item-thumb" id="sh-img-preview">無圖</div>
+            </div>
+            <div id="sh-pack-fields-box" class="holiday-fields-box hidden" style="background:#eff6ff; border-color:#93c5fd;">
+              <div class="form-row" style="align-items:center; margin-bottom:8px;">
+                <label style="font-size:13px; font-weight:800; color:#1e3a8a; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <input type="checkbox" id="sh-is-pack" /> 📦 設為成組商品（例如 20 款圖章組／LVL 1～20 頭框組）
+                </label>
+              </div>
+              <div id="sh-pack-options" class="hidden">
+                <div class="form-row">
+                  <div class="form-field" style="max-width:170px;">
+                    <label for="sh-pack-mode">組件模式</label>
+                    <select id="sh-pack-mode" class="select">
+                      <option value="folder">資料夾單檔（動圖／高畫質推薦）</option>
+                      <option value="sprite">大圖合圖 Sprite（靜態組推薦）</option>
+                    </select>
+                  </div>
+                  <div class="form-field" style="flex:2;">
+                    <label for="sh-base-path">資料夾路徑或 Sprite 大圖路徑</label>
+                    <input type="text" id="sh-base-path" class="input" placeholder="例如：shop/stamps/mermaid 或 shop/stamps/mermaid.webp" />
+                  </div>
+                  <div class="form-field" style="max-width:100px;">
+                    <label for="sh-pack-count">數量</label>
+                    <input type="number" id="sh-pack-count" class="input" min="1" max="100" value="20" />
+                  </div>
+                  <div class="form-field" style="max-width:100px;">
+                    <label for="sh-sprite-cols">每列格數</label>
+                    <input type="number" id="sh-sprite-cols" class="input" min="1" max="20" value="5" />
+                  </div>
+                  <div class="form-field" style="max-width:100px;">
+                    <label for="sh-pack-ext">副檔名</label>
+                    <input type="text" id="sh-pack-ext" class="input" value="webp" />
+                  </div>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <div class="form-field">
+                    <label for="sh-thumb-sheet-url">縮圖集網址（選填，低解析度總覽用）</label>
+                    <input type="text" id="sh-thumb-sheet-url" class="input" placeholder="例如：shop/frames/mermaid_thumb.webp" />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="family-actions">
@@ -2776,6 +2817,40 @@
         document.getElementById("sh-price-twd").value = "0";
       }
     }
+    function resolveAdminShopAssetUrl(rawPath) {
+      if (typeof rawPath !== "string") return "";
+      const s = rawPath.trim();
+      if (!s) return "";
+      if (/^(https?:\/\/|data:)/i.test(s)) return s;
+      const clean = s.replace(/^\.?\//, "");
+      const base = String(state.shopCatalog?.assetBaseUrl || "").trim();
+      if (base && /^https?:\/\//i.test(base)) {
+        return `${base.replace(/\/+$/, "")}/${clean}`;
+      }
+      return clean;
+    }
+
+    function getAdminPackThumbHTML(cat, item) {
+      if (!item || item.isPack !== true) return "";
+      const count = Math.max(1, Math.floor(Number(item.count) || 20));
+      const idx = cat === "frames" ? count : 1;
+      const ext = String(item.ext || "webp").trim().replace(/^\.+/, "") || "webp";
+      const basePath = String(item.basePath || `shop/${cat}/${item.id || ""}`).trim().replace(/\/+$/, "");
+      if (item.packMode === "sprite") {
+        const cols = Math.max(1, Math.floor(Number(item.cols) || 5));
+        const rows = Math.max(1, Math.ceil(count / cols));
+        const zeroIdx = idx - 1;
+        const col = zeroIdx % cols;
+        const row = Math.floor(zeroIdx / cols);
+        const sheetPath = basePath.endsWith(`.${ext}`) ? basePath : `${basePath}.${ext}`;
+        const bgUrl = resolveAdminShopAssetUrl(sheetPath);
+        const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+        const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+        return `<div style="width:100%;height:100%;background-image:url('${escapeHTML(bgUrl)}');background-size:${cols * 100}% ${rows * 100}%;background-position:${posX}% ${posY}%;background-repeat:no-repeat;"></div>`;
+      }
+      const src = resolveAdminShopAssetUrl(`${basePath}/${idx}.${ext}`);
+      return `<img src="${escapeHTML(src)}" alt="" />`;
+    }
 
     function compressShopImageFile(file, { allowGif = false } = {}) {
       return new Promise((resolve, reject) => {
@@ -2863,6 +2938,17 @@
       syncHolidayFormUI();
       document.getElementById("sh-img-url").value = "";
       document.getElementById("sh-img-preview").innerHTML = "無圖";
+      const isPackEl = document.getElementById("sh-is-pack");
+      if (isPackEl) {
+        isPackEl.checked = false;
+        document.getElementById("sh-pack-mode").value = "folder";
+        document.getElementById("sh-base-path").value = "";
+        document.getElementById("sh-pack-count").value = "20";
+        document.getElementById("sh-sprite-cols").value = "5";
+        document.getElementById("sh-pack-ext").value = "webp";
+        document.getElementById("sh-thumb-sheet-url").value = "";
+        syncShopPackFormUI();
+      }
 
       document.getElementById("pk-id").value = "";
       document.getElementById("pk-id").disabled = false;
@@ -2881,6 +2967,10 @@
       if (rateEl && document.activeElement !== rateEl) {
         rateEl.value = String(getShopCoinRate());
       }
+      const baseUrlEl = document.getElementById("shop-asset-base-url");
+      if (baseUrlEl && document.activeElement !== baseUrlEl) {
+        baseUrlEl.value = String(state.shopCatalog?.assetBaseUrl || "");
+      }
       const isPack = state.shopSubTab === "coinPacks";
       document.getElementById("shop-item-form").classList.toggle("hidden", isPack);
       document.getElementById("shop-pack-form").classList.toggle("hidden", !isPack);
@@ -2888,6 +2978,7 @@
         b.classList.toggle("active", b.dataset.shopSub === state.shopSubTab);
       });
       syncHolidayFormUI();
+      syncShopPackFormUI();
       renderShopItemsList();
     }
 
@@ -2963,7 +3054,7 @@
           const twd = isFree ? 0 : Math.max(0, Math.floor(Number(item.priceTwd) || coins * rate));
           const itemStatus = getAdminShopItemStatus(item);
           const statusMeta = getAdminShopStatusMeta(itemStatus);
-          const directUrl = item.imageUrl || item.thumbnailUrl || "";
+          const directUrl = resolveAdminShopAssetUrl(item.imageUrl || item.thumbnailUrl || "");
           const mediaKey = `${cat}:${item.id}`;
           let thumbSrc = directUrl;
           if (!thumbSrc && item.mediaVer) {
@@ -2974,9 +3065,14 @@
           let thumbInner = "無圖";
           if (thumbSrc) {
             thumbInner = `<img src="${escapeHTML(thumbSrc)}" alt="" />`;
+          } else if ((cat === "stamps" || cat === "frames") && item.isPack === true) {
+            thumbInner = getAdminPackThumbHTML(cat, item) || "無圖";
           } else if (cat === "themes" && Array.isArray(item.preview) && item.preview.length > 0) {
             thumbInner = `<div style="display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%;">${item.preview.slice(0, 4).map((c) => `<span style="background:${sanitizeHexColor(c)};"></span>`).join("")}</div>`;
           }
+          const packBadgeHTML = ((cat === "stamps" || cat === "frames") && item.isPack === true)
+            ? `<span class="badge badge-blue">📦 ${Math.max(1, Math.floor(Number(item.count) || 20))} 款 (${item.packMode === "sprite" ? "Sprite" : "資料夾"})</span>`
+            : "";
 
           const holidayPeriodLabel = isHoliday
             ? (item.holidayStart && item.holidayEnd ? `${item.holidayStart}～${item.holidayEnd}` : "未設日期")
@@ -3012,6 +3108,7 @@
                     <strong style="font-size:15px;">${escapeHTML(item.name || item.id)}</strong>
                     <span class="mono">${escapeHTML(item.id)}</span>
                     ${priceOrHolidayBadges}
+                    ${packBadgeHTML}
                     <span class="badge ${statusMeta.cls}">${statusMeta.text}</span>
                   </div>
                   <div class="family-meta">
@@ -3112,11 +3209,22 @@
             document.getElementById("sh-holiday-start").value = item.holidayStart || "";
             document.getElementById("sh-holiday-end").value = item.holidayEnd || "";
             syncHolidayFormUI();
+            const isPackEl = document.getElementById("sh-is-pack");
+            if (isPackEl) {
+              isPackEl.checked = (cat === "stamps" || cat === "frames") && item.isPack === true;
+              document.getElementById("sh-pack-mode").value = item.packMode === "sprite" ? "sprite" : "folder";
+              document.getElementById("sh-base-path").value = item.basePath || "";
+              document.getElementById("sh-pack-count").value = String(item.count ?? 20);
+              document.getElementById("sh-sprite-cols").value = String(item.cols ?? 5);
+              document.getElementById("sh-pack-ext").value = item.ext || "webp";
+              document.getElementById("sh-thumb-sheet-url").value = item.thumbSheetUrl || "";
+              syncShopPackFormUI();
+            }
             document.getElementById("sh-img-file").value = "";
-            const existingImg = item.imageUrl || state.shopMediaCache[`${cat}:${item.id}`] || "";
+            const existingImg = resolveAdminShopAssetUrl(item.imageUrl || "") || state.shopMediaCache[`${cat}:${item.id}`] || "";
             document.getElementById("sh-img-preview").innerHTML = existingImg
               ? `<img src="${escapeHTML(existingImg)}" alt="" />`
-              : "無圖";
+              : (((cat === "stamps" || cat === "frames") && item.isPack === true) ? (getAdminPackThumbHTML(cat, item) || "無圖") : "無圖");
           }
           window.scrollTo({ top: 0, behavior: "smooth" });
         };
@@ -3214,10 +3322,26 @@
       }
     };
 
+    function syncShopPackFormUI() {
+      const box = document.getElementById("sh-pack-fields-box");
+      const opts = document.getElementById("sh-pack-options");
+      const cb = document.getElementById("sh-is-pack");
+      if (!box || !opts || !cb) return;
+      const isPackCat = state.shopSubTab === "stamps" || state.shopSubTab === "frames";
+      box.classList.toggle("hidden", !isPackCat);
+      opts.classList.toggle("hidden", !(isPackCat && cb.checked));
+    }
+    document.getElementById("sh-is-pack")?.addEventListener("change", syncShopPackFormUI);
+    document.getElementById("sh-pack-mode")?.addEventListener("change", syncShopPackFormUI);
+
     document.getElementById("btn-save-coin-rate").onclick = async () => {
       const rate = Math.max(1, Math.floor(Number(document.getElementById("shop-coin-rate").value) || 5));
-      await set(ref(db, "config/shopCatalog/coinRateTwd"), rate);
-      showToast(`已更新金幣匯率：1 枚 = NT$ ${rate}`);
+      const assetBaseUrl = String(document.getElementById("shop-asset-base-url")?.value || "").trim();
+      await update(ref(db, "config/shopCatalog"), {
+        coinRateTwd: rate,
+        assetBaseUrl
+      });
+      showToast(`已儲存匯率（1 枚 = NT$ ${rate}）與圖床前綴`);
     };
 
     document.getElementById("btn-shop-sync-themes").onclick = async () => {
@@ -3299,6 +3423,31 @@
       };
       if (cat === "frames") itemData.isAnimated = Boolean(state.shopPendingImage ? state.shopPendingIsGif : prev.isAnimated);
       if (cat === "themes" && Array.isArray(prev.preview)) itemData.preview = prev.preview;
+      const isPack = (cat === "stamps" || cat === "frames") && Boolean(document.getElementById("sh-is-pack")?.checked);
+      if (isPack) {
+        const packMode = document.getElementById("sh-pack-mode")?.value === "sprite" ? "sprite" : "folder";
+        const ext = String(document.getElementById("sh-pack-ext")?.value || "webp").trim().replace(/^\.+/, "") || "webp";
+        const rawBasePath = String(document.getElementById("sh-base-path")?.value || "").trim().replace(/^\/+|\/+$/g, "");
+        const basePath = rawBasePath || (packMode === "sprite" ? `shop/${cat}/${id}.${ext}` : `shop/${cat}/${id}`);
+        const count = Math.max(1, Math.min(100, Math.floor(Number(document.getElementById("sh-pack-count")?.value) || 20)));
+        const cols = Math.max(1, Math.min(20, Math.floor(Number(document.getElementById("sh-sprite-cols")?.value) || 5)));
+        const thumbSheetUrl = String(document.getElementById("sh-thumb-sheet-url")?.value || "").trim();
+        itemData.isPack = true;
+        itemData.packMode = packMode;
+        itemData.basePath = basePath;
+        itemData.count = count;
+        itemData.cols = cols;
+        itemData.ext = ext;
+        itemData.thumbSheetUrl = thumbSheetUrl;
+      } else if (cat === "stamps" || cat === "frames") {
+        itemData.isPack = null;
+        itemData.packMode = null;
+        itemData.basePath = null;
+        itemData.count = null;
+        itemData.cols = null;
+        itemData.ext = null;
+        itemData.thumbSheetUrl = null;
+      }
       if (cat === "themes") {
         const isHoliday = document.getElementById("sh-is-holiday").checked;
         if (isHoliday) {

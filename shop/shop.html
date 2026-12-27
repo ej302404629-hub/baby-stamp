@@ -501,6 +501,91 @@
       width: 100%;
       height: 100%;
     }
+    .pack-meta-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 6px;
+    }
+    .btn-preview-pack {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      padding: 5px 8px;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .pack-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .pack-preview-cell {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+      background: #f9fafb;
+      transition: transform 0.12s ease;
+    }
+    .pack-preview-cell:active { transform: scale(0.95); }
+    .pack-preview-cell-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #4b5563;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+    .pack-spotlight-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      margin: 6px 0 12px;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .pack-spotlight-nav {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: #f9fafb;
+      color: #4b5563;
+      font-size: 16px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pack-spotlight-nav:active:not(:disabled) { transform: scale(0.9); }
+    .pack-spotlight-nav:disabled { opacity: 0.28; cursor: not-allowed; }
+    .pack-spotlight-wrap {
+      width: 150px;
+      height: 150px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .pack-spotlight-lvl-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
 
     .grid-card-name {
       font-size: 14px;
@@ -1124,6 +1209,55 @@
       if (!/^[a-zA-Z]+:/.test(s) && !s.startsWith("//")) return true;
       return false;
     }
+    function resolveAssetUrl(rawPath) {
+      if (typeof rawPath !== "string") return "";
+      const s = rawPath.trim();
+      if (!s || !isSafeMediaUrl(s)) return "";
+      if (/^(https?:\/\/|data:)/i.test(s)) return s;
+      const clean = s.replace(/^\.?\//, "");
+      const base = String(shopState.catalog?.assetBaseUrl || "").trim();
+      if (base && /^https?:\/\//i.test(base)) {
+        return `${base.replace(/\/+$/, "")}/${clean}`;
+      }
+      return `../${clean}`;
+    }
+
+    function isPackItem(item) {
+      return Boolean(item && item.isPack === true && (Number(item.count) || 0) > 0);
+    }
+
+    function getPackItemUrl(category, item, index1Based) {
+      const count = Math.max(1, Math.floor(Number(item?.count) || 20));
+      const idx = Math.max(1, Math.min(count, Math.floor(Number(index1Based) || 1)));
+      const ext = String(item?.ext || "webp").trim().replace(/^\.+/, "") || "webp";
+      const basePath = String(item?.basePath || `shop/${category}/${item?.id || ""}`).trim().replace(/\/+$/, "");
+      if (item?.packMode === "sprite") {
+        const sheetPath = basePath.endsWith(`.${ext}`) ? basePath : `${basePath}.${ext}`;
+        return resolveAssetUrl(sheetPath);
+      }
+      return resolveAssetUrl(`${basePath}/${idx}.${ext}`);
+    }
+
+    function renderPackItemGraphicHTML(category, item, index1Based, { useThumbSheet = false, isStamp = false } = {}) {
+      const count = Math.max(1, Math.floor(Number(item?.count) || 20));
+      const idx = Math.max(1, Math.min(count, Math.floor(Number(index1Based) || 1)));
+      const useSheet = (useThumbSheet && Boolean(item?.thumbSheetUrl)) || item?.packMode === "sprite";
+      if (useSheet) {
+        const cols = Math.max(1, Math.floor(Number(item?.cols) || 5));
+        const rows = Math.max(1, Math.ceil(count / cols));
+        const zeroIdx = idx - 1;
+        const col = zeroIdx % cols;
+        const row = Math.floor(zeroIdx / cols);
+        const bgUrl = (useThumbSheet && item?.thumbSheetUrl)
+          ? resolveAssetUrl(item.thumbSheetUrl)
+          : getPackItemUrl(category, item, idx);
+        const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+        const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+        return `<div style="width:100%;height:100%;${isStamp ? "border-radius:50%;" : ""}background-image:url('${escapeHTML(bgUrl)}');background-size:${cols * 100}% ${rows * 100}%;background-position:${posX}% ${posY}%;background-repeat:no-repeat;pointer-events:none;"></div>`;
+      }
+      const src = getPackItemUrl(category, item, idx);
+      return `<img src="${escapeHTML(src)}" alt="${escapeHTML(item?.name || "")} #${idx}" style="width:100%;height:100%;object-fit:${isStamp ? "cover" : "contain"};${isStamp ? "border-radius:50%;" : ""}display:block;pointer-events:none;" />`;
+    }
 
     function postToHost(payload) {
       if (window.parent && window.parent !== window) {
@@ -1196,13 +1330,12 @@
         });
     }
 
-    // 雙來源媒體解析：優先使用 Firebase Storage URL，無則向主程式按需抓取 RTDB config/shopMedia
+    // 雙來源媒體解析：支援 assetBaseUrl 全域圖床前綴、Firebase Storage URL 與 RTDB config/shopMedia
     function resolveItemMedia(category, item, pendingRequests) {
       if (!item || !item.id) return "";
       const directUrl = item.imageUrl || item.thumbnailUrl || item.image || item.thumbnail || "";
       if (isSafeMediaUrl(directUrl)) {
-        if (/^(https?:\/\/|data:)/i.test(directUrl.trim())) return directUrl.trim();
-        return `../${directUrl.trim().replace(/^\.?\//, "")}`;
+        return resolveAssetUrl(directUrl);
       }
       const key = `${category}:${item.id}`;
       const cached = shopState.mediaMap[key];
@@ -1404,16 +1537,28 @@
           ? `<span class="status-tag equipped grid-card-badge">使用中</span>`
           : (owned ? `<span class="status-tag owned grid-card-badge">已擁有</span>` : "");
 
+        const isPack = isPackItem(item);
+        const packCount = Math.max(1, Math.floor(Number(item.count) || 20));
+        const coverHTML = imgUrl
+          ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
+          : (isPack
+              ? renderPackItemGraphicHTML("stamps", item, 1, { useThumbSheet: false, isStamp: true })
+              : `<span class="media-placeholder">載入中</span>`);
+        const packBadge = isPack ? `<span class="pack-meta-pill">${packCount} 款一組</span>` : "";
+        const packPreviewBtn = isPack
+          ? `<button type="button" class="action-btn btn-preview-pack block" data-act="preview-pack" data-cat="stamps" data-id="${escapeHTML(item.id)}">預覽整組</button>`
+          : "";
+
         return `
           <div class="grid-card ${equipped ? "is-equipped" : ""}">
             ${badge}
-            <div class="stamp-preview-wrap" style="border-color:${escapeHTML(shopState.guardian?.color || "#3b82f6")};">
-              ${imgUrl
-                ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
-                : `<span class="media-placeholder">載入中</span>`}
+            <div class="stamp-preview-wrap" ${isPack ? `data-act="preview-pack" data-cat="stamps" data-id="${escapeHTML(item.id)}" style="cursor:pointer; border-color:${escapeHTML(shopState.guardian?.color || "#3b82f6")};"` : `style="border-color:${escapeHTML(shopState.guardian?.color || "#3b82f6")};"`}>
+              ${coverHTML}
             </div>
             <div class="grid-card-name">${escapeHTML(item.name || item.id)}</div>
+            ${packBadge}
             <p class="grid-card-desc">${escapeHTML(item.desc || "")}</p>
+            ${packPreviewBtn}
             ${buildPurchaseBtnHTML("stamps", item, { block: true })}
           </div>`;
       }).join("");
@@ -1451,15 +1596,29 @@
           ? `<span class="status-tag equipped grid-card-badge">使用中</span>`
           : (owned ? `<span class="status-tag owned grid-card-badge">已擁有</span>` : "");
 
+        const isPack = isPackItem(item);
+        const packCount = Math.max(1, Math.floor(Number(item.count) || 20));
+        const frameOverlayHTML = imgUrl
+          ? `<img class="frame-overlay-img" src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
+          : (isPack
+              ? `<div class="frame-overlay-img">${renderPackItemGraphicHTML("frames", item, packCount, { useThumbSheet: false })}</div>`
+              : "");
+        const packBadge = isPack ? `<span class="pack-meta-pill">LVL 1～${packCount} 整組</span>` : "";
+        const packPreviewBtn = isPack
+          ? `<button type="button" class="action-btn btn-preview-pack block" data-act="preview-pack" data-cat="frames" data-id="${escapeHTML(item.id)}">預覽整組</button>`
+          : "";
+
         return `
           <div class="grid-card ${equipped ? "is-equipped" : ""}">
             ${badge}
-            <div class="frame-preview-wrap">
+            <div class="frame-preview-wrap" ${isPack ? `data-act="preview-pack" data-cat="frames" data-id="${escapeHTML(item.id)}" style="cursor:pointer;"` : ""}>
               <div class="frame-avatar-inner">${kidAvatarHTML}</div>
-              ${imgUrl ? `<img class="frame-overlay-img" src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />` : ""}
+              ${frameOverlayHTML}
             </div>
             <div class="grid-card-name">${escapeHTML(item.name || item.id)}</div>
+            ${packBadge}
             <p class="grid-card-desc">${escapeHTML(item.desc || "")}</p>
+            ${packPreviewBtn}
             ${buildPurchaseBtnHTML("frames", item, { block: true })}
           </div>`;
       }).join("");
@@ -1663,6 +1822,101 @@
     function findCatalogItem(category, itemId) {
       const list = toSortedList(shopState.catalog?.[category], category);
       return list.find((it) => it.id === itemId) || null;
+    }
+    function openPackPreviewModal(category, item) {
+      if (!item || !isPackItem(item)) return;
+      const count = Math.max(1, Math.floor(Number(item.count) || 20));
+      const isFrame = category === "frames";
+      const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
+        ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
+        : getDefaultKidAvatarSVG();
+
+      const cellsHTML = Array.from({ length: count }, (_, i) => i + 1).map((n) => `
+        <div class="pack-preview-cell" data-pack-idx="${n}">
+          <div style="width:52px;height:52px;margin:0 auto;position:relative;display:flex;align-items:center;justify-content:center;">
+            ${isFrame
+              ? `<div style="width:34px;height:34px;border-radius:50%;overflow:hidden;">${kidAvatarHTML}</div>
+                 <div style="position:absolute;inset:0;">${renderPackItemGraphicHTML(category, item, n, { useThumbSheet: true })}</div>`
+              : `<div style="width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid ${escapeHTML(shopState.guardian?.color || "#3b82f6")};">${renderPackItemGraphicHTML(category, item, n, { useThumbSheet: true, isStamp: true })}</div>`}
+          </div>
+          <div class="pack-preview-cell-label">${isFrame ? `LVL ${n}` : `#${n}`}</div>
+        </div>`).join("");
+
+      openModalCard(`
+        <h3 class="modal-title">${escapeHTML(item.name || item.id)}（共 ${count} ${isFrame ? "級" : "款"}）</h3>
+        <p style="text-align:center; font-size:12px; color:var(--text-sub); margin:-6px 0 10px;">
+          點擊個別${isFrame ? "等級可特寫預覽寶貝頭像套用效果" : "圖章可放大預覽"}
+        </p>
+        <div class="modal-scroll">
+          <div class="pack-preview-grid">${cellsHTML}</div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="action-btn btn-secondary" id="m-pack-close">關閉</button>
+        </div>`);
+
+      document.getElementById("m-pack-close").onclick = closeModalCard;
+      document.querySelectorAll("#shop-modal-card .pack-preview-cell").forEach((cell) => {
+        cell.onclick = () => {
+          openPackSpotlightModal(category, item, Number(cell.dataset.packIdx) || 1);
+        };
+      });
+    }
+
+    function openPackSpotlightModal(category, item, targetIdx) {
+      if (!item || !isPackItem(item)) return;
+      const count = Math.max(1, Math.floor(Number(item.count) || 20));
+      const idx = Math.max(1, Math.min(count, Math.floor(Number(targetIdx) || 1)));
+      const isFrame = category === "frames";
+      const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
+        ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
+        : getDefaultKidAvatarSVG();
+
+      openModalCard(`
+        <h3 class="modal-title">${isFrame ? `LVL ${idx} 外框預覽` : `${escapeHTML(item.name || item.id)} #${idx}`}</h3>
+        <div id="m-spot-swipe-area" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="pack-spotlight-stage">
+            <button type="button" class="pack-spotlight-nav" id="m-spot-prev" aria-label="上一個" ${idx <= 1 ? "disabled" : ""}>◀</button>
+            <div class="pack-spotlight-wrap">
+              ${isFrame
+                ? `<div style="width:100px;height:100px;border-radius:50%;overflow:hidden;background:#f3f4f6;">${kidAvatarHTML}</div>
+                   <div style="position:absolute;inset:0;">${renderPackItemGraphicHTML(category, item, idx, { useThumbSheet: false })}</div>`
+                : `<div style="width:128px;height:128px;border-radius:50%;overflow:hidden;border:4px solid ${escapeHTML(shopState.guardian?.color || "#3b82f6")};">${renderPackItemGraphicHTML(category, item, idx, { useThumbSheet: false, isStamp: true })}</div>`}
+            </div>
+            <button type="button" class="pack-spotlight-nav" id="m-spot-next" aria-label="下一個" ${idx >= count ? "disabled" : ""}>▶</button>
+          </div>
+          <span class="pack-spotlight-lvl-badge">${isFrame ? `LVL ${idx} / ${count}` : `${idx} / ${count}`}</span>
+          <div style="font-size:13px; color:var(--text-sub); margin-top:6px;">${escapeHTML(item.name || item.id)}</div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="action-btn btn-secondary" id="m-spot-back">返回總覽</button>
+          <button type="button" class="action-btn btn-buy-twd" id="m-spot-close">關閉</button>
+        </div>`);
+
+      const switchIdx = (delta) => {
+        const next = idx + delta;
+        if (next < 1 || next > count) return;
+        openPackSpotlightModal(category, item, next);
+      };
+      document.getElementById("m-spot-prev").onclick = () => switchIdx(-1);
+      document.getElementById("m-spot-next").onclick = () => switchIdx(1);
+      document.getElementById("m-spot-back").onclick = () => openPackPreviewModal(category, item);
+      document.getElementById("m-spot-close").onclick = closeModalCard;
+
+      let sx = 0, sy = 0;
+      const swipeEl = document.getElementById("m-spot-swipe-area");
+      swipeEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      swipeEl.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          switchIdx(dx > 0 ? -1 : 1);
+        }
+      }, { passive: true });
     }
 
     function openPurchaseConfirmModal(category, itemId) {
@@ -1873,6 +2127,9 @@
 
       if (act === "equip") {
         postToHost({ type: "SHOP_EQUIP", category: cat, itemId: id || null });
+      } else if (act === "preview-pack") {
+        const item = findCatalogItem(cat, id);
+        if (item && isPackItem(item)) openPackPreviewModal(cat, item);
       } else if (act === "subscribe") {
         const planId = btn.dataset.plan === "yearly" ? "yearly" : "monthly";
         const plan = shopState.subscriptionPlans?.[planId] || (planId === "yearly"

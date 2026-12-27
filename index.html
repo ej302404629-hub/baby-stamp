@@ -2176,6 +2176,61 @@
       margin: 12px 0 16px;
       min-height: 90px;
     }
+    .stamp-subtabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stamp-subtabs-bar::-webkit-scrollbar { display: none; }
+    .stamp-subtab-btn {
+      border: 1.5px solid #e5e7eb;
+      background: #f9fafb;
+      color: #4b5563;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .stamp-subtab-btn.active {
+      background: var(--theme-color);
+      border-color: var(--theme-color);
+      color: var(--theme-btn-text, #fff);
+    }
+    .stamp-pager-viewport {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      display: flex;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stamp-pager-viewport::-webkit-scrollbar { display: none; }
+    .stamp-pager-page {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      padding: 0 2px;
+    }
+    .stamp-shop-cta {
+      text-align: center;
+      padding: 24px 12px;
+      background: #f9fafb;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 14px;
+      margin: 8px 0 14px;
+    }
+    .stamp-random-btn.is-active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+    }
     .custom-stamp-item {
       width: 100%;
       aspect-ratio: 1 / 1;
@@ -4810,6 +4865,7 @@
       customStampModalOpen: false,
       customStampEditMode: false,
       customStampEditSelectedIds: new Set(),
+      customStampSubTab: "custom",
       levelFramesModalOpen: false,
       framePreviewModalLvl: null,
       activeModalCleanup: null,
@@ -5595,6 +5651,9 @@
           return {
             stampMode: "avatar",
             selectedCustomStampId: "",
+            shopStampId: "",
+            shopStampRandom: false,
+            shopStampIndex: 1,
             customStampImage: ""
           };
         }
@@ -5604,6 +5663,8 @@
           stampMode: rawMode,
           selectedCustomStampId: selId,
           shopStampId: gSet.shopStampId || "",
+          shopStampRandom: Boolean(gSet.shopStampRandom),
+          shopStampIndex: Math.max(1, Math.floor(Number(gSet.shopStampIndex) || 1)),
           customStampImage: csImg || (isSubscriptionActive() ? (gSet.customStampImage || "") : "")
         };
       }
@@ -5611,6 +5672,8 @@
         stampMode: "avatar",
         selectedCustomStampId: "",
         shopStampId: "",
+        shopStampRandom: false,
+        shopStampIndex: 1,
         customStampImage: ""
       };
     }
@@ -7241,6 +7304,9 @@
 
       if (stamp.mode === "shop" && stamp.shopStampId) {
         const shopItem = getShopCatalogItem("stamps", stamp.shopStampId);
+        if (shopItem && isShopPackItem(shopItem)) {
+          return renderShopPackGraphicHTML("stamps", shopItem, stamp.shopStampIndex || 1, { borderColor: g.color });
+        }
         const imgUrl = getShopItemMediaUrl("stamps", shopItem);
         if (imgUrl) {
           return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(shopItem?.name || "商店圖章")}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid ${g.color};" />`;
@@ -7285,6 +7351,8 @@
         mode: gSettings.stampMode,
         customStampId: gSettings.selectedCustomStampId,
         shopStampId: gSettings.shopStampId,
+        shopStampRandom: gSettings.shopStampRandom,
+        shopStampIndex: gSettings.shopStampIndex,
         customImage: gSettings.customStampImage
       });
     }
@@ -7517,7 +7585,7 @@
           kid,
           lvl,
           avatarHTML: renderKidAvatarHTML(kid),
-          frameSVG: getFrameSVG(lvl),
+          frameSVG: getKidFrameHTML(kid, lvl),
           guardian,
           reason,
           themeId,
@@ -8803,10 +8871,62 @@
       state.shopMediaInFlight.set(inflightKey, task);
     }
 
+    function resolveShopAssetUrl(rawPath) {
+      if (typeof rawPath !== "string") return "";
+      const s = rawPath.trim();
+      if (!s) return "";
+      if (/^(https?:\/\/|data:)/i.test(s)) return s;
+      const clean = s.replace(/^\.?\//, "");
+      const base = String(state.shopCatalog?.assetBaseUrl || "").trim();
+      if (base && /^https?:\/\//i.test(base)) {
+        return `${base.replace(/\/+$/, "")}/${clean}`;
+      }
+      return clean;
+    }
+
+    function isShopPackItem(item) {
+      return Boolean(item && item.isPack === true && (Number(item.count) || 0) > 0);
+    }
+
+    function getShopPackItemUrl(category, item, index1Based) {
+      const count = Math.max(1, Math.floor(Number(item?.count) || 20));
+      const idx = Math.max(1, Math.min(count, Math.floor(Number(index1Based) || 1)));
+      const ext = String(item?.ext || "webp").trim().replace(/^\.+/, "") || "webp";
+      const basePath = String(item?.basePath || `shop/${category}/${item?.id || ""}`).trim().replace(/\/+$/, "");
+      if (item?.packMode === "sprite") {
+        const sheetPath = basePath.endsWith(`.${ext}`) ? basePath : `${basePath}.${ext}`;
+        return resolveShopAssetUrl(sheetPath);
+      }
+      return resolveShopAssetUrl(`${basePath}/${idx}.${ext}`);
+    }
+
+    function renderShopPackGraphicHTML(category, item, index1Based, { borderColor = "#3b82f6" } = {}) {
+      const count = Math.max(1, Math.floor(Number(item?.count) || 20));
+      const idx = Math.max(1, Math.min(count, Math.floor(Number(index1Based) || 1)));
+      const isStamp = category === "stamps";
+      if (item?.packMode === "sprite") {
+        const cols = Math.max(1, Math.floor(Number(item?.cols) || 5));
+        const rows = Math.max(1, Math.ceil(count / cols));
+        const zeroIdx = idx - 1;
+        const col = zeroIdx % cols;
+        const row = Math.floor(zeroIdx / cols);
+        const bgUrl = getShopPackItemUrl(category, item, idx);
+        const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+        const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+        return `<div style="width:100%;height:100%;${isStamp ? `border-radius:50%;border:3px solid ${borderColor};` : ""}background-image:url('${escapeHTML(bgUrl)}');background-size:${cols * 100}% ${rows * 100}%;background-position:${posX}% ${posY}%;background-repeat:no-repeat;pointer-events:none;"></div>`;
+      }
+      const src = getShopPackItemUrl(category, item, idx);
+      return `<img src="${escapeHTML(src)}" alt="" style="width:100%;height:100%;object-fit:${isStamp ? "cover" : "contain"};${isStamp ? `border-radius:50%;border:3px solid ${borderColor};` : ""}display:block;pointer-events:none;" />`;
+    }
+
     function getShopItemMediaUrl(category, item) {
       if (!item || !item.id) return "";
       const directUrl = item.imageUrl || item.thumbnailUrl || item.image || item.thumbnail || "";
-      if (typeof directUrl === "string" && directUrl.trim()) return directUrl.trim();
+      if (typeof directUrl === "string" && directUrl.trim()) return resolveShopAssetUrl(directUrl);
+      if (isShopPackItem(item)) {
+        const coverIdx = category === "frames" ? (Number(item.count) || 20) : 1;
+        return getShopPackItemUrl(category, item, coverIdx);
+      }
       const key = `${category}:${item.id}`;
       const ver = Number(item.mediaVer) || 0;
       const mem = state.shopMediaCache[key];
@@ -8819,6 +8939,9 @@
       const equippedId = kid?.equippedFrameId || "";
       if (equippedId && isShopItemOwned("frames", equippedId)) {
         const item = getShopCatalogItem("frames", equippedId);
+        if (item && isShopPackItem(item)) {
+          return renderShopPackGraphicHTML("frames", item, lvl);
+        }
         const imgUrl = getShopItemMediaUrl("frames", item);
         if (imgUrl) {
           return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item?.name || "商店外框")}" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
@@ -9234,9 +9357,13 @@
           if (itemId) {
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "shop";
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = itemId;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampRandom`] = false;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampIndex`] = 1;
           } else {
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/stampMode`] = "avatar";
             updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampId`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampRandom`] = false;
+            updates[`${ROOT_PATH}/settings/guardianModes/${gid}/shopStampIndex`] = null;
           }
           await update(ref(db), updates);
           showToast(itemId ? "已切換商店圖章" : "已恢復關主預設圖章");
@@ -9295,6 +9422,7 @@
           amountTwd: Number(pack.priceTwd) || 0
         });
         postShopSyncState();
+        return;
       }
       if (data.type === "SHOP_SUBSCRIBE") {
         const plan = SUBSCRIPTION_PLANS[data.planId];
@@ -9720,8 +9848,9 @@
       const staticThumbReady = cachedLegacyThumb && cachedLegacyThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
       const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
       const customFrameImg = getCustomFrameImage(lvl);
+      const shopFrameItem = kid.equippedFrameId ? getShopCatalogItem("frames", kid.equippedFrameId) : null;
       const shopFrameMediaLen = kid.equippedFrameId ? (state.shopMediaCache[`frames:${kid.equippedFrameId}`]?.image?.length || 0) : 0;
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kid.demoAvatarUrl || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${shopFrameMediaLen}|${state.shopCatalog ? 1 : 0}|${subActive ? 1 : 0}|${staticThumbReady}`;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kid.demoAvatarUrl || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${shopFrameItem?.updatedAt || 0}|${shopFrameMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -9742,7 +9871,8 @@
       const stampPreviewEl = document.getElementById("header-stamp-preview");
       if (stampPreviewEl) {
         const gSettings = getGuardianStampSettings(state.currentGuardianId);
-        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.shopStampId || ""}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
+        const shopStampMediaLen = gSettings.shopStampId ? (state.shopMediaCache[`stamps:${gSettings.shopStampId}`]?.image?.length || 0) : 0;
+        const stampKey = `${state.currentGuardianId}|${guardian.color}|${guardian.avatarType}|${gSettings.stampMode}|${gSettings.selectedCustomStampId}|${gSettings.shopStampId || ""}|${gSettings.shopStampRandom ? 1 : 0}|${gSettings.shopStampIndex || 1}|${shopStampMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${gSettings.customStampImage.length}|${subActive ? 1 : 0}`;
         if (stampPreviewEl.dataset.renderKey !== stampKey) {
           stampPreviewEl.dataset.renderKey = stampKey;
           stampPreviewEl.innerHTML = renderCurrentStampPreview(state.currentGuardianId);
@@ -9770,7 +9900,7 @@
             <div style="width:84px; height:84px; border-radius:50%; overflow:hidden; background:#f3f4f6; display:flex; align-items:center; justify-content:center;">
               ${renderKidAvatarHTML(kid)}
             </div>
-            <div class="avatar-frame">${getFrameSVG(lvl)}</div>
+            <div class="avatar-frame">${getKidFrameHTML(kid, lvl)}</div>
           </div>
           <button type="button" class="btn btn-secondary" id="m-edit-kid-avatar" style="margin-top:8px; padding:8px 18px; font-size:14px;">
             更換頭像
@@ -9835,7 +9965,7 @@
             <div style="width:100px; height:100px; border-radius:50%; overflow:hidden; background:#f3f4f6; display:flex; align-items:center; justify-content:center;">
               ${renderKidAvatarHTML(kid)}
             </div>
-            <div class="avatar-frame">${getFrameSVG(lvl)}</div>
+            <div class="avatar-frame">${getKidFrameHTML(kid, lvl)}</div>
           </div>
           <span class="lvl-badge" style="margin-top:8px; cursor:default;">LVL ${lvl}</span>
         </div>
@@ -10626,7 +10756,8 @@
         const isPunishedToday = isPunished && existingStamp.punishedDate === todayStr;
         const isPunishedExpired = isPunished && existingStamp.punishedDate < todayStr;
         const themeStampReady = existingStamp.mode === "theme_stamp" && typeof getActiveThemePlugin(existingStamp.themeId)?.renderThemeStamp === "function" ? 1 : 0;
-        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${existingStamp.themeId || ""}|${existingStamp.themeStampId || ""}|${themeStampReady}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}|${isSubscriptionActive() ? 1 : 0}`;
+        const shopMediaLen = existingStamp.mode === "shop" && existingStamp.shopStampId ? (state.shopMediaCache[`stamps:${existingStamp.shopStampId}`]?.image?.length || 0) : 0;
+        const sig = `S|${existingStamp.id}|${existingStamp.guardianId}|${g.color}|${g.avatarType}|${existingStamp.mode}|${existingStamp.customStampId || ""}|${existingStamp.shopStampId || ""}|${existingStamp.shopStampIndex || 0}|${shopMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${existingStamp.themeId || ""}|${existingStamp.themeStampId || ""}|${themeStampReady}|${csImg.length}|${existingStamp.offsetX || 0}|${existingStamp.offsetY || 0}|${existingStamp.rot || 0}|${isPunishedExpired ? "E" : (isPunishedToday ? "T" : "N")}|${isSubscriptionActive() ? 1 : 0}`;
         let innerHTML = "";
         if (isPunishedExpired) {
           innerHTML = `<div class="punish-overlay expired">${getCryingFaceSVG()}</div>`;
@@ -11201,6 +11332,11 @@
         handleStampClick._pendingKey = pendingKey;
         handleStampClick._pendingAt = now;
         const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
+        const shopPackItem = (mode === "shop" && gSettings.shopStampId) ? getShopCatalogItem("stamps", gSettings.shopStampId) : null;
+        const shopPackCount = shopPackItem && isShopPackItem(shopPackItem) ? Math.max(1, Math.floor(Number(shopPackItem.count) || 20)) : 0;
+        const resolvedShopIndex = shopPackCount > 0
+          ? (gSettings.shopStampRandom ? (Math.floor(Math.random() * shopPackCount) + 1) : Math.max(1, Math.min(shopPackCount, gSettings.shopStampIndex || 1)))
+          : null;
         const newStamp = {
           id: stampId,
           kidId: state.currentKidId,
@@ -11211,6 +11347,7 @@
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
           shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
+          shopStampIndex: mode === "shop" ? resolvedShopIndex : null,
           offsetX,
           offsetY,
           rot,
@@ -13040,7 +13177,8 @@
         if (st) {
           const g = getGuardianForDisplay(st.guardianId);
           const csImg = (st.mode === "custom" && st.customStampId && getCustomStampImage(st.customStampId)) || "";
-          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${csImg.length}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}|${isSubscriptionActive() ? 1 : 0}`;
+          const shopMediaLen = st.mode === "shop" && st.shopStampId ? (state.shopMediaCache[`stamps:${st.shopStampId}`]?.image?.length || 0) : 0;
+          return `S|${st.guardianId}|${g.color}|${g.avatarType}|${st.mode}|${st.customStampId || ""}|${st.shopStampId || ""}|${st.shopStampIndex || 0}|${shopMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${csImg.length}|${st.offsetX || 0}|${st.offsetY || 0}|${st.rot || 0}|${isSubscriptionActive() ? 1 : 0}`;
         }
         return i === stampedCount ? "N" : "E";
       };
@@ -13116,11 +13254,17 @@
           return;
         }
         const { offsetX, offsetY, rot } = calcStampTapOffset(event, boxEl);
+        const shopPackItem = (mode === "shop" && gSettings.shopStampId) ? getShopCatalogItem("stamps", gSettings.shopStampId) : null;
+        const shopPackCount = shopPackItem && isShopPackItem(shopPackItem) ? Math.max(1, Math.floor(Number(shopPackItem.count) || 20)) : 0;
+        const resolvedShopIndex = shopPackCount > 0
+          ? (gSettings.shopStampRandom ? (Math.floor(Math.random() * shopPackCount) + 1) : Math.max(1, Math.min(shopPackCount, gSettings.shopStampIndex || 1)))
+          : null;
         const newStamp = {
           guardianId: state.currentGuardianId,
           mode,
           customStampId: mode === "custom" ? (customStampId || null) : null,
           shopStampId: mode === "shop" ? (gSettings.shopStampId || null) : null,
+          shopStampIndex: mode === "shop" ? resolvedShopIndex : null,
           offsetX,
           offsetY,
           rot,
@@ -13965,7 +14109,7 @@
         <h2 class="levelup-title">${getUIIcon("party")}恭喜升級！</h2>
         <div class="levelup-avatar-wrap">
           <div class="levelup-avatar-inner">${renderKidAvatarHTML(kid)}</div>
-          <div class="avatar-frame">${getFrameSVG(newLvl)}</div>
+          <div class="avatar-frame">${getKidFrameHTML(kid, newLvl)}</div>
         </div>
         <div class="levelup-lvl-text">LVL ${newLvl}</div>
         <p class="levelup-sub">${escapeHTML(kid.name)} 解鎖了「${escapeHTML(frameTitle)}」！</p>
@@ -16625,6 +16769,8 @@
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
       state.customStampModalOpen = true;
+      const gSet = getGuardianStampSettings(state.currentGuardianId);
+      state.customStampSubTab = (gSet.stampMode === "shop" && gSet.shopStampId) ? `shop:${gSet.shopStampId}` : "custom";
       const modalContent = document.getElementById("modal-content");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
@@ -16660,12 +16806,58 @@
       const selectedImg = gSettings.customStampImage;
       const isEditing = subActive && state.customStampEditMode;
 
+      const ownedStampsMap = state.dbData.shop?.owned?.stamps || {};
+      const ownedStampIds = new Set();
+      const paidShopStamps = Object.entries(ownedStampsMap)
+        .filter(([, meta]) => Boolean(meta))
+        .map(([id, meta]) => {
+          ownedStampIds.add(id);
+          return {
+            id,
+            purchasedAt: Number(meta?.purchasedAt) || 0,
+            item: getShopCatalogItem("stamps", id)
+          };
+        })
+        .filter((entry) => Boolean(entry.item))
+        .sort((a, b) => a.purchasedAt - b.purchasedAt || a.id.localeCompare(b.id));
+
+      const rawCatalogStamps = state.shopCatalog?.stamps || {};
+      const freeShopStamps = (Array.isArray(rawCatalogStamps)
+        ? rawCatalogStamps.filter((it) => it && it.id).map((it) => [it.id, it])
+        : Object.entries(rawCatalogStamps))
+        .filter(([id, item]) => item && !ownedStampIds.has(id) && getShopItemPublishStatus(item) === "published" && isShopItemOwned("stamps", id))
+        .map(([id, item]) => ({ id, purchasedAt: 0, item: { id, ...item } }))
+        .sort((a, b) => (Number(a.item.order) || 9999) - (Number(b.item.order) || 9999) || a.id.localeCompare(b.id));
+
+      const ownedShopStamps = [...paidShopStamps, ...freeShopStamps];
+
+      const pages = [
+        { key: "custom", label: "自訂圖章" },
+        ...ownedShopStamps.map((entry) => ({
+          key: `shop:${entry.id}`,
+          label: entry.item.name || entry.id,
+          shopItem: entry.item
+        })),
+        { key: "go-shop", label: "前往圖章商店" }
+      ];
+
+      if (isEditing) state.customStampSubTab = "custom";
+      let activeIdx = pages.findIndex((p) => p.key === (state.customStampSubTab || "custom"));
+      if (activeIdx < 0) {
+        activeIdx = 0;
+        state.customStampSubTab = "custom";
+      }
+
       const box = document.getElementById("modal-content");
       const stampItemsSig = stampsList
         .map((item) => `${item.id}:${item.ver || 0}:${(subActive ? getCustomStampImage(item.id) : "").length}`)
         .join(",");
+      const ownedShopSig = ownedShopStamps
+        .map((e) => `${e.id}:${e.purchasedAt}:${e.item.count || 1}:${state.shopMediaCache[`stamps:${e.id}`]?.image?.length || 0}`)
+        .join(",") + `|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}`;
       const editSelSig = isEditing ? [...state.customStampEditSelectedIds].sort().join(",") : "";
-      const customStampSig = `${subActive ? 1 : 0}|${g.id}|${g.color}|${g.avatarType}|${currentMode}|${selectedId}|${selectedImg.length}|${isEditing ? 1 : 0}|${editSelSig}|${stampItemsSig}`;
+      const isRandomActive = currentMode === "shop" && Boolean(gSettings.shopStampRandom);
+      const customStampSig = `${subActive ? 1 : 0}|${g.id}|${g.color}|${g.avatarType}|${currentMode}|${selectedId}|${gSettings.shopStampId || ""}|${isRandomActive ? 1 : 0}|${gSettings.shopStampIndex || 1}|${selectedImg.length}|${isEditing ? 1 : 0}|${editSelSig}|${stampItemsSig}|${ownedShopSig}|${state.customStampSubTab}`;
       if (box?.dataset.customStampSig === customStampSig) {
         return;
       }
@@ -16686,18 +16878,14 @@
         </div>
         <div class="preset-stamp-row ${isEditing ? "is-dimmed" : ""}" id="preset-stamp-row"></div>
         <div class="stamp-picker-divider"></div>
-        <div class="stamp-picker-section-title">
-          <span>自訂圖章</span>
-          <span style="font-size:11px; font-weight:600; color:#6b7280;">
-            ${!subActive ? "訂閱解鎖自訂圖章" : (isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : "點選使用 · 長按可刪除")}
-          </span>
-        </div>
-        <div class="custom-stamp-grid" id="cs-grid"></div>
+        <div class="stamp-subtabs-bar" id="cs-subtabs-bar"></div>
+        <div class="stamp-pager-viewport" id="cs-pager-viewport"></div>
         <div class="modal-actions">
           ${isEditing
             ? `<button class="btn btn-secondary" id="cs-cancel-edit">取消</button>
                <button class="btn btn-danger" id="cs-delete-btn" ${state.customStampEditSelectedIds.size === 0 ? "disabled" : ""}>刪除</button>`
-            : `<button class="btn btn-primary" id="cs-done">完成</button>`}
+            : `<button class="btn btn-secondary stamp-random-btn ${isRandomActive ? "is-active" : ""}" id="cs-random-btn">🎲 隨機蓋章${isRandomActive ? " ✓" : ""}</button>
+               <button class="btn btn-primary" id="cs-done">完成</button>`}
         </div>`;
 
       const presetRow = document.getElementById("preset-stamp-row");
@@ -16712,74 +16900,226 @@
           <span class="preset-stamp-label">${preset.label}</span>`;
         card.onclick = () => {
           if (isEditing) return;
-          set(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`), preset.mode);
+          update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+            stampMode: preset.mode,
+            shopStampRandom: false
+          });
           showToast(`已切換為：${preset.label}圖章`);
         };
         presetRow.appendChild(card);
       });
 
+      const subtabsBar = document.getElementById("cs-subtabs-bar");
+      const pagerViewport = document.getElementById("cs-pager-viewport");
+
+      subtabsBar.innerHTML = pages.map((p, idx) => `
+        <button type="button" class="stamp-subtab-btn ${idx === activeIdx ? "active" : ""}" data-page-idx="${idx}">${escapeHTML(p.label)}</button>
+      `).join("");
+
+      pagerViewport.innerHTML = pages.map((p) => {
+        if (p.key === "custom") {
+          return `<div class="stamp-pager-page">
+            <div class="stamp-picker-section-title">
+              <span>自訂圖章</span>
+              <span style="font-size:11px; font-weight:600; color:#6b7280;">
+                ${!subActive ? "訂閱解鎖自訂圖章" : (isEditing ? `編輯模式：已選 ${state.customStampEditSelectedIds.size} 個` : "點選使用 · 長按可刪除")}
+              </span>
+            </div>
+            <div class="custom-stamp-grid" id="cs-grid"></div>
+          </div>`;
+        }
+        if (p.key === "go-shop") {
+          return `<div class="stamp-pager-page">
+            <div class="stamp-shop-cta">
+              <p style="font-size:14px; font-weight:700; color:#374151; margin:0 0 12px;">逛逛圖章商店，收藏更多可愛成組圖章！</p>
+              <button type="button" class="btn btn-primary" id="cs-go-stamp-shop">前往圖章商店</button>
+            </div>
+          </div>`;
+        }
+        const shopItem = p.shopItem;
+        if (isShopPackItem(shopItem)) {
+          const count = Math.max(1, Math.floor(Number(shopItem.count) || 20));
+          const isThisPackRandom = currentMode === "shop" && gSettings.shopStampId === shopItem.id && Boolean(gSettings.shopStampRandom);
+          const cellsHTML = Array.from({ length: count }, (_, idx) => idx + 1).map((n) => {
+            const isSel = currentMode === "shop" && gSettings.shopStampId === shopItem.id && !gSettings.shopStampRandom && Number(gSettings.shopStampIndex) === n;
+            return `<div class="custom-stamp-item ${isSel ? "active-stamp" : ""}" data-shop-pack-id="${escapeHTML(shopItem.id)}" data-shop-pack-idx="${n}" title="#${n}">
+              ${renderShopPackGraphicHTML("stamps", shopItem, n, { borderColor: g.color })}
+            </div>`;
+          }).join("");
+          return `<div class="stamp-pager-page">
+            <div class="stamp-picker-section-title">
+              <span>${escapeHTML(shopItem.name || shopItem.id)}（${count} 款）</span>
+              <span style="font-size:11px; font-weight:700; color:${isThisPackRandom ? "#d97706" : "#6b7280"};">
+                ${isThisPackRandom ? "🎲 目前為隨機蓋章中" : "點選單款或按下方隨機蓋章"}
+              </span>
+            </div>
+            <div class="custom-stamp-grid">${cellsHTML}</div>
+          </div>`;
+        }
+        const imgUrl = getShopItemMediaUrl("stamps", shopItem);
+        const isSel = currentMode === "shop" && gSettings.shopStampId === shopItem.id;
+        return `<div class="stamp-pager-page">
+          <div class="stamp-picker-section-title">
+            <span>${escapeHTML(shopItem.name || shopItem.id)}</span>
+            <span style="font-size:11px; font-weight:600; color:#6b7280;">點選使用</span>
+          </div>
+          <div class="custom-stamp-grid">
+            <div class="custom-stamp-item ${isSel ? "active-stamp" : ""}" data-shop-single-id="${escapeHTML(shopItem.id)}">
+              ${imgUrl ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(shopItem.name || "")}" />` : `<span style="font-size:11px;color:#9ca3af;">載入中</span>`}
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+
+      const syncSubtabActiveUI = (idx, smooth = true) => {
+        const btns = subtabsBar.querySelectorAll(".stamp-subtab-btn");
+        btns.forEach((b, k) => b.classList.toggle("active", k === idx));
+        const activeBtn = btns[idx];
+        if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+          activeBtn.scrollIntoView({ behavior: smooth ? "smooth" : "auto", inline: "center", block: "nearest" });
+        }
+      };
+
+      const scrollToPageIdx = (idx, smooth = true) => {
+        const clamped = Math.max(0, Math.min(pages.length - 1, idx));
+        state.customStampSubTab = pages[clamped].key;
+        syncSubtabActiveUI(clamped, smooth);
+        const w = pagerViewport.clientWidth;
+        if (w > 0) {
+          if (smooth) {
+            pagerViewport.scrollTo({ left: clamped * w, behavior: "smooth" });
+          } else {
+            pagerViewport.style.scrollBehavior = "auto";
+            pagerViewport.scrollLeft = clamped * w;
+            pagerViewport.style.scrollBehavior = "";
+          }
+        }
+      };
+
+      subtabsBar.querySelectorAll(".stamp-subtab-btn").forEach((btn) => {
+        btn.onclick = () => {
+          if (isEditing) return;
+          scrollToPageIdx(Number(btn.dataset.pageIdx) || 0, true);
+        };
+      });
+
+      let pagerScrollTimer = null;
+      pagerViewport.addEventListener("scroll", () => {
+        if (!pagerViewport.clientWidth) return;
+        clearTimeout(pagerScrollTimer);
+        pagerScrollTimer = setTimeout(() => {
+          const i = Math.max(0, Math.min(pages.length - 1, Math.round(pagerViewport.scrollLeft / pagerViewport.clientWidth)));
+          if (pages[i]) {
+            state.customStampSubTab = pages[i].key;
+            syncSubtabActiveUI(i);
+          }
+        }, 60);
+      }, { passive: true });
+
+      const goShopBtn = document.getElementById("cs-go-stamp-shop");
+      if (goShopBtn) {
+        goShopBtn.onclick = async () => {
+          closeModal();
+          if (!state.shopAvailable) await detectShopPlugin(true);
+          if (state.shopAvailable) openShopModal("stamps");
+          else showToast("商店尚未載入，請稍後再試");
+        };
+      }
+
+      pagerViewport.querySelectorAll("[data-shop-pack-id][data-shop-pack-idx]").forEach((cell) => {
+        cell.onclick = async () => {
+          if (isEditing) return;
+          const packId = cell.dataset.shopPackId;
+          const idx = Math.max(1, Number(cell.dataset.shopPackIdx) || 1);
+          await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+            stampMode: "shop",
+            shopStampId: packId,
+            shopStampRandom: false,
+            shopStampIndex: idx
+          });
+          showToast(`已選擇 #${idx} 圖章`);
+        };
+      });
+
+      pagerViewport.querySelectorAll("[data-shop-single-id]").forEach((cell) => {
+        cell.onclick = async () => {
+          if (isEditing) return;
+          const singleId = cell.dataset.shopSingleId;
+          await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+            stampMode: "shop",
+            shopStampId: singleId,
+            shopStampRandom: false,
+            shopStampIndex: 1
+          });
+          showToast("已切換商店圖章！");
+        };
+      });
+
       const grid = document.getElementById("cs-grid");
       const fileInput = document.getElementById("cs-upload-input");
 
-      stampsList.forEach((item) => {
-        const itemImg = subActive ? getCustomStampImage(item.id) : "";
-        const isActive = subActive && !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
-        const isEditSel = isEditing && state.customStampEditSelectedIds.has(item.id);
-        const cell = document.createElement("div");
-        cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${subActive ? "" : "sub-locked-btn"}`;
-        cell.innerHTML = subActive
-          ? `${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
-             ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`
-          : `<div class="sub-lock-center-icon">${getHandDrawnLockSVG({ unlocked: false })}</div>`;
+      if (grid) {
+        stampsList.forEach((item) => {
+          const itemImg = subActive ? getCustomStampImage(item.id) : "";
+          const isActive = subActive && !isEditing && currentMode === "custom" && (item.id === selectedId || (!selectedId && selectedImg && itemImg && itemImg === selectedImg));
+          const isEditSel = isEditing && state.customStampEditSelectedIds.has(item.id);
+          const cell = document.createElement("div");
+          cell.className = `custom-stamp-item ${isActive ? "active-stamp" : ""} ${isEditing ? "edit-mode-item" : ""} ${isEditSel ? "edit-selected" : ""} ${subActive ? "" : "sub-locked-btn"}`;
+          cell.innerHTML = subActive
+            ? `${isEditing ? `<div class="edit-check-badge" style="top:-4px;right:-4px;width:22px;height:22px;font-size:13px;">${isEditSel ? "✓" : ""}</div>` : ""}
+               ${itemImg ? `<img src="${itemImg}" alt="自訂圖章" />` : ""}`
+            : `<div class="sub-lock-center-icon">${getHandDrawnLockSVG({ unlocked: false })}</div>`;
 
-        if (subActive) {
-          attachLongPress(cell, () => {
-            state.customStampEditMode = true;
-            state.customStampEditSelectedIds = new Set([item.id]);
-            renderCustomStampsModalContent();
-          });
-        }
-
-        cell.onclick = () => {
-          if (state.ignoreNextClick) return;
-          if (!isSubscriptionActive()) {
-            openSubscriptionUpgradeModal("使用自訂圖章", { onBack: openCustomStampsModal });
-            return;
+          if (subActive) {
+            attachLongPress(cell, () => {
+              state.customStampEditMode = true;
+              state.customStampEditSelectedIds = new Set([item.id]);
+              renderCustomStampsModalContent();
+            });
           }
-          if (isEditing) {
-            if (state.customStampEditSelectedIds.has(item.id)) {
-              state.customStampEditSelectedIds.delete(item.id);
-            } else {
-              state.customStampEditSelectedIds.add(item.id);
+
+          cell.onclick = () => {
+            if (state.ignoreNextClick) return;
+            if (!isSubscriptionActive()) {
+              openSubscriptionUpgradeModal("使用自訂圖章", { onBack: openCustomStampsModal });
+              return;
             }
-            renderCustomStampsModalContent();
-            return;
-          }
-          const updates = {};
-          updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
-          updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = item.id;
-          updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
-          update(ref(db), updates);
-          showToast("已切換自訂圖章！");
-        };
+            if (isEditing) {
+              if (state.customStampEditSelectedIds.has(item.id)) {
+                state.customStampEditSelectedIds.delete(item.id);
+              } else {
+                state.customStampEditSelectedIds.add(item.id);
+              }
+              renderCustomStampsModalContent();
+              return;
+            }
+            const updates = {};
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/stampMode`] = "custom";
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/selectedCustomStampId`] = item.id;
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/customStampImage`] = null;
+            updates[`${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}/shopStampRandom`] = false;
+            update(ref(db), updates);
+            showToast("已切換自訂圖章！");
+          };
 
-        grid.appendChild(cell);
-      });
+          grid.appendChild(cell);
+        });
 
-      if (!isEditing && (stampsList.length < MAX_CUSTOM_STAMPS || !subActive)) {
-        const addBtn = document.createElement("div");
-        addBtn.className = `custom-stamp-item custom-stamp-add ${subActive ? "" : "sub-locked-btn"}`;
-        addBtn.title = "新增自訂圖章";
-        addBtn.innerHTML = `${subActive ? "" : getSubLockBadgeHTML()}<span>＋</span><span style="font-size:11px; margin-top:-4px;">新增</span>`;
-        addBtn.onclick = () => {
-          if (!isSubscriptionActive()) {
-            openSubscriptionUpgradeModal("上傳自訂圖章", { onBack: openCustomStampsModal });
-            return;
-          }
-          fileInput.value = "";
-          fileInput.click();
-        };
-        grid.appendChild(addBtn);
+        if (!isEditing && (stampsList.length < MAX_CUSTOM_STAMPS || !subActive)) {
+          const addBtn = document.createElement("div");
+          addBtn.className = `custom-stamp-item custom-stamp-add ${subActive ? "" : "sub-locked-btn"}`;
+          addBtn.title = "新增自訂圖章";
+          addBtn.innerHTML = `${subActive ? "" : getSubLockBadgeHTML()}<span>＋</span><span style="font-size:11px; margin-top:-4px;">新增</span>`;
+          addBtn.onclick = () => {
+            if (!isSubscriptionActive()) {
+              openSubscriptionUpgradeModal("上傳自訂圖章", { onBack: openCustomStampsModal });
+              return;
+            }
+            fileInput.value = "";
+            fileInput.click();
+          };
+          grid.appendChild(addBtn);
+        }
       }
 
       if (isEditing) {
@@ -16790,10 +17130,35 @@
         };
         document.getElementById("cs-delete-btn").onclick = openConfirmDeleteCustomStampsModal;
       } else {
+        document.getElementById("cs-random-btn").onclick = async () => {
+          const ownedPacks = ownedShopStamps.filter((e) => isShopPackItem(e.item));
+          if (ownedPacks.length === 0) {
+            showToast("請先至圖章商店購買成組圖章再使用隨機蓋章");
+            scrollToPageIdx(pages.length - 1, true);
+            return;
+          }
+          const curPage = pages.find((p) => p.key === state.customStampSubTab);
+          let targetPack = (curPage?.shopItem && isShopPackItem(curPage.shopItem))
+            ? curPage.shopItem
+            : (ownedPacks.find((e) => e.id === gSettings.shopStampId)?.item || ownedPacks[0].item);
+          const count = Math.max(1, Math.floor(Number(targetPack.count) || 20));
+          const randIdx = Math.floor(Math.random() * count) + 1;
+          const targetPageIdx = pages.findIndex((p) => p.key === `shop:${targetPack.id}`);
+          if (targetPageIdx >= 0) state.customStampSubTab = pages[targetPageIdx].key;
+          await update(ref(db, `${ROOT_PATH}/settings/guardianModes/${state.currentGuardianId}`), {
+            stampMode: "shop",
+            shopStampId: targetPack.id,
+            shopStampRandom: true,
+            shopStampIndex: randIdx
+          });
+          showToast(`已啟用「${targetPack.name || targetPack.id}」隨機蓋章！`);
+        };
         document.getElementById("cs-done").onclick = closeModal;
       }
+
       if (box) box.dataset.customStampSig = customStampSig;
       if (box) box.scrollTop = prevStampScrollTop;
+      requestAnimationFrame(() => scrollToPageIdx(activeIdx, false));
     }
 
     function openConfirmDeleteCustomStampsModal() {
@@ -17610,7 +17975,7 @@
         <div class="kid-switch-popup">
           <div class="kid-switch-avatar-wrap">
             <div class="kid-switch-avatar-inner">${renderKidAvatarHTML(kid)}</div>
-            <div class="avatar-frame">${getFrameSVG(lvl)}</div>
+            <div class="avatar-frame">${getKidFrameHTML(kid, lvl)}</div>
           </div>
           <div class="kid-switch-name">${escapeHTML(kid.name)}</div>
         </div>`;
