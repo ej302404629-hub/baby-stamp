@@ -5093,7 +5093,7 @@
       const modalOverlay = document.getElementById("modal-overlay");
       if (modalOverlay && !modalOverlay.classList.contains("hidden")) return;
 
-      const startStr = formatDateYMDFromTs(parseSubscriptionTs(notice.startsAt));
+      const nextBillStr = formatDateYMDFromTs(expTs);
       const upgraderName = notice.upgraderName || "家人";
       try { localStorage.setItem(seenKey, String(notice.id)); } catch (e) {}
 
@@ -5105,7 +5105,7 @@
             <strong>${escapeHTML(upgraderName)}</strong> 已將本家庭升級為「<strong>年訂閱方案</strong>」！
           </p>
           <p style="font-size:13px; color:#4b5563; background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:10px 12px; line-height:1.6; margin:0;">
-            原本的月訂閱到期後將不再扣款，新的年訂閱將於 <strong>${escapeHTML(startStr)}</strong>（目前月訂閱到期後）開始計算，並於新週期起每月贈送 5 枚金幣。
+            年訂閱已立即開通並每月贈送 5 枚金幣，下次續訂扣款日為 <strong>${escapeHTML(nextBillStr)}</strong>（已加上原月訂閱剩餘天數）。
           </p>
         </div>
         <div class="modal-actions">

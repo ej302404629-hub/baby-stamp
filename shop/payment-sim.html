@@ -467,59 +467,48 @@
           const termId = `sub_${now}_${Math.random().toString(36).slice(2, 6)}`;
           let newExpiresAt = 0;
 
-          let isScheduledUpgrade = false;
-          let upgradeStartsAt = 0;
+          let isImmediateUpgrade = false;
           let subTxErr = "";
 
           const subRes = await runTransaction(ref(db, `families/${o.familyId}/meta/subscription`), (current) => {
             const prevSub = (current && typeof current === "object") ? current : {};
             const prevExp = Number(prevSub.expiresAt) || 0;
             const prevActive = prevExp > now;
-            const hasPending = Boolean(prevSub.pendingUpgrade && Number(prevSub.pendingUpgrade.expiresAt) > now);
 
             if (prevActive) {
-              if (prevSub.planId === "monthly" && !hasPending && planId === "yearly") {
-                isScheduledUpgrade = true;
-                upgradeStartsAt = prevExp;
+              if (prevSub.planId === "monthly" && planId === "yearly") {
+                isImmediateUpgrade = true;
                 newExpiresAt = addMonthsMs(prevExp, months);
                 return {
-                  ...prevSub,
-                  autoRenew: false,
-                  status: "upgrading",
-                  pendingUpgrade: {
-                    planId: "yearly",
-                    planName,
-                    priceTwd: amountTwd,
-                    months,
-                    monthlyCoins,
-                    autoRenew: true,
-                    status: "active",
-                    startsAt: prevExp,
-                    expiresAt: newExpiresAt,
-                    canceledAt: null,
-                    termId,
-                    subscriberUid: uid,
-                    subscriberName: buyerName,
-                    paymentProvider: "sim_gateway",
-                    payChannel: payState.channel,
-                    orderId: payState.orderNo,
-                    createdAt: now,
-                    updatedAt: now
-                  },
+                  active: true,
+                  status: "active",
+                  planId: "yearly",
+                  planName,
+                  priceTwd: amountTwd,
+                  monthlyCoins,
+                  totalGrantMonths: months,
+                  autoRenew: true,
+                  startedAt: now,
+                  expiresAt: newExpiresAt,
+                  canceledAt: null,
+                  pendingUpgrade: null,
                   upgradeNotice: {
                     id: `upg_${now}`,
                     upgraderUid: uid,
                     upgraderName: buyerName,
-                    startsAt: prevExp,
+                    startsAt: now,
                     expiresAt: newExpiresAt,
                     createdAt: now
                   },
+                  termId,
+                  subscriberUid: uid,
+                  paymentProvider: "sim_gateway",
+                  payChannel: payState.channel,
+                  orderId: payState.orderNo,
                   updatedAt: now
                 };
               }
-              subTxErr = hasPending
-                ? "本家庭已排程升級年訂閱，無須重複訂閱"
-                : "本家庭已有進行中的訂閱，無法重複訂閱";
+              subTxErr = "本家庭已有進行中的訂閱，無法重複訂閱";
               return;
             }
 
@@ -561,7 +550,7 @@
               type: "item_buy_twd",
               uid,
               buyerName,
-              itemName: isScheduledUpgrade ? `家庭訂閱升級：${planName}` : `家庭訂閱：${planName}`,
+              itemName: isImmediateUpgrade ? `家庭訂閱升級：${planName}` : `家庭訂閱：${planName}`,
               coinsDelta: 0,
               amountTwd,
               paymentProvider: "sim_gateway",
@@ -576,9 +565,9 @@
           const iconEl = document.getElementById("res-icon");
           iconEl.className = "result-icon ok";
           iconEl.textContent = "✓";
-          document.getElementById("res-title").textContent = isScheduledUpgrade ? "升級年訂閱完成！" : "訂閱完成！";
-          document.getElementById("res-desc").textContent = isScheduledUpgrade
-            ? `單號 ${payState.orderNo} 已入帳！原月訂閱到期後將不再扣款，新的年訂閱將於 ${formatDateYMD(upgradeStartsAt)} 開始計算（至 ${formatDateYMD(newExpiresAt)}）。`
+          document.getElementById("res-title").textContent = isImmediateUpgrade ? "已立即升級年訂閱！" : "訂閱完成！";
+          document.getElementById("res-desc").textContent = isImmediateUpgrade
+            ? `單號 ${payState.orderNo} 已入帳！年訂閱已立即開通，下次續訂扣款日為 ${formatDateYMD(newExpiresAt)}（已加上原月訂閱剩餘天數），本期贈幣將自動入帳。`
             : `單號 ${payState.orderNo} 已入帳，「${planName}」有效至 ${formatDateYMD(newExpiresAt)}，本期贈幣將自動入帳。`;
           const doneBtn = document.getElementById("btn-res-done");
           doneBtn.className = "btn btn-success";
