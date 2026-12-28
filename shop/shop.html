@@ -1406,10 +1406,12 @@
       const owned = isItemOwned(category, item);
       const isEquipped =
         (category === "themes" && shopState.equipped.themeId === item.id) ||
-        (category === "frames" && shopState.equipped.frameId === item.id) ||
         (category === "stamps" && shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id);
 
       const blockCls = block ? " block" : "";
+      if (category === "frames" && owned) {
+        return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已擁有</button>`;
+      }
       if (isEquipped) {
         return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>使用中</button>`;
       }
@@ -1580,15 +1582,9 @@
 
     function renderFramesTab(pendingMedia) {
       const items = toSortedList(shopState.catalog?.frames, "frames");
-      const usingShopFrame = Boolean(shopState.equipped.frameId);
-      const resetStrip = usingShopFrame ? `
-        <div class="reset-strip">
-          <span>目前使用商店外框（覆蓋等級外框）</span>
-          <button type="button" class="action-btn btn-secondary" data-act="equip" data-cat="frames" data-id="">切回等級外框</button>
-        </div>` : "";
 
       if (items.length === 0) {
-        return `${resetStrip}<div class="empty-state">商店頭像外框即將上架，敬請期待！</div>`;
+        return `<div class="empty-state">商店頭像外框即將上架，敬請期待！</div>`;
       }
 
       const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
@@ -1634,9 +1630,8 @@
 
       return `
         <p class="section-hint">
-          <span>預覽對象：${escapeHTML(shopState.kid?.name || "寶貝")}（可隨時切回 LVL 等級外框）</span>
+          <span>購買後請至主畫面「LVL 徽章 → 寶貝等級外框」預覽與套用。</span>
         </p>
-        ${resetStrip}
         <div class="item-grid">${cardsHTML}</div>`;
     }
 
@@ -2135,6 +2130,7 @@
       const id = btn.dataset.id || "";
 
       if (act === "equip") {
+        if (cat === "frames") return;
         postToHost({ type: "SHOP_EQUIP", category: cat, itemId: id || null });
       } else if (act === "preview-pack") {
         const item = findCatalogItem(cat, id);
