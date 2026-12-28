@@ -2213,7 +2213,7 @@
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
     }
     .stamp-subtab-btn.active {
       background: var(--theme-color);
@@ -2324,7 +2324,7 @@
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
     }
     .stamp-shop-subtab-btn.active {
       background: #eff6ff;
@@ -18117,6 +18117,23 @@
         syncRandomBtnUI();
       };
 
+      let mainScrollLockTarget = -1;
+      let mainScrollLockTimer = 0;
+      let shopScrollLockTarget = -1;
+      let shopScrollLockTimer = 0;
+
+      const clearMainScrollLock = () => {
+        mainScrollLockTarget = -1;
+        clearTimeout(mainScrollLockTimer);
+        mainScrollLockTimer = 0;
+      };
+
+      const clearShopScrollLock = () => {
+        shopScrollLockTarget = -1;
+        clearTimeout(shopScrollLockTimer);
+        shopScrollLockTimer = 0;
+      };
+
       const scrollToMainIdx = (idx, smooth = true) => {
         const clamped = Math.max(0, Math.min(mainTabs.length - 1, idx));
         activeMainIdx = clamped;
@@ -18124,8 +18141,12 @@
         const w = pagerViewport.clientWidth;
         if (w > 0) {
           if (smooth) {
+            clearMainScrollLock();
+            mainScrollLockTarget = clamped;
+            mainScrollLockTimer = setTimeout(clearMainScrollLock, 420);
             pagerViewport.scrollTo({ left: clamped * w, behavior: "smooth" });
           } else {
+            clearMainScrollLock();
             pagerViewport.style.scrollBehavior = "auto";
             pagerViewport.scrollLeft = clamped * w;
             pagerViewport.style.scrollBehavior = "";
@@ -18141,8 +18162,12 @@
         const w = shopPagerViewport.clientWidth;
         if (w > 0) {
           if (smooth) {
+            clearShopScrollLock();
+            shopScrollLockTarget = clamped;
+            shopScrollLockTimer = setTimeout(clearShopScrollLock, 420);
             shopPagerViewport.scrollTo({ left: clamped * w, behavior: "smooth" });
           } else {
+            clearShopScrollLock();
             shopPagerViewport.style.scrollBehavior = "auto";
             shopPagerViewport.scrollLeft = clamped * w;
             shopPagerViewport.style.scrollBehavior = "";
@@ -18169,6 +18194,7 @@
         });
       }
 
+      pagerViewport.addEventListener("touchstart", clearMainScrollLock, { passive: true });
       let pagerScrollRaf = 0;
       pagerViewport.addEventListener("scroll", () => {
         if (!pagerViewport.clientWidth || pagerScrollRaf) return;
@@ -18176,7 +18202,12 @@
           pagerScrollRaf = 0;
           const w = pagerViewport.clientWidth;
           if (!w) return;
-          const i = Math.max(0, Math.min(mainTabs.length - 1, Math.round(pagerViewport.scrollLeft / w)));
+          const exactPos = pagerViewport.scrollLeft / w;
+          if (mainScrollLockTarget >= 0) {
+            if (Math.abs(exactPos - mainScrollLockTarget) < 0.05) clearMainScrollLock();
+            return;
+          }
+          const i = Math.max(0, Math.min(mainTabs.length - 1, Math.round(exactPos)));
           if (i !== activeMainIdx) {
             activeMainIdx = i;
             syncMainTabActiveUI(i);
@@ -18185,6 +18216,7 @@
       }, { passive: true });
 
       if (shopPagerViewport) {
+        shopPagerViewport.addEventListener("touchstart", clearShopScrollLock, { passive: true });
         let shopScrollRaf = 0;
         shopPagerViewport.addEventListener("scroll", () => {
           if (!shopPagerViewport.clientWidth || shopScrollRaf) return;
@@ -18192,7 +18224,12 @@
             shopScrollRaf = 0;
             const w = shopPagerViewport.clientWidth;
             if (!w) return;
-            const sIdx = Math.max(0, Math.min(shopPages.length - 1, Math.round(shopPagerViewport.scrollLeft / w)));
+            const exactPos = shopPagerViewport.scrollLeft / w;
+            if (shopScrollLockTarget >= 0) {
+              if (Math.abs(exactPos - shopScrollLockTarget) < 0.05) clearShopScrollLock();
+              return;
+            }
+            const sIdx = Math.max(0, Math.min(shopPages.length - 1, Math.round(exactPos)));
             if (sIdx !== activeShopIdx) {
               activeShopIdx = sIdx;
               syncShopSubtabActiveUI(sIdx, true);
