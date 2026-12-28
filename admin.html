@@ -848,6 +848,15 @@
               </div>
               <div class="shop-item-thumb" id="sh-img-preview">無圖</div>
             </div>
+            <div class="form-row hidden" id="sh-frame-scale-row">
+              <div class="form-field" style="max-width:240px;">
+                <label for="sh-frame-scale">外框顯示倍率 frameScale（預設 1，厚框可設 1.2～1.4）</label>
+                <input type="number" id="sh-frame-scale" class="input" min="0.5" max="2.5" step="0.05" value="1" />
+              </div>
+              <div class="form-field" style="justify-content:flex-end; padding-bottom:8px;">
+                <span style="font-size:12px; color:var(--sub);">不影響頭像與版面佔位，僅放大外框圖層向外溢出（1 = 預設比例）</span>
+              </div>
+            </div>
             <div id="sh-pack-fields-box" class="holiday-fields-box hidden" style="background:#eff6ff; border-color:#93c5fd;">
               <div class="form-row" style="align-items:center; margin-bottom:8px;">
                 <label style="font-size:13px; font-weight:800; color:#1e3a8a; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
@@ -2938,6 +2947,8 @@
       syncHolidayFormUI();
       document.getElementById("sh-img-url").value = "";
       document.getElementById("sh-img-preview").innerHTML = "無圖";
+      const frameScaleEl = document.getElementById("sh-frame-scale");
+      if (frameScaleEl) frameScaleEl.value = "1";
       const isPackEl = document.getElementById("sh-is-pack");
       if (isPackEl) {
         isPackEl.checked = false;
@@ -3073,6 +3084,12 @@
           const packBadgeHTML = ((cat === "stamps" || cat === "frames") && item.isPack === true)
             ? `<span class="badge badge-blue">📦 ${Math.max(1, Math.floor(Number(item.count) || 20))} 款 (${item.packMode === "sprite" ? "Sprite" : "資料夾"})</span>`
             : "";
+          const frameScaleVal = cat === "frames"
+            ? Math.round(Math.max(0.5, Math.min(2.5, Number(item.frameScale) || 1)) * 100) / 100
+            : 1;
+          const frameScaleBadgeHTML = (cat === "frames" && frameScaleVal !== 1)
+            ? `<span class="badge badge-warn">🔍 ${frameScaleVal}×</span>`
+            : "";
 
           const holidayPeriodLabel = isHoliday
             ? (item.holidayStart && item.holidayEnd ? `${item.holidayStart}～${item.holidayEnd}` : "未設日期")
@@ -3093,6 +3110,7 @@
             : `<div class="shop-quick-price">
                 <span>金幣</span><input type="number" class="input" data-qp="coins" min="0" value="${coins}" />
                 <span>NT$</span><input type="number" class="input" data-qp="twd" min="0" value="${twd}" />
+                ${cat === "frames" ? `<span>倍率</span><input type="number" class="input" data-qp="scale" min="0.5" max="2.5" step="0.05" value="${frameScaleVal}" />` : ""}
                 <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
                   <input type="checkbox" data-qp="free" ${isFree ? "checked" : ""} /> 免費
                 </label>
@@ -3109,6 +3127,7 @@
                     <span class="mono">${escapeHTML(item.id)}</span>
                     ${priceOrHolidayBadges}
                     ${packBadgeHTML}
+                    ${frameScaleBadgeHTML}
                     <span class="badge ${statusMeta.cls}">${statusMeta.text}</span>
                   </div>
                   <div class="family-meta">
@@ -3164,13 +3183,21 @@
               const nextFree = qpFree.checked;
               const nextCoins = nextFree ? 0 : Math.max(0, Math.floor(Number(qpCoins.value) || 0));
               const nextTwd = nextFree ? 0 : Math.max(0, Math.floor(Number(qpTwd.value) || 0));
-              await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
+              const patch = {
                 priceCoins: nextCoins,
                 priceTwd: nextTwd,
                 free: nextFree || (nextCoins === 0 && nextTwd === 0),
                 updatedAt: Date.now()
-              });
-              showToast(`已更新「${item.name}」售價並同步資料庫`);
+              };
+              if (cat === "frames") {
+                const qpScaleEl = card.querySelector('[data-qp="scale"]');
+                const rawScale = Number(qpScaleEl?.value);
+                patch.frameScale = Number.isFinite(rawScale)
+                  ? Math.round(Math.max(0.5, Math.min(2.5, rawScale)) * 100) / 100
+                  : 1;
+              }
+              await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), patch);
+              showToast(`已更新「${item.name}」設定並同步資料庫`);
             };
           }
         }
@@ -3204,6 +3231,11 @@
             document.getElementById("sh-free").checked = Boolean(item.free);
             document.getElementById("sh-status").value = getAdminShopItemStatus(item);
             document.getElementById("sh-img-url").value = item.imageUrl || "";
+            const editFrameScaleEl = document.getElementById("sh-frame-scale");
+            if (editFrameScaleEl) {
+              const s = Number(item.frameScale);
+              editFrameScaleEl.value = String(Number.isFinite(s) && s >= 0.5 && s <= 2.5 ? s : 1);
+            }
             document.getElementById("sh-is-holiday").checked = cat === "themes" && item.isHoliday === true;
             document.getElementById("sh-subscriber-only").checked = item.subscriberOnly !== false;
             document.getElementById("sh-holiday-start").value = item.holidayStart || "";
@@ -3330,6 +3362,8 @@
       const isPackCat = state.shopSubTab === "stamps" || state.shopSubTab === "frames";
       box.classList.toggle("hidden", !isPackCat);
       opts.classList.toggle("hidden", !(isPackCat && cb.checked));
+      const frameScaleRow = document.getElementById("sh-frame-scale-row");
+      if (frameScaleRow) frameScaleRow.classList.toggle("hidden", state.shopSubTab !== "frames");
     }
     document.getElementById("sh-is-pack")?.addEventListener("change", syncShopPackFormUI);
     document.getElementById("sh-pack-mode")?.addEventListener("change", syncShopPackFormUI);
@@ -3421,7 +3455,13 @@
         imageUrl,
         updatedAt: now
       };
-      if (cat === "frames") itemData.isAnimated = Boolean(state.shopPendingImage ? state.shopPendingIsGif : prev.isAnimated);
+      if (cat === "frames") {
+        itemData.isAnimated = Boolean(state.shopPendingImage ? state.shopPendingIsGif : prev.isAnimated);
+        const rawScale = Number(document.getElementById("sh-frame-scale")?.value);
+        itemData.frameScale = Number.isFinite(rawScale)
+          ? Math.round(Math.max(0.5, Math.min(2.5, rawScale)) * 100) / 100
+          : 1;
+      }
       if (cat === "themes" && Array.isArray(prev.preview)) itemData.preview = prev.preview;
       const isPack = (cat === "stamps" || cat === "frames") && Boolean(document.getElementById("sh-is-pack")?.checked);
       if (isPack) {
