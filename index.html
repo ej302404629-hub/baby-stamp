@@ -2178,6 +2178,7 @@
     }
     .modal-box.is-stamp-picker .modal-title,
     .modal-box.is-stamp-picker .stamp-subtabs-bar,
+    .modal-box.is-stamp-picker .stamp-shop-header,
     .modal-box.is-stamp-picker .modal-actions {
       flex-shrink: 0;
     }
@@ -2250,6 +2251,52 @@
       border: 1.5px dashed #cbd5e1;
       border-radius: 14px;
       margin: 8px 0 14px;
+    }
+    .stamp-subtabs-bar .stamp-subtab-btn {
+      flex: 1;
+      text-align: center;
+    }
+    .stamp-shop-header {
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .stamp-shop-go-btn {
+      width: 100%;
+      padding: 8px 14px;
+      font-size: 13px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .stamp-shop-subtabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stamp-shop-subtabs-bar::-webkit-scrollbar { display: none; }
+    .stamp-shop-subtab-btn {
+      border: 1.5px solid #e5e7eb;
+      background: #ffffff;
+      color: #4b5563;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .stamp-shop-subtab-btn.active {
+      background: #eff6ff;
+      border-color: var(--theme-color);
+      color: var(--theme-text-color, var(--theme-color));
+    }
+    .modal-box.is-stamp-picker.has-shop-header .stamp-pager-page {
+      max-height: min(370px, 44vh);
     }
     .stamp-random-btn.is-active {
       background: linear-gradient(135deg, #f59e0b, #d97706);
@@ -4906,6 +4953,7 @@
       customStampEditMode: false,
       customStampEditSelectedIds: new Set(),
       customStampSubTab: "preset",
+      customStampShopSubTab: "",
       levelFramesModalOpen: false,
       framePreviewModalLvl: null,
       activeModalCleanup: null,
@@ -17782,22 +17830,41 @@
 
       const ownedShopStamps = [...paidShopStamps, ...freeShopStamps];
 
+      const shopPages = ownedShopStamps.map((entry) => ({
+        key: `shop:${entry.id}`,
+        label: entry.item.name || entry.id,
+        shopItem: entry.item
+      }));
       const pages = [
+        { key: "preset", label: "預設圖章", mainTab: "preset" },
+        { key: "custom", label: "自訂圖章", mainTab: "custom" },
+        ...(shopPages.length > 0
+          ? shopPages.map((p) => ({ ...p, mainTab: "shop" }))
+          : [{ key: "shop-empty", label: "圖章商店", mainTab: "shop" }])
+      ];
+      const mainTabs = [
         { key: "preset", label: "預設圖章" },
         { key: "custom", label: "自訂圖章" },
-        ...ownedShopStamps.map((entry) => ({
-          key: `shop:${entry.id}`,
-          label: entry.item.name || entry.id,
-          shopItem: entry.item
-        })),
-        { key: "go-shop", label: "前往圖章商店" }
+        { key: "shop", label: "圖章商店" }
       ];
 
       if (isEditing) state.customStampSubTab = "custom";
       let activeIdx = pages.findIndex((p) => p.key === (state.customStampSubTab || "preset"));
       if (activeIdx < 0) {
-        activeIdx = 0;
-        state.customStampSubTab = "preset";
+        if (state.customStampSubTab === "shop" || state.customStampSubTab === "go-shop" || String(state.customStampSubTab || "").startsWith("shop:")) {
+          activeIdx = 2;
+          state.customStampSubTab = pages[2].key;
+        } else {
+          activeIdx = 0;
+          state.customStampSubTab = "preset";
+        }
+      }
+      if (pages[activeIdx]?.key?.startsWith("shop:")) {
+        state.customStampShopSubTab = pages[activeIdx].key;
+      } else if (shopPages.length > 0 && !shopPages.some((p) => p.key === state.customStampShopSubTab)) {
+        state.customStampShopSubTab = shopPages[0].key;
+      } else if (shopPages.length === 0) {
+        state.customStampShopSubTab = "";
       }
 
       const box = document.getElementById("modal-content");
@@ -17821,10 +17888,17 @@
         { mode: "rabbit", label: "兔子", svg: getCuteRabbitSVG(g.color) }
       ];
 
+      const initActiveMainTab = pages[activeIdx]?.mainTab || "preset";
+      const initShowShopHeader = initActiveMainTab === "shop" && shopPages.length > 0;
       box.classList.add("is-stamp-picker");
+      box.classList.toggle("has-shop-header", initShowShopHeader);
       box.innerHTML = `
         <h3 class="modal-title">選擇圖章</h3>
         <div class="stamp-subtabs-bar" id="cs-subtabs-bar"></div>
+        <div class="stamp-shop-header ${initShowShopHeader ? "" : "hidden"}" id="cs-shop-header">
+          <button type="button" class="btn btn-primary stamp-shop-go-btn" id="cs-go-stamp-shop-top">前往圖章商店</button>
+          <div class="stamp-shop-subtabs-bar" id="cs-shop-subtabs-bar"></div>
+        </div>
         <div class="stamp-pager-viewport" id="cs-pager-viewport"></div>
         <div class="modal-actions">
           ${isEditing
@@ -17835,11 +17909,20 @@
         </div>`;
 
       const subtabsBar = document.getElementById("cs-subtabs-bar");
+      const shopHeaderEl = document.getElementById("cs-shop-header");
+      const shopSubtabsBar = document.getElementById("cs-shop-subtabs-bar");
       const pagerViewport = document.getElementById("cs-pager-viewport");
 
-      subtabsBar.innerHTML = pages.map((p, idx) => `
-        <button type="button" class="stamp-subtab-btn ${idx === activeIdx ? "active" : ""}" data-page-idx="${idx}">${escapeHTML(p.label)}</button>
+      subtabsBar.innerHTML = mainTabs.map((t) => `
+        <button type="button" class="stamp-subtab-btn ${t.key === initActiveMainTab ? "active" : ""}" data-main-tab="${t.key}">${escapeHTML(t.label)}</button>
       `).join("");
+
+      if (shopSubtabsBar && shopPages.length > 0) {
+        shopSubtabsBar.innerHTML = shopPages.map((p, sIdx) => {
+          const pageIdx = sIdx + 2;
+          return `<button type="button" class="stamp-shop-subtab-btn ${pageIdx === activeIdx ? "active" : ""}" data-page-idx="${pageIdx}">${escapeHTML(p.label)}</button>`;
+        }).join("");
+      }
 
       pagerViewport.innerHTML = pages.map((p) => {
         if (p.key === "preset") {
@@ -17866,7 +17949,7 @@
             <div class="custom-stamp-grid" id="cs-grid"></div>
           </div>`;
         }
-        if (p.key === "go-shop") {
+        if (p.key === "shop-empty") {
           return `<div class="stamp-pager-page">
             <div class="stamp-shop-cta">
               <p style="font-size:14px; font-weight:700; color:#374151; margin:0 0 12px;">逛逛圖章商店，收藏更多可愛成組圖章！</p>
@@ -17940,19 +18023,37 @@
         const rBtn = document.getElementById("cs-random-btn");
         if (!rBtn) return;
         const curKey = state.customStampSubTab || "preset";
-        const isGoShop = curKey === "go-shop";
+        const isShopEmpty = curKey === "shop-empty";
         const isCurRandom = Boolean(randomScope && randomScope === curKey);
-        rBtn.disabled = isGoShop;
+        rBtn.disabled = isShopEmpty;
         rBtn.classList.toggle("is-active", isCurRandom);
         rBtn.textContent = "隨機蓋章";
       };
 
       const syncSubtabActiveUI = (idx, smooth = true) => {
-        const btns = subtabsBar.querySelectorAll(".stamp-subtab-btn");
-        btns.forEach((b, k) => b.classList.toggle("active", k === idx));
-        const activeBtn = btns[idx];
-        if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
-          activeBtn.scrollIntoView({ behavior: smooth ? "smooth" : "auto", inline: "center", block: "nearest" });
+        const page = pages[idx];
+        const activeMainTab = page?.mainTab || "preset";
+        subtabsBar.querySelectorAll(".stamp-subtab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mainTab === activeMainTab);
+        });
+
+        const showShopHeader = activeMainTab === "shop" && shopPages.length > 0;
+        if (shopHeaderEl) shopHeaderEl.classList.toggle("hidden", !showShopHeader);
+        box.classList.toggle("has-shop-header", showShopHeader);
+
+        if (showShopHeader && page?.key?.startsWith("shop:")) {
+          state.customStampShopSubTab = page.key;
+        }
+        if (shopSubtabsBar && showShopHeader) {
+          let activeShopBtn = null;
+          shopSubtabsBar.querySelectorAll(".stamp-shop-subtab-btn").forEach((b) => {
+            const isAct = Number(b.dataset.pageIdx) === idx;
+            b.classList.toggle("active", isAct);
+            if (isAct) activeShopBtn = b;
+          });
+          if (activeShopBtn && typeof activeShopBtn.scrollIntoView === "function") {
+            activeShopBtn.scrollIntoView({ behavior: smooth ? "smooth" : "auto", inline: "center", block: "nearest" });
+          }
         }
         syncRandomBtnUI();
       };
@@ -17976,9 +18077,28 @@
       subtabsBar.querySelectorAll(".stamp-subtab-btn").forEach((btn) => {
         btn.onclick = () => {
           if (isEditing) return;
-          scrollToPageIdx(Number(btn.dataset.pageIdx) || 0, true);
+          const mainKey = btn.dataset.mainTab;
+          if (mainKey === "preset") {
+            scrollToPageIdx(0, true);
+          } else if (mainKey === "custom") {
+            scrollToPageIdx(1, true);
+          } else if (mainKey === "shop") {
+            const savedIdx = state.customStampShopSubTab
+              ? pages.findIndex((p) => p.key === state.customStampShopSubTab)
+              : -1;
+            scrollToPageIdx(savedIdx >= 2 ? savedIdx : 2, true);
+          }
         };
       });
+
+      if (shopSubtabsBar) {
+        shopSubtabsBar.querySelectorAll(".stamp-shop-subtab-btn").forEach((btn) => {
+          btn.onclick = () => {
+            if (isEditing) return;
+            scrollToPageIdx(Number(btn.dataset.pageIdx) || 2, true);
+          };
+        });
+      }
 
       let pagerScrollTimer = null;
       pagerViewport.addEventListener("scroll", () => {
@@ -17993,15 +18113,16 @@
         }, 60);
       }, { passive: true });
 
+      const openStampShop = async () => {
+        closeModal();
+        if (!state.shopAvailable) await detectShopPlugin(true);
+        if (state.shopAvailable) openShopModal("stamps");
+        else showToast("商店尚未載入，請稍後再試");
+      };
+      const goShopTopBtn = document.getElementById("cs-go-stamp-shop-top");
+      if (goShopTopBtn) goShopTopBtn.onclick = openStampShop;
       const goShopBtn = document.getElementById("cs-go-stamp-shop");
-      if (goShopBtn) {
-        goShopBtn.onclick = async () => {
-          closeModal();
-          if (!state.shopAvailable) await detectShopPlugin(true);
-          if (state.shopAvailable) openShopModal("stamps");
-          else showToast("商店尚未載入，請稍後再試");
-        };
-      }
+      if (goShopBtn) goShopBtn.onclick = openStampShop;
 
       pagerViewport.querySelectorAll("[data-shop-pack-id][data-shop-pack-idx]").forEach((cell) => {
         cell.onclick = async () => {
@@ -18113,7 +18234,7 @@
       } else {
         document.getElementById("cs-random-btn").onclick = async () => {
           const curKey = state.customStampSubTab || "preset";
-          if (curKey === "go-shop") return;
+          if (curKey === "shop-empty") return;
 
           if (curKey === "preset") {
             const pick = PRESET_STAMP_MODES[Math.floor(Math.random() * PRESET_STAMP_MODES.length)];
