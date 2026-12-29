@@ -315,7 +315,8 @@
       z-index: 1;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center;
       display: block;
     }
     .theme-shop-tile-tag {
@@ -1598,7 +1599,7 @@
           <div class="theme-shop-tile ${isHoliday ? "is-holiday" : ""}">
             <div class="theme-shop-thumb">
               <div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>
-              <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name || item.id)}" onerror="this.style.display='none'" />
+              <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name || item.id)}" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none'" onerror="this.style.display='none'" />
               ${cornerTagHTML}
             </div>
             <div class="theme-shop-name">${escapeHTML(item.name || item.id)}</div>

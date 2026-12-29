@@ -3947,7 +3947,8 @@
       z-index: 1;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center;
       display: block;
     }
     .theme-tile-badge {
@@ -18006,7 +18007,7 @@
                     <div class="theme-tile-swatch-grid">
                       ${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}
                     </div>
-                    <img src="${escapeHTML(thumbSrc)}" alt="${escapeHTML(item.name || item.id)}" onerror="this.style.display='none'" />
+                    <img src="${escapeHTML(thumbSrc)}" alt="${escapeHTML(item.name || item.id)}" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none'" onerror="this.style.display='none'" />
                     ${isHoliday ? `<span class="theme-tile-holiday-badge">節日</span>` : ""}
                     ${isActive ? `<span class="theme-tile-badge">✓ 使用中</span>` : ""}
                   </div>
