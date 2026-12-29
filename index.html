@@ -2987,8 +2987,11 @@
     .settings-icon-btn:active {
       transform: scale(0.93);
     }
-    .settings-icon-btn.is-admin-slot {
+    .settings-icon-btn.is-guide-slot {
       grid-column: 2;
+    }
+    .settings-icon-btn.is-admin-slot {
+      grid-column: 3;
     }
     .settings-icon-circle {
       width: 72px;
@@ -17523,7 +17526,7 @@
 
 
     // 設定選單貼圖裁切產生器（使用 image/icons/icons.webp 精準定位各圖示中心）
-    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=5";
+    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=6";
     function getSettingsIconSprite(cx, cy) {
       return `<span class="settings-icon-sprite" aria-hidden="true"><img src="${SETTINGS_ICON_SPRITE_SRC}" alt="" draggable="false" style="transform:translate(-${cx}%, -${cy}%);" /></span>`;
     }
@@ -17531,12 +17534,12 @@
     const SETTINGS_MENU_ICONS = {
       guardian: getSettingsIconSprite(16, 14),
       kid: getSettingsIconSprite(50, 14),
-      theme: getSettingsIconSprite(82, 14),
       shop: getSettingsIconSprite(83, 14),
       family: getSettingsIconSprite(16, 47),
       addTask: getSettingsIconSprite(50, 47),
-      guide: getSettingsIconSprite(84, 47),
-      admin: getSettingsIconSprite(50, 80)
+      theme: getSettingsIconSprite(84, 47),
+      guide: getSettingsIconSprite(50, 80),
+      admin: getSettingsIconSprite(84, 80)
     };
 
     // 齒輪設定 Modal
@@ -17571,7 +17574,11 @@
             <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.addTask}</span>
             <span class="settings-icon-label">新增任務</span>
           </button>
-          <button type="button" class="settings-icon-btn" id="set-user-guide">
+          <button type="button" class="settings-icon-btn" id="set-theme">
+            <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.theme}</span>
+            <span class="settings-icon-label">主題</span>
+          </button>
+          <button type="button" class="settings-icon-btn is-guide-slot" id="set-user-guide">
             <span class="settings-icon-circle">${SETTINGS_MENU_ICONS.guide}</span>
             <span class="settings-icon-label">使用說明</span>
           </button>
@@ -17613,6 +17620,14 @@
         openFamilyInfoModal();
       };
       document.getElementById("set-add-task").onclick = openAddTaskModal;
+      document.getElementById("set-theme").onclick = () => {
+        if (state.sandbox?.active) {
+          if (state.sandbox.source === "admin" && isAdminUser()) openAdminThemeSandboxModal();
+          else exitThemeSandbox({ reopenShop: true });
+          return;
+        }
+        openThemePickerModal();
+      };
       document.getElementById("set-user-guide").onclick = openUserGuideModal;
       const adminBtn = document.getElementById("set-admin-mode");
       if (adminBtn) adminBtn.onclick = openAdminModeModal;
