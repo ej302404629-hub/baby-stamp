@@ -2714,6 +2714,18 @@
       background: #eff6ff;
       box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
     }
+    .frame-overview-gap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 84px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #9ca3af;
+      user-select: none;
+      pointer-events: none;
+    }
 
     /* 20個等級外框總覽卡片 Grid */
     .frames-overview-grid {
@@ -16588,12 +16600,18 @@
           <div class="frame-overview-desc">上傳外框</div>
         </div>`;
 
+      const gapEllipsisHTML = `<div class="frame-overview-gap" aria-hidden="true">...</div>`;
       let gridHTML = "";
       let addCardInserted = false;
+      let prevShownLevel = 0;
       for (const i of definedLevels) {
         if (!addCardInserted && i > nextCustomLevel) {
           gridHTML += addCardHTML;
+          prevShownLevel = nextCustomLevel;
           addCardInserted = true;
+        }
+        if (prevShownLevel > 0 && i > prevShownLevel + 1) {
+          gridHTML += gapEllipsisHTML;
         }
         const isCurrent = i === displayCurrentLvl;
         const isPreviewTarget = isPreviewingChange && changedLevels.has(i);
@@ -16643,6 +16661,7 @@
             <div class="frame-overview-title" style="${isCurrent ? 'color:#f59e0b;' : ''}">LVL ${i}</div>
             <div class="frame-overview-desc">${name}</div>
           </div>`;
+        prevShownLevel = i;
       }
       if (!addCardInserted) {
         gridHTML += addCardHTML;
@@ -16688,14 +16707,16 @@
             </div>`;
         } else if (pendingItem && pendingMeta) {
           const rangeText = pendingMeta.isPack ? `LVL ${effStartLvl}～${effStartLvl + pendingMeta.count - 1}` : `LVL ${effStartLvl}`;
+          const startRowInner = pendingMeta.locked
+            ? `<span class="frame-start-level-badge" id="m-frame-range-badge">${rangeText}</span>`
+            : `<div style="display:flex; align-items:center; gap:6px;">
+                 <label for="m-frame-start-lvl-input">${pendingMeta.isPack ? "起始等級" : "套用等級"}</label>
+                 <input type="number" id="m-frame-start-lvl-input" class="frame-start-level-input" min="1" max="999" value="${effStartLvl}" />
+               </div>`;
           applyPanelHTML = `
             <div class="frame-pack-apply-panel">
-              <div class="frame-start-level-row">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <label for="m-frame-start-lvl-input">${pendingMeta.isPack ? "起始等級" : "套用等級"}</label>
-                  <input type="number" id="m-frame-start-lvl-input" class="frame-start-level-input" min="1" max="999" value="${effStartLvl}" ${pendingMeta.locked ? "disabled" : ""} />
-                </div>
-                <span class="frame-start-level-badge" id="m-frame-range-badge">${pendingMeta.locked ? "🔒 鎖定" : "🔓 自訂"} · ${rangeText}</span>
+              <div class="frame-start-level-row" style="justify-content:center;">
+                ${startRowInner}
               </div>
               <div class="frame-pack-apply-actions">
                 <button type="button" class="btn btn-secondary" id="btn-cancel-frame-pack">取消預覽</button>
