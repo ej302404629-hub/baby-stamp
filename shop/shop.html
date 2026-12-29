@@ -45,6 +45,7 @@
       display: flex;
       flex-direction: column;
       background: var(--bg);
+      position: relative;
     }
 
     /* 頂部固定列 */
@@ -260,7 +261,116 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 14px 14px 28px;
+      padding: 14px 14px 76px;
+    }
+
+    /* 主題商店四格預覽捲動視窗 */
+    .theme-shop-scroll {
+      height: 404px;
+      max-height: calc(100vh - 235px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 16px;
+      background: #ffffff;
+    }
+    .theme-shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .theme-shop-tile {
+      background: #f9fafb;
+      border-radius: 14px;
+      padding: 8px;
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      position: relative;
+    }
+    .theme-shop-tile.is-holiday {
+      border-color: #fcd34d;
+      background: linear-gradient(135deg, #ffffff 0%, #fffdf5 100%);
+    }
+    .theme-shop-thumb {
+      width: 100%;
+      height: 104px;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      background: #f3f4f6;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .theme-shop-thumb .swatch-grid {
+      position: absolute;
+      inset: 0;
+    }
+    .theme-shop-thumb img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .theme-shop-tile-tag {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      z-index: 2;
+    }
+    .theme-shop-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.25;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .theme-shop-actions {
+      width: 100%;
+      display: flex;
+      gap: 5px;
+      margin-top: auto;
+    }
+    .theme-shop-actions .action-btn {
+      flex: 1;
+      padding: 6px 4px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .theme-shop-actions .btn-trial {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+    }
+
+    /* 商店右下角：前往主題集／圖章集／寶貝頭框集懸浮按鈕 */
+    .shop-floating-collection-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 25;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: var(--theme-color);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .shop-floating-collection-btn:active {
+      transform: scale(0.95);
     }
 
     .section-hint {
@@ -1132,6 +1242,7 @@
     </nav>
 
     <main class="shop-body" id="shop-body"></main>
+    <button type="button" class="shop-floating-collection-btn hidden" id="btn-go-collection"></button>
   </div>
 
   <!-- 彈窗容器 -->
@@ -1407,6 +1518,18 @@
       document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === shopState.activeTab);
       });
+
+      const goColBtn = document.getElementById("btn-go-collection");
+      if (goColBtn) {
+        const labelMap = {
+          themes: "前往主題集",
+          stamps: "前往圖章集",
+          frames: "前往寶貝頭框集"
+        };
+        const label = labelMap[shopState.activeTab] || "";
+        goColBtn.textContent = label;
+        goColBtn.classList.toggle("hidden", !label);
+      }
     }
 
     function buildPurchaseBtnHTML(category, item, { block = false } = {}) {
@@ -1416,6 +1539,9 @@
         (category === "stamps" && shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id);
 
       const blockCls = block ? " block" : "";
+      if (category === "themes" && owned) {
+        return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已購買</button>`;
+      }
       if (category === "frames" && owned) {
         return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已擁有</button>`;
       }
@@ -1454,82 +1580,45 @@
         }
       });
 
-      const isDefaultActive = !shopState.equipped.themeId;
-      const defaultCard = `
-        <div class="theme-card ${isDefaultActive ? "is-equipped" : ""}">
-          <div class="theme-thumb">
-            <div class="swatch-grid">
-              <span style="background:#eff6ff;"></span>
-              <span style="background:#ffffff;"></span>
-              <span style="background:#3b82f6;"></span>
-              <span style="background:#e5e7eb;"></span>
-            </div>
-          </div>
-          <div class="theme-info">
-            <div class="item-name-row">
-              <span class="item-name">預設簡約風</span>
-              ${isDefaultActive ? `<span class="status-tag equipped">使用中</span>` : `<span class="status-tag free">免費</span>`}
-            </div>
-            <p class="item-desc">乾淨清爽的經典介面，隨關主顏色自動變換底色</p>
-          </div>
-          <div class="theme-action-col">
-            ${isDefaultActive
-              ? `<button type="button" class="action-btn btn-equipped" disabled>使用中</button>`
-              : `<button type="button" class="action-btn btn-equip" data-act="equip" data-cat="themes" data-id="">套用</button>`}
-          </div>
-        </div>`;
-
       const cardsHTML = merged.map((item) => {
-        const owned = isItemOwned("themes", item);
-        const equipped = shopState.equipped.themeId === item.id;
         const isDelisted = getItemStatus(item) === "delisted";
         const isHoliday = isHolidayTheme(item);
         const endMD = isHoliday ? formatShortDateMD(item.holidayEnd) : "";
-        const imgUrl = resolveItemMedia("themes", item, pendingMedia);
+        const imgUrl = resolveItemMedia("themes", item, pendingMedia)
+          || resolveAssetUrl(`themes/${encodeURIComponent(item.id)}/thumb.webp`);
         const swatches = Array.isArray(item.preview) && item.preview.length > 0
           ? item.preview.slice(0, 4)
           : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
 
-        const thumbHTML = imgUrl
-          ? `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name)}" />`
-          : `<div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>`;
-
-        const tagHTML = [
-          equipped ? `<span class="status-tag equipped">使用中</span>` : "",
-          isHoliday ? `<span class="status-tag holiday">🎄 節日限定${endMD ? ` · 至 ${escapeHTML(endMD)}` : ""}</span>` : "",
-          !equipped && isHoliday ? `<span class="status-tag free">${item.subscriberOnly !== false ? "訂閱免費" : "限時免費"}</span>` : "",
-          !equipped && !isHoliday && isItemFree(item) && !isDelisted ? `<span class="status-tag free">免費</span>` : "",
-          !equipped && !isHoliday && !isItemFree(item) && owned ? `<span class="status-tag owned">已擁有</span>` : "",
-          isDelisted ? `<span class="status-tag delisted">已下架</span>` : ""
-        ].join("");
-
-        const trialBtnHTML = !equipped
-          ? `<button type="button" class="action-btn btn-trial" data-act="trial" data-cat="themes" data-id="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name || item.id)}">試用</button>`
-          : "";
+        const cornerTagHTML = isHoliday
+          ? `<span class="status-tag holiday theme-shop-tile-tag">🎄 ${endMD ? `至 ${escapeHTML(endMD)}` : "節日"}</span>`
+          : (isDelisted ? `<span class="status-tag delisted theme-shop-tile-tag">已下架</span>` : "");
 
         return `
-          <div class="theme-card ${equipped ? "is-equipped" : ""} ${isHoliday ? "is-holiday" : ""}">
-            <div class="theme-thumb">${thumbHTML}</div>
-            <div class="theme-info">
-              <div class="item-name-row">
-                <span class="item-name">${escapeHTML(item.name || item.id)}</span>
-                ${tagHTML}
-              </div>
-              <p class="item-desc">${escapeHTML(item.desc || "")}</p>
+          <div class="theme-shop-tile ${isHoliday ? "is-holiday" : ""}">
+            <div class="theme-shop-thumb">
+              <div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>
+              <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name || item.id)}" onerror="this.style.display='none'" />
+              ${cornerTagHTML}
             </div>
-            <div class="theme-action-col">
+            <div class="theme-shop-name">${escapeHTML(item.name || item.id)}</div>
+            <div class="theme-shop-actions">
               ${buildPurchaseBtnHTML("themes", item)}
-              ${trialBtnHTML}
+              <button type="button" class="action-btn btn-trial" data-act="trial" data-cat="themes" data-id="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name || item.id)}">試用</button>
             </div>
           </div>`;
       }).join("");
 
       return `
         <p class="section-hint">
-          <span>購買後全家庭寶貝皆可套用，不可跨家庭使用。</span>
+          <span>購買後請至「主題集」套用，全家庭寶貝皆可使用。</span>
           <span>1 枚 = NT$${getCoinRate()}</span>
         </p>
-        <div class="theme-list">${defaultCard}${cardsHTML}</div>`;
+        <div class="theme-shop-scroll">
+          ${merged.length > 0
+            ? `<div class="theme-shop-grid">${cardsHTML}</div>`
+            : `<div class="empty-state" style="border:none;">商店主題即將上架，敬請期待！</div>`}
+        </div>`;
     }
 
     function renderStampsTab(pendingMedia) {
@@ -1645,7 +1734,7 @@
 
       return `
         <p class="section-hint">
-          <span>購買後請至主畫面「LVL 徽章 → 寶貝等級外框」預覽與套用。</span>
+          <span>購買後請至主畫面「LVL 徽章 → 寶貝頭框集」預覽與套用。</span>
         </p>
         <div class="item-grid">${cardsHTML}</div>`;
     }
@@ -2117,6 +2206,10 @@
     };
 
     document.getElementById("btn-open-ledger").onclick = openLedgerModal;
+    document.getElementById("btn-go-collection").onclick = () => {
+      if (!["themes", "stamps", "frames"].includes(shopState.activeTab)) return;
+      postToHost({ type: "SHOP_OPEN_COLLECTION", target: shopState.activeTab });
+    };
 
     document.getElementById("shop-modal-mask").onclick = (e) => {
       if (e.target.id === "shop-modal-mask") closeModalCard();

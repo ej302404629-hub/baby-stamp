@@ -2611,7 +2611,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      padding: 10px 8px 8px;
+      padding: 10px 12px 8px 6px;
       margin: 0;
       border: 1.5px solid #d1d5db;
       border-radius: 12px;
@@ -2793,8 +2793,8 @@
     /* 20個等級外框總覽卡片 Grid */
     .frames-overview-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
       margin-bottom: 16px;
     }
     .frame-overview-card {
@@ -3866,6 +3866,136 @@
       height: 18px;
       border-radius: 50%;
       border: 1.5px solid rgba(92, 45, 12, 0.35);
+    }
+    .theme-collection-top-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .theme-collection-top-row .theme-default-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .theme-shop-go-btn {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      border-radius: 14px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-collection-scroll {
+      height: 318px;
+      max-height: 48vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 14px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .theme-collection-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .theme-tile-card {
+      width: 100%;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid #e5e7eb;
+      background: #f9fafb;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: transform 0.12s, border-color 0.2s, background-color 0.2s;
+    }
+    .theme-tile-card:active { transform: scale(0.97); }
+    .theme-tile-card.active {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+    }
+    .theme-tile-thumb {
+      width: 100%;
+      height: 104px;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      background: #f3f4f6;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .theme-tile-swatch-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+    .theme-tile-thumb img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .theme-tile-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      z-index: 2;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--theme-color);
+      color: var(--theme-btn-text, #ffffff);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+    }
+    .theme-tile-holiday-badge {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      z-index: 2;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .theme-tile-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.25;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .theme-collection-empty {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.6;
+      padding: 16px;
     }
     /* 模式切換黑色三角形與目標模式標題列 */
     .mode-switch-arrow {
@@ -10701,6 +10831,14 @@
         closeShopModal();
         return;
       }
+      if (data.type === "SHOP_OPEN_COLLECTION") {
+        const target = data.target || "";
+        closeShopModal();
+        if (target === "themes") openThemePickerModal();
+        else if (target === "stamps") openCustomStampsModal();
+        else if (target === "frames") openLevelFramesModal();
+        return;
+      }
       if (data.type === "SHOP_TRIAL_THEME") {
         const trialThemeId = typeof data.themeId === "string" ? data.themeId.trim() : "";
         const trialThemeName = typeof data.themeName === "string" ? data.themeName.trim() : "";
@@ -16797,7 +16935,7 @@
       const keepStartLvl = effStartLvl;
       const lvlSubtitleExtra = displayCurrentLvl !== lvl ? `，顯示 LVL ${displayCurrentLvl} 外框` : "";
       openModal(`
-        <h3 class="modal-title">寶貝等級外框 (共 ${definedLevels.length} 款)</h3>
+        <h3 class="modal-title">寶貝頭框集</h3>
         <p class="frame-modal-subtitle" style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 8px;">
           累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>${lvlSubtitleExtra})
         </p>
@@ -17526,7 +17664,7 @@
 
 
     // 設定選單貼圖裁切產生器（使用 image/icons/icons.webp 精準定位各圖示中心）
-    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=7";
+    const SETTINGS_ICON_SPRITE_SRC = "image/icons/icons.webp?v=6";
     function getSettingsIconSprite(cx, cy) {
       return `<span class="settings-icon-sprite" aria-hidden="true"><img src="${SETTINGS_ICON_SPRITE_SRC}" alt="" draggable="false" style="transform:translate(-${cx}%, -${cy}%);" /></span>`;
     }
@@ -17848,73 +17986,91 @@
 
       await loadThemeCatalog(true);
       const visibleCatalog = buildVisibleThemeCatalog(state.dbData.shop?.owned || {});
+      const ownedThemes = visibleCatalog.filter((item) => item && item.id && isShopItemOwned("themes", item.id));
       const currentThemeId = getEffectiveKidThemeId(kid);
+      const isDefaultActive = currentThemeId === "";
 
-      const allOptions = [
-        {
-          id: "",
-          name: "預設簡約風",
-          desc: "乾淨清爽的經典介面，隨關主顏色自動變換底色",
-          preview: ["#eff6ff", "#ffffff", "#3b82f6", "#e5e7eb"]
-        },
-        ...visibleCatalog
-      ];
+      const tilesHTML = ownedThemes.length > 0
+        ? `<div class="theme-collection-grid" id="theme-picker-list">
+            ${ownedThemes.map((item) => {
+              const isActive = item.id === currentThemeId;
+              const shopItem = getShopCatalogItem("themes", item.id);
+              const isHoliday = isHolidayThemeItem(shopItem);
+              const swatches = (Array.isArray(item.preview) && item.preview.length > 0
+                ? item.preview
+                : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"]).slice(0, 4);
+              const thumbSrc = `themes/${encodeURIComponent(item.id)}/thumb.webp`;
+              return `
+                <button type="button" class="theme-tile-card ${isActive ? "active" : ""}" data-theme-id="${escapeHTML(item.id)}" data-theme-name="${escapeHTML(item.name || item.id)}">
+                  <div class="theme-tile-thumb">
+                    <div class="theme-tile-swatch-grid">
+                      ${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}
+                    </div>
+                    <img src="${escapeHTML(thumbSrc)}" alt="${escapeHTML(item.name || item.id)}" onerror="this.style.display='none'" />
+                    ${isHoliday ? `<span class="theme-tile-holiday-badge">節日</span>` : ""}
+                    ${isActive ? `<span class="theme-tile-badge">✓ 使用中</span>` : ""}
+                  </div>
+                  <div class="theme-tile-name">${escapeHTML(item.name || item.id)}</div>
+                </button>`;
+            }).join("")}
+          </div>`
+        : `<div class="theme-collection-empty" id="theme-picker-list">尚未購買任何主題喔！<br/>點擊上方「前往主題商店」逛逛吧</div>`;
 
       openModal(`
-        <h3 class="modal-title">${getUIIcon("palette")}選擇主題風格</h3>
-        <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 14px;">
+        <h3 class="modal-title">主題集</h3>
+        <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 12px;">
           目前設定對象：<strong>${escapeHTML(kid.name)}</strong>（全關主同步套用）
         </p>
-        <div class="theme-picker-list" id="theme-picker-list">
-          ${allOptions.map((item) => {
-            const isActive = item.id === currentThemeId;
-            const shopItem = item.id ? getShopCatalogItem("themes", item.id) : null;
-            const isHoliday = isHolidayThemeItem(shopItem);
-            const holidayBadge = isHoliday
-              ? `<span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d;">節日限定 · 至 ${escapeHTML(String(shopItem.holidayEnd || "").slice(5).replace("-", "/"))}</span>`
-              : "";
-            const swatches = (Array.isArray(item.preview) ? item.preview : [])
-              .slice(0, 4)
-              .map((c) => `<span class="theme-swatch-dot" style="background:${escapeHTML(c)};"></span>`)
-              .join("");
-            return `
-              <button type="button" class="theme-option-card ${isActive ? "active" : ""}" data-theme-id="${escapeHTML(item.id)}">
-                <div class="theme-option-info">
-                  <div class="theme-option-name" style="flex-wrap:wrap;">
-                    <span>${escapeHTML(item.name)}</span>
-                    ${holidayBadge}
-                    ${isActive ? `<span style="font-size:11px; color:var(--theme-text-color, var(--theme-color));">✓ 使用中</span>` : ""}
-                  </div>
-                  <div class="theme-option-desc">${escapeHTML(item.desc || "")}</div>
-                </div>
-                <div class="theme-swatches">${swatches}</div>
-              </button>`;
-          }).join("")}
+        <div class="theme-collection-top-row">
+          <button type="button" class="theme-option-card theme-default-btn ${isDefaultActive ? "active" : ""}" id="m-theme-default-btn" data-theme-id="" data-theme-name="預設簡約風">
+            <div class="theme-option-info">
+              <div class="theme-option-name" style="font-size:14px;">
+                <span>預設簡約風</span>
+                ${isDefaultActive ? `<span style="font-size:11px; color:var(--theme-text-color, var(--theme-color));">✓</span>` : ""}
+              </div>
+              <div class="theme-option-desc" style="font-size:11px;">經典介面，隨關主變色</div>
+            </div>
+          </button>
+          <button type="button" class="btn btn-primary theme-shop-go-btn" id="m-go-theme-shop">前往主題商店</button>
+        </div>
+        <div class="theme-collection-scroll">
+          ${tilesHTML}
         </div>
         <div class="modal-actions">
           <button class="btn btn-secondary" id="m-theme-back">返回設定</button>
           <button class="btn btn-primary" id="m-theme-close">完成</button>
         </div>`);
 
-      document.querySelectorAll("#theme-picker-list .theme-option-card").forEach((btn) => {
-        btn.onclick = async () => {
-          if (btn.disabled) return;
-          const nextId = btn.dataset.themeId || "";
-          const targetOpt = allOptions.find((o) => o.id === nextId);
-          btn.disabled = true;
-          const res = await setKidThemeWithHolidayTracking(kid.id, nextId);
-          if (res.ok) {
-            showToast(`已套用：${targetOpt ? targetOpt.name : "主題風格"}`);
-            const overlayEl = document.getElementById("modal-overlay");
-            if (overlayEl && !overlayEl.classList.contains("hidden") && document.getElementById("theme-picker-list")) {
-              openThemePickerModal();
-            }
-          } else {
-            btn.disabled = false;
-            showToast(res.error || "主題切換失敗，請重試");
+      const applyThemeFromBtn = async (btn) => {
+        if (btn.disabled) return;
+        const nextId = btn.dataset.themeId || "";
+        const targetName = btn.dataset.themeName || "主題風格";
+        btn.disabled = true;
+        const res = await setKidThemeWithHolidayTracking(kid.id, nextId);
+        if (res.ok) {
+          showToast(`已套用：${targetName}`);
+          const overlayEl = document.getElementById("modal-overlay");
+          if (overlayEl && !overlayEl.classList.contains("hidden") && document.getElementById("theme-picker-list")) {
+            openThemePickerModal();
           }
-        };
+        } else {
+          btn.disabled = false;
+          showToast(res.error || "主題切換失敗，請重試");
+        }
+      };
+
+      const defaultBtn = document.getElementById("m-theme-default-btn");
+      if (defaultBtn) defaultBtn.onclick = () => applyThemeFromBtn(defaultBtn);
+      document.querySelectorAll("#theme-picker-list .theme-tile-card").forEach((btn) => {
+        btn.onclick = () => applyThemeFromBtn(btn);
       });
+
+      document.getElementById("m-go-theme-shop").onclick = async () => {
+        closeModal();
+        if (!state.shopAvailable) await detectShopPlugin(true);
+        if (state.shopAvailable) openShopModal("themes");
+        else showToast("商店尚未載入，請稍後再試");
+      };
 
       document.getElementById("m-theme-back").onclick = openSettingsModal;
       document.getElementById("m-theme-close").onclick = closeModal;
@@ -18679,7 +18835,7 @@
       box.classList.add("is-stamp-picker");
       box.classList.remove("has-shop-header");
       box.innerHTML = `
-        <h3 class="modal-title">選擇圖章</h3>
+        <h3 class="modal-title">圖章集</h3>
         <div class="stamp-subtabs-bar" id="cs-subtabs-bar"></div>
         <div class="stamp-pager-viewport" id="cs-pager-viewport"></div>
         <div class="modal-actions">
