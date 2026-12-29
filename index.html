@@ -2592,24 +2592,81 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .modal-box.is-level-frames {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: min(640px, 86vh);
+    }
+    .modal-box.is-level-frames .modal-title,
+    .modal-box.is-level-frames .frame-shop-top-row,
+    .modal-box.is-level-frames .frame-pack-strip,
+    .modal-box.is-level-frames .frame-pack-apply-panel,
+    .modal-box.is-level-frames .frame-modal-subtitle {
+      flex-shrink: 0;
+    }
+    .frame-overview-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 4px 4px;
+      margin: 0 -4px;
+    }
+    .frame-overview-scroll .frames-overview-grid {
+      margin-bottom: 4px;
+    }
+    .frame-modal-footer {
+      flex-shrink: 0;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .frame-threshold-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+      min-width: 0;
+      margin: 0;
+    }
+    .frame-threshold-inline .form-input {
+      width: 66px;
+      padding: 7px 6px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .frame-modal-footer .btn {
+      padding: 10px 20px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
     .frame-pack-strip {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       overflow-x: auto;
-      padding: 4px 2px 10px;
-      margin-bottom: 8px;
+      padding: 2px 2px 6px;
+      margin-bottom: 6px;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .frame-pack-strip::-webkit-scrollbar { display: none; }
     .frame-pack-chip {
-      flex: 0 0 74px;
+      flex: 0 0 62px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 6px 4px;
-      border-radius: 12px;
+      gap: 3px;
+      padding: 4px 3px;
+      border-radius: 10px;
       border: 2px solid #e5e7eb;
       background: #f9fafb;
       cursor: pointer;
@@ -2623,13 +2680,13 @@
       box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
     }
     .frame-pack-chip-thumb {
-      width: 46px;
-      height: 46px;
+      width: 34px;
+      height: 34px;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 10px;
+      border-radius: 8px;
       overflow: hidden;
       background: #ffffff;
     }
@@ -16300,7 +16357,7 @@
       state.levelFramesModalOpen = false;
       state.framePreviewModalLvl = null;
       const modalContent = document.getElementById("modal-content");
-      modalContent.classList.remove("is-stamp-picker");
+      modalContent.classList.remove("is-stamp-picker", "is-level-frames");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
@@ -16315,7 +16372,7 @@
       state.customStampEditMode = false;
       state.customStampEditSelectedIds.clear();
       const modalContent = document.getElementById("modal-content");
-      modalContent.classList.remove("is-stamp-picker");
+      modalContent.classList.remove("is-stamp-picker", "is-level-frames");
       delete modalContent.dataset.previewSig;
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
@@ -16531,7 +16588,8 @@
       const { lvl, total, threshold } = getKidLevelAndTotal(state.currentKidId);
       const modalBoxEl = document.getElementById("modal-content");
       const wasLevelModalOpen = state.levelFramesModalOpen;
-      const prevScrollTop = wasLevelModalOpen && modalBoxEl ? modalBoxEl.scrollTop : 0;
+      const prevScrollEl = wasLevelModalOpen ? document.getElementById("frame-overview-scroll") : null;
+      const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
       const prevThresholdEl = wasLevelModalOpen ? document.getElementById("m-lvl-threshold-input") : null;
       const prevThresholdDraft = prevThresholdEl && prevThresholdEl.value !== String(threshold) ? prevThresholdEl.value : null;
       const subActive = isSubscriptionActive();
@@ -16726,13 +16784,12 @@
         }
       }
 
-      const modalScrollBeforeReopen = wasLevelModalOpen && modalBoxEl ? modalBoxEl.scrollTop : 0;
       const keepPendingId = state.framePickerPendingId;
       const keepStartLvl = effStartLvl;
       const lvlSubtitleExtra = displayCurrentLvl !== lvl ? `，顯示 LVL ${displayCurrentLvl} 外框` : "";
       openModal(`
         <h3 class="modal-title">寶貝等級外框 (共 ${definedLevels.length} 款)</h3>
-        <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 8px;">
+        <p class="frame-modal-subtitle" style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 8px;">
           累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>${lvlSubtitleExtra})
         </p>
         <div class="frame-shop-top-row">
@@ -16743,38 +16800,34 @@
           ${stripCardsHTML}
         </div>
         ${applyPanelHTML}
-        <p style="text-align:center; font-size:11px; color:#9ca3af; margin:0 0 12px;">
-          ${subActive
-            ? "上方預覽為靜態圖，點擊單一等級可檢視特寫動圖或個別重新上傳"
-            : "非訂閱狀態已鎖定自訂頭框，目前僅顯示預設與商店頭框；升級訂閱後即可解鎖自訂上傳"}
-        </p>
-        <div class="frames-overview-grid">
-          ${gridHTML}
-        </div>
-        <div class="form-group" style="border-top:1px solid #e5e7eb; padding-top:14px; margin-top:14px;">
-          <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
-            <span>設定多少章升一級</span>
-            <span style="font-size:12px; font-weight:normal; color:#6b7280;">(修改後將重新計算等級)</span>
-          </label>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input type="number" id="m-lvl-threshold-input" class="form-input" style="width:120px;" value="${threshold}" min="1" />
-            <span style="font-size:14px; font-weight:700; color:#475569;">章 / 一級</span>
+        <div class="frame-overview-scroll" id="frame-overview-scroll">
+          <div class="frames-overview-grid">
+            ${gridHTML}
           </div>
         </div>
-        <div class="modal-actions">
-          <button class="btn btn-primary" id="m-lvl-confirm">確認關閉</button>
+        <div class="frame-modal-footer">
+          <label class="frame-threshold-inline" for="m-lvl-threshold-input">
+            <span>每</span>
+            <input type="number" id="m-lvl-threshold-input" class="form-input" value="${threshold}" min="1" />
+            <span>章升一級</span>
+          </label>
+          <button class="btn btn-primary" id="m-lvl-confirm">確認</button>
         </div>`);
 
       state.levelFramesModalOpen = true;
       state.framePickerPendingId = keepPendingId;
       state.framePickerStartLvl = keepStartLvl;
-      if (modalBoxEl) modalBoxEl.dataset.overviewSig = overviewSig;
+      if (modalBoxEl) {
+        modalBoxEl.classList.add("is-level-frames");
+        modalBoxEl.dataset.overviewSig = overviewSig;
+      }
       if (prevThresholdDraft !== null) {
         const thresholdInput = document.getElementById("m-lvl-threshold-input");
         if (thresholdInput) thresholdInput.value = prevThresholdDraft;
       }
-      if (wasLevelModalOpen && modalBoxEl) {
-        modalBoxEl.scrollTop = modalScrollBeforeReopen || prevScrollTop;
+      const nextScrollEl = document.getElementById("frame-overview-scroll");
+      if (wasLevelModalOpen && nextScrollEl) {
+        nextScrollEl.scrollTop = prevScrollTop;
       }
 
       const goFrameShopBtn = document.getElementById("btn-go-frame-shop");
