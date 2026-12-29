@@ -10210,11 +10210,11 @@
       return resolveShopAssetUrl(`${basePath}/${idx}.${ext}`);
     }
 
-    function renderShopPackGraphicHTML(category, item, index1Based, { borderColor = "#3b82f6", useThumbSheet = false } = {}) {
+    function renderShopPackGraphicHTML(category, item, index1Based, { borderColor = "#3b82f6", useThumbSheet = false, ignoreFrameScale = false } = {}) {
       const count = Math.max(1, Math.floor(Number(item?.count) || 20));
       const idx = Math.max(1, Math.min(count, Math.floor(Number(index1Based) || 1)));
       const isStamp = category === "stamps";
-      const frameScale = !isStamp ? getShopFrameScale(item) : 1;
+      const frameScale = (!isStamp && !ignoreFrameScale) ? getShopFrameScale(item) : 1;
       const scaleStyle = frameScale !== 1 ? `transform:scale(${frameScale});transform-origin:center;` : "";
       const useSheet = (useThumbSheet && Boolean(item?.thumbSheetUrl)) || item?.packMode === "sprite";
       if (useSheet) {
@@ -16654,10 +16654,21 @@
           <span class="frame-pack-chip-name">恢復預設</span>
         </button>`,
         ...ownedShopFrames.map((entry) => {
-          const coverUrl = getShopItemMediaUrl("frames", entry.item);
+          const item = entry.item;
+          const directUrl = item.imageUrl || item.thumbnailUrl || item.image || item.thumbnail || "";
+          let thumbHTML = "";
+          if (typeof directUrl === "string" && directUrl.trim()) {
+            thumbHTML = `<img src="${escapeHTML(resolveShopAssetUrl(directUrl))}" alt="${escapeHTML(item.name || entry.id)}" />`;
+          } else if (isShopPackItem(item)) {
+            const lastIdx = Math.max(1, Math.floor(Number(item.count) || 20));
+            thumbHTML = renderShopPackGraphicHTML("frames", item, lastIdx, { useThumbSheet: false, ignoreFrameScale: true });
+          } else {
+            const coverUrl = getShopItemMediaUrl("frames", item);
+            thumbHTML = coverUrl ? `<img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(item.name || entry.id)}" />` : getFrameSVG(20);
+          }
           return `<button type="button" class="frame-pack-chip ${pendingId === entry.id ? "is-selected" : ""}" data-pack-id="${escapeHTML(entry.id)}">
-            <div class="frame-pack-chip-thumb">${coverUrl ? `<img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(entry.item.name || entry.id)}" />` : getFrameSVG(20)}</div>
-            <span class="frame-pack-chip-name">${escapeHTML(entry.item.name || entry.id)}</span>
+            <div class="frame-pack-chip-thumb">${thumbHTML}</div>
+            <span class="frame-pack-chip-name">${escapeHTML(item.name || entry.id)}</span>
           </button>`;
         })
       ].join("");
