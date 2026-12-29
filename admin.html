@@ -857,6 +857,22 @@
                 <span style="font-size:12px; color:var(--sub);">不影響頭像與版面佔位，僅放大外框圖層向外溢出（1 = 預設比例）</span>
               </div>
             </div>
+            <div id="sh-frame-level-box" class="holiday-fields-box hidden" style="background:#f0fdf4; border-color:#86efac;">
+              <div class="form-row" style="align-items:center; margin-bottom:0;">
+                <label style="font-size:13px; font-weight:800; color:#166534; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                  <input type="checkbox" id="sh-lock-start-level" /> 🔒 限制起始等級（勾選後使用者套用時無法調整；不勾選則不限制，預設第 1 級）
+                </label>
+              </div>
+              <div id="sh-start-level-row" class="form-row hidden" style="margin-top:10px; margin-bottom:0; align-items:center;">
+                <div class="form-field" style="max-width:180px;">
+                  <label for="sh-start-level">鎖定起始等級</label>
+                  <input type="number" id="sh-start-level" class="input" min="1" max="999" value="1" />
+                </div>
+                <div class="form-field" style="justify-content:flex-end; padding-bottom:4px;">
+                  <span id="sh-start-level-hint" style="font-size:12px; font-weight:700; color:#15803d;"></span>
+                </div>
+              </div>
+            </div>
             <div id="sh-pack-fields-box" class="holiday-fields-box hidden" style="background:#eff6ff; border-color:#93c5fd;">
               <div class="form-row" style="align-items:center; margin-bottom:8px;">
                 <label style="font-size:13px; font-weight:800; color:#1e3a8a; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
@@ -2949,6 +2965,10 @@
       document.getElementById("sh-img-preview").innerHTML = "無圖";
       const frameScaleEl = document.getElementById("sh-frame-scale");
       if (frameScaleEl) frameScaleEl.value = "1";
+      const lockStartEl = document.getElementById("sh-lock-start-level");
+      if (lockStartEl) lockStartEl.checked = false;
+      const startLevelEl = document.getElementById("sh-start-level");
+      if (startLevelEl) startLevelEl.value = "1";
       const isPackEl = document.getElementById("sh-is-pack");
       if (isPackEl) {
         isPackEl.checked = false;
@@ -3090,6 +3110,18 @@
           const frameScaleBadgeHTML = (cat === "frames" && frameScaleVal !== 1)
             ? `<span class="badge badge-warn">🔍 ${frameScaleVal}×</span>`
             : "";
+          let frameLevelBadgeHTML = "";
+          if (cat === "frames") {
+            if (item.lockStartLevel === true) {
+              const sLvl = Math.max(1, Math.floor(Number(item.startLevel) || 1));
+              const fCount = item.isPack === true ? Math.max(1, Math.floor(Number(item.count) || 20)) : 1;
+              frameLevelBadgeHTML = fCount > 1
+                ? `<span class="badge badge-green">🔒 限 LVL ${sLvl}～${sLvl + fCount - 1}</span>`
+                : `<span class="badge badge-green">🔒 限 LVL ${sLvl}</span>`;
+            } else {
+              frameLevelBadgeHTML = `<span class="badge badge-gray">🔓 不限等級</span>`;
+            }
+          }
 
           const holidayPeriodLabel = isHoliday
             ? (item.holidayStart && item.holidayEnd ? `${item.holidayStart}～${item.holidayEnd}` : "未設日期")
@@ -3127,6 +3159,7 @@
                     <span class="mono">${escapeHTML(item.id)}</span>
                     ${priceOrHolidayBadges}
                     ${packBadgeHTML}
+                    ${frameLevelBadgeHTML}
                     ${frameScaleBadgeHTML}
                     <span class="badge ${statusMeta.cls}">${statusMeta.text}</span>
                   </div>
@@ -3236,6 +3269,10 @@
               const s = Number(item.frameScale);
               editFrameScaleEl.value = String(Number.isFinite(s) && s >= 0.5 && s <= 2.5 ? s : 1);
             }
+            const editLockStartEl = document.getElementById("sh-lock-start-level");
+            if (editLockStartEl) editLockStartEl.checked = cat === "frames" && item.lockStartLevel === true;
+            const editStartLvlEl = document.getElementById("sh-start-level");
+            if (editStartLvlEl) editStartLvlEl.value = String(Math.max(1, Math.floor(Number(item.startLevel) || 1)));
             document.getElementById("sh-is-holiday").checked = cat === "themes" && item.isHoliday === true;
             document.getElementById("sh-subscriber-only").checked = item.subscriberOnly !== false;
             document.getElementById("sh-holiday-start").value = item.holidayStart || "";
@@ -3359,14 +3396,35 @@
       const opts = document.getElementById("sh-pack-options");
       const cb = document.getElementById("sh-is-pack");
       if (!box || !opts || !cb) return;
-      const isPackCat = state.shopSubTab === "stamps" || state.shopSubTab === "frames";
+      const isFramesTab = state.shopSubTab === "frames";
+      const isPackCat = state.shopSubTab === "stamps" || isFramesTab;
       box.classList.toggle("hidden", !isPackCat);
       opts.classList.toggle("hidden", !(isPackCat && cb.checked));
       const frameScaleRow = document.getElementById("sh-frame-scale-row");
-      if (frameScaleRow) frameScaleRow.classList.toggle("hidden", state.shopSubTab !== "frames");
+      if (frameScaleRow) frameScaleRow.classList.toggle("hidden", !isFramesTab);
+      const levelBox = document.getElementById("sh-frame-level-box");
+      const startRow = document.getElementById("sh-start-level-row");
+      const lockCb = document.getElementById("sh-lock-start-level");
+      const startInput = document.getElementById("sh-start-level");
+      const hintEl = document.getElementById("sh-start-level-hint");
+      if (levelBox && startRow && lockCb) {
+        levelBox.classList.toggle("hidden", !isFramesTab);
+        const locked = isFramesTab && lockCb.checked;
+        startRow.classList.toggle("hidden", !locked);
+        if (locked && hintEl) {
+          const s = Math.max(1, Math.min(999, Math.floor(Number(startInput?.value) || 1)));
+          const cnt = cb.checked ? Math.max(1, Math.min(100, Math.floor(Number(document.getElementById("sh-pack-count")?.value) || 20))) : 1;
+          hintEl.textContent = cnt > 1
+            ? `使用者套用時將鎖定在 LVL ${s}～${s + cnt - 1}（不可調整）`
+            : `使用者套用時將鎖定在單一等級 LVL ${s}（不可調整）`;
+        }
+      }
     }
     document.getElementById("sh-is-pack")?.addEventListener("change", syncShopPackFormUI);
     document.getElementById("sh-pack-mode")?.addEventListener("change", syncShopPackFormUI);
+    document.getElementById("sh-lock-start-level")?.addEventListener("change", syncShopPackFormUI);
+    document.getElementById("sh-start-level")?.addEventListener("input", syncShopPackFormUI);
+    document.getElementById("sh-pack-count")?.addEventListener("input", syncShopPackFormUI);
 
     document.getElementById("btn-save-coin-rate").onclick = async () => {
       const rate = Math.max(1, Math.floor(Number(document.getElementById("shop-coin-rate").value) || 5));
@@ -3461,6 +3519,10 @@
         itemData.frameScale = Number.isFinite(rawScale)
           ? Math.round(Math.max(0.5, Math.min(2.5, rawScale)) * 100) / 100
           : 1;
+        const lockStartLevel = Boolean(document.getElementById("sh-lock-start-level")?.checked);
+        const startLevel = Math.max(1, Math.min(999, Math.floor(Number(document.getElementById("sh-start-level")?.value) || 1)));
+        itemData.lockStartLevel = lockStartLevel;
+        itemData.startLevel = lockStartLevel ? startLevel : null;
       }
       if (cat === "themes" && Array.isArray(prev.preview)) itemData.preview = prev.preview;
       const isPack = (cat === "stamps" || cat === "frames") && Boolean(document.getElementById("sh-is-pack")?.checked);

@@ -1230,6 +1230,13 @@
       const s = Number(item?.frameScale);
       return Number.isFinite(s) && s >= 0.5 && s <= 2.5 ? s : 1;
     }
+    function getFrameLevelMeta(item) {
+      const isPack = isPackItem(item);
+      const count = isPack ? Math.max(1, Math.floor(Number(item?.count) || 20)) : 1;
+      const locked = Boolean(item?.lockStartLevel === true);
+      const start = locked ? Math.max(1, Math.floor(Number(item?.startLevel) || 1)) : 1;
+      return { isPack, count, locked, start, end: start + count - 1 };
+    }
 
     function getPackItemUrl(category, item, index1Based) {
       const count = Math.max(1, Math.floor(Number(item?.count) || 20));
@@ -1593,14 +1600,16 @@
 
       const cardsHTML = items.map((item) => {
         const owned = isItemOwned("frames", item);
-        const equipped = shopState.equipped.frameId === item.id;
+        const equipped = (Array.isArray(shopState.equipped.frameIds) && shopState.equipped.frameIds.includes(item.id))
+          || shopState.equipped.frameId === item.id;
         const imgUrl = resolveItemMedia("frames", item, pendingMedia);
         const badge = equipped
           ? `<span class="status-tag equipped grid-card-badge">使用中</span>`
           : (owned ? `<span class="status-tag owned grid-card-badge">已擁有</span>` : "");
 
-        const isPack = isPackItem(item);
-        const packCount = Math.max(1, Math.floor(Number(item.count) || 20));
+        const lvlMeta = getFrameLevelMeta(item);
+        const isPack = lvlMeta.isPack;
+        const packCount = lvlMeta.count;
         const singleFrameScale = getFrameScale(item);
         const singleScaleStyle = singleFrameScale !== 1 ? ` style="transform:scale(${singleFrameScale});transform-origin:center;"` : "";
         const frameOverlayHTML = imgUrl
@@ -1608,7 +1617,13 @@
           : (isPack
               ? `<div class="frame-overlay-img">${renderPackItemGraphicHTML("frames", item, packCount, { useThumbSheet: false })}</div>`
               : "");
-        const packBadge = isPack ? `<span class="pack-meta-pill">LVL 1～${packCount} 整組</span>` : "";
+        const packBadge = isPack
+          ? (lvlMeta.locked
+              ? `<span class="pack-meta-pill">🔒 LVL ${lvlMeta.start}～${lvlMeta.end} 整組</span>`
+              : `<span class="pack-meta-pill">🔓 共 ${packCount} 級（自訂起始）</span>`)
+          : (lvlMeta.locked
+              ? `<span class="pack-meta-pill">🔒 限 LVL ${lvlMeta.start}</span>`
+              : `<span class="pack-meta-pill">🔓 單一頭框（自訂等級）</span>`);
         const packPreviewBtn = isPack
           ? `<button type="button" class="action-btn btn-preview-pack block" data-act="preview-pack" data-cat="frames" data-id="${escapeHTML(item.id)}">預覽整組</button>`
           : "";
@@ -1831,6 +1846,7 @@
       if (!item || !isPackItem(item)) return;
       const count = Math.max(1, Math.floor(Number(item.count) || 20));
       const isFrame = category === "frames";
+      const startLvl = (isFrame && item.lockStartLevel === true) ? Math.max(1, Math.floor(Number(item.startLevel) || 1)) : 1;
       const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
         ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
         : getDefaultKidAvatarSVG();
@@ -1843,11 +1859,14 @@
                  <div style="position:absolute;inset:0;">${renderPackItemGraphicHTML(category, item, n, { useThumbSheet: true })}</div>`
               : `<div style="width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid ${escapeHTML(shopState.guardian?.color || "#3b82f6")};">${renderPackItemGraphicHTML(category, item, n, { useThumbSheet: true, isStamp: true })}</div>`}
           </div>
-          <div class="pack-preview-cell-label">${isFrame ? `LVL ${n}` : `#${n}`}</div>
+          <div class="pack-preview-cell-label">${isFrame ? `LVL ${startLvl + n - 1}` : `#${n}`}</div>
         </div>`).join("");
 
+      const modalRangeLabel = isFrame
+        ? (item.lockStartLevel === true ? `LVL ${startLvl}～${startLvl + count - 1}` : `共 ${count} 級`)
+        : `共 ${count} 款`;
       openModalCard(`
-        <h3 class="modal-title">${escapeHTML(item.name || item.id)}（共 ${count} ${isFrame ? "級" : "款"}）</h3>
+        <h3 class="modal-title">${escapeHTML(item.name || item.id)}（${modalRangeLabel}）</h3>
         <p style="text-align:center; font-size:12px; color:var(--text-sub); margin:-6px 0 10px;">
           點擊個別${isFrame ? "等級可特寫預覽寶貝頭像套用效果" : "圖章可放大預覽"}
         </p>
@@ -1871,12 +1890,14 @@
       const count = Math.max(1, Math.floor(Number(item.count) || 20));
       const idx = Math.max(1, Math.min(count, Math.floor(Number(targetIdx) || 1)));
       const isFrame = category === "frames";
+      const startLvl = (isFrame && item.lockStartLevel === true) ? Math.max(1, Math.floor(Number(item.startLevel) || 1)) : 1;
+      const dispLvl = startLvl + idx - 1;
       const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
         ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
         : getDefaultKidAvatarSVG();
 
       openModalCard(`
-        <h3 class="modal-title">${isFrame ? `LVL ${idx} 外框預覽` : `${escapeHTML(item.name || item.id)} #${idx}`}</h3>
+        <h3 class="modal-title">${isFrame ? `LVL ${dispLvl} 外框預覽` : `${escapeHTML(item.name || item.id)} #${idx}`}</h3>
         <div id="m-spot-swipe-area" style="display:flex; flex-direction:column; align-items:center;">
           <div class="pack-spotlight-stage">
             <button type="button" class="pack-spotlight-nav" id="m-spot-prev" aria-label="上一個" ${idx <= 1 ? "disabled" : ""}>◀</button>
@@ -1888,7 +1909,7 @@
             </div>
             <button type="button" class="pack-spotlight-nav" id="m-spot-next" aria-label="下一個" ${idx >= count ? "disabled" : ""}>▶</button>
           </div>
-          <span class="pack-spotlight-lvl-badge">${isFrame ? `LVL ${idx} / ${count}` : `${idx} / ${count}`}</span>
+          <span class="pack-spotlight-lvl-badge">${isFrame ? `LVL ${dispLvl}（${idx} / ${count}）` : `${idx} / ${count}`}</span>
           <div style="font-size:13px; color:var(--text-sub); margin-top:6px;">${escapeHTML(item.name || item.id)}</div>
         </div>
         <div class="modal-actions">

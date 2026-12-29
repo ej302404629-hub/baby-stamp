@@ -2655,6 +2655,65 @@
       font-size: 14px;
       margin-bottom: 12px;
     }
+    .frame-pack-apply-panel {
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .frame-start-level-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .frame-start-level-input {
+      width: 76px;
+      padding: 5px 8px;
+      border: 1.5px solid #93c5fd;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      background: #ffffff;
+      color: #111827;
+    }
+    .frame-start-level-input:disabled {
+      background: #e5e7eb;
+      color: #6b7280;
+      border-color: #d1d5db;
+    }
+    .frame-start-level-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+    }
+    .frame-pack-apply-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .frame-pack-apply-actions .btn {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .frame-overview-card.preview-target {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+    }
 
     /* 20個等級外框總覽卡片 Grid */
     .frames-overview-grid {
@@ -5071,6 +5130,7 @@
       levelFramesModalOpen: false,
       framePreviewModalLvl: null,
       framePickerPendingId: null,
+      framePickerStartLvl: 1,
       activeModalCleanup: null,
       unlockingAchievementTaskId: null,
       coreLoaded: false,
@@ -9994,6 +10054,149 @@
       const s = Number(item?.frameScale);
       return Number.isFinite(s) && s >= 0.5 && s <= 2.5 ? s : 1;
     }
+    function getShopFrameLevelMeta(item) {
+      const isPack = isShopPackItem(item);
+      const count = isPack ? Math.max(1, Math.floor(Number(item?.count) || 20)) : 1;
+      const locked = Boolean(item?.lockStartLevel === true);
+      const start = locked ? Math.max(1, Math.floor(Number(item?.startLevel) || 1)) : 1;
+      return { isPack, count, locked, start, end: start + count - 1 };
+    }
+
+    function getEffectiveKidShopFrameMap(kid) {
+      const map = {};
+      if (!kid) return map;
+      if (kid.equippedFrames && typeof kid.equippedFrames === "object") {
+        Object.entries(kid.equippedFrames).forEach(([lvlKey, entry]) => {
+          const lvlNum = Math.floor(Number(lvlKey));
+          if (!lvlNum || lvlNum < 1 || !entry || typeof entry !== "object") return;
+          const fid = typeof entry.frameId === "string" ? entry.frameId.trim() : "";
+          if (!fid || !isShopItemOwned("frames", fid)) return;
+          const idx = Math.max(1, Math.floor(Number(entry.idx) || 1));
+          map[lvlNum] = { frameId: fid, idx };
+        });
+        return map;
+      }
+      const legacyId = typeof kid.equippedFrameId === "string" ? kid.equippedFrameId.trim() : "";
+      if (legacyId && isShopItemOwned("frames", legacyId)) {
+        const item = getShopCatalogItem("frames", legacyId);
+        if (item) {
+          const meta = getShopFrameLevelMeta(item);
+          if (meta.isPack) {
+            for (let i = 0; i < meta.count; i++) {
+              const lvlNum = meta.start + i;
+              if (!kid.hiddenShopFrameLevels?.[lvlNum]) {
+                map[lvlNum] = { frameId: legacyId, idx: i + 1 };
+              }
+            }
+          } else if (meta.locked) {
+            if (!kid.hiddenShopFrameLevels?.[meta.start]) {
+              map[meta.start] = { frameId: legacyId, idx: 1 };
+            }
+          } else {
+            for (let lvlNum = 1; lvlNum <= 20; lvlNum++) {
+              if (!kid.hiddenShopFrameLevels?.[lvlNum]) {
+                map[lvlNum] = { frameId: legacyId, idx: 1 };
+              }
+            }
+          }
+        }
+      }
+      return map;
+    }
+
+    function buildPreviewShopFrameMap(kid, pendingId, startLvl) {
+      const baseMap = getEffectiveKidShopFrameMap(kid);
+      if (pendingId === null || pendingId === undefined) {
+        return { map: baseMap, changedLevels: new Set(), ignoreCustomLevels: null };
+      }
+      if (pendingId === "") {
+        const allChanged = new Set([
+          ...Object.keys(baseMap).map(Number),
+          ...getUploadedCustomFrameLevels()
+        ]);
+        return { map: {}, changedLevels: allChanged, ignoreCustomLevels: new Set(getUploadedCustomFrameLevels()) };
+      }
+      const item = getShopCatalogItem("frames", pendingId);
+      if (!item || !isShopItemOwned("frames", pendingId)) {
+        return { map: baseMap, changedLevels: new Set(), ignoreCustomLevels: null };
+      }
+      const meta = getShopFrameLevelMeta(item);
+      const effStart = meta.locked ? meta.start : Math.max(1, Math.min(999, Math.floor(Number(startLvl) || 1)));
+      const nextMap = { ...baseMap };
+      const changedLevels = new Set();
+      for (let i = 0; i < meta.count; i++) {
+        const lvlNum = effStart + i;
+        nextMap[lvlNum] = { frameId: pendingId, idx: i + 1 };
+        changedLevels.add(lvlNum);
+      }
+      return { map: nextMap, changedLevels, ignoreCustomLevels: changedLevels };
+    }
+
+    function getKidDefinedFrameLevels(kid, { overrideShopMap = null, ignoreCustomLevels = null } = {}) {
+      const lvlSet = new Set();
+      for (let i = 1; i <= 20; i++) lvlSet.add(i);
+      if (isSubscriptionActive()) {
+        Object.entries(state.dbData.customFramesMeta || {}).forEach(([k, meta]) => {
+          const n = Math.floor(Number(k));
+          if (n >= 1 && meta && meta.ver && !(ignoreCustomLevels && ignoreCustomLevels.has(n))) {
+            lvlSet.add(n);
+          }
+        });
+      }
+      const shopMap = overrideShopMap !== null ? overrideShopMap : getEffectiveKidShopFrameMap(kid);
+      Object.keys(shopMap).forEach((k) => {
+        const n = Math.floor(Number(k));
+        if (n >= 1) lvlSet.add(n);
+      });
+      return [...lvlSet].sort((a, b) => a - b);
+    }
+
+    function resolveEffectiveFrameLevel(kid, targetLvl, opts = {}) {
+      const lvl = Math.max(1, Math.floor(Number(targetLvl) || 1));
+      const defined = getKidDefinedFrameLevels(kid, opts);
+      let chosen = 1;
+      for (let i = 0; i < defined.length; i++) {
+        if (defined[i] <= lvl) chosen = defined[i];
+        else break;
+      }
+      return chosen;
+    }
+
+    function renderShopFrameEntryHTML(entry, { useThumbSheet = false } = {}) {
+      if (!entry || !entry.frameId || !isShopItemOwned("frames", entry.frameId)) return "";
+      const item = getShopCatalogItem("frames", entry.frameId);
+      if (!item) return "";
+      if (isShopPackItem(item)) {
+        return renderShopPackGraphicHTML("frames", item, entry.idx || 1, { useThumbSheet });
+      }
+      const imgUrl = getShopItemMediaUrl("frames", item);
+      if (imgUrl) {
+        const frameScale = getShopFrameScale(item);
+        const scaleStyle = frameScale !== 1 ? `transform:scale(${frameScale});transform-origin:center;` : "";
+        return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item?.name || "商店外框")}" style="width:100%;height:100%;object-fit:contain;${scaleStyle}pointer-events:none;" />`;
+      }
+      return "";
+    }
+
+    function getKidFrameDisplayName(kid, lvl, { overrideShopMap = null, ignoreCustomLevels = null, exactLevel = false } = {}) {
+      const displayLvl = exactLevel
+        ? Math.max(1, Math.floor(Number(lvl) || 1))
+        : resolveEffectiveFrameLevel(kid, lvl, { overrideShopMap, ignoreCustomLevels });
+      const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(displayLvl));
+      if (!skipCustom && isSubscriptionActive()) {
+        const cf = state.dbData.customFramesMeta?.[displayLvl];
+        if (cf && cf.ver) {
+          return (typeof cf.name === "string" && cf.name.trim()) ? cf.name.trim() : "已自訂";
+        }
+      }
+      const shopMap = overrideShopMap !== null ? overrideShopMap : getEffectiveKidShopFrameMap(kid);
+      const entry = shopMap[displayLvl];
+      if (entry && entry.frameId && isShopItemOwned("frames", entry.frameId)) {
+        const item = getShopCatalogItem("frames", entry.frameId);
+        if (item) return item.name || `等級 ${displayLvl}`;
+      }
+      return FRAME_LEVEL_NAMES[displayLvl - 1] || `等級 ${displayLvl}`;
+    }
 
     function getShopPackItemUrl(category, item, index1Based) {
       const count = Math.max(1, Math.floor(Number(item?.count) || 20));
@@ -10047,26 +10250,22 @@
       return "";
     }
 
-    function getKidFrameHTML(kid, lvl, { overrideShopFrameId = undefined, useThumbSheet = false } = {}) {
-      const customImg = overrideShopFrameId === undefined ? getCustomFrameImage(lvl) : "";
+    function getKidFrameHTML(kid, lvl, { overrideShopMap = null, ignoreCustomLevels = null, useThumbSheet = false, exactLevel = false } = {}) {
+      const displayLvl = exactLevel
+        ? Math.max(1, Math.floor(Number(lvl) || 1))
+        : resolveEffectiveFrameLevel(kid, lvl, { overrideShopMap, ignoreCustomLevels });
+      const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(displayLvl));
+      const customImg = skipCustom ? "" : getCustomFrameImage(displayLvl);
       if (customImg) {
-        return `<img src="${customImg}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+        return `<img src="${customImg}" alt="LVL ${displayLvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
       }
-      const equippedId = overrideShopFrameId !== undefined ? overrideShopFrameId : (kid?.equippedFrameId || "");
-      const isHiddenShopLvl = overrideShopFrameId === undefined && Boolean(kid?.hiddenShopFrameLevels?.[lvl]);
-      if (equippedId && !isHiddenShopLvl && isShopItemOwned("frames", equippedId)) {
-        const item = getShopCatalogItem("frames", equippedId);
-        if (item && isShopPackItem(item)) {
-          return renderShopPackGraphicHTML("frames", item, lvl, { useThumbSheet });
-        }
-        const imgUrl = getShopItemMediaUrl("frames", item);
-        if (imgUrl) {
-          const frameScale = getShopFrameScale(item);
-          const scaleStyle = frameScale !== 1 ? `transform:scale(${frameScale});transform-origin:center;` : "";
-          return `<img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item?.name || "商店外框")}" style="width:100%;height:100%;object-fit:contain;${scaleStyle}pointer-events:none;" />`;
-        }
+      const shopMap = overrideShopMap !== null ? overrideShopMap : getEffectiveKidShopFrameMap(kid);
+      const shopEntry = shopMap[displayLvl];
+      if (shopEntry) {
+        const shopHTML = renderShopFrameEntryHTML(shopEntry, { useThumbSheet });
+        if (shopHTML) return shopHTML;
       }
-      return getFrameSVG(lvl);
+      return getFrameSVG(displayLvl);
     }
 
     function getShopBalanceSummary() {
@@ -10107,6 +10306,8 @@
         }));
 
       const effectiveThemeId = kid ? getEffectiveKidThemeId(kid) : "";
+      const activeFrameMap = kid ? getEffectiveKidShopFrameMap(kid) : {};
+      const equippedFrameIds = [...new Set(Object.values(activeFrameMap).map((e) => e.frameId))];
       return {
         type: "SHOP_SYNC_STATE",
         familyId: FAMILY_KEY,
@@ -10122,7 +10323,7 @@
           name: kid.name,
           lvl,
           themeId: effectiveThemeId,
-          equippedFrameId: kid.equippedFrameId || "",
+          equippedFrameId: equippedFrameIds[0] || "",
           avatarUrl: getKidAvatarUrl(kid)
         } : null,
         guardian: {
@@ -10137,7 +10338,8 @@
         owned: shop.owned || {},
         equipped: {
           themeId: effectiveThemeId,
-          frameId: kid?.equippedFrameId || "",
+          frameId: equippedFrameIds[0] || "",
+          frameIds: equippedFrameIds,
           stampMode: gSettings.stampMode || "avatar",
           shopStampId: gSettings.stampMode === "shop" ? (gSettings.shopStampId || "") : ""
         },
@@ -10668,11 +10870,7 @@
       
       const totalAfterPunish = availableCount + redeemedCount;
       const threshold = Number(state.dbData.settings?.lvlThreshold) || 50;
-      const customLevels = isSubscriptionActive()
-        ? Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n))
-        : [];
-      const maxLevel = Math.max(20, ...customLevels);
-      const lvl = Math.max(1, Math.min(maxLevel, Math.floor(totalAfterPunish / threshold) + 1));
+      const lvl = Math.max(1, Math.floor(totalAfterPunish / threshold) + 1);
       return { lvl, total: totalAfterPunish, threshold };
     }
 
@@ -10726,7 +10924,8 @@
       if (state.customStampModalOpen) {
         renderCustomStampsModalContent();
       }
-      if (state.levelFramesModalOpen && document.activeElement?.id !== "m-lvl-threshold-input") {
+      const activeId = document.activeElement?.id;
+      if (state.levelFramesModalOpen && activeId !== "m-lvl-threshold-input" && activeId !== "m-frame-start-lvl-input") {
         openLevelFramesModal();
       } else if (state.framePreviewModalLvl !== null) {
         openFramePreviewModal(state.framePreviewModalLvl);
@@ -10967,12 +11166,14 @@
       const isLegacyGifFallback = Boolean(kidAvatarSrc && !subActive && isGifDataUrl(kidAvatarSrc));
       const cachedLegacyThumb = isLegacyGifFallback ? staticGifThumbCache.get(getStaticThumbKey(kidAvatarSrc.trim(), 160)) : "";
       const staticThumbReady = cachedLegacyThumb && cachedLegacyThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
-      const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[lvl]?.ver || "") : "";
-      const customFrameImg = getCustomFrameImage(lvl);
-      const shopFrameItem = kid.equippedFrameId ? getShopCatalogItem("frames", kid.equippedFrameId) : null;
-      const shopFrameMediaLen = kid.equippedFrameId ? (state.shopMediaCache[`frames:${kid.equippedFrameId}`]?.image?.length || 0) : 0;
-      const hiddenShopFrameKey = kid.hiddenShopFrameLevels ? Object.keys(kid.hiddenShopFrameLevels).filter((k) => kid.hiddenShopFrameLevels[k]).sort().join(",") : "";
-      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kid.demoAvatarUrl || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${customFrameVer}|${customFrameImg.length}|${kid.equippedFrameId || ""}|${hiddenShopFrameKey}|${shopFrameItem?.updatedAt || 0}|${shopFrameItem?.frameScale || 1}|${shopFrameMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${subActive ? 1 : 0}|${staticThumbReady}`;
+      const shopFrameMap = getEffectiveKidShopFrameMap(kid);
+      const displayFrameLvl = resolveEffectiveFrameLevel(kid, lvl, { overrideShopMap: shopFrameMap });
+      const activeShopEntry = shopFrameMap[displayFrameLvl] || null;
+      const customFrameVer = subActive ? (state.dbData.customFramesMeta?.[displayFrameLvl]?.ver || "") : "";
+      const customFrameImg = getCustomFrameImage(displayFrameLvl);
+      const shopFrameItem = activeShopEntry ? getShopCatalogItem("frames", activeShopEntry.frameId) : null;
+      const shopFrameMediaLen = activeShopEntry ? (state.shopMediaCache[`frames:${activeShopEntry.frameId}`]?.image?.length || 0) : 0;
+      const avatarRenderKey = `${kid.id}|${kid.avatarVer || ""}|${kid.demoAvatarUrl || ""}|${kidAvatarSrc.length}|${isGifDataUrl(kidAvatarSrc) ? 1 : 0}|${lvl}|${displayFrameLvl}|${customFrameVer}|${customFrameImg.length}|${activeShopEntry?.frameId || ""}|${activeShopEntry?.idx || 0}|${shopFrameItem?.updatedAt || 0}|${shopFrameItem?.frameScale || 1}|${shopFrameMediaLen}|${state.shopCatalogLoaded ? 1 : 0}|${state.shopCatalog?.assetBaseUrl || ""}|${subActive ? 1 : 0}|${staticThumbReady}`;
       const avatarContainer = document.getElementById("header-kid-avatar");
       if (avatarContainer.dataset.renderKey !== avatarRenderKey) {
         avatarContainer.dataset.renderKey = avatarRenderKey;
@@ -12497,15 +12698,11 @@
 
         const kidIdSnapshot = state.currentKidId;
         const viewDateSnapshot = state.viewDate;
-        const customLevels = isSubscriptionActive()
-          ? Object.keys(state.dbData.customFramesMeta || {}).map(Number).filter((n) => !isNaN(n))
-          : [];
-        const maxLevel = Math.max(20, ...customLevels);
 
         // 僅在蓋章使等級提升時播放慶祝特效（處罰扣章降級不觸發）
         const finishPostStampRewards = (extraStamps = 0) => {
           const totalAdded = 1 + Math.max(0, Number(extraStamps) || 0);
-          const nextLvl = Math.max(1, Math.min(maxLevel, Math.floor((beforeStats.total + totalAdded) / beforeStats.threshold) + 1));
+          const nextLvl = Math.max(1, Math.floor((beforeStats.total + totalAdded) / beforeStats.threshold) + 1);
           const leveledUp = nextLvl > beforeStats.lvl;
           if (unlockedNow) {
             playAchievementUnlockModal({
@@ -15212,7 +15409,7 @@
       clearTimeout(levelUpCloseTimer);
 
       const openedAt = Date.now();
-      const frameTitle = getFrameDisplayName(newLvl);
+      const frameTitle = getKidFrameDisplayName(kid, newLvl);
       card.innerHTML = `
         <h2 class="levelup-title">${getUIIcon("party")}恭喜升級！</h2>
         <div class="levelup-avatar-wrap">
@@ -16111,6 +16308,7 @@
       delete modalContent.dataset.overviewSig;
       delete modalContent.dataset.customStampSig;
       state.framePickerPendingId = null;
+      state.framePickerStartLvl = 1;
       document.getElementById("modal-overlay").classList.add("hidden");
       closeAchievementHelpModal();
       closeTaskTemplateModal();
@@ -16244,28 +16442,73 @@
       return [...paidFrames, ...freeFrames];
     }
 
-    async function applyShopFramePackToKid(kidId, targetFrameId) {
-      if (!kidId || !ROOT_PATH) return;
+    async function applyShopFramePackToKid(kidId, targetFrameId, startLvl = 1) {
+      const kid = state.dbData.kids?.[kidId];
+      if (!kidId || !kid || !ROOT_PATH) return;
       const uploadedLevels = getUploadedCustomFrameLevels();
       const updates = {};
-      updates[`${ROOT_PATH}/kids/${kidId}/equippedFrameId`] = targetFrameId || null;
+      let deletedCustomLevels = [];
+
+      if (!targetFrameId) {
+        updates[`${ROOT_PATH}/kids/${kidId}/equippedFrames`] = null;
+        updates[`${ROOT_PATH}/kids/${kidId}/equippedFrameId`] = null;
+        updates[`${ROOT_PATH}/kids/${kidId}/hiddenShopFrameLevels`] = null;
+        deletedCustomLevels = [...uploadedLevels];
+        deletedCustomLevels.forEach((lvlKey) => {
+          updates[`${ROOT_PATH}/customFramesMeta/${lvlKey}`] = null;
+          updates[`${ROOT_PATH}/customFramesData/${lvlKey}`] = null;
+        });
+        await update(ref(db), updates);
+        delete kid.equippedFrames;
+        delete kid.equippedFrameId;
+        delete kid.hiddenShopFrameLevels;
+        deletedCustomLevels.forEach((lvlKey) => {
+          if (state.dbData.customFramesMeta) delete state.dbData.customFramesMeta[lvlKey];
+          removeMediaLocal("frame", String(lvlKey));
+        });
+        state.framePickerPendingId = null;
+        state.framePickerStartLvl = 1;
+        showToast("已恢復全部預設等級外框");
+        openLevelFramesModal();
+        return;
+      }
+
+      const item = getShopCatalogItem("frames", targetFrameId);
+      if (!item || !isShopItemOwned("frames", targetFrameId)) {
+        showToast("尚未擁有此頭框商品");
+        return;
+      }
+      const meta = getShopFrameLevelMeta(item);
+      const effStart = meta.locked ? meta.start : Math.max(1, Math.min(999, Math.floor(Number(startLvl) || 1)));
+      const nextMap = { ...getEffectiveKidShopFrameMap(kid) };
+      const targetLevelSet = new Set();
+      for (let i = 0; i < meta.count; i++) {
+        const lvlNum = effStart + i;
+        nextMap[lvlNum] = { frameId: targetFrameId, idx: i + 1 };
+        targetLevelSet.add(lvlNum);
+      }
+
+      deletedCustomLevels = uploadedLevels.filter((lvlKey) => targetLevelSet.has(lvlKey));
+      updates[`${ROOT_PATH}/kids/${kidId}/equippedFrames`] = nextMap;
+      updates[`${ROOT_PATH}/kids/${kidId}/equippedFrameId`] = null;
       updates[`${ROOT_PATH}/kids/${kidId}/hiddenShopFrameLevels`] = null;
-      uploadedLevels.forEach((lvlKey) => {
+      deletedCustomLevels.forEach((lvlKey) => {
         updates[`${ROOT_PATH}/customFramesMeta/${lvlKey}`] = null;
         updates[`${ROOT_PATH}/customFramesData/${lvlKey}`] = null;
       });
+
       await update(ref(db), updates);
-      if (state.dbData.kids?.[kidId]) {
-        state.dbData.kids[kidId].equippedFrameId = targetFrameId || null;
-        delete state.dbData.kids[kidId].hiddenShopFrameLevels;
-      }
-      uploadedLevels.forEach((lvlKey) => {
+      kid.equippedFrames = nextMap;
+      delete kid.equippedFrameId;
+      delete kid.hiddenShopFrameLevels;
+      deletedCustomLevels.forEach((lvlKey) => {
         if (state.dbData.customFramesMeta) delete state.dbData.customFramesMeta[lvlKey];
         removeMediaLocal("frame", String(lvlKey));
       });
-      state.framePickerPendingId = targetFrameId || "";
-      const item = targetFrameId ? getShopCatalogItem("frames", targetFrameId) : null;
-      showToast(targetFrameId ? `已套用頭框「${item?.name || targetFrameId}」` : "已套用預設等級外框");
+      state.framePickerPendingId = null;
+      state.framePickerStartLvl = 1;
+      const rangeLabel = meta.isPack ? `LVL ${effStart}～${effStart + meta.count - 1}` : `LVL ${effStart}`;
+      showToast(`已套用「${item.name || targetFrameId}」（${rangeLabel}）`);
       openLevelFramesModal();
     }
 
@@ -16281,32 +16524,41 @@
       const prevThresholdDraft = prevThresholdEl && prevThresholdEl.value !== String(threshold) ? prevThresholdEl.value : null;
       const subActive = isSubscriptionActive();
       const customFramesMeta = state.dbData.customFramesMeta || {};
-      const customLevels = subActive ? Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n)) : [];
-      const maxLevel = Math.max(20, ...customLevels);
-      const nextLevel = maxLevel + 1;
 
-      const currentEquippedId = kid.equippedFrameId && isShopItemOwned("frames", kid.equippedFrameId) ? kid.equippedFrameId : "";
-      if (state.framePickerPendingId === null) {
-        state.framePickerPendingId = currentEquippedId;
-      }
-      const pendingId = state.framePickerPendingId || "";
-      const isPreviewingChange = pendingId !== currentEquippedId;
+      const pendingId = state.framePickerPendingId;
+      const isPreviewingChange = pendingId !== null;
+      const pendingItem = (pendingId && isShopItemOwned("frames", pendingId)) ? getShopCatalogItem("frames", pendingId) : null;
+      const pendingMeta = pendingItem ? getShopFrameLevelMeta(pendingItem) : null;
+      const effStartLvl = pendingMeta
+        ? (pendingMeta.locked ? pendingMeta.start : Math.max(1, Math.min(999, Math.floor(Number(state.framePickerStartLvl) || 1))))
+        : 1;
+      const { map: previewShopMap, changedLevels, ignoreCustomLevels } = buildPreviewShopFrameMap(kid, pendingId, effStartLvl);
+
+      const definedLevels = getKidDefinedFrameLevels(kid, { overrideShopMap: previewShopMap, ignoreCustomLevels });
+      const definedSet = new Set(definedLevels);
+      let nextCustomLevel = 21;
+      while (definedSet.has(nextCustomLevel)) nextCustomLevel++;
+
+      const displayCurrentLvl = resolveEffectiveFrameLevel(kid, lvl, { overrideShopMap: previewShopMap, ignoreCustomLevels });
       const ownedShopFrames = getOwnedShopFramesList();
 
       const kidAvatarSrc = getKidAvatarUrl(kid, { preferStatic: true });
       const kidIsGif = Boolean(kidAvatarSrc) && isGifDataUrl(kidAvatarSrc);
-      const frameSigs = [];
-      for (let i = 1; i <= maxLevel; i++) {
-        const hasCustom = subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
+      const frameSigs = definedLevels.map((i) => {
+        const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(i));
+        const hasCustom = !skipCustom && subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
         const customImg = hasCustom ? getCustomFrameImage(i) : "";
-        const isHiddenShop = Boolean(kid.hiddenShopFrameLevels?.[i]);
-        frameSigs.push(hasCustom ? `${i}:${customFramesMeta[i].ver}:${customFramesMeta[i].name || ""}:${customImg.length}` : `${i}:0:${isHiddenShop ? 1 : 0}`);
-      }
-      const ownedFramesSig = ownedShopFrames.map((e) => `${e.id}:${e.item.count || 1}:${e.item.frameScale || 1}:${state.shopMediaCache[`frames:${e.id}`]?.image?.length || 0}`).join(",");
-      const overviewSig = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${lvl}|${total}|${threshold}|${maxLevel}|${subActive ? 1 : 0}|${currentEquippedId}|${pendingId}|${ownedFramesSig}|${state.shopCatalogLoaded ? 1 : 0}|${frameSigs.join(",")}`;
+        const sEntry = previewShopMap[i];
+        return hasCustom
+          ? `${i}:c:${customFramesMeta[i].ver}:${customFramesMeta[i].name || ""}:${customImg.length}`
+          : (sEntry ? `${i}:s:${sEntry.frameId}:${sEntry.idx}:${changedLevels.has(i) ? 1 : 0}` : `${i}:d`);
+      });
+      const ownedFramesSig = ownedShopFrames.map((e) => `${e.id}:${e.item.count || 1}:${e.item.frameScale || 1}:${e.item.lockStartLevel ? 1 : 0}:${e.item.startLevel || 1}:${state.shopMediaCache[`frames:${e.id}`]?.image?.length || 0}`).join(",");
+      const overviewSig = `${kid.id}|${kid.avatarVer || ""}|${kidAvatarSrc.length}|${lvl}|${displayCurrentLvl}|${total}|${threshold}|${subActive ? 1 : 0}|${pendingId === null ? "__NONE__" : pendingId}|${effStartLvl}|${ownedFramesSig}|${state.shopCatalogLoaded ? 1 : 0}|${frameSigs.join(",")}`;
       if (wasLevelModalOpen && modalBoxEl?.dataset.overviewSig === overviewSig) {
         return;
       }
+
       const kidStaticThumb = kidIsGif
         ? requestStaticGifThumb(kidAvatarSrc, 96, (thumbUrl) => {
             document.querySelectorAll(".overview-kid-thumb").forEach((imgEl) => {
@@ -16328,14 +16580,28 @@
                 : `<img class="overview-kid-thumb" alt="${escapeHTML(kid.name)}" style="width:100%;height:100%;object-fit:cover;opacity:0;" />`))
         : renderKidAvatarHTML(kid, { preferStatic: true });
 
+      const addCardHTML = `
+        <div class="frame-overview-card ${subActive ? "" : "sub-locked-btn"}" id="btn-add-custom-frame" style="border:2px dashed #9ca3af; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:84px;">
+          ${subActive ? "" : getSubLockBadgeHTML()}
+          <div style="font-size:24px; font-weight:800; color:#4b5563; line-height:1;">＋</div>
+          <div class="frame-overview-title" style="margin-top:4px;">LVL ${nextCustomLevel}</div>
+          <div class="frame-overview-desc">上傳外框</div>
+        </div>`;
+
       let gridHTML = "";
-      for (let i = 1; i <= maxLevel; i++) {
-        const isCurrent = i === lvl;
-        const hasCustom = !isPreviewingChange && subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
-        const hasShopFrameAtLvl = !hasCustom && Boolean(pendingId) && (isPreviewingChange || !kid.hiddenShopFrameLevels?.[i]);
+      let addCardInserted = false;
+      for (const i of definedLevels) {
+        if (!addCardInserted && i > nextCustomLevel) {
+          gridHTML += addCardHTML;
+          addCardInserted = true;
+        }
+        const isCurrent = i === displayCurrentLvl;
+        const isPreviewTarget = isPreviewingChange && changedLevels.has(i);
+        const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(i));
+        const hasCustom = !skipCustom && subActive && Boolean(customFramesMeta[i] && customFramesMeta[i].ver);
+        const shopEntry = !hasCustom ? previewShopMap[i] : null;
         const customImg = hasCustom ? getCustomFrameImage(i) : "";
-        const pendingItem = hasShopFrameAtLvl ? getShopCatalogItem("frames", pendingId) : null;
-        const name = escapeHTML(hasCustom ? getFrameDisplayName(i) : (pendingItem ? (pendingItem.name || `LVL ${i}`) : (FRAME_LEVEL_NAMES[i - 1] || `等級 ${i}`)));
+        const name = escapeHTML(getKidFrameDisplayName(kid, i, { overrideShopMap: previewShopMap, ignoreCustomLevels, exactLevel: true }));
 
         let frameThumbHTML = "";
         if (hasCustom && isGifDataUrl(customImg)) {
@@ -16358,16 +16624,16 @@
                 : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;" />`);
         } else if (hasCustom) {
           frameThumbHTML = `<img src="${customImg}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
-        } else if (hasShopFrameAtLvl && pendingItem) {
-          frameThumbHTML = getKidFrameHTML(kid, i, { overrideShopFrameId: pendingId, useThumbSheet: true });
+        } else if (shopEntry) {
+          frameThumbHTML = renderShopFrameEntryHTML(shopEntry, { useThumbSheet: true }) || getFrameSVG(i);
         } else {
           frameThumbHTML = getFrameSVG(i);
         }
 
-        const showDelBtn = hasCustom || (!isPreviewingChange && hasShopFrameAtLvl);
+        const showDelBtn = !isPreviewingChange && (hasCustom || Boolean(shopEntry));
         gridHTML += `
-          <div class="frame-overview-card ${isCurrent ? 'active-current' : ''}" data-lvl="${i}" title="${subActive ? `點擊特寫預覽或重新上傳 LVL ${i} 外框` : `預覽 LVL ${i} 外框`}">
-            ${showDelBtn ? `<button type="button" class="del-custom-frame-btn" data-lvl="${i}" data-del-type="${hasCustom ? "custom" : "shop"}" title="${hasCustom ? (i <= 20 ? '恢復預設外框' : '刪除此自訂外框') : '刪除此級商店外框'}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;font-weight:900;cursor:pointer;z-index:5;line-height:1;">×</button>` : ""}
+          <div class="frame-overview-card ${isCurrent ? 'active-current' : ''} ${isPreviewTarget ? 'preview-target' : ''}" data-lvl="${i}" title="${subActive ? `點擊特寫預覽或重新上傳 LVL ${i} 外框` : `預覽 LVL ${i} 外框`}">
+            ${showDelBtn ? `<button type="button" class="del-custom-frame-btn" data-lvl="${i}" data-del-type="${hasCustom ? "custom" : "shop"}" title="${hasCustom ? (i <= 20 ? '恢復預設外框' : '刪除此自訂外框') : '移除此級商店外框'}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;font-weight:900;cursor:pointer;z-index:5;line-height:1;">×</button>` : ""}
             <div class="frame-overview-display">
               <div class="frame-overview-display-inner">
                 ${overviewKidHTML}
@@ -16378,21 +16644,14 @@
             <div class="frame-overview-desc">${name}</div>
           </div>`;
       }
-
-
-      // 結尾加入「＋ 新增外框」卡片（支援超過 20 級無限新增）
-      gridHTML += `
-        <div class="frame-overview-card ${subActive ? "" : "sub-locked-btn"}" id="btn-add-custom-frame" style="border:2px dashed #9ca3af; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:84px;">
-          ${subActive ? "" : getSubLockBadgeHTML()}
-          <div style="font-size:24px; font-weight:800; color:#4b5563; line-height:1;">＋</div>
-          <div class="frame-overview-title" style="margin-top:4px;">LVL ${nextLevel}</div>
-          <div class="frame-overview-desc">上傳外框</div>
-        </div>`;
+      if (!addCardInserted) {
+        gridHTML += addCardHTML;
+      }
 
       const stripCardsHTML = [
         `<button type="button" class="frame-pack-chip ${pendingId === "" ? "is-selected" : ""}" data-pack-id="">
           <div class="frame-pack-chip-thumb">${getFrameSVG(Math.min(20, Math.max(1, lvl)))}</div>
-          <span class="frame-pack-chip-name">預設外框</span>
+          <span class="frame-pack-chip-name">恢復預設</span>
         </button>`,
         ...ownedShopFrames.map((entry) => {
           const coverUrl = getShopItemMediaUrl("frames", entry.item);
@@ -16403,25 +16662,59 @@
         })
       ].join("");
 
+      let applyPanelHTML = "";
+      if (isPreviewingChange) {
+        if (pendingId === "") {
+          applyPanelHTML = `
+            <div class="frame-pack-apply-panel">
+              <div class="frame-start-level-row">
+                <span>將清除所有商店與自訂頭框，恢復為預設 1～20 級外框</span>
+              </div>
+              <div class="frame-pack-apply-actions">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-frame-pack">取消預覽</button>
+                <button type="button" class="btn btn-primary" id="btn-apply-frame-pack">確定恢復預設</button>
+              </div>
+            </div>`;
+        } else if (pendingItem && pendingMeta) {
+          const rangeText = pendingMeta.isPack ? `LVL ${effStartLvl}～${effStartLvl + pendingMeta.count - 1}` : `LVL ${effStartLvl}`;
+          applyPanelHTML = `
+            <div class="frame-pack-apply-panel">
+              <div class="frame-start-level-row">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <label for="m-frame-start-lvl-input">${pendingMeta.isPack ? "起始等級" : "套用等級"}</label>
+                  <input type="number" id="m-frame-start-lvl-input" class="frame-start-level-input" min="1" max="999" value="${effStartLvl}" ${pendingMeta.locked ? "disabled" : ""} />
+                </div>
+                <span class="frame-start-level-badge" id="m-frame-range-badge">${pendingMeta.locked ? "🔒 鎖定" : "🔓 自訂"} · ${rangeText}</span>
+              </div>
+              <div class="frame-pack-apply-actions">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-frame-pack">取消預覽</button>
+                <button type="button" class="btn btn-primary" id="btn-apply-frame-pack">確定套用（${rangeText}）</button>
+              </div>
+            </div>`;
+        }
+      }
+
       const modalScrollBeforeReopen = wasLevelModalOpen && modalBoxEl ? modalBoxEl.scrollTop : 0;
       const keepPendingId = state.framePickerPendingId;
+      const keepStartLvl = effStartLvl;
+      const lvlSubtitleExtra = displayCurrentLvl !== lvl ? `，顯示 LVL ${displayCurrentLvl} 外框` : "";
       openModal(`
-        <h3 class="modal-title">寶貝等級外框 (共 ${maxLevel} 級)</h3>
+        <h3 class="modal-title">寶貝等級外框 (共 ${definedLevels.length} 款)</h3>
         <p style="text-align:center; font-size:13px; color:#6b7280; margin:-8px 0 8px;">
-          累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>)
+          累積總數 <strong>${total}</strong> 章 (目前為 <strong>LVL ${lvl}</strong>${lvlSubtitleExtra})
         </p>
         <div class="frame-shop-top-row">
-          <span style="font-size:12px; font-weight:800; color:#4b5563;">已購買頭框組（點選即時預覽）</span>
+          <span style="font-size:12px; font-weight:800; color:#4b5563;">已購買頭框（支援多組疊加套用）</span>
           <button type="button" class="btn btn-primary frame-shop-link-btn" id="btn-go-frame-shop">頭框商店</button>
         </div>
         <div class="frame-pack-strip" id="frame-pack-strip">
           ${stripCardsHTML}
         </div>
-        ${isPreviewingChange ? `<button type="button" class="btn btn-primary frame-pack-apply-btn" id="btn-apply-frame-pack">確定套用</button>` : ""}
+        ${applyPanelHTML}
         <p style="text-align:center; font-size:11px; color:#9ca3af; margin:0 0 12px;">
           ${subActive
             ? "上方預覽為靜態圖，點擊單一等級可檢視特寫動圖或個別重新上傳"
-            : "非訂閱狀態已鎖定自訂頭框，目前全部顯示預設外框；升級訂閱後即可解鎖使用"}
+            : "非訂閱狀態已鎖定自訂頭框，目前僅顯示預設與商店頭框；升級訂閱後即可解鎖自訂上傳"}
         </p>
         <div class="frames-overview-grid">
           ${gridHTML}
@@ -16442,6 +16735,7 @@
 
       state.levelFramesModalOpen = true;
       state.framePickerPendingId = keepPendingId;
+      state.framePickerStartLvl = keepStartLvl;
       if (modalBoxEl) modalBoxEl.dataset.overviewSig = overviewSig;
       if (prevThresholdDraft !== null) {
         const thresholdInput = document.getElementById("m-lvl-threshold-input");
@@ -16463,24 +16757,72 @@
 
       document.querySelectorAll("#frame-pack-strip .frame-pack-chip").forEach((chip) => {
         chip.onclick = () => {
-          const nextPackId = chip.dataset.packId || "";
-          if (nextPackId === pendingId) return;
+          const nextPackId = chip.dataset.packId ?? "";
+          if (state.framePickerPendingId === nextPackId) {
+            state.framePickerPendingId = null;
+            state.framePickerStartLvl = 1;
+            openLevelFramesModal();
+            return;
+          }
           state.framePickerPendingId = nextPackId;
+          if (nextPackId) {
+            const it = getShopCatalogItem("frames", nextPackId);
+            const meta = it ? getShopFrameLevelMeta(it) : null;
+            state.framePickerStartLvl = meta?.locked ? meta.start : 1;
+          } else {
+            state.framePickerStartLvl = 1;
+          }
           openLevelFramesModal();
         };
       });
+
+      const startLvlInput = document.getElementById("m-frame-start-lvl-input");
+      if (startLvlInput && !startLvlInput.disabled && pendingMeta) {
+        startLvlInput.oninput = () => {
+          const rawVal = startLvlInput.value.trim();
+          const parsed = Math.floor(Number(rawVal));
+          if (!rawVal || !Number.isFinite(parsed) || parsed < 1) return;
+          const clamped = Math.min(999, parsed);
+          if (clamped === state.framePickerStartLvl) return;
+          state.framePickerStartLvl = clamped;
+          const selPos = startLvlInput.selectionStart;
+          openLevelFramesModal();
+          const nextInput = document.getElementById("m-frame-start-lvl-input");
+          if (nextInput) {
+            nextInput.focus();
+            if (typeof selPos === "number") {
+              try { nextInput.setSelectionRange(selPos, selPos); } catch (_) {}
+            }
+          }
+        };
+      }
+
+      const cancelPackBtn = document.getElementById("btn-cancel-frame-pack");
+      if (cancelPackBtn) {
+        cancelPackBtn.onclick = () => {
+          state.framePickerPendingId = null;
+          state.framePickerStartLvl = 1;
+          openLevelFramesModal();
+        };
+      }
 
       const applyPackBtn = document.getElementById("btn-apply-frame-pack");
       if (applyPackBtn) {
         applyPackBtn.onclick = async () => {
           if (applyPackBtn.disabled) return;
           const uploadedLevels = getUploadedCustomFrameLevels();
-          if (uploadedLevels.length > 0) {
+          const overlapCustomLevels = pendingId === ""
+            ? uploadedLevels
+            : uploadedLevels.filter((l) => changedLevels.has(l));
+
+          if (overlapCustomLevels.length > 0) {
             const keepTargetId = pendingId;
+            const keepTargetStart = effStartLvl;
+            const lvlListText = overlapCustomLevels.join("、");
             openModal(`
-              <h3 class="modal-title" style="color:#d97706;">確認覆蓋自訂頭框</h3>
+              <h3 class="modal-title" style="color:#d97706;">確認刪除重疊自訂頭框</h3>
               <p style="text-align:center; color:#4b5563; line-height:1.6; margin:0 0 8px;">
-                您目前有 <strong>${uploadedLevels.length}</strong> 個自訂上傳頭框，套用後將會<strong>覆蓋原本的自訂頭框</strong>，確定要套用嗎？
+                套用後將刪除等級 <strong>${escapeHTML(lvlListText)}</strong> 自訂頭框，無法恢復，確定要套用嗎？
               </p>
               <div class="modal-actions">
                 <button class="btn btn-secondary" id="m-overwrite-frame-cancel">取消</button>
@@ -16488,6 +16830,7 @@
               </div>`);
             document.getElementById("m-overwrite-frame-cancel").onclick = () => {
               state.framePickerPendingId = keepTargetId;
+              state.framePickerStartLvl = keepTargetStart;
               openLevelFramesModal();
             };
             const confirmBtn = document.getElementById("m-overwrite-frame-confirm");
@@ -16495,7 +16838,7 @@
               if (confirmBtn.disabled) return;
               confirmBtn.disabled = true;
               try {
-                await applyShopFramePackToKid(kid.id, keepTargetId);
+                await applyShopFramePackToKid(kid.id, keepTargetId, keepTargetStart);
               } catch (err) {
                 confirmBtn.disabled = false;
                 showToast("套用頭框失敗，請重試");
@@ -16504,7 +16847,7 @@
           } else {
             applyPackBtn.disabled = true;
             try {
-              await applyShopFramePackToKid(kid.id, pendingId);
+              await applyShopFramePackToKid(kid.id, pendingId, effStartLvl);
             } catch (err) {
               applyPackBtn.disabled = false;
               showToast("套用頭框失敗，請重試");
@@ -16520,12 +16863,10 @@
         };
       });
 
-
-      // 點擊「＋」新增下一級自訂外框
+      // 點擊「＋」新增最小空缺等級的自訂外框
       document.getElementById("btn-add-custom-frame").onclick = () => {
-        openFrameUploadWithLimitCheck(nextLevel, openLevelFramesModal);
+        openFrameUploadWithLimitCheck(nextCustomLevel, openLevelFramesModal);
       };
-
 
       // 點擊右上角 × 個別刪除自訂外框或單級商店外框
       document.querySelectorAll(".del-custom-frame-btn").forEach((btn) => {
@@ -16535,7 +16876,9 @@
           const targetLvl = Number(btn.dataset.lvl);
           const delType = btn.dataset.delType || "custom";
           const msg = delType === "shop"
-            ? `確定要移除 LVL ${targetLvl} 的商店外框並恢復預設嗎？`
+            ? (targetLvl <= 20
+                ? `確定要移除 LVL ${targetLvl} 的商店外框並恢復預設嗎？`
+                : `確定要移除 LVL ${targetLvl} 的商店外框嗎？`)
             : (targetLvl <= 20
                 ? `確定要將 LVL ${targetLvl} 恢復為預設外框嗎？`
                 : `確定要刪除 LVL ${targetLvl} 的自訂外框嗎？`);
@@ -16543,9 +16886,17 @@
           btn.disabled = true;
           try {
             if (delType === "shop") {
-              await set(ref(db, `${ROOT_PATH}/kids/${kid.id}/hiddenShopFrameLevels/${targetLvl}`), true);
-              if (!kid.hiddenShopFrameLevels) kid.hiddenShopFrameLevels = {};
-              kid.hiddenShopFrameLevels[targetLvl] = true;
+              const nextMap = { ...getEffectiveKidShopFrameMap(kid) };
+              delete nextMap[targetLvl];
+              const delShopUpdates = {};
+              delShopUpdates[`${ROOT_PATH}/kids/${kid.id}/equippedFrames`] = Object.keys(nextMap).length > 0 ? nextMap : null;
+              delShopUpdates[`${ROOT_PATH}/kids/${kid.id}/equippedFrameId`] = null;
+              delShopUpdates[`${ROOT_PATH}/kids/${kid.id}/hiddenShopFrameLevels`] = null;
+              await update(ref(db), delShopUpdates);
+              if (Object.keys(nextMap).length > 0) kid.equippedFrames = nextMap;
+              else delete kid.equippedFrames;
+              delete kid.equippedFrameId;
+              delete kid.hiddenShopFrameLevels;
               showToast(`已移除 LVL ${targetLvl} 商店外框`);
             } else {
               const delUpdates = {};
@@ -16574,6 +16925,7 @@
         closeModal();
       };
     }
+
     // 單一等級外框大圖預覽與上傳 Modal
     function openFramePreviewModal(targetLvl) {
       const kid = getActiveKids()[state.currentKidId];
@@ -16581,24 +16933,42 @@
 
       const subActive = isSubscriptionActive();
       const customFramesMeta = state.dbData.customFramesMeta || {};
-      const customLevels = subActive ? Object.keys(customFramesMeta).map(Number).filter((n) => !isNaN(n)) : [];
-      const maxLevel = Math.max(20, ...customLevels);
-      const currentLvl = Math.max(1, Math.min(maxLevel, Number(targetLvl) || 1));
-      const frameName = getFrameDisplayName(currentLvl);
+      const pendingId = state.framePickerPendingId;
+      const pendingItem = (pendingId && isShopItemOwned("frames", pendingId)) ? getShopCatalogItem("frames", pendingId) : null;
+      const pendingMeta = pendingItem ? getShopFrameLevelMeta(pendingItem) : null;
+      const effStartLvl = pendingMeta
+        ? (pendingMeta.locked ? pendingMeta.start : Math.max(1, Math.min(999, Math.floor(Number(state.framePickerStartLvl) || 1))))
+        : 1;
+      const { map: previewShopMap, ignoreCustomLevels } = buildPreviewShopFrameMap(kid, pendingId, effStartLvl);
+      const definedLevels = getKidDefinedFrameLevels(kid, { overrideShopMap: previewShopMap, ignoreCustomLevels });
+
+      const requestedLvl = Math.max(1, Math.floor(Number(targetLvl) || 1));
+      let curIdx = definedLevels.indexOf(requestedLvl);
+      if (curIdx < 0) {
+        const fallbackLvl = resolveEffectiveFrameLevel(kid, requestedLvl, { overrideShopMap: previewShopMap, ignoreCustomLevels });
+        curIdx = Math.max(0, definedLevels.indexOf(fallbackLvl));
+      }
+      const currentLvl = definedLevels[curIdx] || 1;
+      const maxDefinedLvl = definedLevels[definedLevels.length - 1] || 20;
+      const frameName = getKidFrameDisplayName(kid, currentLvl, { overrideShopMap: previewShopMap, ignoreCustomLevels, exactLevel: true });
+
       const previewKidSrc = getKidAvatarUrl(kid);
       const previewLegacyGif = Boolean(previewKidSrc && !subActive && isGifDataUrl(previewKidSrc));
       const previewCachedThumb = previewLegacyGif ? staticGifThumbCache.get(getStaticThumbKey(previewKidSrc.trim(), 160)) : "";
       const previewThumbReady = previewCachedThumb && previewCachedThumb !== STATIC_GIF_THUMB_ERR ? 1 : 0;
-      const previewFrameVer = subActive ? (customFramesMeta[currentLvl]?.ver || "") : "";
-      const currentEquippedId = kid.equippedFrameId && isShopItemOwned("frames", kid.equippedFrameId) ? kid.equippedFrameId : "";
-      const previewShopId = state.framePickerPendingId !== null ? state.framePickerPendingId : currentEquippedId;
-      const isPreviewingChange = previewShopId !== currentEquippedId;
-      const previewFrameImg = isPreviewingChange ? "" : getCustomFrameImage(currentLvl);
-      const previewFrameHTML = isPreviewingChange
-        ? getKidFrameHTML(kid, currentLvl, { overrideShopFrameId: previewShopId, useThumbSheet: false })
-        : getKidFrameHTML(kid, currentLvl, { useThumbSheet: false });
+      const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(currentLvl));
+      const previewFrameVer = (!skipCustom && subActive) ? (customFramesMeta[currentLvl]?.ver || "") : "";
+      const previewFrameImg = skipCustom ? "" : getCustomFrameImage(currentLvl);
+      const previewShopEntry = previewShopMap[currentLvl] || null;
+      const previewFrameHTML = getKidFrameHTML(kid, currentLvl, {
+        overrideShopMap: previewShopMap,
+        ignoreCustomLevels,
+        useThumbSheet: false,
+        exactLevel: true
+      });
       const keepPendingId = state.framePickerPendingId;
-      const previewSig = `${kid.id}|${kid.avatarVer || ""}|${previewKidSrc.length}|${isGifDataUrl(previewKidSrc) ? 1 : 0}|${previewThumbReady}|${currentLvl}|${maxLevel}|${frameName}|${previewFrameVer}|${previewFrameImg.length}|${previewShopId}|${subActive ? 1 : 0}`;
+      const keepStartLvl = state.framePickerStartLvl;
+      const previewSig = `${kid.id}|${kid.avatarVer || ""}|${previewKidSrc.length}|${isGifDataUrl(previewKidSrc) ? 1 : 0}|${previewThumbReady}|${currentLvl}|${definedLevels.length}|${frameName}|${previewFrameVer}|${previewFrameImg.length}|${previewShopEntry?.frameId || ""}|${previewShopEntry?.idx || 0}|${pendingId === null ? "__NONE__" : pendingId}|${effStartLvl}|${subActive ? 1 : 0}`;
       const modalContentEl = document.getElementById("modal-content");
       if (state.framePreviewModalLvl === currentLvl && modalContentEl?.dataset.previewSig === previewSig) {
         return;
@@ -16608,16 +16978,16 @@
         <h3 class="modal-title">LVL ${currentLvl} 外框預覽</h3>
         <div id="m-preview-swipe-area" style="display:flex; flex-direction:column; align-items:center; margin:4px 0 16px; touch-action:pan-y; user-select:none;">
           <div class="frame-preview-stage">
-            <button type="button" class="frame-preview-nav-btn" id="m-preview-prev" title="上一等級" aria-label="上一等級" ${currentLvl <= 1 ? "disabled" : ""}>◀</button>
+            <button type="button" class="frame-preview-nav-btn" id="m-preview-prev" title="上一等級" aria-label="上一等級" ${curIdx <= 0 ? "disabled" : ""}>◀</button>
             <div style="position:relative; width:150px; height:150px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
               <div style="width:100px; height:100px; border-radius:50%; overflow:hidden; background:#f3f4f6; display:flex; align-items:center; justify-content:center;">
                 ${renderKidAvatarHTML(kid)}
               </div>
               <div class="avatar-frame">${previewFrameHTML}</div>
             </div>
-            <button type="button" class="frame-preview-nav-btn" id="m-preview-next" title="下一等級" aria-label="下一等級" ${currentLvl >= maxLevel ? "disabled" : ""}>▶</button>
+            <button type="button" class="frame-preview-nav-btn" id="m-preview-next" title="下一等級" aria-label="下一等級" ${curIdx >= definedLevels.length - 1 ? "disabled" : ""}>▶</button>
           </div>
-          <span class="lvl-badge" style="margin-top:8px; cursor:default;">LVL ${currentLvl} / ${maxLevel}</span>
+          <span class="lvl-badge" style="margin-top:8px; cursor:default;">LVL ${currentLvl} / ${maxDefinedLvl}</span>
           <div style="font-size:13px; color:#6b7280; margin-top:6px;">${escapeHTML(frameName)}</div>
         </div>
         <p style="text-align:center; font-size:12px; color:#9ca3af; margin:0 0 4px;">
@@ -16632,13 +17002,13 @@
 
       state.framePreviewModalLvl = currentLvl;
       state.framePickerPendingId = keepPendingId;
+      state.framePickerStartLvl = keepStartLvl;
       if (modalContentEl) modalContentEl.dataset.previewSig = previewSig;
 
       const switchPreviewLevel = (delta) => {
-        const nextLvl = currentLvl + delta;
-
-        if (nextLvl < 1 || nextLvl > maxLevel) return;
-        openFramePreviewModal(nextLvl);
+        const nextIdx = curIdx + delta;
+        if (nextIdx < 0 || nextIdx >= definedLevels.length) return;
+        openFramePreviewModal(definedLevels[nextIdx]);
       };
 
       document.getElementById("m-preview-prev").onclick = () => switchPreviewLevel(-1);
@@ -16666,7 +17036,6 @@
       document.getElementById("m-preview-upload").onclick = () => {
         openFrameUploadWithLimitCheck(currentLvl, () => openFramePreviewModal(currentLvl));
       };
-
     }
 
     // 新增關主 Modal
