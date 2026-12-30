@@ -154,22 +154,22 @@ body.main-page-active {
 /* ==================== 任務牆 ==================== */
 .task-item {
   position: relative;
-  background: var(--nye-surface);
+  background: transparent;
   border: 1.5px solid var(--nye-border);
   border-radius: 18px;
-  box-shadow: 0 8px 22px rgba(4, 7, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(4, 7, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(2px);
   color: var(--nye-text);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(odd) {
-  background: linear-gradient(135deg, rgba(18, 26, 66, 0.84), rgba(34, 24, 68, 0.82));
-  border-color: rgba(255, 209, 102, 0.38);
+  background: rgba(18, 26, 66, 0.14);
+  border-color: rgba(255, 209, 102, 0.48);
 }
 
 .task-item:not(.past-task):not(.achievement-task):not(.edit-selected):nth-child(even) {
-  background: linear-gradient(135deg, rgba(14, 28, 64, 0.84), rgba(20, 38, 76, 0.82));
-  border-color: rgba(56, 189, 248, 0.38);
+  background: rgba(14, 28, 64, 0.14);
+  border-color: rgba(56, 189, 248, 0.48);
 }
 
 .task-item:not(.past-task):not(.achievement-task)::after {
@@ -470,8 +470,9 @@ html[data-theme="new-year-eve"] .section-title,
 html[data-theme="new-year-eve"] .panel-title,
 html[data-theme="new-year-eve"] .empty-state,
 html[data-theme="new-year-eve"] .empty-tip,
-html[data-theme="new-year-eve"] .bank-stat-label,
-html[data-theme="new-year-eve"] .stat-sub-label,
+html[data-theme="new-year-eve"] .stat-label,
+html[data-theme="new-year-eve"] .bank-stats-sub,
+html[data-theme="new-year-eve"] .bank-stats-sub strong,
 html[data-theme="new-year-eve"] .modal-box label,
 html[data-theme="new-year-eve"] .modal-box p,
 html[data-theme="new-year-eve"] .modal-box small,
