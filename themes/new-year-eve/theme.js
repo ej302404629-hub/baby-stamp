@@ -184,7 +184,7 @@
         inset: 0;
         width: 100vw;
         height: 100vh;
-        z-index: 65;
+        z-index: 95;
         pointer-events: none;
       }
       html[data-theme="${THEME_ID}"] body.main-page-active #nye-fx-canvas.is-active {
@@ -243,8 +243,11 @@
         cursor: pointer;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
-      html[data-theme="${THEME_ID}"] body.main-page-active #nye-sim30-btn.is-visible {
+      html[data-theme="${THEME_ID}"] body.main-page-active #nye-sim30-btn {
         display: inline-flex;
+      }
+      html[data-theme="${THEME_ID}"] #nye-sim30-btn.is-lifted {
+        bottom: calc(122px + env(safe-area-inset-bottom, 0px));
       }
       html[data-theme="${THEME_ID}"] #nye-sim30-btn:disabled {
         opacity: 0.65;
@@ -464,18 +467,22 @@
     wrap.id = "nye-backdrop";
     wrap.setAttribute("aria-hidden", "true");
 
-    // 產生固定分布的繁星
+    // 產生分布更低、避開 Header 的繁星（含中低空星群）
     const stars = [
-      [6, 8, 1.5, ""], [14, 18, 1.1, "nye-star-b"], [22, 6, 1.8, "nye-star-c"],
-      [31, 14, 1.2, ""], [42, 9, 2.0, "nye-star-b"], [53, 19, 1.1, "nye-star-c"],
-      [64, 7, 1.6, ""], [75, 16, 1.3, "nye-star-b"], [84, 9, 1.9, "nye-star-c"],
-      [93, 15, 1.4, ""], [10, 31, 1.2, "nye-star-c"], [19, 41, 1.5, ""],
-      [29, 28, 1.0, "nye-star-b"], [39, 36, 1.6, "nye-star-c"], [49, 27, 1.2, ""],
-      [60, 34, 1.8, "nye-star-b"], [71, 29, 1.1, ""], [81, 38, 1.5, "nye-star-c"],
-      [90, 30, 1.3, "nye-star-b"], [8, 52, 1.1, ""], [25, 50, 1.3, "nye-star-b"],
-      [46, 48, 1.1, "nye-star-c"], [67, 51, 1.4, ""], [87, 49, 1.2, "nye-star-b"],
-      [16, 11, 0.9, "nye-star-b"], [58, 12, 0.9, ""], [78, 22, 1.0, "nye-star-c"],
-      [35, 22, 0.9, ""], [95, 24, 1.0, "nye-star-b"], [4, 22, 1.2, "nye-star-c"]
+      [6, 22, 1.5, ""], [14, 30, 1.3, "nye-star-b"], [22, 24, 1.8, "nye-star-c"],
+      [31, 34, 1.3, ""], [42, 26, 2.0, "nye-star-b"], [53, 38, 1.2, "nye-star-c"],
+      [64, 25, 1.7, ""], [75, 36, 1.4, "nye-star-b"], [84, 28, 1.9, "nye-star-c"],
+      [93, 35, 1.5, ""], [10, 44, 1.4, "nye-star-c"], [19, 51, 1.6, ""],
+      [29, 42, 1.2, "nye-star-b"], [39, 49, 1.7, "nye-star-c"], [49, 41, 1.4, ""],
+      [60, 47, 1.9, "nye-star-b"], [71, 43, 1.3, ""], [81, 52, 1.6, "nye-star-c"],
+      [90, 44, 1.4, "nye-star-b"], [8, 60, 1.3, ""], [16, 65, 1.6, "nye-star-b"],
+      [25, 58, 1.4, "nye-star-b"], [34, 66, 1.2, "nye-star-c"], [46, 56, 1.3, "nye-star-c"],
+      [55, 64, 1.7, ""], [67, 59, 1.5, ""], [76, 66, 1.3, "nye-star-b"],
+      [87, 57, 1.4, "nye-star-b"], [94, 63, 1.2, "nye-star-c"], [5, 71, 1.5, "nye-star-c"],
+      [21, 72, 1.3, ""], [38, 73, 1.4, "nye-star-b"], [52, 71, 1.2, "nye-star-c"],
+      [69, 73, 1.6, ""], [82, 71, 1.3, "nye-star-b"], [96, 72, 1.4, ""],
+      [12, 54, 1.0, "nye-star-b"], [43, 62, 1.1, "nye-star-c"], [63, 53, 1.1, ""],
+      [79, 46, 1.0, "nye-star-b"], [28, 52, 1.1, "nye-star-c"], [88, 38, 1.1, ""]
     ];
     const starSvg = stars
       .map(([x, y, r, cls]) => `<circle class="nye-star ${cls}" cx="${x}%" cy="${y}%" r="${r}" fill="${r >= 1.7 ? "#fff3c4" : "#e2e8f0"}"/>`)
@@ -608,6 +615,51 @@
           <rect x="1244" y="270" width="3" height="3"/><rect x="1252" y="278" width="3" height="3"/>
           <rect x="1296" y="248" width="3" height="3"/><rect x="1358" y="270" width="3" height="3"/>
           <rect x="1366" y="278" width="3" height="3"/><rect x="1400" y="252" width="3" height="3"/>
+          <!-- 加密遠中前景燈火 -->
+          <rect x="14" y="264" width="2" height="3" fill="#fff3c4"/><rect x="44" y="256" width="2" height="3"/>
+          <rect x="58" y="248" width="2" height="3"/><rect x="92" y="258" width="2" height="3" fill="#38bdf8"/>
+          <rect x="116" y="268" width="3" height="3"/><rect x="148" y="260" width="2" height="3" fill="#fff3c4"/>
+          <rect x="186" y="252" width="2" height="3"/><rect x="196" y="264" width="3" height="3"/>
+          <rect x="234" y="250" width="2" height="3" fill="#fff3c4"/><rect x="244" y="258" width="2" height="3"/>
+          <rect x="276" y="244" width="2" height="3"/><rect x="318" y="258" width="3" height="3"/>
+          <rect x="334" y="266" width="2" height="3" fill="#38bdf8"/><rect x="346" y="254" width="2" height="3"/>
+          <rect x="404" y="248" width="3" height="3" fill="#fff3c4"/><rect x="418" y="262" width="2" height="3"/>
+          <rect x="434" y="252" width="2" height="3"/><rect x="494" y="260" width="3" height="3"/>
+          <rect x="512" y="250" width="2" height="3"/><rect x="528" y="264" width="2" height="3" fill="#fff3c4"/>
+          <rect x="546" y="258" width="3" height="3"/><rect x="606" y="250" width="2" height="3" fill="#38bdf8"/>
+          <rect x="622" y="262" width="2" height="3"/><rect x="638" y="254" width="3" height="3"/>
+          <rect x="668" y="248" width="2" height="3" fill="#fff3c4"/><rect x="684" y="260" width="2" height="3"/>
+          <rect x="702" y="254" width="3" height="3"/><rect x="768" y="252" width="2" height="3" fill="#fff3c4"/>
+          <rect x="782" y="262" width="2" height="3"/><rect x="844" y="254" width="3" height="3"/>
+          <rect x="860" y="266" width="2" height="3" fill="#38bdf8"/><rect x="878" y="258" width="2" height="3"/>
+          <rect x="928" y="250" width="3" height="3"/><rect x="942" y="262" width="2" height="3" fill="#fff3c4"/>
+          <rect x="980" y="260" width="2" height="3"/><rect x="992" y="270" width="3" height="3"/>
+          <rect x="1044" y="254" width="2" height="3"/><rect x="1062" y="264" width="2" height="3" fill="#fff3c4"/>
+          <rect x="1084" y="256" width="3" height="3"/><rect x="1156" y="254" width="2" height="3" fill="#38bdf8"/>
+          <rect x="1172" y="264" width="2" height="3"/><rect x="1218" y="258" width="3" height="3"/>
+          <rect x="1232" y="248" width="2" height="3" fill="#fff3c4"/><rect x="1270" y="260" width="2" height="3"/>
+          <rect x="1282" y="272" width="3" height="3"/><rect x="1316" y="258" width="2" height="3"/>
+          <rect x="1334" y="264" width="2" height="3" fill="#fff3c4"/><rect x="1384" y="262" width="3" height="3"/>
+          <rect x="1416" y="268" width="2" height="3" fill="#38bdf8"/><rect x="1428" y="258" width="2" height="3"/>
+        </g>
+        <g fill="#ffdf85" opacity="0.82">
+          <rect x="20" y="286" width="3" height="3"/><rect x="52" y="290" width="3" height="3"/>
+          <rect x="96" y="288" width="3" height="3"/><rect x="142" y="292" width="3" height="3"/>
+          <rect x="176" y="286" width="3" height="3"/><rect x="210" y="290" width="3" height="3"/>
+          <rect x="252" y="288" width="3" height="3"/><rect x="292" y="292" width="3" height="3"/>
+          <rect x="330" y="286" width="3" height="3"/><rect x="372" y="290" width="3" height="3"/>
+          <rect x="412" y="288" width="3" height="3"/><rect x="448" y="292" width="3" height="3"/>
+          <rect x="488" y="286" width="3" height="3"/><rect x="536" y="290" width="3" height="3"/>
+          <rect x="578" y="288" width="3" height="3"/><rect x="618" y="292" width="3" height="3"/>
+          <rect x="658" y="286" width="3" height="3"/><rect x="698" y="290" width="3" height="3"/>
+          <rect x="774" y="288" width="3" height="3"/><rect x="812" y="292" width="3" height="3"/>
+          <rect x="852" y="286" width="3" height="3"/><rect x="892" y="290" width="3" height="3"/>
+          <rect x="936" y="288" width="3" height="3"/><rect x="976" y="292" width="3" height="3"/>
+          <rect x="1016" y="286" width="3" height="3"/><rect x="1056" y="290" width="3" height="3"/>
+          <rect x="1096" y="288" width="3" height="3"/><rect x="1142" y="292" width="3" height="3"/>
+          <rect x="1182" y="286" width="3" height="3"/><rect x="1222" y="290" width="3" height="3"/>
+          <rect x="1262" y="288" width="3" height="3"/><rect x="1302" y="292" width="3" height="3"/>
+          <rect x="1342" y="286" width="3" height="3"/><rect x="1392" y="290" width="3" height="3"/>
         </g>
       </svg>
     `;
@@ -683,8 +735,7 @@
     cdBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
     cdBtn.classList.toggle("is-hidden-realtime", isRealCountdownMode);
     if (simBtn) {
-      const showSim = isThemeActive() && isInSandboxSimulation();
-      simBtn.classList.toggle("is-visible", showSim);
+      simBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
       simBtn.disabled = isRealCountdownMode;
     }
   }
@@ -1090,12 +1141,13 @@
 
       if (phase === "countdown") {
         ctx.clearRect(0, 0, viewW, viewH);
-        // 微微壓暗上方夜空讓無人機更清晰
-        const skyShade = ctx.createLinearGradient(0, 0, 0, viewH * 0.55);
-        skyShade.addColorStop(0, "rgba(4, 7, 20, 0.52)");
+        // 半透明黑色背景蓋住 Header 與上方雜訊，凸顯無人機倒數
+        const skyShade = ctx.createLinearGradient(0, 0, 0, viewH * 0.72);
+        skyShade.addColorStop(0, "rgba(4, 7, 20, 0.82)");
+        skyShade.addColorStop(0.58, "rgba(4, 7, 20, 0.62)");
         skyShade.addColorStop(1, "rgba(4, 7, 20, 0)");
         ctx.fillStyle = skyShade;
-        ctx.fillRect(0, 0, viewW, viewH * 0.55);
+        ctx.fillRect(0, 0, viewW, viewH * 0.72);
       } else {
         // 煙火拖尾殘影效果
         ctx.globalCompositeOperation = "destination-out";
@@ -1121,24 +1173,25 @@
           const px = d.x + Math.sin(tick * 1.4 + d.phase) * 1.5;
           const py = d.y + Math.cos(tick * 1.8 + d.phase) * 1.5;
 
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 4.2);
-          glow.addColorStop(0, d.color);
+          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 5.6);
+          glow.addColorStop(0, "#ffffff");
+          glow.addColorStop(0.28, d.color);
           glow.addColorStop(1, "rgba(255, 209, 102, 0)");
-          ctx.globalAlpha = d.alpha;
+          ctx.globalAlpha = Math.min(1, d.alpha * 1.15);
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(px, py, r * 4.2, 0, Math.PI * 2);
+          ctx.arc(px, py, r * 5.6, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.globalAlpha = d.alpha;
+          ctx.globalAlpha = 1;
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(px, py, r * 0.65, 0, Math.PI * 2);
+          ctx.arc(px, py, r * 0.92, 0, Math.PI * 2);
           ctx.fill();
         };
 
-        matrixDrones.forEach((d) => drawHoverDrone(d, 3.1, 0.95));
-        ringDrones.forEach((d) => drawHoverDrone(d, 2.2, 0.78));
+        matrixDrones.forEach((d) => drawHoverDrone(d, 3.5, 1.0));
+        ringDrones.forEach((d) => drawHoverDrone(d, 2.5, 0.92));
       }
 
       // 更新並繪製升空煙火彈
