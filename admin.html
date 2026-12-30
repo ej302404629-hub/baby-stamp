@@ -179,7 +179,7 @@
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { background: #f9fafb; font-weight: 800; color: #374151; white-space: nowrap; }
 
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
     .badge-blue { background: var(--primary-soft); color: var(--primary); }
     .badge-green { background: var(--success-soft); color: var(--success); }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
@@ -300,6 +300,17 @@
       color: var(--sub);
     }
     .shop-item-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .shop-item-main {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      flex: 1 1 240px;
+      min-width: min(240px, 100%);
+    }
+    .shop-item-info {
+      flex: 1;
+      min-width: 0;
+    }
     .shop-quick-price {
       display: flex;
       flex-wrap: wrap;
@@ -3151,9 +3162,9 @@
 
           card.innerHTML = `
             <div class="family-top" style="margin-bottom:0;">
-              <div style="display:flex; gap:12px; align-items:center; flex:1; min-width:0;">
+              <div class="shop-item-main">
                 <div class="shop-item-thumb">${thumbInner}</div>
-                <div style="min-width:0;">
+                <div class="shop-item-info">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <strong style="font-size:15px;">${escapeHTML(item.name || item.id)}</strong>
                     <span class="mono">${escapeHTML(item.id)}</span>
