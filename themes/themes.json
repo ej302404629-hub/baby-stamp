@@ -76,10 +76,17 @@
     "desc": "飄雪夜空、雪人聖誕樹與奔跑撒禮物的迷你聖誕老人，搭配花圈鈴鐺設定鈕與松枝金飾畫框",
     "css": "themes/christmas/theme.css",
     "preview": ["#0f2238", "#fff9f0", "#c81e2b", "#f3c653"]
+  },
+  {
+    "id": "new-year-eve",
+    "name": "跨年煙火夜",
+    "desc": "繁星夜空與城市剪影，點擊左下角啟動無人機倒數與十秒璀璨煙火秀",
+    "css": "themes/new-year-eve/theme.css",
+    "preview": ["#070b1e", "#131b3d", "#ffd166", "#ff4d8d"]
   }
-  
     
-
+      
+  
  
 
 ]
