@@ -425,7 +425,46 @@ body.main-page-active {
 html[data-theme="new-year-eve"] #my-families-switch-list .menu-list-btn {
   color: #1e293b;
 }
-/* 深色主題通用淺色字覆蓋（避免繼承原本預設深灰字） */
+/* 統一覆蓋大獎勵、目標模式、常用獎勵、兌換紀錄的背景與文字對比 */
+html[data-theme="new-year-eve"] .big-reward-card,
+html[data-theme="new-year-eve"] .big-reward-card *:not(.big-reward-badge):not(.big-reward-badge *):not(.btn):not(button),
+html[data-theme="new-year-eve"] .simple-goal-card,
+html[data-theme="new-year-eve"] .simple-goal-card *:not(.big-reward-badge):not(.big-reward-badge *):not(.btn):not(button) {
+  color: #f8fafc !important;
+}
+
+html[data-theme="new-year-eve"] .big-reward-card .big-reward-badge,
+html[data-theme="new-year-eve"] .big-reward-card .big-reward-badge * {
+  color: #140f26 !important;
+}
+
+html[data-theme="new-year-eve"] .quick-reward-card,
+html[data-theme="new-year-eve"] .quick-reward-card.ready {
+  background: linear-gradient(145deg, rgba(18, 26, 66, 0.92), rgba(38, 24, 72, 0.9)) !important;
+  border: 1.5px solid rgba(255, 209, 102, 0.45) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="new-year-eve"] .quick-reward-card.empty {
+  background: rgba(12, 18, 44, 0.72) !important;
+  border: 1.5px dashed rgba(184, 196, 230, 0.38) !important;
+  color: #b8c4e6 !important;
+}
+
+html[data-theme="new-year-eve"] .quick-reward-card * {
+  color: #f8fafc !important;
+}
+
+html[data-theme="new-year-eve"] .redemption-item {
+  background: linear-gradient(135deg, rgba(16, 23, 56, 0.92), rgba(28, 26, 68, 0.9)) !important;
+  border: 1.5px solid rgba(255, 209, 102, 0.34) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="new-year-eve"] .redemption-item *:not(button):not(.btn) {
+  color: #eef2ff !important;
+}
+
 html[data-theme="new-year-eve"] body.main-page-active,
 html[data-theme="new-year-eve"] .section-title,
 html[data-theme="new-year-eve"] .panel-title,
@@ -433,12 +472,6 @@ html[data-theme="new-year-eve"] .empty-state,
 html[data-theme="new-year-eve"] .empty-tip,
 html[data-theme="new-year-eve"] .bank-stat-label,
 html[data-theme="new-year-eve"] .stat-sub-label,
-html[data-theme="new-year-eve"] .reward-name,
-html[data-theme="new-year-eve"] .reward-meta,
-html[data-theme="new-year-eve"] .quick-reward-name,
-html[data-theme="new-year-eve"] .quick-reward-cost,
-html[data-theme="new-year-eve"] .redemption-title,
-html[data-theme="new-year-eve"] .redemption-meta,
 html[data-theme="new-year-eve"] .modal-box label,
 html[data-theme="new-year-eve"] .modal-box p,
 html[data-theme="new-year-eve"] .modal-box small,

@@ -972,10 +972,9 @@
         d.lit = on;
       });
 
-      const currentSec = Math.max(0, Number(numStr));
-      const litRing = Math.ceil((currentSec / Math.max(1, durationSec)) * RING_COUNT);
-      ringDrones.forEach((d, idx) => {
-        d.lit = idx < litRing;
+      // 外圈無人機在倒數期間全程保持完整圓環亮起，不隨秒數熄滅
+      ringDrones.forEach((d) => {
+        d.lit = true;
       });
     }
 
@@ -1173,25 +1172,32 @@
           const px = d.x + Math.sin(tick * 1.4 + d.phase) * 1.5;
           const py = d.y + Math.cos(tick * 1.8 + d.phase) * 1.5;
 
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 5.6);
+          // 銳利無人機光點：縮小光暈半徑、提高邊緣清晰度
+          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
           glow.addColorStop(0, "#ffffff");
-          glow.addColorStop(0.28, d.color);
+          glow.addColorStop(0.42, d.color);
           glow.addColorStop(1, "rgba(255, 209, 102, 0)");
-          ctx.globalAlpha = Math.min(1, d.alpha * 1.15);
+          ctx.globalAlpha = d.alpha * 0.9;
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(px, py, r * 5.6, 0, Math.PI * 2);
+          ctx.arc(px, py, r * 2.2, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.globalAlpha = 1;
+          ctx.globalAlpha = d.alpha;
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(px, py, r * 1.05, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = d.alpha;
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(px, py, r * 0.92, 0, Math.PI * 2);
+          ctx.arc(px, py, r * 0.68, 0, Math.PI * 2);
           ctx.fill();
         };
 
-        matrixDrones.forEach((d) => drawHoverDrone(d, 3.5, 1.0));
-        ringDrones.forEach((d) => drawHoverDrone(d, 2.5, 0.92));
+        matrixDrones.forEach((d) => drawHoverDrone(d, 3.4, 1.0));
+        ringDrones.forEach((d) => drawHoverDrone(d, 2.3, 0.95));
       }
 
       // 更新並繪製升空煙火彈
