@@ -637,11 +637,17 @@
         </div>
 
         <div class="control-box">
-          <div class="zoom-row">
-            <span>大小</span>
+          <div class="zoom-row" style="margin-bottom:8px;">
+            <span>頭框</span>
             <input type="range" id="pos-zoom-slider" min="0.2" max="3" step="0.02" value="1" />
             <span class="slider-val" id="pos-zoom-val" style="min-width:42px; text-align:right;">100%</span>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-pos-reset">重設</button>
+          </div>
+          <div class="zoom-row">
+            <span style="white-space:nowrap;">笑臉</span>
+            <input type="range" id="avatar-scale-slider" min="0.67" max="1" step="0.01" value="1" />
+            <span class="slider-val" id="avatar-scale-val" style="min-width:42px; text-align:right;">100%</span>
+            <span id="overflow-pct-tag" style="font-size:11px; color:var(--text-sub); min-width:52px; text-align:right;">外溢100%</span>
           </div>
         </div>
 
@@ -685,12 +691,10 @@
       <div id="footer-step-1" class="actions">
         <button type="button" class="btn btn-secondary" id="btn-cancel-s1">取消</button>
       </div>
-      <div id="footer-step-2" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-        <div class="actions">
-          <button type="button" class="btn btn-secondary" id="btn-s2-back">← 換圖</button>
-          <button type="button" class="btn btn-secondary" id="btn-s2-skip">跳過，保留原圖</button>
-        </div>
-        <button type="button" class="btn btn-primary btn-block" id="btn-apply-to-pos">套用去背，下一步 →</button>
+      <div id="footer-step-2" class="actions hidden" style="gap:6px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-s2-back" style="flex:0.7; padding:10px 4px; white-space:nowrap;">上一步</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-s2-skip" style="flex:1.15; padding:10px 4px; font-size:11px; line-height:1.25;">跳過去背，下一步</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-apply-to-pos" style="flex:1.15; padding:10px 4px; font-size:11px; line-height:1.25;">套用去背，下一步</button>
       </div>
       <div id="footer-step-3" class="actions hidden">
         <button type="button" class="btn btn-secondary" id="btn-s3-back">← 上一步</button>
@@ -749,6 +753,7 @@
       offsetX: 0,
       offsetY: 0,
       scale: 1,
+      avatarScale: 1,
       trimStart: 0,
       trimEnd: 0,
 
@@ -782,6 +787,9 @@
       finalMetaPill: document.getElementById("final-meta-pill"),
       posZoomSlider: document.getElementById("pos-zoom-slider"),
       posZoomVal: document.getElementById("pos-zoom-val"),
+      avatarScaleSlider: document.getElementById("avatar-scale-slider"),
+      avatarScaleVal: document.getElementById("avatar-scale-val"),
+      overflowPctTag: document.getElementById("overflow-pct-tag"),
       btnPosReset: document.getElementById("btn-pos-reset"),
 
       trimBox: document.getElementById("trim-box"),
@@ -1034,7 +1042,7 @@
     function drawSmileyAvatar(ctx, size) {
       const cx = size / 2;
       const cy = size / 2;
-      const r = (size * AVATAR_DIAMETER_RATIO) / 2;
+      const r = (size * AVATAR_DIAMETER_RATIO * (state.avatarScale || 1)) / 2;
 
       ctx.save();
       ctx.beginPath();
@@ -1101,7 +1109,7 @@
         // 最終成品預覽：無虛線輔助框的圓形頭像
         const cx = OUT_SIZE / 2;
         const cy = OUT_SIZE / 2;
-        const r = (OUT_SIZE * AVATAR_DIAMETER_RATIO) / 2;
+        const r = (OUT_SIZE * AVATAR_DIAMETER_RATIO * (state.avatarScale || 1)) / 2;
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1406,12 +1414,23 @@
       renderPosPreviewFrame();
     };
 
+    el.avatarScaleSlider.oninput = () => {
+      state.avatarScale = Number(el.avatarScaleSlider.value);
+      el.avatarScaleVal.textContent = `${Math.round(state.avatarScale * 100)}%`;
+      el.overflowPctTag.textContent = `外溢${Math.round((1 / state.avatarScale) * 100)}%`;
+      renderPosPreviewFrame();
+    };
+
     el.btnPosReset.onclick = () => {
       state.offsetX = 0;
       state.offsetY = 0;
       state.scale = 1;
+      state.avatarScale = 1;
       el.posZoomSlider.value = "1";
       el.posZoomVal.textContent = "100%";
+      el.avatarScaleSlider.value = "1";
+      el.avatarScaleVal.textContent = "100%";
+      el.overflowPctTag.textContent = "外溢100%";
       renderPosPreviewFrame();
     };
 
