@@ -721,7 +721,15 @@
     import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js";
 
     const OUT_SIZE = 200;
+    const MIN_STATIC_OUT_SIZE = 250; // 外溢 100% 時輸出 250px
+    const MAX_STATIC_OUT_SIZE = 400; // 外溢 150% 時輸出 400px
     const MAX_FILE_BYTES = 1 * 1024 * 1024; // 1MB 上限
+
+    function getStaticExportSize() {
+      const frameScale = 1 / (state.avatarScale || 1);
+      const t = Math.max(0, Math.min(1, (frameScale - 1) / 0.5));
+      return Math.round(MIN_STATIC_OUT_SIZE + t * (MAX_STATIC_OUT_SIZE - MIN_STATIC_OUT_SIZE));
+    }
     const AVATAR_DIAMETER_RATIO = 0.67;
 
     // 讀取主程式主題色
@@ -1084,8 +1092,9 @@
       const baseScale = Math.min(outSize / w, outSize / h);
       const drawW = w * baseScale * state.scale;
       const drawH = h * baseScale * state.scale;
-      const dx = outSize / 2 + state.offsetX - drawW / 2;
-      const dy = outSize / 2 + state.offsetY - drawH / 2;
+      const offsetScale = outSize / OUT_SIZE;
+      const dx = outSize / 2 + state.offsetX * offsetScale - drawW / 2;
+      const dy = outSize / 2 + state.offsetY * offsetScale - drawH / 2;
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
@@ -1205,9 +1214,10 @@
       });
       if (step === 4) {
         const frameCount = state.trimEnd - state.trimStart + 1;
+        const staticSize = getStaticExportSize();
         el.finalMetaPill.textContent = state.isGif
           ? `GIF 動圖 · 200×200 · 共 ${frameCount} 幀`
-          : "靜態透明圖 · 200×200 WebP";
+          : `靜態透明圖 · ${staticSize}×${staticSize} WebP`;
       }
       document.querySelector(".wizard-body").scrollTop = 0;
       state.playIdx = step === 2 ? 0 : state.trimStart;
@@ -1515,22 +1525,25 @@
 
       state.isWorking = true;
       el.btnConfirmUpload.disabled = true;
-      el.statusText.textContent = state.isGif ? "正在編碼 200×200 GIF，請稍候..." : "正在輸出 200×200 WebP...";
+      const exportSize = state.isGif ? OUT_SIZE : getStaticExportSize();
+      el.statusText.textContent = state.isGif
+        ? "正在編碼 200×200 GIF，請稍候..."
+        : `正在輸出 ${exportSize}×${exportSize} WebP...`;
 
       await new Promise((r) => setTimeout(r, 30));
 
       try {
         const outCanvas = document.createElement("canvas");
-        outCanvas.width = OUT_SIZE;
-        outCanvas.height = OUT_SIZE;
+        outCanvas.width = exportSize;
+        outCanvas.height = exportSize;
         const outCtx = outCanvas.getContext("2d", { willReadFrequently: true });
 
         let dataUrl = "";
         let byteLength = 0;
 
         if (!state.isGif) {
-          outCtx.clearRect(0, 0, OUT_SIZE, OUT_SIZE);
-          drawFrameWithTransform(outCtx, frames[0].rgba, state.width, state.height, OUT_SIZE);
+          outCtx.clearRect(0, 0, exportSize, exportSize);
+          drawFrameWithTransform(outCtx, frames[0].rgba, state.width, state.height, exportSize);
           dataUrl = outCanvas.toDataURL("image/webp", 0.85);
           byteLength = Math.ceil((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
         } else {
@@ -1599,7 +1612,7 @@
         } else {
           const a = document.createElement("a");
           a.href = dataUrl;
-          a.download = `${frameName}-200x200.${state.isGif ? "gif" : "webp"}`;
+          a.download = `${frameName}-${exportSize}x${exportSize}.${state.isGif ? "gif" : "webp"}`;
           a.click();
           el.statusText.textContent = "已下載結果檔案！";
           state.isWorking = false;
