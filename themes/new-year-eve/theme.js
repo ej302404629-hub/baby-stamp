@@ -811,7 +811,7 @@
     const now = new Date();
     const isDec31 = now.getMonth() === 11 && now.getDate() === 31;
     const isFinalMinute = isDec31 && now.getHours() === 23 && now.getMinutes() === 59;
-    const isDeployTime = isFinalMinute && now.getSeconds() >= 27;
+    const isDeployTime = isFinalMinute && now.getSeconds() >= 22;
     const yearKey = now.getFullYear();
 
     if (isFinalMinuteHidden !== isFinalMinute) {
@@ -920,7 +920,9 @@
     const startX = centerX - gridW * 0.5 + cell * 0.5;
     const startY = centerY - gridH * 0.5 + cell * 0.5;
 
-    const DEPLOY_MS = 3000;
+    const DEPLOY_MS = 8000;
+    const FLY_END_MS = 4600;
+    const SWEEP_END_MS = 6200;
     const showStartTime = performance.now();
 
     const matrixDrones = [];
@@ -928,8 +930,8 @@
       for (let c = 0; c < totalCols; c++) {
         const tx = startX + c * cell;
         const ty = startY + r * cell;
-        const sx = tx + (Math.random() - 0.5) * 44;
-        const sy = viewH + 24 + Math.random() * 60;
+        const sx = tx + (Math.random() - 0.5) * 48;
+        const sy = viewH + 24 + Math.random() * 70;
         matrixDrones.push({
           row: r,
           col: c,
@@ -939,7 +941,7 @@
           sy,
           tx,
           ty,
-          deployDelay: Math.random() * 650,
+          deployDelay: Math.random() * 900,
           lit: false,
           alpha: 0,
           phase: Math.random() * Math.PI * 2,
@@ -954,8 +956,8 @@
       const angle = (Math.PI * 2 * i) / RING_COUNT - Math.PI / 2;
       const tx = centerX + Math.cos(angle) * ringRadius;
       const ty = centerY + Math.sin(angle) * ringRadius;
-      const sx = tx + (Math.random() - 0.5) * 52;
-      const sy = viewH + 24 + Math.random() * 60;
+      const sx = tx + (Math.random() - 0.5) * 56;
+      const sy = viewH + 24 + Math.random() * 70;
       return {
         x: sx,
         y: sy,
@@ -963,13 +965,16 @@
         sy,
         tx,
         ty,
-        deployDelay: Math.random() * 550,
+        deployDelay: Math.random() * 800,
         lit: true,
         alpha: 0.75,
         phase: Math.random() * Math.PI * 2,
         color: i % 2 === 0 ? "#38bdf8" : "#ff6b9d"
       };
     });
+
+    const minDroneX = centerX - ringRadius;
+    const droneSpanX = Math.max(1, ringRadius * 2);
 
     const fireworkPalette = ["#ffd166", "#ff4d8d", "#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#ffffff"];
     const rockets = [];
@@ -1202,36 +1207,66 @@
         flashAlpha *= 0.88;
       }
 
-      // 繪製從地面升空就定位，以及固定位子微微飄動、輪到才亮燈的無人機群與正圓外圈
+      // 繪製 8 秒部署：0~4.6s 緩慢升空就定位 → 4.6~6.2s 左到右掃描亮起 → 6.2~8s 全體閃三下
       if (phase === "deploy") {
         const elapsedDeploy = performance.now() - showStartTime;
         const drawDeployDrone = (d, r) => {
-          const flightDur = DEPLOY_MS - d.deployDelay;
-          const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(400, flightDur)));
-          const eased = 1 - Math.pow(1 - rawP, 3);
-          const px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 1.5;
-          const py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 1.5;
-          const alpha = Math.min(0.95, rawP * 2.2);
-          if (alpha <= 0.02) return;
+          let px, py, alpha = 0, radiusScale = 1;
 
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
+          if (elapsedDeploy < FLY_END_MS) {
+            const flightDur = FLY_END_MS - d.deployDelay;
+            const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(600, flightDur)));
+            const eased = 1 - Math.pow(1 - rawP, 3);
+            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 1.5;
+            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            alpha = Math.min(0.65, rawP * 1.4);
+            radiusScale = 0.88;
+          } else if (elapsedDeploy < SWEEP_END_MS) {
+            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 1.5;
+            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            const sweepP = (elapsedDeploy - FLY_END_MS) / (SWEEP_END_MS - FLY_END_MS);
+            const waveX = minDroneX + sweepP * (droneSpanX + 90) - 45;
+            const dist = Math.abs(d.tx - waveX);
+            const beam = Math.max(0, 1 - dist / 65);
+            alpha = 0.2 + beam * 0.8;
+            radiusScale = 0.85 + beam * 0.45;
+          } else {
+            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 1.5;
+            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            const blinkP = Math.max(0, Math.min(1, (elapsedDeploy - SWEEP_END_MS) / (DEPLOY_MS - SWEEP_END_MS)));
+            const blinkCycle = (blinkP * 3) % 1;
+            const isFlashOn = blinkCycle < 0.5;
+            alpha = isFlashOn ? 1.0 : 0.14;
+            radiusScale = isFlashOn ? 1.2 : 0.8;
+          }
+
+          if (alpha <= 0.02) return;
+          const rr = r * radiusScale;
+
+          const glow = ctx.createRadialGradient(px, py, 0, px, py, rr * 2.2);
           glow.addColorStop(0, "#ffffff");
           glow.addColorStop(0.42, d.color);
           glow.addColorStop(1, "rgba(255, 209, 102, 0)");
-          ctx.globalAlpha = alpha * 0.85;
+          ctx.globalAlpha = alpha * 0.9;
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(px, py, r * 2.2, 0, Math.PI * 2);
+          ctx.arc(px, py, rr * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(px, py, rr * 1.0, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.globalAlpha = alpha;
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
-          ctx.arc(px, py, r * 0.65, 0, Math.PI * 2);
+          ctx.arc(px, py, rr * 0.65, 0, Math.PI * 2);
           ctx.fill();
         };
 
-        matrixDrones.forEach((d) => drawDeployDrone(d, 2.2));
+        matrixDrones.forEach((d) => drawDeployDrone(d, 2.8));
         ringDrones.forEach((d) => drawDeployDrone(d, 2.3));
       } else if (phase === "countdown") {
         const drawHoverDrone = (d, r, litAlpha) => {
