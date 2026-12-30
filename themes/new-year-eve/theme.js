@@ -986,28 +986,28 @@
     let flashAlpha = 0;
     let hnyStartTime = 0;
     let hnyDrones = [];
-    const HNY_HOLD_MS = 2000;
-    const HNY_FADE_MS = 1600;
+    const HNY_HOLD_MS = 4000;
+    const HNY_FADE_MS = 3000;
 
     function buildHnyDrones() {
       const off = document.createElement("canvas");
-      const oW = 420;
-      const oH = 150;
+      const oW = 480;
+      const oH = 190;
       off.width = oW;
       off.height = oH;
       const oCtx = off.getContext("2d");
       oCtx.fillStyle = "#ffffff";
       oCtx.textAlign = "center";
       oCtx.textBaseline = "middle";
-      oCtx.font = "900 44px system-ui, -apple-system, sans-serif";
-      oCtx.fillText("HAPPY", oW / 2, 46);
-      oCtx.fillText("NEW YEAR", oW / 2, 108);
+      oCtx.font = "900 62px system-ui, -apple-system, sans-serif";
+      oCtx.fillText("HAPPY", oW / 2, 58);
+      oCtx.fillText("NEW YEAR", oW / 2, 134);
 
       const img = oCtx.getImageData(0, 0, oW, oH).data;
       const step = 6;
-      const scale = Math.min((viewW * 0.92) / oW, 1.08);
+      const scale = Math.min((viewW * 0.95) / oW, 1.25);
       const centerX = viewW * 0.5;
-      const centerY = Math.max(150, viewH * 0.28);
+      const centerY = Math.max(165, viewH * 0.30);
       const pts = [];
 
       for (let y = 0; y < oH; y += step) {
@@ -1094,14 +1094,15 @@
     function explodeTaskWall() {
       const taskNodes = Array.from(
         document.querySelectorAll("#task-wall-list > .task-item:not(.edit-mode-item):not(.dragging)")
-      ).filter((el) => {
-        const rect = el.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-      });
+      );
+      const addBtn = document.getElementById("btn-quick-add-task");
+      if (addBtn && !addBtn.classList.contains("hidden")) {
+        taskNodes.push(addBtn);
+      }
 
       if (taskNodes.length === 0) return;
 
-      const stepDelay = Math.min(260, Math.floor(2400 / taskNodes.length));
+      const stepDelay = Math.min(220, Math.floor(2200 / taskNodes.length));
       taskNodes.forEach((el, idx) => {
         const chargeTimer = setTimeout(() => {
           if (!isShowRunning || !el.isConnected) return;
@@ -1110,17 +1111,19 @@
           const boomTimer = setTimeout(() => {
             if (!isShowRunning || !el.isConnected) return;
             const rect = el.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
-            const cy = rect.top + rect.height * 0.5;
+            const isInView = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
             el.classList.remove("nye-task-charging");
             el.classList.add("nye-task-exploded");
             explodedTasks.push(el);
 
-            // 任務原地炸成多層煙火
-            spawnBurst(cx, cy, 52, 1.05, ["#ffd166", "#ff4d8d", "#38bdf8", "#ffffff"]);
-            if (rect.width > 180) {
-              spawnBurst(rect.left + rect.width * 0.25, cy, 26, 0.78);
-              spawnBurst(rect.left + rect.width * 0.75, cy, 26, 0.78);
+            if (isInView) {
+              const cx = rect.left + rect.width * 0.5;
+              const cy = rect.top + rect.height * 0.5;
+              spawnBurst(cx, cy, 52, 1.05, ["#ffd166", "#ff4d8d", "#38bdf8", "#ffffff"]);
+              if (rect.width > 180) {
+                spawnBurst(rect.left + rect.width * 0.25, cy, 26, 0.78);
+                spawnBurst(rect.left + rect.width * 0.75, cy, 26, 0.78);
+              }
             }
           }, 240);
           showTimers.push(boomTimer);
@@ -1272,13 +1275,13 @@
             const flightDur = FLY_END_MS - d.deployDelay;
             const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(600, flightDur)));
             const eased = 1 - Math.pow(1 - rawP, 3);
-            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 1.5;
-            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 0.7;
+            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 0.7;
             alpha = Math.min(0.65, rawP * 1.4);
             radiusScale = 0.88;
           } else if (elapsedDeploy < SWEEP_END_MS) {
-            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 1.5;
-            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 0.7;
+            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 0.7;
             const sweepP = (elapsedDeploy - FLY_END_MS) / (SWEEP_END_MS - FLY_END_MS);
             const waveX = minDroneX + sweepP * (droneSpanX + 90) - 45;
             const dist = Math.abs(d.tx - waveX);
@@ -1286,8 +1289,8 @@
             alpha = 0.2 + beam * 0.8;
             radiusScale = 0.85 + beam * 0.45;
           } else {
-            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 1.5;
-            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 1.5;
+            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 0.7;
+            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 0.7;
             const blinkP = Math.max(0, Math.min(1, (elapsedDeploy - SWEEP_END_MS) / (DEPLOY_MS - SWEEP_END_MS)));
             const blinkCycle = (blinkP * 3) % 1;
             const isFlashOn = blinkCycle < 0.5;
@@ -1329,8 +1332,8 @@
           d.alpha += (targetAlpha - d.alpha) * 0.28;
           if (d.alpha <= 0.02) return;
 
-          const px = d.x + Math.sin(tick * 1.4 + d.phase) * 1.5;
-          const py = d.y + Math.cos(tick * 1.8 + d.phase) * 1.5;
+          const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.7;
+          const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.7;
 
           // 銳利無人機光點：縮小光暈半徑、提高邊緣清晰度
           const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
@@ -1366,9 +1369,9 @@
 
         if (hnyAlpha > 0.01) {
           hnyDrones.forEach((d) => {
-            const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.9;
-            const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.9;
-            const r = 1.9;
+            const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.5;
+            const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.5;
+            const r = 2.1;
 
             ctx.globalAlpha = hnyAlpha * 0.92;
             ctx.fillStyle = d.color;
