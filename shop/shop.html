@@ -305,8 +305,8 @@
     }
     .theme-shop-thumb {
       width: 100%;
-      flex: 1;
-      min-height: 0;
+      flex: 0 0 auto;
+      aspect-ratio: 2 / 3;
       border-radius: 10px;
       overflow: hidden;
       position: relative;
@@ -322,9 +322,20 @@
       z-index: 1;
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      object-position: center;
+      object-fit: cover;
+      object-position: top center;
       display: block;
+    }
+    .theme-shop-desc {
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.35;
+      width: 100%;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
     }
     .theme-shop-tile-tag {
       position: absolute;
@@ -1616,6 +1627,7 @@
               ${cornerTagHTML}
             </div>
             <div class="theme-shop-name">${escapeHTML(item.name || item.id)}</div>
+            <div class="theme-shop-desc">${escapeHTML(item.desc || "")}</div>
             <div class="theme-shop-actions">
               ${buildPurchaseBtnHTML("themes", item)}
               <button type="button" class="action-btn btn-trial" data-act="trial" data-cat="themes" data-id="${escapeHTML(item.id)}" data-name="${escapeHTML(item.name || item.id)}">試用</button>

@@ -3933,8 +3933,8 @@
     }
     .theme-tile-thumb {
       width: 100%;
-      flex: 1;
-      min-height: 0;
+      flex: 0 0 auto;
+      aspect-ratio: 2 / 3;
       border-radius: 10px;
       overflow: hidden;
       position: relative;
@@ -3953,9 +3953,20 @@
       z-index: 1;
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      object-position: center;
+      object-fit: cover;
+      object-position: top center;
       display: block;
+    }
+    .theme-tile-desc {
+      font-size: 11px;
+      color: #6b7280;
+      line-height: 1.35;
+      width: 100%;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
     }
     .theme-tile-badge {
       position: absolute;
@@ -18169,6 +18180,7 @@
                     ${isActive ? `<span class="theme-tile-badge">✓ 使用中</span>` : ""}
                   </div>
                   <div class="theme-tile-name">${escapeHTML(item.name || item.id)}</div>
+                  <div class="theme-tile-desc">${escapeHTML(shopItem?.desc || item.desc || "")}</div>
                 </button>`;
             }).join("")}
           </div>`
