@@ -284,18 +284,34 @@
         50% { transform: scale(1.35); opacity: 1; }
       }
 
+      /* ==================== 跨年動畫期間鎖定螢幕與滑動 ==================== */
+      html[data-theme="${THEME_ID}"] body.nye-show-lock {
+        pointer-events: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        overflow: hidden !important;
+        touch-action: none !important;
+      }
+      html[data-theme="${THEME_ID}"] body.nye-show-lock .task-wall-scroll,
+      html[data-theme="${THEME_ID}"] body.nye-show-lock #task-wall-track {
+        overflow: hidden !important;
+        touch-action: none !important;
+      }
+
       /* ==================== 任務牆炸成煙火 & 還原動畫 ==================== */
       @keyframes nyeTaskCharge {
         0%, 100% { transform: translateX(0) scale(1); }
         25% { transform: translateX(-3px) scale(1.03); }
         75% { transform: translateX(3px) scale(1.03); }
       }
-      html[data-theme="${THEME_ID}"] .task-item.nye-task-charging {
+      html[data-theme="${THEME_ID}"] .task-item.nye-task-charging,
+      html[data-theme="${THEME_ID}"] #btn-quick-add-task.nye-task-charging {
         animation: nyeTaskCharge 0.14s linear infinite;
         box-shadow: 0 0 24px rgba(255, 209, 102, 0.85), 0 0 40px rgba(255, 77, 141, 0.55) !important;
         border-color: #fff1b8 !important;
       }
-      html[data-theme="${THEME_ID}"] .task-item.nye-task-exploded {
+      html[data-theme="${THEME_ID}"] .task-item.nye-task-exploded,
+      html[data-theme="${THEME_ID}"] #btn-quick-add-task.nye-task-exploded {
         opacity: 0 !important;
         transform: scale(0.15) !important;
         pointer-events: none !important;
@@ -306,7 +322,8 @@
         70% { opacity: 1; transform: scale(1.03) translateY(-2px); }
         100% { opacity: 1; transform: scale(1) translateY(0); }
       }
-      html[data-theme="${THEME_ID}"] .task-item.nye-task-restoring {
+      html[data-theme="${THEME_ID}"] .task-item.nye-task-restoring,
+      html[data-theme="${THEME_ID}"] #btn-quick-add-task.nye-task-restoring {
         animation: nyeTaskRestore 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
@@ -835,6 +852,7 @@
     }
     isShowRunning = false;
     isRealCountdownMode = false;
+    document.body.classList.remove("nye-show-lock");
     restoreExplodedTasks(instantRestore);
 
     const canvas = document.getElementById("nye-fx-canvas");
@@ -891,6 +909,7 @@
     if (!canvas || !btn) return;
 
     isShowRunning = true;
+    document.body.classList.add("nye-show-lock");
     clearShowTimers();
     explodedTasks = [];
 
@@ -989,39 +1008,62 @@
     const HNY_HOLD_MS = 4000;
     const HNY_FADE_MS = 3000;
 
-    function buildHnyDrones() {
-      const off = document.createElement("canvas");
-      const oW = 480;
-      const oH = 190;
-      off.width = oW;
-      off.height = oH;
-      const oCtx = off.getContext("2d");
-      oCtx.fillStyle = "#ffffff";
-      oCtx.textAlign = "center";
-      oCtx.textBaseline = "middle";
-      oCtx.font = "900 62px system-ui, -apple-system, sans-serif";
-      oCtx.fillText("HAPPY", oW / 2, 58);
-      oCtx.fillText("NEW YEAR", oW / 2, 134);
+    // 單線 5x5 點陣英文字母（筆畫與倒數數字一樣只有一排無人機）
+    const LETTER_MAP = {
+      H: ["10001", "10001", "11111", "10001", "10001"],
+      A: ["01110", "10001", "11111", "10001", "10001"],
+      P: ["11110", "10001", "11110", "10000", "10000"],
+      Y: ["10001", "01010", "00100", "00100", "00100"],
+      N: ["10001", "11001", "10101", "10011", "10001"],
+      E: ["11111", "10000", "11110", "10000", "11111"],
+      W: ["10001", "10001", "10101", "11011", "10001"],
+      R: ["11110", "10001", "11110", "10100", "10001"],
+      " ": ["000", "000", "000", "000", "000"]
+    };
 
-      const img = oCtx.getImageData(0, 0, oW, oH).data;
-      const step = 6;
-      const scale = Math.min((viewW * 0.95) / oW, 1.25);
+    function buildHnyDrones() {
+      const lines = ["HAPPY", "NEW YEAR"];
       const centerX = viewW * 0.5;
       const centerY = Math.max(165, viewH * 0.30);
       const pts = [];
 
-      for (let y = 0; y < oH; y += step) {
-        for (let x = 0; x < oW; x += step) {
-          if (img[(y * oW + x) * 4 + 3] > 140) {
-            pts.push({
-              x: centerX + (x - oW / 2) * scale,
-              y: centerY + (y - oH / 2) * scale,
-              phase: Math.random() * Math.PI * 2,
-              color: y < oH / 2 ? "#ffd166" : "#fff3c4"
-            });
+      const calcLineCols = (str) =>
+        str.split("").reduce((acc, ch, i) => {
+          const g = LETTER_MAP[ch];
+          return acc + (g ? g[0].length : 0) + (i > 0 ? 1 : 0);
+        }, 0);
+
+      const maxCols = Math.max(...lines.map(calcLineCols));
+      const cell = Math.max(6, Math.min(11, (viewW * 0.9) / maxCols));
+      const lineGap = cell * 7;
+      const startY = centerY - ((lines.length - 1) * lineGap + 5 * cell) * 0.5;
+
+      lines.forEach((line, lIdx) => {
+        const lineCols = calcLineCols(line);
+        let curX = centerX - (lineCols * cell) * 0.5 + cell * 0.5;
+        const baseY = startY + lIdx * lineGap + cell * 0.5;
+        const color = lIdx === 0 ? "#ffd166" : "#fff3c4";
+
+        line.split("").forEach((ch) => {
+          const grid = LETTER_MAP[ch];
+          if (!grid) return;
+          const cols = grid[0].length;
+          for (let r = 0; r < grid.length; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (grid[r][c] === "1") {
+                pts.push({
+                  x: curX + c * cell,
+                  y: baseY + r * cell,
+                  phase: Math.random() * Math.PI * 2,
+                  color
+                });
+              }
+            }
           }
-        }
-      }
+          curX += (cols + 1) * cell;
+        });
+      });
+
       return pts;
     }
 
@@ -1225,7 +1267,7 @@
     let tick = 0;
     function renderFrame() {
       if (!isShowRunning) return;
-      tick += 0.06;
+      tick += 0.025;
 
       if (window.innerWidth !== viewW || window.innerHeight !== viewH) {
         viewW = window.innerWidth;
@@ -1275,13 +1317,13 @@
             const flightDur = FLY_END_MS - d.deployDelay;
             const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(600, flightDur)));
             const eased = 1 - Math.pow(1 - rawP, 3);
-            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 0.7;
-            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 0.7;
+            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.0 + d.phase) * 0.35;
+            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.1 + d.phase) * 0.35;
             alpha = Math.min(0.65, rawP * 1.4);
             radiusScale = 0.88;
           } else if (elapsedDeploy < SWEEP_END_MS) {
-            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 0.7;
-            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 0.7;
+            px = d.tx + Math.sin(tick * 1.0 + d.phase) * 0.3;
+            py = d.ty + Math.cos(tick * 1.1 + d.phase) * 0.3;
             const sweepP = (elapsedDeploy - FLY_END_MS) / (SWEEP_END_MS - FLY_END_MS);
             const waveX = minDroneX + sweepP * (droneSpanX + 90) - 45;
             const dist = Math.abs(d.tx - waveX);
@@ -1289,8 +1331,8 @@
             alpha = 0.2 + beam * 0.8;
             radiusScale = 0.85 + beam * 0.45;
           } else {
-            px = d.tx + Math.sin(tick * 1.4 + d.phase) * 0.7;
-            py = d.ty + Math.cos(tick * 1.8 + d.phase) * 0.7;
+            px = d.tx + Math.sin(tick * 1.0 + d.phase) * 0.3;
+            py = d.ty + Math.cos(tick * 1.1 + d.phase) * 0.3;
             const blinkP = Math.max(0, Math.min(1, (elapsedDeploy - SWEEP_END_MS) / (DEPLOY_MS - SWEEP_END_MS)));
             const blinkCycle = (blinkP * 3) % 1;
             const isFlashOn = blinkCycle < 0.5;
@@ -1332,8 +1374,8 @@
           d.alpha += (targetAlpha - d.alpha) * 0.28;
           if (d.alpha <= 0.02) return;
 
-          const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.7;
-          const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.7;
+          const px = d.x + Math.sin(tick * 1.0 + d.phase) * 0.3;
+          const py = d.y + Math.cos(tick * 1.1 + d.phase) * 0.3;
 
           // 銳利無人機光點：縮小光暈半徑、提高邊緣清晰度
           const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
@@ -1369,9 +1411,9 @@
 
         if (hnyAlpha > 0.01) {
           hnyDrones.forEach((d) => {
-            const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.5;
-            const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.5;
-            const r = 2.1;
+            const px = d.x + Math.sin(tick * 1.0 + d.phase) * 0.25;
+            const py = d.y + Math.cos(tick * 1.1 + d.phase) * 0.25;
+            const r = 2.0;
 
             ctx.globalAlpha = hnyAlpha * 0.92;
             ctx.fillStyle = d.color;
