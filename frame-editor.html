@@ -14,19 +14,33 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
-      padding: 14px;
+      padding: 0;
+      height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: #ffffff;
       color: var(--text-main);
       user-select: none;
       -webkit-user-select: none;
+      overflow: hidden;
     }
 
     .hidden { display: none !important; }
 
-    /* 頂部標題 */
+    .wizard-shell {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部標題與進度條 */
+    .header-wrap {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
     .header {
       display: flex;
       align-items: center;
@@ -53,30 +67,157 @@
       justify-content: center;
     }
 
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #9ca3af;
+      position: relative;
+    }
+    .step-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      color: #6b7280;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+    .step-item.active {
+      color: var(--theme-color);
+    }
+    .step-item.active .step-dot {
+      background: var(--theme-color);
+      color: #ffffff;
+      transform: scale(1.08);
+    }
+    .step-item.done {
+      color: #374151;
+    }
+    .step-item.done .step-dot {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    /* 中央步驟內容區 */
+    .wizard-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+    }
+    .step-panel {
+      animation: stepFadeIn 0.22s ease;
+    }
+    @keyframes stepFadeIn {
+      from { opacity: 0; transform: translateX(10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .step-guide-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 4px;
+      text-align: center;
+      color: #111827;
+    }
+    .step-guide-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin: 0 0 12px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* 步驟 1：大面積上傳點擊區 */
+    .upload-dropzone {
+      width: 100%;
+      min-height: 260px;
+      border-radius: 20px;
+      border: 2.5px dashed #cbd5e1;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-dropzone:active {
+      border-color: var(--theme-color);
+      background: #eff6ff;
+      transform: scale(0.99);
+    }
+    .upload-icon {
+      font-size: 46px;
+      line-height: 1;
+    }
+    .upload-main-text {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .upload-sub-text {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+    .upload-tip-box {
+      margin-top: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* 底部固定操作列 */
+    .wizard-footer {
+      padding: 10px 14px 12px;
+      border-top: 1px solid #f1f5f9;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
     /* 頭框名稱區塊 */
     .name-box {
       background: #f9fafb;
       border: 1.5px solid #e5e7eb;
       border-radius: 14px;
-      padding: 9px 12px;
-      margin-bottom: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
       display: flex;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      gap: 6px;
     }
     .name-label {
       font-size: 13px;
       font-weight: 800;
       color: var(--text-main);
-      white-space: nowrap;
     }
     .name-input {
-      flex: 1;
-      min-width: 0;
+      width: 100%;
       border: 1.5px solid #d1d5db;
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
       color: var(--text-main);
       background: #ffffff;
       outline: none;
@@ -85,63 +226,6 @@
     }
     .name-input:focus {
       border-color: var(--theme-color);
-    }
-
-    /* 開啟檔案區塊 */
-    .file-box {
-      background: #f9fafb;
-      border: 2px dashed #cbd5e1;
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .file-info {
-      min-width: 0;
-      flex: 1;
-    }
-    .file-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .file-meta {
-      font-size: 11px;
-      color: var(--text-sub);
-      margin-top: 2px;
-    }
-
-    /* 雙頁籤列 */
-    .tabs {
-      display: flex;
-      background: #f3f4f6;
-      padding: 4px;
-      border-radius: 12px;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .tab-btn {
-      flex: 1;
-      border: none;
-      background: transparent;
-      padding: 9px 8px;
-      border-radius: 9px;
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-sub);
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-    }
-    .tab-btn.active {
-      background: var(--theme-color);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
 
     /* 棋盤格透明背景 */
@@ -156,29 +240,42 @@
       background-position: 0 0, 0 7px, 7px -7px, -7px 0;
     }
 
-    /* 去背頁籤：雙預覽格 */
-    .nobg-preview-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
+    /* 步驟 2：去背單一大畫布與視圖切換 */
+    .nobg-mode-tabs {
+      display: flex;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 4px;
+      margin-bottom: 10px;
     }
-    .preview-card {
+    .nobg-mode-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .nobg-mode-btn.active {
+      background: #ffffff;
+      color: var(--theme-color);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+    .nobg-stage-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      margin-bottom: 12px;
     }
-    .preview-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-sub);
-    }
-    .preview-square {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 14px;
-      border: 2px solid #e5e7eb;
+    .nobg-single-square {
+      width: 240px;
+      height: 240px;
+      border-radius: 16px;
+      border: 2px solid #d1d5db;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -186,11 +283,22 @@
       position: relative;
       background-color: #f8fafc;
     }
-    .preview-square canvas {
+    .nobg-single-square canvas {
       max-width: 100%;
       max-height: 100%;
       display: block;
       touch-action: none;
+    }
+
+    /* 步驟 4：最終成品資訊卡 */
+    .final-meta-pill {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #f3f4f6;
+      padding: 4px 10px;
+      border-radius: 999px;
     }
     .preview-placeholder {
       font-size: 12px;
@@ -445,119 +553,155 @@
   </style>
 </head>
 <body>
-  <div class="header">
-    <h3 class="title">✨ 頭框去背與定位</h3>
-    <button type="button" class="close-btn" id="btn-close-top" title="關閉">×</button>
-  </div>
-
-  <!-- 頭框名稱區塊 -->
-  <div class="name-box">
-    <label class="name-label" for="frame-name-input">頭框名稱</label>
-    <input type="text" id="frame-name-input" class="name-input" maxlength="12" placeholder="自由命名（未填預設為「已自訂」）" />
-  </div>
-
-  <!-- 單檔開啟區塊 -->
-  <div class="file-box">
-    <div class="file-info">
-      <div class="file-name" id="file-name-display">尚未選擇檔案</div>
-      <div class="file-meta" id="file-meta-display">支援單張靜態圖片（PNG/JPG/WebP）或 GIF 動圖</div>
+  <div class="wizard-shell">
+    <div class="header-wrap">
+      <div class="header">
+        <h3 class="title">✨ 製作自訂頭框</h3>
+        <button type="button" class="close-btn" id="btn-close-top" title="關閉">×</button>
+      </div>
+      <div class="stepper" id="stepper">
+        <div class="step-item active" data-step="1"><span class="step-dot">1</span><span>選圖</span></div>
+        <div class="step-item" data-step="2"><span class="step-dot">2</span><span>去背</span></div>
+        <div class="step-item" data-step="3"><span class="step-dot">3</span><span>調整</span></div>
+        <div class="step-item" data-step="4"><span class="step-dot">4</span><span>完成</span></div>
+      </div>
     </div>
-    <button type="button" class="btn btn-primary btn-sm" id="btn-open-file">開啟檔案</button>
-    <input type="file" id="file-input" accept="image/gif,image/png,image/jpeg,image/webp,image/*" class="hidden" />
-  </div>
 
-  <!-- 左右雙頁籤 -->
-  <div class="tabs">
-    <button type="button" class="tab-btn active" id="tab-btn-nobg">去背</button>
-    <button type="button" class="tab-btn" id="tab-btn-pos">定位</button>
-  </div>
+    <div class="wizard-body">
+      <input type="file" id="file-input" accept="image/gif,image/png,image/jpeg,image/webp,image/*" class="hidden" />
 
-  <!-- 頁籤 1：去背 -->
-  <div id="panel-nobg">
-    <div class="nobg-preview-grid">
-      <div class="preview-card">
-        <span class="preview-label">原圖（點選或拖曳取樣點）</span>
-        <div class="preview-square checkerboard">
-          <span class="preview-placeholder" id="nobg-orig-empty">請先開啟檔案</span>
-          <canvas id="nobg-orig-canvas" class="hidden"></canvas>
+      <!-- 步驟 1：選擇圖片 -->
+      <div id="step-1" class="step-panel">
+        <h4 class="step-guide-title">第一步：選擇一張頭框圖片</h4>
+        <p class="step-guide-desc">支援靜態圖片（PNG / JPG / WebP）或 GIF 動圖</p>
+        <div class="upload-dropzone" id="btn-open-file" role="button" tabindex="0">
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-main-text" id="file-name-display">點這裡選擇圖片</div>
+          <div class="upload-sub-text" id="file-meta-display">選好後會自動進入下一步</div>
+        </div>
+        <div class="upload-tip-box">
+          💡 <strong>小提醒：</strong>選擇背景單純（例如純白）或已經去背的透明圖片，效果會更好喔！
         </div>
       </div>
-      <div class="preview-card">
-        <span class="preview-label">去背結果預覽</span>
-        <div class="preview-square checkerboard">
-          <span class="preview-placeholder" id="nobg-res-empty">去背效果將顯示於此</span>
-          <canvas id="nobg-res-canvas" class="hidden"></canvas>
+
+      <!-- 步驟 2：去背（可跳過） -->
+      <div id="step-2" class="step-panel hidden">
+        <h4 class="step-guide-title">第二步：去掉不需要的背景</h4>
+        <p class="step-guide-desc">點一下畫面中想去掉的背景顏色；如果已經是透明背景可直接跳過</p>
+
+        <div class="nobg-mode-tabs">
+          <button type="button" class="nobg-mode-btn active" id="btn-nobg-view-orig">原圖取色</button>
+          <button type="button" class="nobg-mode-btn" id="btn-nobg-view-res">看去背結果</button>
+        </div>
+
+        <div class="nobg-stage-wrap">
+          <div class="nobg-single-square checkerboard">
+            <canvas id="nobg-orig-canvas"></canvas>
+            <canvas id="nobg-res-canvas" class="hidden"></canvas>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <div class="sample-row">
+            <div class="sample-left">
+              <span>已選背景色：</span>
+              <span class="color-swatch" id="sample-swatch" style="background:#ffffff;"></span>
+              <span id="sample-hex" style="font-family:monospace;">#FFFFFF</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-center-sample">取中央色</button>
+          </div>
+
+          <div class="slider-row">
+            <span>去背強度（太少留白邊，太多會吃掉圖案）</span>
+            <span class="slider-val" id="tol-val">100</span>
+          </div>
+          <input type="range" id="tol-slider" min="0" max="300" step="1" value="100" />
+
+          <div class="scope-group">
+            <label><input type="radio" name="nobg-scope" value="global" checked /> 去掉全部同色</label>
+            <label><input type="radio" name="nobg-scope" value="flood" /> 只去背景邊緣</label>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="control-box">
-      <div class="sample-row">
-        <div class="sample-left">
-          <span>取樣顏色：</span>
-          <span class="color-swatch" id="sample-swatch" style="background:#ffffff;"></span>
-          <span id="sample-hex" style="font-family:monospace;">#FFFFFF</span>
+      <!-- 步驟 3：調整位置與 GIF 長度 -->
+      <div id="step-3" class="step-panel hidden">
+        <h4 class="step-guide-title">第三步：調整頭框位置與大小</h4>
+        <p class="step-guide-desc">手指拖曳移動、雙指或拉桿縮放，讓頭框剛好框住黃色圓臉</p>
+
+        <div class="pos-stage-wrap">
+          <div class="pos-square checkerboard">
+            <canvas id="pos-canvas" width="200" height="200"></canvas>
+          </div>
+          <div class="pos-source-tag" id="pos-source-tag">拖曳調整位置 · 雙指或滑桿縮放</div>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-center-sample" disabled>回正中央</button>
+
+        <div class="control-box">
+          <div class="zoom-row">
+            <span>大小</span>
+            <input type="range" id="pos-zoom-slider" min="0.2" max="3" step="0.02" value="1" />
+            <span class="slider-val" id="pos-zoom-val" style="min-width:42px; text-align:right;">100%</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-pos-reset">重設</button>
+          </div>
+        </div>
+
+        <div class="trim-box hidden" id="trim-box">
+          <div class="trim-header">
+            <span>✂️ 縮短 GIF 長度（檔案太大時可調短）</span>
+            <span class="trim-info" id="trim-info">第 1 ~ 1 幀 (0.0 秒)</span>
+          </div>
+          <div class="dual-range-wrap">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill" id="trim-fill"></div>
+            <input type="range" id="trim-start" class="dual-range-input" min="0" max="0" value="0" />
+            <input type="range" id="trim-end" class="dual-range-input" min="0" max="0" value="0" />
+          </div>
+        </div>
       </div>
 
-      <div class="slider-row">
-        <span>Tolerance（容許度 0~300）</span>
-        <span class="slider-val" id="tol-val">100</span>
-      </div>
-      <input type="range" id="tol-slider" min="0" max="300" step="1" value="100" />
+      <!-- 步驟 4：預覽與命名儲存 -->
+      <div id="step-4" class="step-panel hidden">
+        <h4 class="step-guide-title">第四步：幫你的頭框取個名字！</h4>
+        <p class="step-guide-desc">這是頭框戴在寶貝頭上的實際效果</p>
 
-      <div class="scope-group">
-        <label><input type="radio" name="nobg-scope" value="global" checked /> 全域去背</label>
-        <label><input type="radio" name="nobg-scope" value="flood" /> 相連區域去背</label>
+        <div class="pos-stage-wrap">
+          <div class="pos-square checkerboard" style="width:190px; height:190px; border-color:#e5e7eb;">
+            <canvas id="final-canvas" width="200" height="200" style="width:190px; height:190px;"></canvas>
+          </div>
+          <div class="final-meta-pill" id="final-meta-pill">200×200</div>
+        </div>
+
+        <div class="name-box">
+          <label class="name-label" for="frame-name-input">頭框名稱（最多 12 字）</label>
+          <input type="text" id="frame-name-input" class="name-input" maxlength="12" placeholder="例如：閃亮公主框（未填預設為「已自訂」）" />
+        </div>
       </div>
+
+      <div class="status-text" id="status-text"></div>
     </div>
 
-    <button type="button" class="btn btn-primary btn-block" id="btn-apply-to-pos" disabled>
-      帶入定位頁面調整位置 →
-    </button>
+    <!-- 底部固定操作列 -->
+    <div class="wizard-footer">
+      <div id="footer-step-1" class="actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-s1">取消</button>
+      </div>
+      <div id="footer-step-2" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="btn-s2-back">← 換圖</button>
+          <button type="button" class="btn btn-secondary" id="btn-s2-skip">跳過，保留原圖</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-apply-to-pos">套用去背，下一步 →</button>
+      </div>
+      <div id="footer-step-3" class="actions hidden">
+        <button type="button" class="btn btn-secondary" id="btn-s3-back">← 上一步</button>
+        <button type="button" class="btn btn-primary" id="btn-s3-next">下一步：命名預覽 →</button>
+      </div>
+      <div id="footer-step-4" class="actions hidden">
+        <button type="button" class="btn btn-secondary" id="btn-s4-back">← 返回調整</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-upload">確認使用這個頭框</button>
+      </div>
+    </div>
   </div>
-
-  <!-- 頁籤 2：定位 -->
-  <div id="panel-pos" class="hidden">
-    <div class="pos-stage-wrap">
-      <div class="pos-square checkerboard">
-        <span class="preview-placeholder" id="pos-empty">請先開啟檔案</span>
-        <canvas id="pos-canvas" width="200" height="200" class="hidden"></canvas>
-      </div>
-      <div class="pos-source-tag" id="pos-source-tag">拖曳調整位置 · 滑桿或雙指縮放（輸出 200×200）</div>
-    </div>
-
-    <div class="control-box">
-      <div class="zoom-row">
-        <span>縮放</span>
-        <input type="range" id="pos-zoom-slider" min="0.2" max="3" step="0.02" value="1" disabled />
-        <span class="slider-val" id="pos-zoom-val" style="min-width:42px; text-align:right;">100%</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-pos-reset" disabled>重設</button>
-      </div>
-    </div>
-
-    <!-- GIF 剪輯條（僅 GIF 多影格時顯示） -->
-    <div class="trim-box hidden" id="trim-box">
-      <div class="trim-header">
-        <span>✂️ GIF 長度剪輯條</span>
-        <span class="trim-info" id="trim-info">第 1 ~ 1 幀 (0.0 秒)</span>
-      </div>
-      <div class="dual-range-wrap">
-        <div class="dual-range-track"></div>
-        <div class="dual-range-fill" id="trim-fill"></div>
-        <input type="range" id="trim-start" class="dual-range-input" min="0" max="0" value="0" />
-        <input type="range" id="trim-end" class="dual-range-input" min="0" max="0" value="0" />
-      </div>
-    </div>
-
-    <div class="actions">
-      <button type="button" class="btn btn-secondary" id="btn-cancel">取消</button>
-      <button type="button" class="btn btn-primary" id="btn-confirm-upload" disabled>確認上傳</button>
-    </div>
-  </div>
-
-  <div class="status-text" id="status-text"></div>
 
   <!-- 檔案超限提示視窗 -->
   <div id="alert-overlay" class="alert-overlay hidden">
@@ -584,7 +728,8 @@
     }
 
     const state = {
-      activeTab: "nobg", // "nobg" | "pos"
+      currentStep: 1, // 1 | 2 | 3 | 4
+      nobgView: "orig", // "orig" | "res"
       fileName: "",
       isGif: false,
       width: 0,
@@ -620,13 +765,8 @@
       btnOpenFile: document.getElementById("btn-open-file"),
       fileNameDisplay: document.getElementById("file-name-display"),
       fileMetaDisplay: document.getElementById("file-meta-display"),
-      tabBtnNobg: document.getElementById("tab-btn-nobg"),
-      tabBtnPos: document.getElementById("tab-btn-pos"),
-      panelNobg: document.getElementById("panel-nobg"),
-      panelPos: document.getElementById("panel-pos"),
-
-      nobgOrigEmpty: document.getElementById("nobg-orig-empty"),
-      nobgResEmpty: document.getElementById("nobg-res-empty"),
+      btnNobgViewOrig: document.getElementById("btn-nobg-view-orig"),
+      btnNobgViewRes: document.getElementById("btn-nobg-view-res"),
       nobgOrigCanvas: document.getElementById("nobg-orig-canvas"),
       nobgResCanvas: document.getElementById("nobg-res-canvas"),
       sampleSwatch: document.getElementById("sample-swatch"),
@@ -636,9 +776,10 @@
       tolVal: document.getElementById("tol-val"),
       btnApplyToPos: document.getElementById("btn-apply-to-pos"),
 
-      posEmpty: document.getElementById("pos-empty"),
       posCanvas: document.getElementById("pos-canvas"),
       posSourceTag: document.getElementById("pos-source-tag"),
+      finalCanvas: document.getElementById("final-canvas"),
+      finalMetaPill: document.getElementById("final-meta-pill"),
       posZoomSlider: document.getElementById("pos-zoom-slider"),
       posZoomVal: document.getElementById("pos-zoom-val"),
       btnPosReset: document.getElementById("btn-pos-reset"),
@@ -943,18 +1084,47 @@
       ctx.drawImage(tmpCanvas, dx, dy, drawW, drawH);
     }
 
-    function renderPosPreviewFrame() {
+    function renderPosPreviewFrame(targetCanvas = el.posCanvas, showGuide = true) {
       const frames = getActivePosFrames();
-      if (frames.length === 0) return;
+      if (frames.length === 0 || !targetCanvas) return;
 
       if (state.playIdx < state.trimStart || state.playIdx > state.trimEnd) {
         state.playIdx = state.trimStart;
       }
       const frame = frames[state.playIdx] || frames[0];
-      const ctx = el.posCanvas.getContext("2d");
+      const ctx = targetCanvas.getContext("2d");
       ctx.clearRect(0, 0, OUT_SIZE, OUT_SIZE);
 
-      drawSmileyAvatar(ctx, OUT_SIZE);
+      if (showGuide) {
+        drawSmileyAvatar(ctx, OUT_SIZE);
+      } else {
+        // 最終成品預覽：無虛線輔助框的圓形頭像
+        const cx = OUT_SIZE / 2;
+        const cy = OUT_SIZE / 2;
+        const r = (OUT_SIZE * AVATAR_DIAMETER_RATIO) / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#fef08a";
+        ctx.fill();
+        ctx.fillStyle = "rgba(251, 113, 133, 0.45)";
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.46, cy + r * 0.1, r * 0.14, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.46, cy + r * 0.1, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1f2937";
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.28, cy - r * 0.14, r * 0.09, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.28, cy - r * 0.14, r * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(cx, cy + r * 0.04, r * 0.34, 0.18 * Math.PI, 0.82 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawFrameWithTransform(ctx, frame.rgba, state.width, state.height, OUT_SIZE);
     }
 
@@ -968,10 +1138,10 @@
 
     function startPlayback() {
       stopPlayback();
-      if (state.origFrames.length === 0) return;
+      if (state.origFrames.length === 0 || state.currentStep === 1) return;
 
       const tick = () => {
-        if (state.activeTab === "nobg") {
+        if (state.currentStep === 2) {
           renderNobgPreviewFrame();
           if (state.origFrames.length > 1) {
             const delay = Math.max(30, state.origFrames[state.playIdx % state.origFrames.length].delay || 100);
@@ -983,7 +1153,11 @@
           if (state.playIdx < state.trimStart || state.playIdx > state.trimEnd) {
             state.playIdx = state.trimStart;
           }
-          renderPosPreviewFrame();
+          if (state.currentStep === 3) {
+            renderPosPreviewFrame(el.posCanvas, true);
+          } else if (state.currentStep === 4) {
+            renderPosPreviewFrame(el.finalCanvas, false);
+          }
           if (state.trimEnd > state.trimStart) {
             const delay = Math.max(30, frames[state.playIdx].delay || 100);
             state.playIdx = state.playIdx >= state.trimEnd ? state.trimStart : state.playIdx + 1;
@@ -995,20 +1169,52 @@
       tick();
     }
 
-    // === 頁籤切換 ===
-    function switchTab(tab) {
-      state.activeTab = tab;
-      const isNobg = tab === "nobg";
-      el.tabBtnNobg.classList.toggle("active", isNobg);
-      el.tabBtnPos.classList.toggle("active", !isNobg);
-      el.panelNobg.classList.toggle("hidden", !isNobg);
-      el.panelPos.classList.toggle("hidden", isNobg);
-      state.playIdx = isNobg ? 0 : state.trimStart;
+    // === 去背預覽切換（原圖取色 / 看去背結果） ===
+    function setNobgView(mode) {
+      state.nobgView = mode;
+      const isOrig = mode === "orig";
+      el.btnNobgViewOrig.classList.toggle("active", isOrig);
+      el.btnNobgViewRes.classList.toggle("active", !isOrig);
+      el.nobgOrigCanvas.classList.toggle("hidden", !isOrig);
+      el.nobgResCanvas.classList.toggle("hidden", isOrig);
+      if (state.origFrames.length > 0) renderNobgPreviewFrame();
+    }
+    el.btnNobgViewOrig.onclick = () => setNobgView("orig");
+    el.btnNobgViewRes.onclick = () => setNobgView("res");
+
+    // === 精靈步驟切換 ===
+    function goToStep(step) {
+      state.currentStep = step;
+      el.statusText.textContent = "";
+      [1, 2, 3, 4].forEach((n) => {
+        document.getElementById(`step-${n}`).classList.toggle("hidden", n !== step);
+        document.getElementById(`footer-step-${n}`).classList.toggle("hidden", n !== step);
+      });
+      document.querySelectorAll("#stepper .step-item").forEach((item) => {
+        const s = Number(item.dataset.step);
+        item.classList.toggle("active", s === step);
+        item.classList.toggle("done", s < step);
+      });
+      if (step === 4) {
+        const frameCount = state.trimEnd - state.trimStart + 1;
+        el.finalMetaPill.textContent = state.isGif
+          ? `GIF 動圖 · 200×200 · 共 ${frameCount} 幀`
+          : "靜態透明圖 · 200×200 WebP";
+      }
+      document.querySelector(".wizard-body").scrollTop = 0;
+      state.playIdx = step === 2 ? 0 : state.trimStart;
       startPlayback();
     }
 
-    el.tabBtnNobg.onclick = () => switchTab("nobg");
-    el.tabBtnPos.onclick = () => switchTab("pos");
+    document.getElementById("btn-s2-back").onclick = () => goToStep(1);
+    document.getElementById("btn-s2-skip").onclick = () => {
+      state.posUsingRemoved = false;
+      el.posSourceTag.textContent = "目前顯示：原始圖片（拖曳移動 · 雙指或滑桿縮放）";
+      goToStep(3);
+    };
+    document.getElementById("btn-s3-back").onclick = () => goToStep(2);
+    document.getElementById("btn-s3-next").onclick = () => goToStep(4);
+    document.getElementById("btn-s4-back").onclick = () => goToStep(3);
 
     // === 剪輯條更新 ===
     function updateTrimUI() {
@@ -1104,26 +1310,14 @@
         el.nobgResCanvas.width = decoded.width;
         el.nobgResCanvas.height = decoded.height;
 
-        el.nobgOrigEmpty.classList.add("hidden");
-        el.nobgResEmpty.classList.add("hidden");
-        el.nobgOrigCanvas.classList.remove("hidden");
-        el.nobgResCanvas.classList.remove("hidden");
-        el.posEmpty.classList.add("hidden");
-        el.posCanvas.classList.remove("hidden");
-
-        el.btnCenterSample.disabled = false;
-        el.btnApplyToPos.disabled = false;
-        el.posZoomSlider.disabled = false;
-        el.btnPosReset.disabled = false;
-        el.btnConfirmUpload.disabled = false;
-
         el.fileNameDisplay.textContent = file.name;
         el.fileMetaDisplay.textContent = `${decoded.isGif ? "GIF 動圖" : "靜態圖片"} · ${decoded.width}×${decoded.height} px${decoded.isGif ? ` · ${decoded.frames.length} 幀` : ""}`;
         el.posSourceTag.textContent = "目前顯示：原始圖片（拖曳移動 · 雙指或滑桿縮放）";
         el.statusText.textContent = "";
 
+        setNobgView("orig");
         updateTrimUI();
-        startPlayback();
+        goToStep(2);
       } catch (err) {
         el.statusText.textContent = err?.message || "檔案讀取失敗，請重試";
       }
@@ -1198,8 +1392,7 @@
         state.removedFrames = resultFrames;
         state.posUsingRemoved = true;
         el.posSourceTag.textContent = "目前顯示：已去背圖片（拖曳移動 · 雙指或滑桿縮放）";
-        el.statusText.textContent = "已帶入去背圖片！請調整位置後點擊確認上傳";
-        switchTab("pos");
+        goToStep(3);
       } finally {
         state.isWorking = false;
         el.btnApplyToPos.disabled = false;
@@ -1409,7 +1602,7 @@
       }
     }
     document.getElementById("btn-close-top").onclick = closeSelf;
-    document.getElementById("btn-cancel").onclick = closeSelf;
+    document.getElementById("btn-cancel-s1").onclick = closeSelf;
   </script>
 </body>
 </html>
