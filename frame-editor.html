@@ -721,6 +721,7 @@
     import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js";
 
     const OUT_SIZE = 200;
+    const GIF_EXPORT_SIZES = [250, 200, 160, 128]; // 動態頭框優先 250px，超過 1MB 自動依序降階
     const MIN_STATIC_OUT_SIZE = 250; // 外溢 100% 時輸出 250px
     const MAX_STATIC_OUT_SIZE = 400; // 外溢 150% 時輸出 400px
     const MAX_FILE_BYTES = 1 * 1024 * 1024; // 1MB 上限
@@ -1216,7 +1217,7 @@
         const frameCount = state.trimEnd - state.trimStart + 1;
         const staticSize = getStaticExportSize();
         el.finalMetaPill.textContent = state.isGif
-          ? `GIF 動圖 · 200×200 · 共 ${frameCount} 幀`
+          ? `GIF 動圖 · 250×250（超 1MB 自動縮）· 共 ${frameCount} 幀`
           : `靜態透明圖 · ${staticSize}×${staticSize} WebP`;
       }
       document.querySelector(".wizard-body").scrollTop = 0;
@@ -1525,70 +1526,84 @@
 
       state.isWorking = true;
       el.btnConfirmUpload.disabled = true;
-      const exportSize = state.isGif ? OUT_SIZE : getStaticExportSize();
+      let exportSize = state.isGif ? GIF_EXPORT_SIZES[0] : getStaticExportSize();
       el.statusText.textContent = state.isGif
-        ? "正在編碼 200×200 GIF，請稍候..."
+        ? `正在編碼 ${exportSize}×${exportSize} GIF，請稍候...`
         : `正在輸出 ${exportSize}×${exportSize} WebP...`;
 
       await new Promise((r) => setTimeout(r, 30));
 
       try {
         const outCanvas = document.createElement("canvas");
-        outCanvas.width = exportSize;
-        outCanvas.height = exportSize;
         const outCtx = outCanvas.getContext("2d", { willReadFrequently: true });
 
         let dataUrl = "";
         let byteLength = 0;
 
         if (!state.isGif) {
+          outCanvas.width = exportSize;
+          outCanvas.height = exportSize;
           outCtx.clearRect(0, 0, exportSize, exportSize);
           drawFrameWithTransform(outCtx, frames[0].rgba, state.width, state.height, exportSize);
           dataUrl = outCanvas.toDataURL("image/webp", 0.85);
           byteLength = Math.ceil((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
         } else {
-          const encoder = GIFEncoder();
           const start = state.trimStart;
           const end = state.trimEnd;
 
-          for (let i = start; i <= end; i++) {
-            outCtx.clearRect(0, 0, OUT_SIZE, OUT_SIZE);
-            drawFrameWithTransform(outCtx, frames[i].rgba, state.width, state.height, OUT_SIZE);
-            const imgData = outCtx.getImageData(0, 0, OUT_SIZE, OUT_SIZE).data;
+          for (let sIdx = 0; sIdx < GIF_EXPORT_SIZES.length; sIdx++) {
+            const gifSize = GIF_EXPORT_SIZES[sIdx];
+            exportSize = gifSize;
+            if (sIdx > 0) {
+              el.statusText.textContent = `超過 1MB，自動降為 ${gifSize}×${gifSize} 重新編碼...`;
+              await new Promise((r) => setTimeout(r, 20));
+            }
+            outCanvas.width = gifSize;
+            outCanvas.height = gifSize;
+            const encoder = GIFEncoder();
 
-            for (let p = 0; p < imgData.length; p += 4) {
-              if (imgData[p + 3] >= 128) {
-                imgData[p + 3] = 255;
-              } else {
-                imgData[p] = imgData[p + 1] = imgData[p + 2] = imgData[p + 3] = 0;
+            for (let i = start; i <= end; i++) {
+              outCtx.clearRect(0, 0, gifSize, gifSize);
+              drawFrameWithTransform(outCtx, frames[i].rgba, state.width, state.height, gifSize);
+              const imgData = outCtx.getImageData(0, 0, gifSize, gifSize).data;
+
+              for (let p = 0; p < imgData.length; p += 4) {
+                if (imgData[p + 3] >= 128) {
+                  imgData[p + 3] = 255;
+                } else {
+                  imgData[p] = imgData[p + 1] = imgData[p + 2] = imgData[p + 3] = 0;
+                }
               }
+
+              const palette = quantize(imgData, 256, { format: "rgba4444", oneBitAlpha: true });
+              const indexed = applyPalette(imgData, palette, "rgba4444");
+
+              let transIdx = -1;
+              for (let c = 0; c < palette.length; c++) {
+                if (palette[c].length >= 4 && palette[c][3] === 0) {
+                  transIdx = c;
+                  break;
+                }
+              }
+
+              encoder.writeFrame(indexed, gifSize, gifSize, {
+                palette,
+                delay: Math.max(20, frames[i].delay || 100),
+                transparent: transIdx !== -1,
+                transparentIndex: transIdx !== -1 ? transIdx : 0,
+                dispose: 2,
+                repeat: i === start ? 0 : undefined
+              });
             }
 
-            const palette = quantize(imgData, 256, { format: "rgba4444", oneBitAlpha: true });
-            const indexed = applyPalette(imgData, palette, "rgba4444");
-
-            let transIdx = -1;
-            for (let c = 0; c < palette.length; c++) {
-              if (palette[c].length >= 4 && palette[c][3] === 0) {
-                transIdx = c;
-                break;
-              }
+            encoder.finish();
+            const bytes = encoder.bytes();
+            byteLength = bytes.length;
+            if (byteLength <= MAX_FILE_BYTES || sIdx === GIF_EXPORT_SIZES.length - 1) {
+              dataUrl = "data:image/gif;base64," + uint8ToBase64(bytes);
+              break;
             }
-
-            encoder.writeFrame(indexed, OUT_SIZE, OUT_SIZE, {
-              palette,
-              delay: Math.max(20, frames[i].delay || 100),
-              transparent: transIdx !== -1,
-              transparentIndex: transIdx !== -1 ? transIdx : 0,
-              dispose: 2,
-              repeat: i === start ? 0 : undefined
-            });
           }
-
-          encoder.finish();
-          const bytes = encoder.bytes();
-          byteLength = bytes.length;
-          dataUrl = "data:image/gif;base64," + uint8ToBase64(bytes);
         }
 
         if (byteLength > MAX_FILE_BYTES) {
