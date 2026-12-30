@@ -289,12 +289,10 @@
         pointer-events: none !important;
         user-select: none !important;
         -webkit-user-select: none !important;
-        overflow: hidden !important;
         touch-action: none !important;
       }
       html[data-theme="${THEME_ID}"] body.nye-show-lock .task-wall-scroll,
       html[data-theme="${THEME_ID}"] body.nye-show-lock #task-wall-track {
-        overflow: hidden !important;
         touch-action: none !important;
       }
 
@@ -1024,7 +1022,7 @@
     function buildHnyDrones() {
       const lines = ["HAPPY", "NEW YEAR"];
       const centerX = viewW * 0.5;
-      const centerY = Math.max(165, viewH * 0.30);
+      const centerY = Math.max(300, viewH * 0.56);
       const pts = [];
 
       const calcLineCols = (str) =>
@@ -1267,7 +1265,7 @@
     let tick = 0;
     function renderFrame() {
       if (!isShowRunning) return;
-      tick += 0.025;
+      tick += 0.04;
 
       if (window.innerWidth !== viewW || window.innerHeight !== viewH) {
         viewW = window.innerWidth;
@@ -1317,13 +1315,13 @@
             const flightDur = FLY_END_MS - d.deployDelay;
             const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(600, flightDur)));
             const eased = 1 - Math.pow(1 - rawP, 3);
-            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.0 + d.phase) * 0.35;
-            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.1 + d.phase) * 0.35;
+            px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.2 + d.phase) * 1.2;
+            py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.3 + d.phase) * 1.2;
             alpha = Math.min(0.65, rawP * 1.4);
             radiusScale = 0.88;
           } else if (elapsedDeploy < SWEEP_END_MS) {
-            px = d.tx + Math.sin(tick * 1.0 + d.phase) * 0.3;
-            py = d.ty + Math.cos(tick * 1.1 + d.phase) * 0.3;
+            px = d.tx + Math.sin(tick * 1.2 + d.phase) * 1.2;
+            py = d.ty + Math.cos(tick * 1.3 + d.phase) * 1.2;
             const sweepP = (elapsedDeploy - FLY_END_MS) / (SWEEP_END_MS - FLY_END_MS);
             const waveX = minDroneX + sweepP * (droneSpanX + 90) - 45;
             const dist = Math.abs(d.tx - waveX);
@@ -1331,8 +1329,8 @@
             alpha = 0.2 + beam * 0.8;
             radiusScale = 0.85 + beam * 0.45;
           } else {
-            px = d.tx + Math.sin(tick * 1.0 + d.phase) * 0.3;
-            py = d.ty + Math.cos(tick * 1.1 + d.phase) * 0.3;
+            px = d.tx + Math.sin(tick * 1.2 + d.phase) * 1.2;
+            py = d.ty + Math.cos(tick * 1.3 + d.phase) * 1.2;
             const blinkP = Math.max(0, Math.min(1, (elapsedDeploy - SWEEP_END_MS) / (DEPLOY_MS - SWEEP_END_MS)));
             const blinkCycle = (blinkP * 3) % 1;
             const isFlashOn = blinkCycle < 0.5;
@@ -1374,8 +1372,8 @@
           d.alpha += (targetAlpha - d.alpha) * 0.28;
           if (d.alpha <= 0.02) return;
 
-          const px = d.x + Math.sin(tick * 1.0 + d.phase) * 0.3;
-          const py = d.y + Math.cos(tick * 1.1 + d.phase) * 0.3;
+          const px = d.x + Math.sin(tick * 1.2 + d.phase) * 1.2;
+          const py = d.y + Math.cos(tick * 1.3 + d.phase) * 1.2;
 
           // 銳利無人機光點：縮小光暈半徑、提高邊緣清晰度
           const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
@@ -1411,8 +1409,8 @@
 
         if (hnyAlpha > 0.01) {
           hnyDrones.forEach((d) => {
-            const px = d.x + Math.sin(tick * 1.0 + d.phase) * 0.25;
-            const py = d.y + Math.cos(tick * 1.1 + d.phase) * 0.25;
+            const px = d.x + Math.sin(tick * 1.2 + d.phase) * 1.1;
+            const py = d.y + Math.cos(tick * 1.3 + d.phase) * 1.1;
             const r = 2.0;
 
             ctx.globalAlpha = hnyAlpha * 0.92;
