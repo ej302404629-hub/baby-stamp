@@ -980,8 +980,48 @@
     const rockets = [];
     const particles = [];
 
-    let phase = "deploy"; // "deploy" | "countdown" | "fireworks" | "fadeout"
+    let phase = "deploy"; // "deploy" | "countdown" | "fireworks" | "hny" | "fadeout"
     let flashAlpha = 0;
+    let hnyStartTime = 0;
+    let hnyDrones = [];
+    const HNY_HOLD_MS = 2000;
+    const HNY_FADE_MS = 1600;
+
+    function buildHnyDrones() {
+      const off = document.createElement("canvas");
+      const oW = 420;
+      const oH = 150;
+      off.width = oW;
+      off.height = oH;
+      const oCtx = off.getContext("2d");
+      oCtx.fillStyle = "#ffffff";
+      oCtx.textAlign = "center";
+      oCtx.textBaseline = "middle";
+      oCtx.font = "900 44px system-ui, -apple-system, sans-serif";
+      oCtx.fillText("HAPPY", oW / 2, 46);
+      oCtx.fillText("NEW YEAR", oW / 2, 108);
+
+      const img = oCtx.getImageData(0, 0, oW, oH).data;
+      const step = 6;
+      const scale = Math.min((viewW * 0.92) / oW, 1.08);
+      const centerX = viewW * 0.5;
+      const centerY = Math.max(150, viewH * 0.28);
+      const pts = [];
+
+      for (let y = 0; y < oH; y += step) {
+        for (let x = 0; x < oW; x += step) {
+          if (img[(y * oW + x) * 4 + 3] > 140) {
+            pts.push({
+              x: centerX + (x - oW / 2) * scale,
+              y: centerY + (y - oH / 2) * scale,
+              phase: Math.random() * Math.PI * 2,
+              color: y < oH / 2 ? "#ffd166" : "#fff3c4"
+            });
+          }
+        }
+      }
+      return pts;
+    }
 
     function assignDroneFormation(numStr) {
       const padded = String(numStr).padStart(2, "0").slice(-2);
@@ -1152,16 +1192,25 @@
         showTimers.push(lt);
       }
 
-      // 10 秒煙火結束，恢復正常並還原任務
+      // 10 秒煙火結束 → 瞬間亮起無人機排成的 HAPPY NEW YEAR → 停留 2 秒 → 慢慢變暗消失
       const fwEndTimer = setTimeout(() => {
         if (!isShowRunning) return;
-        phase = "fadeout";
-        restoreExplodedTasks(false);
+        phase = "hny";
+        hnyStartTime = performance.now();
+        hnyDrones = buildHnyDrones();
+        if (btnLabel && !isRealtime) btnLabel.textContent = "新年快樂";
 
-        const cleanupTimer = setTimeout(() => {
-          stopNewYearShow(false);
-        }, 1200);
-        showTimers.push(cleanupTimer);
+        const fadeTimer = setTimeout(() => {
+          if (!isShowRunning) return;
+          phase = "fadeout";
+          restoreExplodedTasks(false);
+
+          const cleanupTimer = setTimeout(() => {
+            stopNewYearShow(false);
+          }, 400);
+          showTimers.push(cleanupTimer);
+        }, HNY_HOLD_MS + HNY_FADE_MS);
+        showTimers.push(fadeTimer);
       }, 10000);
       showTimers.push(fwEndTimer);
     }, DEPLOY_MS + durationSec * 1000);
@@ -1183,12 +1232,16 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      if (phase === "deploy" || phase === "countdown") {
+      if (phase === "deploy" || phase === "countdown" || phase === "hny") {
         ctx.clearRect(0, 0, viewW, viewH);
-        // 半透明黑色背景蓋住 Header 與上方雜訊，凸顯無人機升空與倒數
+        const hnyElapsed = phase === "hny" ? performance.now() - hnyStartTime : 0;
+        const hnyAlpha = phase === "hny"
+          ? (hnyElapsed <= HNY_HOLD_MS ? 1 : Math.max(0, 1 - (hnyElapsed - HNY_HOLD_MS) / HNY_FADE_MS))
+          : 1;
+        // 半透明黑色背景蓋住 Header 與上方雜訊，凸顯無人機升空、倒數與 Happy New Year
         const skyShade = ctx.createLinearGradient(0, 0, 0, viewH * 0.72);
-        skyShade.addColorStop(0, "rgba(4, 7, 20, 0.82)");
-        skyShade.addColorStop(0.58, "rgba(4, 7, 20, 0.62)");
+        skyShade.addColorStop(0, `rgba(4, 7, 20, ${(0.82 * hnyAlpha).toFixed(3)})`);
+        skyShade.addColorStop(0.58, `rgba(4, 7, 20, ${(0.62 * hnyAlpha).toFixed(3)})`);
         skyShade.addColorStop(1, "rgba(4, 7, 20, 0)");
         ctx.fillStyle = skyShade;
         ctx.fillRect(0, 0, viewW, viewH * 0.72);
@@ -1303,6 +1356,31 @@
 
         matrixDrones.forEach((d) => drawHoverDrone(d, 3.4, 1.0));
         ringDrones.forEach((d) => drawHoverDrone(d, 2.3, 0.95));
+      } else if (phase === "hny") {
+        const hnyElapsed = performance.now() - hnyStartTime;
+        const hnyAlpha = hnyElapsed <= HNY_HOLD_MS
+          ? 1
+          : Math.max(0, 1 - (hnyElapsed - HNY_HOLD_MS) / HNY_FADE_MS);
+
+        if (hnyAlpha > 0.01) {
+          hnyDrones.forEach((d) => {
+            const px = d.x + Math.sin(tick * 1.4 + d.phase) * 0.9;
+            const py = d.y + Math.cos(tick * 1.8 + d.phase) * 0.9;
+            const r = 1.9;
+
+            ctx.globalAlpha = hnyAlpha * 0.92;
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.arc(px, py, r * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.globalAlpha = hnyAlpha;
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(px, py, r * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
       }
 
       // 更新並繪製升空煙火彈
