@@ -3890,10 +3890,11 @@
       justify-content: center;
     }
     .theme-collection-scroll {
-      height: 318px;
-      max-height: 48vh;
-      overflow-y: auto;
-      overflow-x: hidden;
+      height: 332px;
+      max-height: 50vh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
       padding: 10px;
       border: 1.5px solid #d1d5db;
@@ -3902,12 +3903,16 @@
       margin-bottom: 12px;
     }
     .theme-collection-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
+      flex-direction: row;
       gap: 10px;
+      height: 100%;
     }
     .theme-tile-card {
-      width: 100%;
+      flex: 0 0 calc((100% - 10px) / 2);
+      min-width: 0;
+      height: 100%;
+      scroll-snap-align: start;
       padding: 8px;
       border-radius: 14px;
       border: 2px solid #e5e7eb;
@@ -3928,7 +3933,8 @@
     }
     .theme-tile-thumb {
       width: 100%;
-      height: 104px;
+      flex: 1;
+      min-height: 0;
       border-radius: 10px;
       overflow: hidden;
       position: relative;

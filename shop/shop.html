@@ -264,12 +264,13 @@
       padding: 14px 14px 76px;
     }
 
-    /* 主題商店四格預覽捲動視窗 */
+    /* 主題商店雙直式橫向捲動視窗 */
     .theme-shop-scroll {
       height: 404px;
       max-height: calc(100vh - 235px);
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
       padding: 10px;
       border: 1.5px solid #d1d5db;
@@ -277,11 +278,16 @@
       background: #ffffff;
     }
     .theme-shop-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
+      flex-direction: row;
       gap: 10px;
+      height: 100%;
     }
     .theme-shop-tile {
+      flex: 0 0 calc((100% - 10px) / 2);
+      min-width: 0;
+      height: 100%;
+      scroll-snap-align: start;
       background: #f9fafb;
       border-radius: 14px;
       padding: 8px;
@@ -299,7 +305,8 @@
     }
     .theme-shop-thumb {
       width: 100%;
-      height: 104px;
+      flex: 1;
+      min-height: 0;
       border-radius: 10px;
       overflow: hidden;
       position: relative;
