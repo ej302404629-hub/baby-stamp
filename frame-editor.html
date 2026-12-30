@@ -1593,8 +1593,9 @@
         el.statusText.textContent = `輸出完成（${Math.round(byteLength / 1024)} KB），上傳中...`;
         stopPlayback();
 
+        const frameScale = Math.round(Math.max(0.5, Math.min(2.5, 1 / (state.avatarScale || 1))) * 100) / 100;
         if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: "FRAME_EDITOR_RESULT", dataUrl, frameName }, "*");
+          window.parent.postMessage({ type: "FRAME_EDITOR_RESULT", dataUrl, frameName, frameScale }, "*");
         } else {
           const a = document.createElement("a");
           a.href = dataUrl;

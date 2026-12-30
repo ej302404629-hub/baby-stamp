@@ -8690,10 +8690,17 @@
 
     let frameSvgSeq = 0;
 
+    function getCustomFrameScale(lvl) {
+      const s = Number(state.dbData.customFramesMeta?.[lvl]?.frameScale);
+      return Number.isFinite(s) && s >= 0.5 && s <= 2.5 ? s : 1;
+    }
+
     function getFrameSVG(lvl) {
       const customImg = getCustomFrameImage(lvl);
       if (customImg) {
-        return `<img src="${customImg}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+        const frameScale = getCustomFrameScale(lvl);
+        const scaleStyle = frameScale !== 1 ? `transform:scale(${frameScale});transform-origin:center;` : "";
+        return `<img src="${customImg}" alt="LVL ${lvl} 外框" style="width:100%;height:100%;object-fit:contain;${scaleStyle}pointer-events:none;" />`;
       }
       const gid = `gf_${lvl}_${++frameSvgSeq}`;
       if (lvl <= 1) {
@@ -10194,8 +10201,12 @@
       } else if (data.type === "FRAME_EDITOR_RESULT" && isSafeImageDataUrl(data.dataUrl)) {
         const cb = frameEditorCallback;
         const customName = typeof data.frameName === "string" ? data.frameName.trim() : "";
+        const rawScale = Number(data.frameScale);
+        const frameScale = Number.isFinite(rawScale)
+          ? Math.round(Math.max(0.5, Math.min(2.5, rawScale)) * 100) / 100
+          : 1;
         closeFrameEditorModal();
-        if (typeof cb === "function") cb(data.dataUrl.trim(), customName || "已自訂");
+        if (typeof cb === "function") cb(data.dataUrl.trim(), customName || "已自訂", frameScale);
       } else if (typeof data.type === "string" && data.type.startsWith("SHOP_")) {
         const shopWin = document.getElementById("shop-plugin-iframe")?.contentWindow;
         if (shopWin && e.source === shopWin) {
@@ -10623,7 +10634,9 @@
       const skipCustom = Boolean(ignoreCustomLevels && ignoreCustomLevels.has(displayLvl));
       const customImg = skipCustom ? "" : getCustomFrameImage(displayLvl);
       if (customImg) {
-        return `<img src="${customImg}" alt="LVL ${displayLvl} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+        const frameScale = getCustomFrameScale(displayLvl);
+        const scaleStyle = frameScale !== 1 ? `transform:scale(${frameScale});transform-origin:center;` : "";
+        return `<img src="${customImg}" alt="LVL ${displayLvl} 外框" style="width:100%;height:100%;object-fit:contain;${scaleStyle}pointer-events:none;" />`;
       }
       const shopMap = overrideShopMap !== null ? overrideShopMap : getEffectiveKidShopFrameMap(kid);
       const shopEntry = shopMap[displayLvl];
@@ -16724,7 +16737,7 @@
       const willExceed = !isOverwrite && uploadedLevels.length >= MAX_CUSTOM_FRAMES;
 
       const launchEditor = () => {
-        openFrameEditorModal(async (dataUrl, customName) => {
+        openFrameEditorModal(async (dataUrl, customName, frameScale = 1) => {
           if (!isSubscriptionActive()) {
             openSubscriptionUpgradeModal("上傳自訂頭框", {
               onBack: typeof onUploaded === "function" ? onUploaded : openLevelFramesModal
@@ -16733,10 +16746,14 @@
           }
           try {
             const finalName = (customName && customName.trim()) || "已自訂";
+            const safeScale = Number.isFinite(Number(frameScale))
+              ? Math.round(Math.max(0.5, Math.min(2.5, Number(frameScale))) * 100) / 100
+              : 1;
             const ver = Date.now();
             const frameMeta = {
               level: targetLvl,
               name: finalName,
+              frameScale: safeScale,
               ver
             };
             const updates = {};
@@ -16995,6 +17012,8 @@
         const customImg = hasCustom ? getCustomFrameImage(i) : "";
         const name = escapeHTML(getKidFrameDisplayName(kid, i, { overrideShopMap: previewShopMap, ignoreCustomLevels, exactLevel: true }));
 
+        const customScale = hasCustom ? getCustomFrameScale(i) : 1;
+        const customScaleStyle = customScale !== 1 ? `transform:scale(${customScale});transform-origin:center;` : "";
         let frameThumbHTML = "";
         if (hasCustom && isGifDataUrl(customImg)) {
           const targetLvl = i;
@@ -17010,12 +17029,12 @@
           });
           const frameThumbFailed = staticGifThumbCache.get(getStaticThumbKey(customImg.trim(), 120)) === STATIC_GIF_THUMB_ERR;
           frameThumbHTML = cachedFrameThumb
-            ? `<img class="overview-frame-thumb" data-frame-lvl="${i}" src="${cachedFrameThumb}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`
+            ? `<img class="overview-frame-thumb" data-frame-lvl="${i}" src="${cachedFrameThumb}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;${customScaleStyle}pointer-events:none;" />`
             : (frameThumbFailed
                 ? getFrameSVG(i)
-                : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;" />`);
+                : `<img class="overview-frame-thumb" data-frame-lvl="${i}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;${customScaleStyle}pointer-events:none;opacity:0;" />`);
         } else if (hasCustom) {
-          frameThumbHTML = `<img src="${customImg}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;pointer-events:none;" />`;
+          frameThumbHTML = `<img src="${customImg}" alt="LVL ${i} 外框" style="width:100%;height:100%;object-fit:contain;${customScaleStyle}pointer-events:none;" />`;
         } else if (shopEntry) {
           frameThumbHTML = renderShopFrameEntryHTML(shopEntry, { useThumbSheet: true }) || getFrameSVG(i);
         } else {
