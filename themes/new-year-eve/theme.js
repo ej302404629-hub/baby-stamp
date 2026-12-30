@@ -10,6 +10,7 @@
   // 互動演出狀態
   let isShowRunning = false;
   let isRealCountdownMode = false;
+  let isFinalMinuteHidden = false;
   let realClockInterval = null;
   let lastTriggeredYear = null;
   let showTimers = [];
@@ -733,7 +734,7 @@
       earlyBtn.offsetWidth > 0 &&
       earlyBtn.offsetHeight > 0;
     cdBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
-    cdBtn.classList.toggle("is-hidden-realtime", isRealCountdownMode);
+    cdBtn.classList.toggle("is-hidden-realtime", isRealCountdownMode || isFinalMinuteHidden);
     if (simBtn) {
       simBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
       simBtn.disabled = isRealCountdownMode;
@@ -809,10 +810,16 @@
     if (!isThemeActive() || document.body.classList.contains("midnight-lock")) return;
     const now = new Date();
     const isDec31 = now.getMonth() === 11 && now.getDate() === 31;
-    const isFinal30s = now.getHours() === 23 && now.getMinutes() === 59 && now.getSeconds() >= 30;
+    const isFinalMinute = isDec31 && now.getHours() === 23 && now.getMinutes() === 59;
+    const isDeployTime = isFinalMinute && now.getSeconds() >= 27;
     const yearKey = now.getFullYear();
 
-    if (isDec31 && isFinal30s && lastTriggeredYear !== yearKey) {
+    if (isFinalMinuteHidden !== isFinalMinute) {
+      isFinalMinuteHidden = isFinalMinute;
+      syncCountdownButtonOffset();
+    }
+
+    if (isDeployTime && lastTriggeredYear !== yearKey) {
       lastTriggeredYear = yearKey;
       triggerRealtimeCountdown30(false);
     }
@@ -913,14 +920,26 @@
     const startX = centerX - gridW * 0.5 + cell * 0.5;
     const startY = centerY - gridH * 0.5 + cell * 0.5;
 
+    const DEPLOY_MS = 3000;
+    const showStartTime = performance.now();
+
     const matrixDrones = [];
     for (let r = 0; r < totalRows; r++) {
       for (let c = 0; c < totalCols; c++) {
+        const tx = startX + c * cell;
+        const ty = startY + r * cell;
+        const sx = tx + (Math.random() - 0.5) * 44;
+        const sy = viewH + 24 + Math.random() * 60;
         matrixDrones.push({
           row: r,
           col: c,
-          x: startX + c * cell,
-          y: startY + r * cell,
+          x: sx,
+          y: sy,
+          sx,
+          sy,
+          tx,
+          ty,
+          deployDelay: Math.random() * 650,
           lit: false,
           alpha: 0,
           phase: Math.random() * Math.PI * 2,
@@ -933,9 +952,18 @@
     const ringRadius = Math.max(gridW, gridH) * 0.62 + 16;
     const ringDrones = Array.from({ length: RING_COUNT }, (_, i) => {
       const angle = (Math.PI * 2 * i) / RING_COUNT - Math.PI / 2;
+      const tx = centerX + Math.cos(angle) * ringRadius;
+      const ty = centerY + Math.sin(angle) * ringRadius;
+      const sx = tx + (Math.random() - 0.5) * 52;
+      const sy = viewH + 24 + Math.random() * 60;
       return {
-        x: centerX + Math.cos(angle) * ringRadius,
-        y: centerY + Math.sin(angle) * ringRadius,
+        x: sx,
+        y: sy,
+        sx,
+        sy,
+        tx,
+        ty,
+        deployDelay: Math.random() * 550,
         lit: true,
         alpha: 0.75,
         phase: Math.random() * Math.PI * 2,
@@ -947,7 +975,7 @@
     const rockets = [];
     const particles = [];
 
-    let phase = "countdown"; // "countdown" | "fireworks" | "fadeout"
+    let phase = "deploy"; // "deploy" | "countdown" | "fireworks" | "fadeout"
     let flashAlpha = 0;
 
     function assignDroneFormation(numStr) {
@@ -1054,9 +1082,21 @@
       });
     }
 
-    // 排程倒數（10秒模擬 或 30秒實時）
+    // 先執行 3 秒無人機部署升空，就定位後才開始倒數
+    if (btnLabel && !isRealtime) btnLabel.textContent = "無人機升空";
+    const deployEndTimer = setTimeout(() => {
+      if (!isShowRunning) return;
+      phase = "countdown";
+      [...matrixDrones, ...ringDrones].forEach((d) => {
+        d.x = d.tx;
+        d.y = d.ty;
+      });
+    }, DEPLOY_MS);
+    showTimers.push(deployEndTimer);
+
+    // 排程倒數（部署完成後啟動：10秒模擬 或 30秒實時）
     for (let sec = durationSec; sec >= 1; sec--) {
-      const elapsed = (durationSec - sec) * 1000;
+      const elapsed = DEPLOY_MS + (durationSec - sec) * 1000;
       const t = setTimeout(() => {
         if (!isShowRunning) return;
         assignDroneFormation(String(sec));
@@ -1119,7 +1159,7 @@
         showTimers.push(cleanupTimer);
       }, 10000);
       showTimers.push(fwEndTimer);
-    }, durationSec * 1000);
+    }, DEPLOY_MS + durationSec * 1000);
     showTimers.push(fwStartTimer);
 
     // 主動畫迴圈
@@ -1138,9 +1178,9 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      if (phase === "countdown") {
+      if (phase === "deploy" || phase === "countdown") {
         ctx.clearRect(0, 0, viewW, viewH);
-        // 半透明黑色背景蓋住 Header 與上方雜訊，凸顯無人機倒數
+        // 半透明黑色背景蓋住 Header 與上方雜訊，凸顯無人機升空與倒數
         const skyShade = ctx.createLinearGradient(0, 0, 0, viewH * 0.72);
         skyShade.addColorStop(0, "rgba(4, 7, 20, 0.82)");
         skyShade.addColorStop(0.58, "rgba(4, 7, 20, 0.62)");
@@ -1162,8 +1202,38 @@
         flashAlpha *= 0.88;
       }
 
-      // 繪製固定位子微微飄動、輪到才亮燈的無人機群與正圓外圈
-      if (phase === "countdown") {
+      // 繪製從地面升空就定位，以及固定位子微微飄動、輪到才亮燈的無人機群與正圓外圈
+      if (phase === "deploy") {
+        const elapsedDeploy = performance.now() - showStartTime;
+        const drawDeployDrone = (d, r) => {
+          const flightDur = DEPLOY_MS - d.deployDelay;
+          const rawP = Math.max(0, Math.min(1, (elapsedDeploy - d.deployDelay) / Math.max(400, flightDur)));
+          const eased = 1 - Math.pow(1 - rawP, 3);
+          const px = d.sx + (d.tx - d.sx) * eased + Math.sin(tick * 1.4 + d.phase) * 1.5;
+          const py = d.sy + (d.ty - d.sy) * eased + Math.cos(tick * 1.8 + d.phase) * 1.5;
+          const alpha = Math.min(0.95, rawP * 2.2);
+          if (alpha <= 0.02) return;
+
+          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
+          glow.addColorStop(0, "#ffffff");
+          glow.addColorStop(0.42, d.color);
+          glow.addColorStop(1, "rgba(255, 209, 102, 0)");
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(px, py, r * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(px, py, r * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        matrixDrones.forEach((d) => drawDeployDrone(d, 2.2));
+        ringDrones.forEach((d) => drawDeployDrone(d, 2.3));
+      } else if (phase === "countdown") {
         const drawHoverDrone = (d, r, litAlpha) => {
           const targetAlpha = d.lit ? litAlpha : 0;
           d.alpha += (targetAlpha - d.alpha) * 0.28;
