@@ -9,6 +9,9 @@
 
   // 互動演出狀態
   let isShowRunning = false;
+  let isRealCountdownMode = false;
+  let realClockInterval = null;
+  let lastTriggeredYear = null;
   let showTimers = [];
   let showRafId = null;
   let explodedTasks = [];
@@ -215,6 +218,37 @@
       }
       html[data-theme="${THEME_ID}"] #nye-countdown-btn.is-lifted {
         bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      }
+      html[data-theme="${THEME_ID}"] #nye-countdown-btn.is-hidden-realtime {
+        display: none !important;
+      }
+      #nye-sim30-btn {
+        display: none;
+        position: fixed;
+        left: 14px;
+        bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+        z-index: 48;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(56, 189, 248, 0.72);
+        background: linear-gradient(135deg, rgba(14, 34, 68, 0.92), rgba(26, 22, 66, 0.92));
+        color: #bae6fd;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        box-shadow: 0 6px 18px rgba(4, 7, 22, 0.55), 0 0 12px rgba(56, 189, 248, 0.25);
+        backdrop-filter: blur(10px);
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      html[data-theme="${THEME_ID}"] body.main-page-active #nye-sim30-btn.is-visible {
+        display: inline-flex;
+      }
+      html[data-theme="${THEME_ID}"] #nye-sim30-btn:disabled {
+        opacity: 0.65;
+        cursor: default;
       }
       html[data-theme="${THEME_ID}"] #nye-countdown-btn:hover:not(:disabled) {
         transform: translateY(-2px) scale(1.03);
@@ -462,53 +496,118 @@
 
       <svg class="nye-city-svg" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
         <defs>
+          <linearGradient id="nyeStreetGlow" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#ffbe55" stop-opacity="0.58"/>
+            <stop offset="26%" stop-color="#ff9f1c" stop-opacity="0.22"/>
+            <stop offset="62%" stop-color="#ff9f1c" stop-opacity="0.04"/>
+            <stop offset="100%" stop-color="#040714" stop-opacity="0"/>
+          </linearGradient>
           <linearGradient id="nyeCityBack" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#17204a"/>
-            <stop offset="100%" stop-color="#090e26"/>
+            <stop offset="0%" stop-color="#19224d"/>
+            <stop offset="100%" stop-color="#0d1330"/>
+          </linearGradient>
+          <linearGradient id="nyeCityMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#11183a"/>
+            <stop offset="100%" stop-color="#080c20"/>
           </linearGradient>
           <linearGradient id="nyeCityFront" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0b1029"/>
+            <stop offset="0%" stop-color="#090e24"/>
             <stop offset="100%" stop-color="#030510"/>
           </linearGradient>
         </defs>
 
-        <!-- 遠景城市剪影 -->
-        <path fill="url(#nyeCityBack)" opacity="0.88" d="
-          M0,320 L0,210 L42,210 L42,175 L88,175 L88,205 L120,205 L120,148 L172,148 L172,195
-          L210,195 L210,130 L264,130 L264,185 L312,185 L312,160 L370,160 L370,202
-          L415,202 L415,120 L468,120 L468,178 L520,178 L520,142 L575,142 L575,190
-          L635,190 L635,112 L688,112 L688,172 L750,172 L750,138 L810,138 L810,188
-          L865,188 L865,125 L924,125 L924,174 L980,174 L980,152 L1045,152 L1045,196
-          L1095,196 L1095,118 L1158,118 L1158,180 L1215,180 L1215,146 L1278,146 L1278,192
-          L1330,192 L1330,162 L1392,162 L1392,208 L1440,208 L1440,320 Z
+        <!-- 街道由下泛上來的暖黃光 -->
+        <rect x="0" y="130" width="1440" height="190" fill="url(#nyeStreetGlow)"/>
+
+        <!-- 超遠景密集小樓 -->
+        <path fill="url(#nyeCityBack)" opacity="0.82" d="
+          M0,320 L0,256 L20,256 L20,242 L38,242 L38,260 L54,260 L54,230 L74,230 L74,252
+          L92,252 L92,238 L112,238 L112,258 L128,258 L128,224 L150,224 L150,250
+          L168,250 L168,236 L190,236 L190,254 L212,254 L212,220 L236,220 L236,248
+          L256,248 L256,232 L278,232 L278,256 L298,256 L298,226 L322,226 L322,246
+          L344,246 L344,234 L366,234 L366,254 L388,254 L388,218 L412,218 L412,244
+          L434,244 L434,228 L458,228 L458,252 L480,252 L480,222 L506,222 L506,248
+          L528,248 L528,236 L552,236 L552,256 L576,256 L576,220 L602,220 L602,246
+          L624,246 L624,230 L648,230 L648,250 L674,250 L674,218 L700,218 L700,244
+          L724,244 L724,226 L750,226 L750,248 L774,248 L774,216 L802,216 L802,244
+          L826,244 L826,232 L852,232 L852,252 L878,252 L878,222 L904,222 L904,246
+          L928,246 L928,234 L954,234 L954,254 L978,254 L978,220 L1006,220 L1006,246
+          L1030,246 L1030,228 L1056,228 L1056,252 L1082,252 L1082,224 L1110,224 L1110,248
+          L1136,248 L1136,236 L1162,236 L1162,256 L1188,256 L1188,222 L1214,222 L1214,246
+          L1240,246 L1240,232 L1268,232 L1268,254 L1294,254 L1294,226 L1322,226 L1322,248
+          L1348,248 L1348,238 L1376,238 L1376,256 L1404,256 L1404,234 L1440,234 L1440,320 Z
         "/>
 
-        <!-- 前景城市剪影（含跨年地標塔） -->
+        <!-- 中景錯落住宅與商辦 -->
+        <path fill="url(#nyeCityMid)" opacity="0.94" d="
+          M0,320 L0,270 L18,270 L18,252 L34,252 L34,268 L52,268 L52,242 L70,242 L70,264
+          L88,264 L88,248 L108,248 L108,272 L126,272 L126,238 L148,238 L148,266
+          L166,266 L166,246 L186,246 L186,262 L208,262 L208,234 L228,234 L228,264
+          L248,264 L248,244 L268,244 L268,270 L288,270 L288,240 L312,240 L312,260
+          L332,260 L332,248 L354,248 L354,268 L374,268 L374,232 L398,232 L398,262
+          L418,262 L418,244 L440,244 L440,266 L462,266 L462,236 L486,236 L486,260
+          L508,260 L508,246 L530,246 L530,270 L552,270 L552,238 L578,238 L578,262
+          L600,262 L600,244 L622,244 L622,266 L646,266 L646,234 L670,234 L670,260
+          L692,260 L692,246 L712,246 L712,264 L764,264 L764,242 L788,242 L788,262
+          L810,262 L810,236 L834,236 L834,264 L858,264 L858,248 L880,248 L880,270
+          L904,270 L904,238 L928,238 L928,262 L950,262 L950,244 L974,244 L974,268
+          L998,268 L998,234 L1022,234 L1022,260 L1046,260 L1046,246 L1070,246 L1070,268
+          L1094,268 L1094,238 L1118,238 L1118,262 L1142,262 L1142,248 L1166,248 L1166,270
+          L1190,270 L1190,236 L1216,236 L1216,262 L1240,262 L1240,246 L1264,246 L1264,266
+          L1288,266 L1288,240 L1314,240 L1314,264 L1338,264 L1338,250 L1362,250 L1362,272
+          L1388,272 L1388,244 L1414,244 L1414,266 L1440,266 L1440,320 Z
+        "/>
+
+        <!-- 前景低矮密集街區＋細緻地標塔 -->
         <path fill="url(#nyeCityFront)" d="
-          M0,320 L0,240 L55,240 L55,198 L108,198 L108,236 L154,236 L154,176 L218,176 L218,225
-          L268,225 L268,186 L332,186 L332,232 L386,232 L386,162 L444,162 L444,218
-          L505,218 L505,190 L562,190 L562,226 L628,226 L628,175 L676,175 L676,214
-          L708,214 L708,162 L714,162 L714,132 L720,132 L720,98 L726,98 L726,64 L732,64
-          L736,24 L740,64 L746,64 L746,98 L752,98 L752,132 L758,132 L758,162 L764,162
-          L764,214 L816,214 L816,172 L878,172 L878,224 L938,224 L938,188 L1002,188 L1002,230
-          L1060,230 L1060,166 L1128,166 L1128,220 L1188,220 L1188,184 L1256,184 L1256,228
-          L1316,228 L1316,194 L1384,194 L1384,238 L1440,238 L1440,320 Z
+          M0,320 L0,284 L22,284 L22,268 L44,268 L44,282 L64,282 L64,262 L88,262 L88,280
+          L110,280 L110,270 L132,270 L132,286 L154,286 L154,264 L178,264 L178,282
+          L202,282 L202,272 L224,272 L224,286 L248,286 L248,260 L274,260 L274,280
+          L298,280 L298,268 L322,268 L322,284 L348,284 L348,262 L374,262 L374,280
+          L400,280 L400,270 L424,270 L424,286 L450,286 L450,264 L476,264 L476,282
+          L502,282 L502,268 L528,268 L528,284 L554,284 L554,262 L580,262 L580,280
+          L608,280 L608,270 L634,270 L634,286 L662,286 L662,266 L690,266 L690,282
+          L722,282 L722,246 L726,246 L726,222 L730,222 L730,196 L734,196 L734,174 L738,142
+          L742,174 L746,174 L746,196 L750,196 L750,222 L754,222 L754,246 L758,246 L758,282
+          L786,282 L786,264 L814,264 L814,284 L842,284 L842,268 L870,268 L870,282
+          L898,282 L898,260 L926,260 L926,280 L954,280 L954,270 L982,270 L982,286
+          L1010,286 L1010,264 L1038,264 L1038,282 L1066,282 L1066,268 L1094,268 L1094,284
+          L1122,284 L1122,262 L1150,262 L1150,280 L1178,280 L1178,270 L1206,270 L1206,286
+          L1234,286 L1234,264 L1264,264 L1264,282 L1292,282 L1292,268 L1320,268 L1320,284
+          L1350,284 L1350,264 L1380,264 L1380,282 L1410,282 L1410,270 L1440,270 L1440,320 Z
         "/>
 
-        <!-- 城市點點燈火 -->
-        <g fill="#ffd166" opacity="0.65">
-          <rect x="68" y="212" width="5" height="6"/><rect x="82" y="212" width="5" height="6"/>
-          <rect x="170" y="192" width="6" height="7"/><rect x="188" y="206" width="6" height="7"/>
-          <rect x="284" y="202" width="5" height="6"/><rect x="304" y="218" width="5" height="6"/>
-          <rect x="402" y="180" width="6" height="7"/><rect x="422" y="196" width="6" height="7"/>
-          <rect x="520" y="205" width="5" height="6"/><rect x="642" y="192" width="5" height="6"/>
-          <rect x="731" y="78" width="10" height="4" fill="#38bdf8"/>
-          <rect x="726" y="110" width="20" height="4" fill="#ffd166"/>
-          <rect x="721" y="144" width="30" height="4" fill="#ff4d8d"/>
-          <rect x="832" y="188" width="6" height="7"/><rect x="850" y="204" width="6" height="7"/>
-          <rect x="954" y="204" width="5" height="6"/><rect x="1078" y="182" width="6" height="7"/>
-          <rect x="1100" y="200" width="6" height="7"/><rect x="1206" y="200" width="5" height="6"/>
-          <rect x="1334" y="210" width="6" height="7"/><rect x="1352" y="224" width="6" height="7"/>
+        <!-- 底部街道暖黃光暈 -->
+        <rect x="0" y="294" width="1440" height="26" fill="url(#nyeStreetGlow)" opacity="0.9"/>
+
+        <!-- 密集細小窗燈 -->
+        <g fill="#ffd166" opacity="0.72">
+          <rect x="28" y="274" width="3" height="3"/><rect x="36" y="274" width="3" height="3"/>
+          <rect x="70" y="268" width="3" height="3"/><rect x="78" y="276" width="3" height="3"/>
+          <rect x="134" y="246" width="3" height="3"/><rect x="140" y="254" width="3" height="3"/>
+          <rect x="160" y="270" width="3" height="3"/><rect x="168" y="276" width="3" height="3"/>
+          <rect x="216" y="242" width="3" height="3"/><rect x="222" y="250" width="3" height="3"/>
+          <rect x="256" y="266" width="3" height="3"/><rect x="264" y="274" width="3" height="3"/>
+          <rect x="296" y="248" width="3" height="3"/><rect x="304" y="254" width="3" height="3"/>
+          <rect x="356" y="268" width="3" height="3"/><rect x="364" y="276" width="3" height="3"/>
+          <rect x="382" y="240" width="3" height="3"/><rect x="390" y="248" width="3" height="3"/>
+          <rect x="458" y="270" width="3" height="3"/><rect x="466" y="278" width="3" height="3"/>
+          <rect x="470" y="244" width="3" height="3"/><rect x="478" y="252" width="3" height="3"/>
+          <rect x="562" y="268" width="3" height="3"/><rect x="570" y="276" width="3" height="3"/>
+          <rect x="586" y="252" width="3" height="3"/><rect x="654" y="242" width="3" height="3"/>
+          <rect x="733" y="182" width="10" height="3" fill="#38bdf8"/>
+          <rect x="730" y="206" width="16" height="3" fill="#ffd166"/>
+          <rect x="726" y="232" width="24" height="3" fill="#ff4d8d"/>
+          <rect x="794" y="270" width="3" height="3"/><rect x="802" y="278" width="3" height="3"/>
+          <rect x="818" y="244" width="3" height="3"/><rect x="826" y="252" width="3" height="3"/>
+          <rect x="906" y="266" width="3" height="3"/><rect x="914" y="274" width="3" height="3"/>
+          <rect x="960" y="252" width="3" height="3"/><rect x="1006" y="242" width="3" height="3"/>
+          <rect x="1018" y="270" width="3" height="3"/><rect x="1026" y="278" width="3" height="3"/>
+          <rect x="1102" y="246" width="3" height="3"/><rect x="1130" y="268" width="3" height="3"/>
+          <rect x="1138" y="276" width="3" height="3"/><rect x="1198" y="244" width="3" height="3"/>
+          <rect x="1244" y="270" width="3" height="3"/><rect x="1252" y="278" width="3" height="3"/>
+          <rect x="1296" y="248" width="3" height="3"/><rect x="1358" y="270" width="3" height="3"/>
+          <rect x="1366" y="278" width="3" height="3"/><rect x="1400" y="252" width="3" height="3"/>
         </g>
       </svg>
     `;
@@ -565,8 +664,15 @@
   }
 
   /* ==================== 3. 左下角倒數按鈕與無人機＋煙火秀 ==================== */
+  function isInSandboxSimulation() {
+    const earlyBtn = document.getElementById("btn-early-frame");
+    if (!earlyBtn) return false;
+    return earlyBtn.classList.contains("is-sim-exit");
+  }
+
   function syncCountdownButtonOffset() {
     const cdBtn = document.getElementById("nye-countdown-btn");
+    const simBtn = document.getElementById("nye-sim30-btn");
     const earlyBtn = document.getElementById("btn-early-frame");
     if (!cdBtn) return;
     const earlyVisible =
@@ -575,6 +681,12 @@
       earlyBtn.offsetWidth > 0 &&
       earlyBtn.offsetHeight > 0;
     cdBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
+    cdBtn.classList.toggle("is-hidden-realtime", isRealCountdownMode);
+    if (simBtn) {
+      const showSim = isThemeActive() && isInSandboxSimulation();
+      simBtn.classList.toggle("is-visible", showSim);
+      simBtn.disabled = isRealCountdownMode;
+    }
   }
 
   function mountCountdownUI() {
@@ -592,10 +704,23 @@
       btn.setAttribute("aria-label", "啟動跨年無人機倒數與煙火秀");
       btn.innerHTML = `<span class="nye-btn-dot" aria-hidden="true"></span><span class="nye-btn-label">跨年倒數</span>`;
       btn.addEventListener("click", () => {
-        if (!isThemeActive() || isShowRunning) return;
-        startNewYearShow();
+        if (!isThemeActive() || isShowRunning || isRealCountdownMode) return;
+        startNewYearShow(10, false);
       });
       document.body.appendChild(btn);
+    }
+
+    if (!document.getElementById("nye-sim30-btn")) {
+      const simBtn = document.createElement("button");
+      simBtn.id = "nye-sim30-btn";
+      simBtn.type = "button";
+      simBtn.setAttribute("aria-label", "模擬實際跨年倒數三十秒");
+      simBtn.textContent = "模擬倒數30s";
+      simBtn.addEventListener("click", () => {
+        if (!isThemeActive()) return;
+        triggerRealtimeCountdown30(true);
+      });
+      document.body.appendChild(simBtn);
     }
     syncCountdownButtonOffset();
   }
@@ -620,6 +745,28 @@
     explodedTasks = [];
   }
 
+  function triggerRealtimeCountdown30(isSimulated = false) {
+    if (isShowRunning) {
+      stopNewYearShow(true);
+    }
+    isRealCountdownMode = true;
+    syncCountdownButtonOffset();
+    startNewYearShow(30, true, isSimulated);
+  }
+
+  function checkRealNewYearClock() {
+    if (!isThemeActive() || document.body.classList.contains("midnight-lock")) return;
+    const now = new Date();
+    const isDec31 = now.getMonth() === 11 && now.getDate() === 31;
+    const isFinal30s = now.getHours() === 23 && now.getMinutes() === 59 && now.getSeconds() >= 30;
+    const yearKey = now.getFullYear();
+
+    if (isDec31 && isFinal30s && lastTriggeredYear !== yearKey) {
+      lastTriggeredYear = yearKey;
+      triggerRealtimeCountdown30(false);
+    }
+  }
+
   function stopNewYearShow(instantRestore = true) {
     clearShowTimers();
     if (showRafId) {
@@ -627,6 +774,7 @@
       showRafId = null;
     }
     isShowRunning = false;
+    isRealCountdownMode = false;
     restoreExplodedTasks(instantRestore);
 
     const canvas = document.getElementById("nye-fx-canvas");
@@ -643,6 +791,7 @@
       const label = btn.querySelector(".nye-btn-label");
       if (label) label.textContent = "跨年倒數";
     }
+    syncCountdownButtonOffset();
   }
 
   function getDigitTargets(text, viewW, viewH) {
@@ -676,7 +825,7 @@
     return pts;
   }
 
-  function startNewYearShow() {
+  function startNewYearShow(durationSec = 10, isRealtime = false) {
     const canvas = document.getElementById("nye-fx-canvas");
     const btn = document.getElementById("nye-countdown-btn");
     if (!canvas || !btn) return;
@@ -685,8 +834,10 @@
     clearShowTimers();
     explodedTasks = [];
 
-    btn.disabled = true;
-    btn.classList.add("is-running");
+    if (!isRealtime) {
+      btn.disabled = true;
+      btn.classList.add("is-running");
+    }
     const btnLabel = btn.querySelector(".nye-btn-label");
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -697,18 +848,49 @@
     canvas.classList.add("is-active");
     const ctx = canvas.getContext("2d");
 
-    const DRONE_COUNT = 56;
-    const droneColors = ["#ffd166", "#fff3c4", "#38bdf8", "#ff6b9d"];
-    const drones = Array.from({ length: DRONE_COUNT }, (_, i) => ({
-      x: viewW * 0.5 + (Math.random() - 0.5) * viewW * 0.6,
-      y: viewH * 0.08 + Math.random() * 40,
-      tx: viewW * 0.5,
-      ty: viewH * 0.22,
-      phase: Math.random() * Math.PI * 2,
-      color: droneColors[i % droneColors.length],
-      alpha: 0,
-      active: true
-    }));
+    // 固定 2 組 5x7 數字點陣無人機矩陣（共 70 架）＋ 正圓外圈 24 架無人機
+    const colsPerChar = 5;
+    const gapCols = 1;
+    const totalCols = 2 * colsPerChar + gapCols;
+    const totalRows = 7;
+    const maxW = Math.min(viewW * 0.56, 280);
+    const cell = Math.max(12, Math.min(22, maxW / totalCols));
+    const gridW = totalCols * cell;
+    const gridH = totalRows * cell;
+    const centerX = viewW * 0.5;
+    const centerY = Math.max(135, viewH * 0.24);
+    const startX = centerX - gridW * 0.5 + cell * 0.5;
+    const startY = centerY - gridH * 0.5 + cell * 0.5;
+
+    const matrixDrones = [];
+    for (let r = 0; r < totalRows; r++) {
+      for (let c = 0; c < totalCols; c++) {
+        matrixDrones.push({
+          row: r,
+          col: c,
+          x: startX + c * cell,
+          y: startY + r * cell,
+          lit: false,
+          alpha: 0,
+          phase: Math.random() * Math.PI * 2,
+          color: (r + c) % 3 === 0 ? "#fff3c4" : "#ffd166"
+        });
+      }
+    }
+
+    const RING_COUNT = 24;
+    const ringRadius = Math.max(gridW, gridH) * 0.62 + 16;
+    const ringDrones = Array.from({ length: RING_COUNT }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / RING_COUNT - Math.PI / 2;
+      return {
+        x: centerX + Math.cos(angle) * ringRadius,
+        y: centerY + Math.sin(angle) * ringRadius,
+        lit: true,
+        alpha: 0.75,
+        phase: Math.random() * Math.PI * 2,
+        color: i % 2 === 0 ? "#38bdf8" : "#ff6b9d"
+      };
+    });
 
     const fireworkPalette = ["#ffd166", "#ff4d8d", "#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#ffffff"];
     const rockets = [];
@@ -718,27 +900,31 @@
     let flashAlpha = 0;
 
     function assignDroneFormation(numStr) {
-      const targets = getDigitTargets(numStr, viewW, viewH);
-      const centerX = viewW * 0.5;
-      const centerY = Math.max(90, viewH * 0.16) + 72;
-      const ringRx = Math.min(viewW * 0.36, 200);
-      const ringRy = 86;
+      const padded = String(numStr).padStart(2, "0").slice(-2);
+      const leftGrid = DIGIT_MAP[padded[0]];
+      const rightGrid = DIGIT_MAP[padded[1]];
+      const isSingle = Number(numStr) < 10;
 
-      drones.forEach((d, idx) => {
-        if (idx < targets.length) {
-          d.tx = targets[idx].x;
-          d.ty = targets[idx].y;
-          d.color = idx % 3 === 0 ? "#fff3c4" : "#ffd166";
-          d.isDigit = true;
-        } else {
-          // 剩餘無人機排成外圍星光光環
-          const extraCount = Math.max(1, DRONE_COUNT - targets.length);
-          const angle = ((idx - targets.length) / extraCount) * Math.PI * 2;
-          d.tx = centerX + Math.cos(angle) * ringRx;
-          d.ty = centerY + Math.sin(angle) * ringRy;
-          d.color = idx % 2 === 0 ? "#38bdf8" : "#ff6b9d";
-          d.isDigit = false;
+      matrixDrones.forEach((d) => {
+        let on = false;
+        if (isSingle) {
+          // 個位數置中顯示（col 3..7）
+          const centeredCol = d.col - 3;
+          if (centeredCol >= 0 && centeredCol < 5 && rightGrid) {
+            on = rightGrid[d.row][centeredCol] === "1";
+          }
+        } else if (d.col < 5 && leftGrid) {
+          on = leftGrid[d.row][d.col] === "1";
+        } else if (d.col >= 6 && d.col < 11 && rightGrid) {
+          on = rightGrid[d.row][d.col - 6] === "1";
         }
+        d.lit = on;
+      });
+
+      const currentSec = Math.max(0, Number(numStr));
+      const litRing = Math.ceil((currentSec / Math.max(1, durationSec)) * RING_COUNT);
+      ringDrones.forEach((d, idx) => {
+        d.lit = idx < litRing;
       });
     }
 
@@ -818,26 +1004,26 @@
       });
     }
 
-    // 排程 10 → 1 無人機倒數（每秒切一個數字）
-    for (let sec = 10; sec >= 1; sec--) {
-      const elapsed = (10 - sec) * 1000;
+    // 排程倒數（10秒模擬 或 30秒實時）
+    for (let sec = durationSec; sec >= 1; sec--) {
+      const elapsed = (durationSec - sec) * 1000;
       const t = setTimeout(() => {
         if (!isShowRunning) return;
         assignDroneFormation(String(sec));
-        if (btnLabel) btnLabel.textContent = `倒數 ${sec}`;
+        if (btnLabel && !isRealtime) btnLabel.textContent = `倒數 ${sec}`;
       }, elapsed);
       showTimers.push(t);
     }
 
-    // 第 10 秒：倒數結束，無人機散成煙火，進入 10 秒煙火秀並炸掉任務牆
+    // 倒數結束：無人機化為金粉煙火，進入 10 秒煙火秀並炸掉任務牆
     const fwStartTimer = setTimeout(() => {
       if (!isShowRunning) return;
       phase = "fireworks";
-      if (btnLabel) btnLabel.textContent = "煙火施放中";
+      if (btnLabel && !isRealtime) btnLabel.textContent = "煙火施放中";
 
-      // 無人機解散化為金粉火花
-      drones.forEach((d) => {
-        if (d.isDigit) {
+      // 亮著的矩陣無人機與圓環無人機化為火花散開
+      [...matrixDrones, ...ringDrones].forEach((d) => {
+        if (d.lit) {
           particles.push({
             x: d.x,
             y: d.y,
@@ -851,7 +1037,6 @@
             twinkle: true
           });
         }
-        d.active = false;
       });
 
       // 開場齊放煙火
@@ -884,7 +1069,7 @@
         showTimers.push(cleanupTimer);
       }, 10000);
       showTimers.push(fwEndTimer);
-    }, 10000);
+    }, durationSec * 1000);
     showTimers.push(fwStartTimer);
 
     // 主動畫迴圈
@@ -926,37 +1111,34 @@
         flashAlpha *= 0.88;
       }
 
-      // 繪製無人機群
+      // 繪製固定位子微微飄動、輪到才亮燈的無人機群與正圓外圈
       if (phase === "countdown") {
-        drones.forEach((d) => {
-          if (!d.active) return;
-          d.x += (d.tx - d.x) * 0.14;
-          d.y += (d.ty - d.y) * 0.14;
-          d.alpha = Math.min(1, d.alpha + 0.08);
+        const drawHoverDrone = (d, r, litAlpha) => {
+          const targetAlpha = d.lit ? litAlpha : 0;
+          d.alpha += (targetAlpha - d.alpha) * 0.28;
+          if (d.alpha <= 0.02) return;
 
-          const hoverX = Math.sin(tick * 1.4 + d.phase) * 1.6;
-          const hoverY = Math.cos(tick * 1.8 + d.phase) * 1.6;
-          const px = d.x + hoverX;
-          const py = d.y + hoverY;
-          const r = d.isDigit ? 3.2 : 2.0;
+          const px = d.x + Math.sin(tick * 1.4 + d.phase) * 1.5;
+          const py = d.y + Math.cos(tick * 1.8 + d.phase) * 1.5;
 
-          // LED 光暈
           const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 4.2);
           glow.addColorStop(0, d.color);
           glow.addColorStop(1, "rgba(255, 209, 102, 0)");
-          ctx.globalAlpha = d.alpha * (d.isDigit ? 0.9 : 0.55);
+          ctx.globalAlpha = d.alpha;
           ctx.fillStyle = glow;
           ctx.beginPath();
           ctx.arc(px, py, r * 4.2, 0, Math.PI * 2);
           ctx.fill();
 
-          // 無人機核心光點
           ctx.globalAlpha = d.alpha;
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(px, py, r * 0.65, 0, Math.PI * 2);
           ctx.fill();
-        });
+        };
+
+        matrixDrones.forEach((d) => drawHoverDrone(d, 3.1, 0.95));
+        ringDrones.forEach((d) => drawHoverDrone(d, 2.2, 0.78));
       }
 
       // 更新並繪製升空煙火彈
@@ -1266,6 +1448,9 @@
       }
       window.addEventListener("resize", syncCountdownButtonOffset, { passive: true });
     };
+      if (realClockInterval) clearInterval(realClockInterval);
+      realClockInterval = setInterval(checkRealNewYearClock, 500);
+      checkRealNewYearClock();
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", boot, { once: true });
