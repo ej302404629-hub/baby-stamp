@@ -312,7 +312,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getDatabase, ref, runTransaction, set } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyA4rjiN-kY3x-p8PA-nu0iFwixbgjblA7o",
@@ -460,8 +460,10 @@
       try {
         if (o.kind === "subscription") {
           const isYearly = o.planId === "yearly";
+          const isOneTime = o.billingMode === "one_time";
+          const finalBillingMode = isOneTime ? "one_time" : "auto_renew";
           const planId = isYearly ? "yearly" : "monthly";
-          const planName = o.itemName || (isYearly ? "年訂閱方案" : "月訂閱方案");
+          const planName = o.itemName || (isOneTime ? (isYearly ? "1 年 VIP（單次）" : "1 個月 VIP（單次）") : (isYearly ? "年訂閱方案" : "月訂閱方案"));
           const months = Math.max(1, Math.floor(Number(o.months) || (isYearly ? 12 : 1)));
           const monthlyCoins = Math.max(0, Math.floor(Number(o.monthlyCoins) || (isYearly ? 5 : 3)));
           const termId = `sub_${now}_${Math.random().toString(36).slice(2, 6)}`;
@@ -482,12 +484,13 @@
                 return {
                   active: true,
                   status: "active",
+                  billingMode: finalBillingMode,
                   planId: "yearly",
                   planName,
                   priceTwd: amountTwd,
                   monthlyCoins,
                   totalGrantMonths: months,
-                  autoRenew: true,
+                  autoRenew: !isOneTime,
                   startedAt: now,
                   expiresAt: newExpiresAt,
                   canceledAt: null,
@@ -516,12 +519,13 @@
             return {
               active: true,
               status: "active",
+              billingMode: finalBillingMode,
               planId,
               planName,
               priceTwd: amountTwd,
               monthlyCoins,
               totalGrantMonths: months,
-              autoRenew: true,
+              autoRenew: !isOneTime,
               startedAt: now,
               expiresAt: newExpiresAt,
               canceledAt: null,
@@ -541,6 +545,18 @@
             showCheckoutError(subTxErr || "訂閱狀態寫入失敗，請重試");
             return;
           }
+          await set(ref(db, `users/${uid}/subscriptions/${o.familyId}`), {
+            familyName: o.familyName || o.familyId,
+            billingMode: finalBillingMode,
+            planId,
+            planName,
+            status: "active",
+            autoRenew: !isOneTime,
+            expiresAt: newExpiresAt,
+            paymentProvider: "sim_gateway",
+            orderId: payState.orderNo,
+            updatedAt: now
+          });
 
           await runTransaction(ref(db, `families/${o.familyId}/shop`), (current) => {
             const shopData = (current && typeof current === "object") ? current : {};
@@ -550,7 +566,7 @@
               type: "item_buy_twd",
               uid,
               buyerName,
-              itemName: isImmediateUpgrade ? `家庭訂閱升級：${planName}` : `家庭訂閱：${planName}`,
+              itemName: isImmediateUpgrade ? `家庭訂閱升級：${planName}` : (isOneTime ? `單次 VIP：${planName}` : `家庭訂閱：${planName}`),
               coinsDelta: 0,
               amountTwd,
               paymentProvider: "sim_gateway",

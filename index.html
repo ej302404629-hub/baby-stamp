@@ -5300,6 +5300,7 @@
     const state = {
       authUser: null,
       userFamilies: {},
+      userSubscriptions: {},
       dbData: { meta: {}, members: {}, guardians: {}, kids: {}, tasks: {}, stamps: {}, redemptions: {}, rewards: {}, achievements: {}, simpleGoals: {}, customStampsMeta: {}, customFramesMeta: {}, archivedStats: {}, shop: {}, settings: { stampMode: "avatar", customStampImage: "", selectedCustomStampId: "", guardianModes: {}, lvlThreshold: 50 } },
       shopAvailable: false,
       shopPluginChecked: false,
@@ -5456,6 +5457,71 @@
         monthlyCoins: 5
       }
     };
+    const VIP_PASS_PLANS = {
+      monthly: {
+        id: "monthly",
+        sku: "bs_vip_pass_1m",
+        name: "1 個月 VIP（單次）",
+        priceTwd: 50,
+        months: 1,
+        monthlyCoins: 3,
+        billingMode: "one_time"
+      },
+      yearly: {
+        id: "yearly",
+        sku: "bs_vip_pass_1y",
+        name: "1 年 VIP（單次）",
+        priceTwd: 500,
+        months: 12,
+        monthlyCoins: 5,
+        billingMode: "one_time"
+      }
+    };
+
+    let userSubsUnsub = null;
+
+    function detachUserSubscriptionsListener() {
+      if (typeof userSubsUnsub === "function") {
+        try { userSubsUnsub(); } catch (e) {}
+      }
+      userSubsUnsub = null;
+      state.userSubscriptions = {};
+    }
+
+    function bindUserSubscriptionsListener(user) {
+      detachUserSubscriptionsListener();
+      if (!user || !user.uid) return;
+      userSubsUnsub = onValue(ref(db, `users/${user.uid}/subscriptions`), (snapshot) => {
+        const val = snapshot.val();
+        state.userSubscriptions = (val && typeof val === "object") ? val : {};
+        if (state.shopModalOpen) postShopSyncState();
+      }, () => {
+        state.userSubscriptions = {};
+      });
+    }
+
+    function getOtherAutoRenewSubFamily(now = Date.now()) {
+      const subs = state.userSubscriptions || {};
+      const entries = Object.entries(subs);
+      for (const [fid, info] of entries) {
+        if (!fid || fid === FAMILY_KEY || !info || typeof info !== "object") continue;
+        const famMeta = state.userFamilies?.[fid];
+        if (famMeta && (famMeta.hidden || famMeta.role === "archived_owner")) continue;
+        const expTs = parseSubscriptionTs(info.expiresAt);
+        const isOneTime = info.billingMode === "one_time";
+        const isAutoRenew = info.autoRenew !== false && info.status !== "canceled" && !isOneTime;
+        if (isAutoRenew && expTs > now) {
+          return {
+            familyId: fid,
+            familyName: famMeta?.name || info.familyName || fid,
+            planId: info.planId === "yearly" ? "yearly" : "monthly",
+            planName: info.planName || (info.planId === "yearly" ? SUBSCRIPTION_PLANS.yearly.name : SUBSCRIPTION_PLANS.monthly.name),
+            expiresAt: expTs
+          };
+        }
+      }
+      return null;
+    }
 
     function parseSubscriptionTs(v) {
       if (typeof v === "number" && !isNaN(v)) {
@@ -5503,6 +5569,7 @@
           active: true,
           isPaidActive: true,
           isTrial: false,
+          billingMode: "auto_renew",
           planId: "yearly",
           planName: SUBSCRIPTION_PLANS.yearly.name,
           autoRenew: true,
@@ -5519,6 +5586,7 @@
           active: false,
           isPaidActive: false,
           isTrial: false,
+          billingMode: "",
           planId: "",
           planName: "",
           autoRenew: false,
@@ -5536,7 +5604,8 @@
       const planId = sub.planId === "yearly" ? "yearly" : (sub.planId === "monthly" ? "monthly" : "");
       const planMeta = SUBSCRIPTION_PLANS[planId] || null;
       const monthlyCoins = Math.max(0, Math.floor(Number(sub.monthlyCoins) || planMeta?.monthlyCoins || 0));
-      const autoRenew = sub.autoRenew !== false && !canceledAt && sub.status !== "canceled" && sub.status !== "upgrading";
+      const billingMode = sub.billingMode === "one_time" ? "one_time" : "auto_renew";
+      const autoRenew = billingMode !== "one_time" && sub.autoRenew !== false && !canceledAt && sub.status !== "canceled" && sub.status !== "upgrading";
       const rawPending = (sub.pendingUpgrade && typeof sub.pendingUpgrade === "object") ? sub.pendingUpgrade : null;
       const pendingStartsAt = rawPending ? parseSubscriptionTs(rawPending.startsAt) : 0;
       const pendingExpiresAt = rawPending ? parseSubscriptionTs(rawPending.expiresAt) : 0;
@@ -5551,6 +5620,7 @@
           active: true,
           isPaidActive: true,
           isTrial: false,
+          billingMode: "auto_renew",
           planId: pPlanId,
           planName: rawPending.planName || pMeta.name,
           autoRenew: pAutoRenew,
@@ -5588,6 +5658,7 @@
         active,
         isPaidActive,
         isTrial: isTrialActive,
+        billingMode,
         planId,
         planName: sub.planName || planMeta?.name || (isTrialActive ? "試用方案" : ""),
         autoRenew: isPaidActive ? autoRenew : false,
@@ -5765,8 +5836,9 @@
       return 0;
     }
 
-    async function activateFamilySubscription({ planId, paymentProvider = "payment_sim", orderId = "" } = {}) {
-      const plan = SUBSCRIPTION_PLANS[planId];
+    async function activateFamilySubscription({ planId, billingMode = "", paymentProvider = "payment_sim", orderId = "" } = {}) {
+      const isOneTime = billingMode === "one_time" || Boolean(getOtherAutoRenewSubFamily());
+      const plan = (isOneTime ? VIP_PASS_PLANS : SUBSCRIPTION_PLANS)[planId];
       const myUid = getCurrentUid();
       if (!plan || !FAMILY_KEY || !ROOT_PATH || !myUid) {
         return { ok: false, error: "訂閱資料異常" };
@@ -5776,15 +5848,17 @@
       const baseEnd = (curInfo.isPaidActive && curInfo.expiresAt > now) ? curInfo.expiresAt : now;
       const newExpiresAt = addMonthsMs(baseEnd, plan.months);
       const termId = uid("sub");
+      const finalBillingMode = isOneTime ? "one_time" : "auto_renew";
       const subPayload = {
         active: true,
         status: "active",
+        billingMode: finalBillingMode,
         planId: plan.id,
         planName: plan.name,
         priceTwd: plan.priceTwd,
         monthlyCoins: plan.monthlyCoins,
         totalGrantMonths: plan.months,
-        autoRenew: true,
+        autoRenew: !isOneTime,
         startedAt: now,
         expiresAt: newExpiresAt,
         canceledAt: null,
@@ -5799,6 +5873,18 @@
       const txId = uid("tx");
       const updates = {};
       updates[`${ROOT_PATH}/meta/subscription`] = subPayload;
+      updates[`users/${myUid}/subscriptions/${FAMILY_KEY}`] = {
+        familyName: state.dbData.meta?.name || FAMILY_KEY,
+        billingMode: finalBillingMode,
+        planId: plan.id,
+        planName: plan.name,
+        status: "active",
+        autoRenew: !isOneTime,
+        expiresAt: newExpiresAt,
+        paymentProvider,
+        orderId: subPayload.orderId,
+        updatedAt: now
+      };
       updates[`${ROOT_PATH}/shop/ledger/${txId}`] = {
         id: txId,
         type: "item_buy_twd",
@@ -5842,12 +5928,24 @@
           return { ok: false };
         }
         try {
-          await update(ref(db, `${ROOT_PATH}/meta/subscription/pendingUpgrade`), {
-            autoRenew: false,
-            status: "canceled",
-            canceledAt: now,
-            updatedAt: now
-          });
+          const pendingCancelUpdates = {};
+          pendingCancelUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/autoRenew`] = false;
+          pendingCancelUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/status`] = "canceled";
+          pendingCancelUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/canceledAt`] = now;
+          pendingCancelUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/updatedAt`] = now;
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/familyName`] = state.dbData.meta?.name || FAMILY_KEY;
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planId`] = pSub.planId === "monthly" ? "monthly" : "yearly";
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planName`] = pSub.planName || SUBSCRIPTION_PLANS.yearly.name;
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = false;
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "canceled";
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/expiresAt`] = parseSubscriptionTs(pSub.expiresAt);
+          pendingCancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = now;
+          await update(ref(db), pendingCancelUpdates);
+          if (state.dbData.meta?.subscription?.pendingUpgrade) {
+            state.dbData.meta.subscription.pendingUpgrade.autoRenew = false;
+            state.dbData.meta.subscription.pendingUpgrade.status = "canceled";
+            state.dbData.meta.subscription.pendingUpgrade.canceledAt = now;
+          }
           showToast(`已取消年訂閱自動續訂，權益保留至 ${formatDateYMDFromTs(parseSubscriptionTs(pSub.expiresAt))}`);
           renderAll();
           return { ok: true };
@@ -5861,6 +5959,10 @@
         showToast("目前沒有進行中的付費訂閱");
         return { ok: false };
       }
+      if (curInfo.billingMode === "one_time") {
+        showToast("單次購買 VIP 到期後不會自動續訂，無須取消");
+        return { ok: false };
+      }
       if (!myUid || curInfo.subscriberUid !== myUid) {
         showToast("僅限該筆訂閱的訂閱帳號本人可取消訂閱");
         return { ok: false };
@@ -5870,12 +5972,19 @@
         return { ok: true };
       }
       try {
-        await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
-          autoRenew: false,
-          status: "canceled",
-          canceledAt: now,
-          updatedAt: now
-        });
+        const cancelUpdates = {};
+        cancelUpdates[`${ROOT_PATH}/meta/subscription/autoRenew`] = false;
+        cancelUpdates[`${ROOT_PATH}/meta/subscription/status`] = "canceled";
+        cancelUpdates[`${ROOT_PATH}/meta/subscription/canceledAt`] = now;
+        cancelUpdates[`${ROOT_PATH}/meta/subscription/updatedAt`] = now;
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/familyName`] = state.dbData.meta?.name || FAMILY_KEY;
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planId`] = curInfo.planId === "yearly" ? "yearly" : "monthly";
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planName`] = curInfo.planName || (curInfo.planId === "yearly" ? SUBSCRIPTION_PLANS.yearly.name : SUBSCRIPTION_PLANS.monthly.name);
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = false;
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "canceled";
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/expiresAt`] = curInfo.expiresAt;
+        cancelUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = now;
+        await update(ref(db), cancelUpdates);
         if (state.dbData.meta?.subscription) {
           state.dbData.meta.subscription.autoRenew = false;
           state.dbData.meta.subscription.status = "canceled";
@@ -5895,6 +6004,11 @@
       const myUid = getCurrentUid();
       const curInfo = getSubscriptionInfo();
       const now = Date.now();
+      const otherAutoRenew = getOtherAutoRenewSubFamily(now);
+      if (otherAutoRenew) {
+        showToast(`您的帳號已為「${otherAutoRenew.familyName || otherAutoRenew.familyId}」開啟自動續訂，無法同時恢復本家庭的自動續訂`);
+        return { ok: false };
+      }
 
       if (target === "pending" || (curInfo.isFromPendingUpgrade && state.dbData.meta?.subscription?.pendingUpgrade)) {
         const pSub = curInfo.pendingUpgrade || state.dbData.meta?.subscription?.pendingUpgrade;
@@ -5907,12 +6021,24 @@
           return { ok: false };
         }
         try {
-          await update(ref(db, `${ROOT_PATH}/meta/subscription/pendingUpgrade`), {
-            autoRenew: true,
-            status: "active",
-            canceledAt: null,
-            updatedAt: now
-          });
+          const pendingResumeUpdates = {};
+          pendingResumeUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/autoRenew`] = true;
+          pendingResumeUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/status`] = "active";
+          pendingResumeUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/canceledAt`] = null;
+          pendingResumeUpdates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/updatedAt`] = now;
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/familyName`] = state.dbData.meta?.name || FAMILY_KEY;
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planId`] = pSub.planId === "monthly" ? "monthly" : "yearly";
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planName`] = pSub.planName || SUBSCRIPTION_PLANS.yearly.name;
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = true;
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "active";
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/expiresAt`] = parseSubscriptionTs(pSub.expiresAt);
+          pendingResumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = now;
+          await update(ref(db), pendingResumeUpdates);
+          if (state.dbData.meta?.subscription?.pendingUpgrade) {
+            state.dbData.meta.subscription.pendingUpgrade.autoRenew = true;
+            state.dbData.meta.subscription.pendingUpgrade.status = "active";
+            state.dbData.meta.subscription.pendingUpgrade.canceledAt = null;
+          }
           showToast("已恢復年訂閱自動續訂！");
           renderAll();
           return { ok: true };
@@ -5926,6 +6052,10 @@
         showToast("訂閱已到期，請重新選擇方案訂閱");
         return { ok: false };
       }
+      if (curInfo.billingMode === "one_time") {
+        showToast("單次購買 VIP 無法設定自動續訂");
+        return { ok: false };
+      }
       if (!myUid || curInfo.subscriberUid !== myUid) {
         showToast("僅限該筆訂閱的訂閱帳號本人可恢復續訂");
         return { ok: false };
@@ -5935,12 +6065,19 @@
         return { ok: false };
       }
       try {
-        await update(ref(db, `${ROOT_PATH}/meta/subscription`), {
-          autoRenew: true,
-          status: "active",
-          canceledAt: null,
-          updatedAt: now
-        });
+        const resumeUpdates = {};
+        resumeUpdates[`${ROOT_PATH}/meta/subscription/autoRenew`] = true;
+        resumeUpdates[`${ROOT_PATH}/meta/subscription/status`] = "active";
+        resumeUpdates[`${ROOT_PATH}/meta/subscription/canceledAt`] = null;
+        resumeUpdates[`${ROOT_PATH}/meta/subscription/updatedAt`] = now;
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/familyName`] = state.dbData.meta?.name || FAMILY_KEY;
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planId`] = curInfo.planId === "yearly" ? "yearly" : "monthly";
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/planName`] = curInfo.planName || (curInfo.planId === "yearly" ? SUBSCRIPTION_PLANS.yearly.name : SUBSCRIPTION_PLANS.monthly.name);
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = true;
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "active";
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/expiresAt`] = curInfo.expiresAt;
+        resumeUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = now;
+        await update(ref(db), resumeUpdates);
         if (state.dbData.meta?.subscription) {
           state.dbData.meta.subscription.autoRenew = true;
           state.dbData.meta.subscription.status = "active";
@@ -10043,7 +10180,10 @@
         closeFrameEditorModal();
         if (typeof cb === "function") cb(data.dataUrl.trim(), customName || "已自訂");
       } else if (typeof data.type === "string" && data.type.startsWith("SHOP_")) {
-        handleShopPluginMessage(data);
+        const shopWin = document.getElementById("shop-plugin-iframe")?.contentWindow;
+        if (shopWin && e.source === shopWin) {
+          handleShopPluginMessage(data);
+        }
       }
     });
 
@@ -10520,6 +10660,7 @@
       return {
         type: "SHOP_SYNC_STATE",
         familyId: FAMILY_KEY,
+        familyName: state.dbData.meta?.name || FAMILY_KEY,
         uid: myUid,
         isOwner: isFamilyOwner(FAMILY_KEY),
         isAdmin: isAdminUser(),
@@ -10527,6 +10668,8 @@
         themeColor: guardian.color || "#3b82f6",
         subscription: getSubscriptionInfo(),
         subscriptionPlans: SUBSCRIPTION_PLANS,
+        vipPassPlans: VIP_PASS_PLANS,
+        otherAutoRenewSub: getOtherAutoRenewSubFamily(),
         kid: kid ? {
           id: kid.id,
           name: kid.name,
@@ -10693,12 +10836,17 @@
         return { ok: false, reason: "tx_failed" };
       }
       if (order.kind === "subscription") {
-        const plan = SUBSCRIPTION_PLANS[order.planId];
+        const isOneTime = order.billingMode === "one_time" || Boolean(getOtherAutoRenewSubFamily());
+        const plan = (isOneTime ? VIP_PASS_PLANS : SUBSCRIPTION_PLANS)[order.planId];
         if (!plan) return { ok: false, reason: "invalid_plan" };
-        if (!confirm(`【管理員模擬結帳】\n確定模擬訂閱「${plan.name}」（NT$ ${plan.priceTwd}，每月贈 ${plan.monthlyCoins} 枚金幣）嗎？`)) {
+        if (!confirm(`【管理員模擬結帳】\n確定模擬${isOneTime ? "單次購買" : "訂閱"}「${plan.name}」（NT$ ${plan.priceTwd}，每月贈 ${plan.monthlyCoins} 枚金幣）嗎？`)) {
           return { ok: false, reason: "cancelled" };
         }
-        return activateFamilySubscription({ planId: plan.id, paymentProvider: "admin_sim" });
+        return activateFamilySubscription({
+          planId: plan.id,
+          billingMode: isOneTime ? "one_time" : "auto_renew",
+          paymentProvider: "admin_sim"
+        });
       }
       return { ok: false, reason: "unknown_order" };
     }
@@ -10965,10 +11113,12 @@
         return;
       }
       if (data.type === "SHOP_SUBSCRIBE") {
-        const plan = SUBSCRIPTION_PLANS[data.planId];
+        const isOneTime = data.billingMode === "one_time" || Boolean(getOtherAutoRenewSubFamily());
+        const plan = (isOneTime ? VIP_PASS_PLANS : SUBSCRIPTION_PLANS)[data.planId];
         if (!plan) return showToast("找不到訂閱方案");
         await runShopExternalCheckout({
           kind: "subscription",
+          billingMode: isOneTime ? "one_time" : "auto_renew",
           familyId: FAMILY_KEY,
           uid: getCurrentUid(),
           planId: plan.id,
@@ -10986,6 +11136,7 @@
         if (SUBSCRIPTION_PLANS[planId]) {
           await activateFamilySubscription({
             planId,
+            billingMode: data.billingMode || "",
             paymentProvider: data.paymentProvider || "payment_sim",
             orderId: data.orderId || ""
           });
@@ -22468,6 +22619,7 @@
         detachFamilyListeners();
         detachAdminConfigListeners();
         detachShopCatalogListener();
+        detachUserSubscriptionsListener();
         resetDbData();
         state.userFamilies = {};
         FAMILY_KEY = "";
@@ -22483,6 +22635,7 @@
       }
       bindAdminConfigListeners(user);
       bindShopCatalogListener();
+      bindUserSubscriptionsListener(user);
       syncEl.textContent = "驗證家庭綁定中...";
       try {
         const userSnap = await get(ref(db, `users/${user.uid}`));

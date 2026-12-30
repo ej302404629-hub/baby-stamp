@@ -1273,8 +1273,14 @@
         monthly: { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 },
         yearly: { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
       },
+      vipPassPlans: {
+        monthly: { id: "monthly", sku: "bs_vip_pass_1m", name: "1 個月 VIP（單次）", priceTwd: 50, months: 1, monthlyCoins: 3, billingMode: "one_time" },
+        yearly: { id: "yearly", sku: "bs_vip_pass_1y", name: "1 年 VIP（單次）", priceTwd: 500, months: 12, monthlyCoins: 5, billingMode: "one_time" }
+      },
+      otherAutoRenewSub: null,
       uid: "",
       familyId: "",
+      familyName: "",
       pendingPayOrder: null,
       shareCoins: true,
       myBalance: 0,
@@ -1797,10 +1803,18 @@
 
     function renderSubscriptionTab() {
       const sub = shopState.subscription || {};
-      const plans = shopState.subscriptionPlans || {
-        monthly: { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 },
-        yearly: { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
-      };
+      const otherAutoRenew = shopState.otherAutoRenewSub || null;
+      const isOneTimeMode = Boolean(otherAutoRenew);
+      const isCurrentOneTime = sub.billingMode === "one_time";
+      const plans = isOneTimeMode
+        ? (shopState.vipPassPlans || {
+            monthly: { id: "monthly", sku: "bs_vip_pass_1m", name: "1 個月 VIP（單次）", priceTwd: 50, months: 1, monthlyCoins: 3, billingMode: "one_time" },
+            yearly: { id: "yearly", sku: "bs_vip_pass_1y", name: "1 年 VIP（單次）", priceTwd: 500, months: 12, monthlyCoins: 5, billingMode: "one_time" }
+          })
+        : (shopState.subscriptionPlans || {
+            monthly: { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 },
+            yearly: { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
+          });
       const isActive = Boolean(sub.active || shopState.isSubscribed);
       const expText = sub.expiresAt ? formatSubDate(sub.expiresAt) : "-";
       const pendingUpg = sub.pendingUpgrade || null;
@@ -1810,7 +1824,7 @@
       const statusBadge = isActive
         ? (pendingUpg
             ? `<span class="status-tag promo">已排程升級年訂</span>`
-            : `<span class="status-tag owned">${sub.autoRenew ? "訂閱中・自動續訂" : "已取消續訂・到期前有效"}</span>`)
+            : `<span class="status-tag owned">${isCurrentOneTime ? "單次 VIP・到期不自動續訂" : (sub.autoRenew ? "訂閱中・自動續訂" : "已取消續訂・到期前有效")}</span>`)
         : `<span class="status-tag delisted">尚未訂閱</span>`;
 
       const pendingBoxHTML = pendingUpg ? `
@@ -1824,7 +1838,7 @@
             </div>` : ""}
         </div>` : "";
 
-      const manageCurrentHTML = (sub.isPaidActive && !pendingUpg) ? (isMySub ? `
+      const manageCurrentHTML = (sub.isPaidActive && !pendingUpg && !isCurrentOneTime) ? (isMySub ? `
         <div style="margin-top:10px; display:flex; gap:8px;">
           ${sub.autoRenew
             ? `<button type="button" class="action-btn btn-secondary block" data-act="cancel-sub" data-target="current">取消訂閱（到期才降級）</button>`
@@ -1840,7 +1854,7 @@
           <div class="sub-status-meta">
             ${isActive
               ? `<div>有效期限至：<strong>${escapeHTML(expText)}</strong>（每月贈幣：<strong>${Number(sub.monthlyCoins) || 0}</strong> 枚）</div>
-                 <div>${pendingUpg ? "原月訂閱到期後將自動銜接年訂閱。" : (sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。")}</div>`
+                 <div>${pendingUpg ? "原月訂閱到期後將自動銜接年訂閱。" : (isCurrentOneTime ? "此為單次購買 VIP，到期後不會自動續訂扣款。" : (sub.autoRenew ? "取消訂閱後會保留至到期日才降級，不會立刻失去權益。" : "您已取消自動續訂；到期前仍可正常使用全部訂閱功能。"))}</div>`
               : `<div>目前僅支援 1 位寶貝可蓋新章；升級訂閱立即解鎖最多 5 位寶貝、GIF 動態頭像、自訂頭框、自訂圖章與節日限定主題。</div>`}
           </div>
           ${pendingBoxHTML}
@@ -1850,21 +1864,27 @@
       const monthly = plans.monthly;
       const yearly = plans.yearly;
       const canBuyMonthly = !isActive;
-      const canUpgradeToYearly = isActive && sub.planId === "monthly" && !pendingUpg;
+      const canUpgradeToYearly = isActive && sub.planId === "monthly" && !pendingUpg && !isCurrentOneTime && !isOneTimeMode;
       const canBuyYearly = !isActive || canUpgradeToYearly;
 
+      const oneTimeNoticeHTML = (isOneTimeMode && !isActive) ? `
+        <div style="margin-bottom:10px; padding:10px 12px; border-radius:12px; background:#fffbeb; border:1.5px solid #fde68a; font-size:12px; color:#92400e; line-height:1.55;">
+          您的帳號已為「<strong>${escapeHTML(otherAutoRenew.familyName || otherAutoRenew.familyId)}</strong>」開啟自動續訂，本家庭改為提供<strong>單次購買 VIP 通行證</strong>（不會自動扣款）。
+        </div>` : "";
+
       const monthlyBtnHTML = canBuyMonthly
-        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="monthly">NT$ ${monthly.priceTwd}</button>`
-        : `<button type="button" class="action-btn btn-equipped" disabled>${sub.planId === "monthly" ? "訂閱中" : "已訂閱"}</button>`;
+        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="monthly">${isOneTimeMode ? "單次購買 " : ""}NT$ ${monthly.priceTwd}</button>`
+        : `<button type="button" class="action-btn btn-equipped" disabled>${isCurrentOneTime ? (sub.planId === "monthly" ? "使用中" : "VIP 生效中") : (sub.planId === "monthly" ? "訂閱中" : "已訂閱")}</button>`;
 
       const yearlyBtnHTML = canBuyYearly
-        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="yearly">${canUpgradeToYearly ? "升級年訂 " : ""}NT$ ${yearly.priceTwd}</button>`
-        : `<button type="button" class="action-btn btn-equipped" disabled>${pendingUpg ? "已排程升級" : "訂閱中"}</button>`;
+        ? `<button type="button" class="action-btn btn-subscribe" data-act="subscribe" data-plan="yearly">${canUpgradeToYearly ? "升級年訂 " : (isOneTimeMode ? "單次購買 " : "")}NT$ ${yearly.priceTwd}</button>`
+        : `<button type="button" class="action-btn btn-equipped" disabled>${pendingUpg ? "已排程升級" : (isCurrentOneTime ? (sub.planId === "yearly" ? "使用中" : "VIP 生效中") : "訂閱中")}</button>`;
 
       return `
         <p class="section-hint">
-          <span>所有家庭成員皆可為本家庭訂閱（僅限台幣）；已訂閱時不可重複訂閱，月訂閱可升級為年訂閱。</span>
+          <span>${isOneTimeMode ? "本家庭目前提供單次購買 VIP 通行證（僅限台幣，到期後不會自動扣款）。" : "所有家庭成員皆可為本家庭訂閱（僅限台幣）；已訂閱時不可重複訂閱，月訂閱可升級為年訂閱。"}</span>
         </p>
+        ${oneTimeNoticeHTML}
         ${statusCardHTML}
         <div class="sub-plan-list">
           <div class="sub-plan-card">
@@ -2114,6 +2134,7 @@
       shopState.pendingPayOrder = {
         ...order,
         familyId: shopState.familyId,
+        familyName: shopState.familyName || shopState.familyId,
         uid: shopState.uid,
         buyerName: shopState.guardian?.name || "",
         themeColor: shopState.guardian?.color || "#3b82f6"
@@ -2252,11 +2273,17 @@
         if (item && isPackItem(item)) openPackPreviewModal(cat, item);
       } else if (act === "subscribe") {
         const planId = btn.dataset.plan === "yearly" ? "yearly" : "monthly";
-        const plan = shopState.subscriptionPlans?.[planId] || (planId === "yearly"
-          ? { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
-          : { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 });
+        const isOneTimeMode = Boolean(shopState.otherAutoRenewSub);
+        const plan = isOneTimeMode
+          ? (shopState.vipPassPlans?.[planId] || (planId === "yearly"
+              ? { id: "yearly", sku: "bs_vip_pass_1y", name: "1 年 VIP（單次）", priceTwd: 500, months: 12, monthlyCoins: 5, billingMode: "one_time" }
+              : { id: "monthly", sku: "bs_vip_pass_1m", name: "1 個月 VIP（單次）", priceTwd: 50, months: 1, monthlyCoins: 3, billingMode: "one_time" }))
+          : (shopState.subscriptionPlans?.[planId] || (planId === "yearly"
+              ? { id: "yearly", sku: "bs_sub_yearly", name: "年訂閱方案", priceTwd: 500, months: 12, monthlyCoins: 5 }
+              : { id: "monthly", sku: "bs_sub_monthly", name: "月訂閱方案", priceTwd: 50, months: 1, monthlyCoins: 3 }));
         openPaymentPlugin({
           kind: "subscription",
+          billingMode: isOneTimeMode ? "one_time" : "auto_renew",
           planId: plan.id,
           sku: plan.sku,
           itemName: plan.name,
@@ -2311,8 +2338,13 @@
         if (data.subscriptionPlans && typeof data.subscriptionPlans === "object") {
           shopState.subscriptionPlans = data.subscriptionPlans;
         }
+        if (data.vipPassPlans && typeof data.vipPassPlans === "object") {
+          shopState.vipPassPlans = data.vipPassPlans;
+        }
+        shopState.otherAutoRenewSub = (data.otherAutoRenewSub && typeof data.otherAutoRenewSub === "object") ? data.otherAutoRenewSub : null;
         shopState.uid = data.uid || "";
         shopState.familyId = data.familyId || "";
+        shopState.familyName = data.familyName || "";
         shopState.shareCoins = data.shareCoins !== false;
         shopState.myBalance = Math.max(0, Math.floor(Number(data.myBalance) || 0));
         shopState.totalBalance = Math.max(0, Math.floor(Number(data.totalBalance) || 0));
@@ -2346,24 +2378,27 @@
           });
         }
         if (updated) renderBody();
-      } else if (data.type === "PAY_READY") {
-        const iframe = document.getElementById("pay-plugin-iframe");
-        if (iframe && iframe.contentWindow && shopState.pendingPayOrder) {
-          iframe.contentWindow.postMessage({
-            type: "PAY_INIT",
-            order: shopState.pendingPayOrder
-          }, window.location.origin);
-        }
-      } else if (data.type === "PAY_SUCCESS") {
-        const paidOrder = shopState.pendingPayOrder;
-        closePaymentPlugin();
-        if (paidOrder && paidOrder.kind === "subscription") {
-          postToHost({ type: "SHOP_SUBSCRIPTION_ACTIVATED" });
+      } else if (data.type === "PAY_READY" || data.type === "PAY_SUCCESS" || data.type === "PAY_CLOSE") {
+        const payWin = document.getElementById("pay-plugin-iframe")?.contentWindow;
+        if (!payWin || e.source !== payWin) return;
+        if (data.type === "PAY_READY") {
+          if (shopState.pendingPayOrder) {
+            payWin.postMessage({
+              type: "PAY_INIT",
+              order: shopState.pendingPayOrder
+            }, window.location.origin);
+          }
+        } else if (data.type === "PAY_SUCCESS") {
+          const paidOrder = shopState.pendingPayOrder;
+          closePaymentPlugin();
+          if (paidOrder && paidOrder.kind === "subscription") {
+            postToHost({ type: "SHOP_SUBSCRIPTION_ACTIVATED" });
+          } else {
+            postToHost({ type: "SHOP_READY" });
+          }
         } else {
-          postToHost({ type: "SHOP_READY" });
+          closePaymentPlugin();
         }
-      } else if (data.type === "PAY_CLOSE") {
-        closePaymentPlugin();
       }
     });
 
