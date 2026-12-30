@@ -244,7 +244,7 @@
         cursor: pointer;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
-      html[data-theme="${THEME_ID}"] body.main-page-active #nye-sim30-btn {
+      html[data-theme="${THEME_ID}"] body.main-page-active #nye-sim30-btn.is-visible {
         display: inline-flex;
       }
       html[data-theme="${THEME_ID}"] #nye-sim30-btn.is-lifted {
@@ -736,6 +736,8 @@
     cdBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
     cdBtn.classList.toggle("is-hidden-realtime", isRealCountdownMode || isFinalMinuteHidden);
     if (simBtn) {
+      const showSim = isThemeActive() && document.body.classList.contains("sandbox-mode-active");
+      simBtn.classList.toggle("is-visible", showSim);
       simBtn.classList.toggle("is-lifted", Boolean(earlyVisible));
       simBtn.disabled = isRealCountdownMode;
     }
