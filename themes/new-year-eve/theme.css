@@ -425,3 +425,31 @@ body.main-page-active {
 html[data-theme="new-year-eve"] #my-families-switch-list .menu-list-btn {
   color: #1e293b;
 }
+/* 深色主題通用淺色字覆蓋（避免繼承原本預設深灰字） */
+html[data-theme="new-year-eve"] body.main-page-active,
+html[data-theme="new-year-eve"] .section-title,
+html[data-theme="new-year-eve"] .panel-title,
+html[data-theme="new-year-eve"] .empty-state,
+html[data-theme="new-year-eve"] .empty-tip,
+html[data-theme="new-year-eve"] .bank-stat-label,
+html[data-theme="new-year-eve"] .stat-sub-label,
+html[data-theme="new-year-eve"] .reward-name,
+html[data-theme="new-year-eve"] .reward-meta,
+html[data-theme="new-year-eve"] .quick-reward-name,
+html[data-theme="new-year-eve"] .quick-reward-cost,
+html[data-theme="new-year-eve"] .redemption-title,
+html[data-theme="new-year-eve"] .redemption-meta,
+html[data-theme="new-year-eve"] .modal-box label,
+html[data-theme="new-year-eve"] .modal-box p,
+html[data-theme="new-year-eve"] .modal-box small,
+html[data-theme="new-year-eve"] .modal-desc,
+html[data-theme="new-year-eve"] .ach-filter-label {
+  color: #eef2ff !important;
+}
+
+html[data-theme="new-year-eve"] .task-meta,
+html[data-theme="new-year-eve"] .date-sub,
+html[data-theme="new-year-eve"] .reward-desc,
+html[data-theme="new-year-eve"] .redemption-date {
+  color: #cbd5f5 !important;
+}
