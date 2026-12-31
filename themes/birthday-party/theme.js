@@ -2,11 +2,16 @@
   if (typeof window.registerBabyStampTheme !== "function") return;
 
   const THEME_ID = "birthday-party";
+  const PALETTES = ["red", "green", "blue"];
+  const PALETTE_LABELS = { red: "草莓紅", green: "柔和綠", blue: "柔和藍" };
   let frameSeq = 0;
   let medalSeq = 0;
   let flashSeq = 0;
   let runtimeInitialized = false;
   let activeWelcomeCleanup = null;
+  let lightsOff = false;
+  let currentCakeIdx = Math.floor(Math.random() * 3);
+  let originalGearHTML = null;
 
   function isActiveTheme() {
     return document.documentElement.getAttribute("data-theme") === THEME_ID;
@@ -396,16 +401,234 @@
     }
   }
 
-  /* ---------- 主題切換時清理 ---------- */
-  const themeObserver = new MutationObserver(() => {
-    if (!isActiveTheme() && typeof activeWelcomeCleanup === "function") {
-      activeWelcomeCleanup();
+  /* ---------- 壽星帽設定按鈕 ---------- */
+  function getPartyHatSVG() {
+    return `
+      <svg class="bp-hat-icon" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <polygon points="20,6 7,31 33,31" fill="var(--bp-pink)" stroke="#fffdf9" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M13 20 L27 20" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M10 26 L30 26" stroke="#fffdf9" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/>
+        <circle cx="20" cy="6" r="4" fill="#fbbf24" stroke="#fffdf9" stroke-width="1.5"/>
+        <rect x="6" y="29" width="28" height="5" rx="2.5" fill="#fbbf24" stroke="#fffdf9" stroke-width="1.5"/>
+      </svg>
+    `;
+  }
+
+  function applyPartyHatButton() {
+    const btn = document.querySelector(".gear-btn");
+    if (!btn) return;
+    if (isActiveTheme()) {
+      if (originalGearHTML === null) originalGearHTML = btn.innerHTML;
+      if (!btn.querySelector(".bp-hat-icon")) {
+        btn.innerHTML = getPartyHatSVG();
+      }
+    } else if (originalGearHTML !== null) {
+      btn.innerHTML = originalGearHTML;
+      originalGearHTML = null;
     }
+  }
+
+  /* ---------- 左下角主色切換按鈕 ---------- */
+  function getSavedPalette() {
+    try {
+      const v = localStorage.getItem("bp-palette");
+      return PALETTES.includes(v) ? v : "red";
+    } catch {
+      return "red";
+    }
+  }
+
+  function applyPalette(palette) {
+    document.documentElement.setAttribute("data-bp-palette", palette);
+    try { localStorage.setItem("bp-palette", palette); } catch {}
+    const fab = document.getElementById("bp-palette-fab");
+    if (fab) fab.title = `切換主色（目前：${PALETTE_LABELS[palette]}）`;
+  }
+
+  function ensurePaletteFab() {
+    let fab = document.getElementById("bp-palette-fab");
+    if (!isActiveTheme()) {
+      if (fab) fab.remove();
+      return;
+    }
+    if (!fab) {
+      fab = document.createElement("button");
+      fab.id = "bp-palette-fab";
+      fab.type = "button";
+      fab.className = "bp-palette-fab";
+      fab.textContent = "🎨";
+      fab.setAttribute("aria-label", "切換生日主題主色");
+      fab.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-bp-palette") || "red";
+        const next = PALETTES[(PALETTES.indexOf(cur) + 1) % PALETTES.length];
+        applyPalette(next);
+      });
+      document.body.appendChild(fab);
+    }
+    applyPalette(getSavedPalette());
+  }
+
+  /* ---------- 三款隨機生日大蛋糕 ---------- */
+  function getBigCakeSVG(typeIdx) {
+    const candles = `
+      <g class="bp-cake-candles">
+        <rect x="78" y="42" width="10" height="32" rx="4" fill="#38BDF8" stroke="#FFFDF9" stroke-width="2"/>
+        <rect x="95" y="34" width="10" height="40" rx="4" fill="#FF6B8B" stroke="#FFFDF9" stroke-width="2"/>
+        <rect x="112" y="42" width="10" height="32" rx="4" fill="#A78BFA" stroke="#FFFDF9" stroke-width="2"/>
+        <g class="bp-cake-flame">
+          <path d="M83 22 C89 31 89 39 83 41 C77 39 77 31 83 22 Z" fill="#F59E0B"/>
+          <path d="M83 29 C86 33 86 38 83 39 C80 38 80 33 83 29 Z" fill="#FEF08A"/>
+          <path d="M100 13 C106 23 106 31 100 33 C94 31 94 23 100 13 Z" fill="#F59E0B"/>
+          <path d="M100 20 C103 25 103 30 100 31 C97 30 97 25 100 20 Z" fill="#FEF08A"/>
+          <path d="M117 22 C123 31 123 39 117 41 C111 39 111 31 117 22 Z" fill="#F59E0B"/>
+          <path d="M117 29 C120 33 120 38 117 39 C114 38 114 33 117 29 Z" fill="#FEF08A"/>
+        </g>
+        <g class="bp-cake-smoke" fill="#CBD5E1">
+          <circle cx="83" cy="36" r="4"/>
+          <circle cx="100" cy="28" r="5"/>
+          <circle cx="117" cy="36" r="4"/>
+        </g>
+      </g>
+    `;
+
+    if (typeIdx === 0) {
+      // 1. 草莓奶油雙層蛋糕
+      return `
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <ellipse cx="100" cy="176" rx="76" ry="12" fill="#E5E7EB" stroke="#CBD5E1" stroke-width="2"/>
+          <rect x="34" y="114" width="132" height="58" rx="14" fill="#FFFDF9" stroke="#F59E0B" stroke-width="3"/>
+          <path d="M34 126 Q50 144 66 126 Q83 144 100 126 Q117 144 134 126 Q150 144 166 126 L166 114 L34 114 Z" fill="#FF6B8B"/>
+          <rect x="52" y="74" width="96" height="44" rx="12" fill="#FFF7ED" stroke="#F59E0B" stroke-width="3"/>
+          <path d="M52 84 Q68 98 84 84 Q100 98 116 84 Q132 98 148 84 L148 74 L52 74 Z" fill="#FDA4AF"/>
+          <circle cx="64" cy="150" r="5" fill="#FF6B8B"/>
+          <circle cx="100" cy="152" r="5" fill="#38BDF8"/>
+          <circle cx="136" cy="150" r="5" fill="#FBBF24"/>
+          ${candles}
+        </svg>
+      `;
+    }
+    if (typeIdx === 1) {
+      // 2. 抹茶森林圓形蛋糕
+      return `
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <ellipse cx="100" cy="176" rx="76" ry="12" fill="#DCFCE7" stroke="#86EFAC" stroke-width="2"/>
+          <rect x="36" y="100" width="128" height="70" rx="22" fill="#BBF7D0" stroke="#16A34A" stroke-width="3"/>
+          <path d="M36 114 Q52 134 68 114 Q84 134 100 114 Q116 134 132 114 Q148 134 164 114 L164 100 L36 100 Z" fill="#FFFDF9"/>
+          <rect x="54" y="74" width="92" height="32" rx="14" fill="#86EFAC" stroke="#16A34A" stroke-width="3"/>
+          <circle cx="68" cy="146" r="6" fill="#F472B6"/>
+          <circle cx="100" cy="150" r="6" fill="#FBBF24"/>
+          <circle cx="132" cy="146" r="6" fill="#FFFDF9"/>
+          ${candles}
+        </svg>
+      `;
+    }
+    // 3. 星空藍莓派對蛋糕
+    return `
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <ellipse cx="100" cy="176" rx="76" ry="12" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2"/>
+        <rect x="32" y="104" width="136" height="66" rx="18" fill="#DBEAFE" stroke="#0284C7" stroke-width="3"/>
+        <path d="M32 118 Q50 136 68 118 Q84 138 100 118 Q116 138 132 118 Q150 136 168 118 L168 104 L32 104 Z" fill="#38BDF8"/>
+        <rect x="50" y="72" width="100" height="36" rx="12" fill="#E0E7FF" stroke="#4F46E5" stroke-width="3"/>
+        <circle cx="70" cy="148" r="5.5" fill="#6366F1"/>
+        <circle cx="100" cy="148" r="5.5" fill="#FDE047"/>
+        <circle cx="130" cy="148" r="5.5" fill="#6366F1"/>
+        ${candles}
+      </svg>
+    `;
+  }
+
+  /* ---------- 關燈 / 琉璃跑馬燈 ---------- */
+  const MARQUEE_SELECTOR = [
+    ".main-header",
+    ".task-item",
+    ".achievement-card",
+    ".simple-goal-card",
+    ".bank-stats",
+    ".big-reward-card",
+    ".quick-reward-card"
+  ].join(",");
+
+  function syncMarqueeTargets() {
+    document.querySelectorAll(MARQUEE_SELECTOR).forEach((el) => {
+      if (lightsOff && isActiveTheme()) {
+        el.classList.add("bp-marquee-target");
+      } else {
+        el.classList.remove("bp-marquee-target");
+      }
+    });
+  }
+
+  function setLightsOff(off) {
+    lightsOff = !!off;
+    document.documentElement.setAttribute("data-bp-lights", lightsOff ? "off" : "on");
+    syncMarqueeTargets();
+    const hint = document.querySelector("#bp-cake-stage .bp-cake-hint");
+    if (hint) {
+      hint.textContent = lightsOff ? "再點一次蛋糕吹熄蠟燭開燈 💨" : "點一下蛋糕關燈許願 🕯️";
+    }
+  }
+
+  function ensureCakeStage() {
+    const existing = document.getElementById("bp-cake-stage");
+    if (!isActiveTheme()) {
+      if (existing) existing.remove();
+      return;
+    }
+    const addBtn = document.querySelector(".task-add-btn");
+    if (!addBtn || !addBtn.parentElement) return;
+    if (existing) {
+      syncMarqueeTargets();
+      return;
+    }
+    const stage = document.createElement("div");
+    stage.id = "bp-cake-stage";
+    stage.className = "bp-cake-stage";
+    stage.innerHTML = `
+      ${getBigCakeSVG(currentCakeIdx)}
+      <div class="bp-cake-hint">${lightsOff ? "再點一次蛋糕吹熄蠟燭開燈 💨" : "點一下蛋糕關燈許願 🕯️"}</div>
+    `;
+    stage.addEventListener("click", () => {
+      if (!lightsOff) {
+        setLightsOff(true);
+      } else {
+        stage.classList.add("is-blown");
+        setTimeout(() => {
+          stage.classList.remove("is-blown");
+          setLightsOff(false);
+        }, 420);
+      }
+    });
+    addBtn.insertAdjacentElement("afterend", stage);
+  }
+
+  function refreshBirthdayExtras() {
+    applyPartyHatButton();
+    ensurePaletteFab();
+    ensureCakeStage();
+    syncMarqueeTargets();
+  }
+
+  /* ---------- 主題切換與 DOM 更新監聽 ---------- */
+  const themeObserver = new MutationObserver(() => {
+    if (!isActiveTheme()) {
+      if (typeof activeWelcomeCleanup === "function") activeWelcomeCleanup();
+      setLightsOff(false);
+      document.documentElement.removeAttribute("data-bp-palette");
+    }
+    refreshBirthdayExtras();
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["data-theme"]
   });
+
+  const domObserver = new MutationObserver(() => {
+    if (!isActiveTheme()) return;
+    refreshBirthdayExtras();
+  });
+  domObserver.observe(document.body, { childList: true, subtree: true });
+
+  setTimeout(refreshBirthdayExtras, 60);
 
   window.registerBabyStampTheme(THEME_ID, {
     getFrameHTML,
