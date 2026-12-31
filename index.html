@@ -9270,11 +9270,20 @@
       return Boolean(item && typeof item === "object" && item.isHoliday === true);
     }
 
-    function getHolidayWindowKey(item) {
+    function getHolidayWindowKey(item, todayStr = getTodayStr()) {
       if (!isHolidayThemeItem(item)) return "";
       const start = typeof item.holidayStart === "string" ? item.holidayStart.trim() : "";
       const end = typeof item.holidayEnd === "string" ? item.holidayEnd.trim() : "";
-      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end) || start > end) return "";
+      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end)) return "";
+      if (item.holidayYearly === true) {
+        const startMD = start.slice(5);
+        const endMD = end.slice(5);
+        const todayMD = isValidDateStrYMD(todayStr) ? todayStr.slice(5) : getTodayStr().slice(5);
+        const curYear = Number((isValidDateStrYMD(todayStr) ? todayStr : getTodayStr()).slice(0, 4)) || new Date().getFullYear();
+        const seasonYear = (startMD > endMD && todayMD <= endMD) ? (curYear - 1) : curYear;
+        return `yearly_${seasonYear}_${startMD}_${endMD}`;
+      }
+      if (start > end) return "";
       return `${start}_${end}`;
     }
 
@@ -9282,7 +9291,16 @@
       if (!isHolidayThemeItem(item)) return false;
       const start = typeof item.holidayStart === "string" ? item.holidayStart.trim() : "";
       const end = typeof item.holidayEnd === "string" ? item.holidayEnd.trim() : "";
-      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end) || start > end) return false;
+      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end)) return false;
+      if (item.holidayYearly === true) {
+        const startMD = start.slice(5);
+        const endMD = end.slice(5);
+        const todayMD = isValidDateStrYMD(todayStr) ? todayStr.slice(5) : getTodayStr().slice(5);
+        return startMD <= endMD
+          ? (todayMD >= startMD && todayMD <= endMD)
+          : (todayMD >= startMD || todayMD <= endMD);
+      }
+      if (start > end) return false;
       return todayStr >= start && todayStr <= end;
     }
 
@@ -9464,8 +9482,13 @@
       const matchedCatalog = catalogList.find((t) => t && t.id === holidayItem.id);
       const themeName = holidayItem.name || matchedCatalog?.name || holidayItem.id;
       const themeDesc = holidayItem.desc || matchedCatalog?.desc || "";
-      const startDisp = String(holidayItem.holidayStart || "").replace(/-/g, "/");
-      const endDisp = String(holidayItem.holidayEnd || "").replace(/-/g, "/");
+      const isYearly = holidayItem.holidayYearly === true;
+      const startDisp = isYearly
+        ? String(holidayItem.holidayStart || "").slice(5).replace(/-/g, "/")
+        : String(holidayItem.holidayStart || "").replace(/-/g, "/");
+      const endDisp = isYearly
+        ? String(holidayItem.holidayEnd || "").slice(5).replace(/-/g, "/")
+        : String(holidayItem.holidayEnd || "").replace(/-/g, "/");
       const swatches = Array.isArray(holidayItem.preview) && holidayItem.preview.length > 0
         ? holidayItem.preview
         : (Array.isArray(matchedCatalog?.preview) ? matchedCatalog.preview : []);
@@ -9488,7 +9511,7 @@
           </p>
           ${themeDesc ? `<p style="font-size:13px; color:#4b5563; line-height:1.5; margin:0 0 8px;">${escapeHTML(themeDesc)}</p>` : ""}
           <p style="font-size:13px; font-weight:700; color:var(--theme-text-color, var(--theme-color)); margin:0 0 6px;">
-            限定開放：${escapeHTML(startDisp)} ～ ${escapeHTML(endDisp)}
+            限定開放：${isYearly ? "每年 " : ""}${escapeHTML(startDisp)} ～ ${escapeHTML(endDisp)}
           </p>
           <p style="font-size:12px; color:#6b7280; line-height:1.5; margin:0;">
             訂閱用戶免費套用！期間內可隨時更換或至商店重新套用，節日結束後將自動恢復原本主題。
@@ -18054,7 +18077,9 @@
             const shopItem = getShopCatalogItem("themes", item.id);
             const isHoliday = isHolidayThemeItem(shopItem);
             const holidayDates = isHoliday && shopItem?.holidayStart && shopItem?.holidayEnd
-              ? ` · 檔期 ${shopItem.holidayStart}～${shopItem.holidayEnd}`
+              ? (shopItem.holidayYearly === true
+                  ? ` · 檔期 每年 ${String(shopItem.holidayStart).slice(5).replace(/-/g, "/")}～${String(shopItem.holidayEnd).slice(5).replace(/-/g, "/")}`
+                  : ` · 檔期 ${shopItem.holidayStart}～${shopItem.holidayEnd}`)
               : "";
             const isTesting = state.sandbox?.active && currentSbId === item.id;
             const swatches = (Array.isArray(item.preview) ? item.preview : [])

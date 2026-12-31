@@ -1616,7 +1616,7 @@
           : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
 
         const cornerTagHTML = isHoliday
-          ? `<span class="status-tag holiday theme-shop-tile-tag">🎄 ${endMD ? `至 ${escapeHTML(endMD)}` : "節日"}</span>`
+          ? `<span class="status-tag holiday theme-shop-tile-tag">🎄 ${endMD ? `${item.holidayYearly === true ? "每年至 " : "至 "}${escapeHTML(endMD)}` : (item.holidayYearly === true ? "每年節日" : "節日")}</span>`
           : (isDelisted ? `<span class="status-tag delisted theme-shop-tile-tag">已下架</span>` : "");
 
         return `
