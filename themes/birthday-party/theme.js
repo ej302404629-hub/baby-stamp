@@ -595,10 +595,9 @@
     const rw = w - pad * 2;
     const rh = h - pad * 2;
     const r = Math.min(20, rw / 2, rh / 2);
-    const spacing = 22;
+    const spacing = 32;
     const perim = 2 * Math.max(0, rw - 2 * r) + 2 * Math.max(0, rh - 2 * r) + 2 * Math.PI * r;
-    const count = Math.max(12, Math.min(52, Math.round(perim / spacing)));
-    const dur = 2.4;
+    const count = Math.max(10, Math.min(34, Math.round(perim / spacing)));
 
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
@@ -620,34 +619,26 @@
       const pt = sampleRoundedRectPoint(pad, pad, rw, rh, r, (perim * i) / count);
       const px = pt.x.toFixed(1);
       const py = pt.y.toFixed(1);
-      const delay = `${((i / count) * dur).toFixed(2)}s`;
+      const bulbDur = 2.1 + Math.random() * 3.1;
+      const durStr = `${bulbDur.toFixed(2)}s`;
+      const delayStr = `${(-Math.random() * bulbDur).toFixed(2)}s`;
 
       const halo = document.createElementNS(svgNS, "circle");
       halo.setAttribute("class", "bp-string-bulb-halo");
       halo.setAttribute("cx", px);
       halo.setAttribute("cy", py);
-      halo.setAttribute("r", "5.4");
-      halo.style.setProperty("--bp-dur", `${dur}s`);
-      halo.style.setProperty("--bp-delay", delay);
+      halo.setAttribute("r", "6");
+      halo.style.setProperty("--bp-dur", durStr);
+      halo.style.setProperty("--bp-delay", delayStr);
       svg.appendChild(halo);
-
-      const star = document.createElementNS(svgNS, "path");
-      star.setAttribute("class", "bp-string-bulb-star");
-      star.setAttribute(
-        "d",
-        `M ${pt.x - 5.5} ${pt.y} L ${pt.x + 5.5} ${pt.y} M ${pt.x} ${pt.y - 5.5} L ${pt.x} ${pt.y + 5.5}`
-      );
-      star.style.setProperty("--bp-dur", `${dur}s`);
-      star.style.setProperty("--bp-delay", delay);
-      svg.appendChild(star);
 
       const core = document.createElementNS(svgNS, "circle");
       core.setAttribute("class", "bp-string-bulb-core");
       core.setAttribute("cx", px);
       core.setAttribute("cy", py);
       core.setAttribute("r", "2.6");
-      core.style.setProperty("--bp-dur", `${dur}s`);
-      core.style.setProperty("--bp-delay", delay);
+      core.style.setProperty("--bp-dur", durStr);
+      core.style.setProperty("--bp-delay", delayStr);
       svg.appendChild(core);
     }
     return svg;
