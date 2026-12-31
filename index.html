@@ -9690,9 +9690,10 @@
         kid.birthdayThemeState = nextBdayState;
         birthdayPromptSessionDismissed.add(`${kidId}|${todayStr}`);
       } else if (nextIsHoliday) {
-        if (!curIsHoliday && !curIsBirthday) {
-          updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = curThemeId;
-          kid.prevThemeId = curThemeId;
+        if (!curIsHoliday) {
+          const basePrev = curIsBirthday ? (kid.birthdayThemeState?.prevTheme || "") : curThemeId;
+          updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = basePrev;
+          kid.prevThemeId = basePrev;
         }
         const winKey = promptWindowKey || getHolidayWindowKey(nextItem);
         if (winKey) {
