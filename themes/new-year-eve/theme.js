@@ -803,6 +803,13 @@
     explodedTasks.forEach((el) => {
       if (!el || !el.isConnected) return;
       el.classList.remove("nye-task-charging", "nye-task-exploded");
+      el.style.transition = "";
+      el.style.height = "";
+      el.style.marginBottom = "";
+      el.style.paddingTop = "";
+      el.style.paddingBottom = "";
+      el.style.borderWidth = "";
+      el.style.overflow = "";
       if (!instant) {
         el.classList.add("nye-task-restoring");
         const t = setTimeout(() => el.classList.remove("nye-task-restoring"), 560);
@@ -1132,44 +1139,79 @@
     }
 
     function explodeTaskWall() {
-      const taskNodes = Array.from(
+      const scrollEl = document.getElementById("task-wall-scroll");
+      const viewTop = scrollEl ? scrollEl.getBoundingClientRect().top : 0;
+
+      const allNodes = Array.from(
         document.querySelectorAll("#task-wall-list > .task-item:not(.edit-mode-item):not(.dragging)")
       );
       const addBtn = document.getElementById("btn-quick-add-task");
       if (addBtn && !addBtn.classList.contains("hidden")) {
-        taskNodes.push(addBtn);
+        allNodes.push(addBtn);
       }
 
-      if (taskNodes.length === 0) return;
-
-      const stepDelay = Math.min(220, Math.floor(2200 / taskNodes.length));
-      taskNodes.forEach((el, idx) => {
-        const chargeTimer = setTimeout(() => {
-          if (!isShowRunning || !el.isConnected) return;
-          el.classList.add("nye-task-charging");
-
-          const boomTimer = setTimeout(() => {
-            if (!isShowRunning || !el.isConnected) return;
-            const rect = el.getBoundingClientRect();
-            const isInView = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-            el.classList.remove("nye-task-charging");
-            el.classList.add("nye-task-exploded");
-            explodedTasks.push(el);
-
-            if (isInView) {
-              const cx = rect.left + rect.width * 0.5;
-              const cy = rect.top + rect.height * 0.5;
-              spawnBurst(cx, cy, 52, 1.05, ["#ffd166", "#ff4d8d", "#38bdf8", "#ffffff"]);
-              if (rect.width > 180) {
-                spawnBurst(rect.left + rect.width * 0.25, cy, 26, 0.78);
-                spawnBurst(rect.left + rect.width * 0.75, cy, 26, 0.78);
-              }
-            }
-          }, 240);
-          showTimers.push(boomTimer);
-        }, idx * stepDelay);
-        showTimers.push(chargeTimer);
+      // 只從視窗內最上面的任務開始爆（超出視窗上方的略過不管）
+      const targets = allNodes.filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.bottom > viewTop + 4;
       });
+
+      if (targets.length === 0) return;
+
+      // 依數量自動微調每顆節奏，確保全部都能在 10 秒煙火內依序往上遞補爆完
+      const perStepBudget = Math.min(460, Math.max(180, Math.floor(8200 / targets.length)));
+      const chargeMs = Math.max(70, Math.round(perStepBudget * 0.36));
+      const collapseMs = Math.max(110, perStepBudget - chargeMs);
+
+      function explodeNext(idx) {
+        if (!isShowRunning || idx >= targets.length) return;
+        const el = targets[idx];
+        if (!el || !el.isConnected) {
+          explodeNext(idx + 1);
+          return;
+        }
+
+        el.classList.add("nye-task-charging");
+
+        const boomTimer = setTimeout(() => {
+          if (!isShowRunning || !el.isConnected) return;
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+
+          // 先鎖定高度再平滑收合，讓下方任務泡泡往上遞補
+          el.style.height = `${rect.height}px`;
+          el.style.overflow = "hidden";
+          el.offsetHeight;
+
+          el.classList.remove("nye-task-charging");
+          el.classList.add("nye-task-exploded");
+          explodedTasks.push(el);
+
+          if (rect.bottom > 0 && rect.top < window.innerHeight) {
+            spawnBurst(cx, cy, 56, 1.08, ["#ffd166", "#ff4d8d", "#38bdf8", "#ffffff"]);
+            if (rect.width > 180) {
+              spawnBurst(rect.left + rect.width * 0.25, cy, 26, 0.8);
+              spawnBurst(rect.left + rect.width * 0.75, cy, 26, 0.8);
+            }
+          }
+
+          el.style.transition = `height ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease, opacity 0.2s ease, transform 0.24s ease`;
+          el.style.height = "0px";
+          el.style.marginBottom = "0px";
+          el.style.paddingTop = "0px";
+          el.style.paddingBottom = "0px";
+          el.style.borderWidth = "0px";
+
+          const nextTimer = setTimeout(() => {
+            explodeNext(idx + 1);
+          }, collapseMs);
+          showTimers.push(nextTimer);
+        }, chargeMs);
+        showTimers.push(boomTimer);
+      }
+
+      explodeNext(0);
     }
 
     // 先執行 3 秒無人機部署升空，就定位後才開始倒數
