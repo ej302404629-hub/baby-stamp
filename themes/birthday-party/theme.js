@@ -112,6 +112,19 @@
         0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
         100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.5) rotate(220deg); }
       }
+      html[data-theme="${THEME_ID}"] .bp-frame-bunting {
+        position: absolute;
+        top: 10px;
+        left: 22px;
+        width: calc(100% - 44px);
+        height: 24px;
+        pointer-events: none;
+        z-index: 1;
+        transition: opacity 0.25s ease;
+      }
+      html[data-theme="${THEME_ID}"] .history-frame-box.anim-frame-staging:not(.anim-corners-installed) .bp-frame-bunting {
+        opacity: 0;
+      }
       @media (prefers-reduced-motion: reduce) {
         html[data-theme="${THEME_ID}"] .bp-flame,
         html[data-theme="${THEME_ID}"] .bp-balloon-float,
@@ -122,59 +135,85 @@
     `;
   }
 
-  /* ---------- 1. 歷史畫框 SVG ---------- */
-  function getFrameHTML() {
-    const id = ++frameSeq;
-    const goldGrad = `bp-frame-gold-${id}`;
-    const pinkGrad = `bp-frame-pink-${id}`;
+  /* ---------- 1. 歷史畫框 SVG（標準 4 邊 + 4 角 + 玻璃層結構） ---------- */
+  function getCornerSVG(posClass, transformAttr, gid) {
     return `
-      <svg class="history-frame-svg" viewBox="0 0 360 440" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="wood-corner ${posClass}" viewBox="0 0 40 40" aria-hidden="true">
         <defs>
-          <linearGradient id="${goldGrad}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#FDE68A"/>
-            <stop offset="50%" stop-color="#F59E0B"/>
-            <stop offset="100%" stop-color="#FBBF24"/>
-          </linearGradient>
-          <linearGradient id="${pinkGrad}" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#FF6B8B"/>
-            <stop offset="50%" stop-color="#FDA4AF"/>
-            <stop offset="100%" stop-color="#FF6B8B"/>
+            <stop offset="55%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#D97706"/>
           </linearGradient>
         </defs>
-        <!-- 外層奶油金框 -->
-        <rect x="6" y="6" width="348" height="428" rx="26" fill="none" stroke="url(#${goldGrad})" stroke-width="12"/>
-        <!-- 內層草莓糖霜細框 -->
-        <rect x="16" y="16" width="328" height="408" rx="18" fill="none" stroke="url(#${pinkGrad})" stroke-width="3" stroke-dasharray="10 6"/>
-        <!-- 頂部派對三角旗 -->
-        <path d="M 32 16 Q 180 42 328 16" fill="none" stroke="#F59E0B" stroke-width="2"/>
-        <polygon points="56,21 78,24 64,44" fill="#FF6B8B"/>
-        <polygon points="104,27 128,29 114,50" fill="#38BDF8"/>
-        <polygon points="168,30 192,30 180,52" fill="#FBBF24"/>
-        <polygon points="232,29 256,27 246,50" fill="#A78BFA"/>
-        <polygon points="282,24 304,21 296,44" fill="#34D399"/>
-        <!-- 四角糖霜花結與星點 -->
-        <g fill="#FF6B8B" stroke="#FFFDF9" stroke-width="2">
-          <circle cx="20" cy="20" r="8"/>
-          <circle cx="340" cy="20" r="8"/>
-          <circle cx="20" cy="420" r="8"/>
-          <circle cx="340" cy="420" r="8"/>
-        </g>
-        <g fill="#FEF08A">
-          <circle cx="20" cy="20" r="3"/>
-          <circle cx="340" cy="20" r="3"/>
-          <circle cx="20" cy="420" r="3"/>
-          <circle cx="340" cy="420" r="3"/>
+        <g${transformAttr ? ` transform="${transformAttr}"` : ""}>
+          <path d="M 4 20 L 4 8 Q 4 4 8 4 L 20 4 L 20 15 L 15 15 L 15 20 Z" fill="url(#${gid})" stroke="#FFFDF9" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="13" cy="13" r="8" fill="#FF6B8B" stroke="#FFFDF9" stroke-width="2.2"/>
+          <circle cx="13" cy="13" r="3.2" fill="#FEF08A"/>
         </g>
       </svg>
     `;
   }
 
+  function getFrameHTML() {
+    const id = ++frameSeq;
+    const goldH = `bp-rail-h-${id}`;
+    const goldV = `bp-rail-v-${id}`;
+    return `
+      <div class="history-glass-layer" aria-hidden="true"></div>
+      <div class="history-wood-frame" aria-hidden="true">
+        <svg class="wood-rail-top" viewBox="0 0 300 18" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="${goldH}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#FBBF24"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="2" width="300" height="12" rx="4" fill="url(#${goldH})" stroke="#FFFDF9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          <line x1="6" y1="14" x2="294" y2="14" stroke="#FF6B8B" stroke-width="2.5" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <svg class="wood-rail-bottom" viewBox="0 0 300 18" preserveAspectRatio="none">
+          <rect x="0" y="4" width="300" height="12" rx="4" fill="url(#${goldH})" stroke="#FFFDF9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          <line x1="6" y1="4" x2="294" y2="4" stroke="#FF6B8B" stroke-width="2.5" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <svg class="wood-rail-left" viewBox="0 0 18 300" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="${goldV}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#FBBF24"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="0" width="12" height="300" rx="4" fill="url(#${goldV})" stroke="#FFFDF9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          <line x1="14" y1="6" x2="14" y2="294" stroke="#FF6B8B" stroke-width="2.5" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <svg class="wood-rail-right" viewBox="0 0 18 300" preserveAspectRatio="none">
+          <rect x="4" y="0" width="12" height="300" rx="4" fill="url(#${goldV})" stroke="#FFFDF9" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          <line x1="4" y1="6" x2="4" y2="294" stroke="#FF6B8B" stroke-width="2.5" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <svg class="bp-frame-bunting" viewBox="0 0 300 28" preserveAspectRatio="none">
+          <path d="M 0 3 Q 150 18 300 3" fill="none" stroke="#F59E0B" stroke-width="1.8"/>
+          <polygon points="24,6 46,8 33,22" fill="#FF6B8B"/>
+          <polygon points="78,9 102,11 88,25" fill="#38BDF8"/>
+          <polygon points="138,11 162,11 150,26" fill="#FBBF24"/>
+          <polygon points="198,11 222,9 212,25" fill="#A78BFA"/>
+          <polygon points="254,8 276,6 267,22" fill="#34D399"/>
+        </svg>
+        ${getCornerSVG("wood-corner-tl", "", `bp-c-tl-${id}`)}
+        ${getCornerSVG("wood-corner-tr", "translate(40,0) scale(-1,1)", `bp-c-tr-${id}`)}
+        ${getCornerSVG("wood-corner-bl", "translate(0,40) scale(1,-1)", `bp-c-bl-${id}`)}
+        ${getCornerSVG("wood-corner-br", "translate(40,40) scale(-1,-1)", `bp-c-br-${id}`)}
+      </div>
+    `;
+  }
+
   /* ---------- 2. 生日蛋糕燭光獎章 SVG ---------- */
-  function getMedalHTML(count) {
+  function getMedalSVG(count) {
     const id = ++medalSeq;
     const goldGrad = `bp-medal-gold-${id}`;
     const cakeGrad = `bp-medal-cake-${id}`;
-    const safeCount = Number.isFinite(Number(count)) ? Number(count) : "";
+    const safeCount = count !== "" && Number.isFinite(Number(count)) ? Number(count) : "";
     return `
       <svg viewBox="0 0 120 130" width="100%" height="100%" aria-hidden="true">
         <defs>
@@ -205,8 +244,8 @@
         ${
           safeCount !== ""
             ? `<g>
-                <circle cx="92" cy="86" r="14" fill="#E11D48" stroke="#FFFDF9" stroke-width="2.5"/>
-                <text x="92" y="91" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF">${safeCount}</text>
+                <circle cx="92" cy="86" r="16" fill="#E11D48" stroke="#FFFDF9" stroke-width="2.8"/>
+                <text x="92" y="92" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">${safeCount}</text>
               </g>`
             : ""
         }
@@ -214,32 +253,39 @@
     `;
   }
 
+  function getMedalHTML(count) {
+    const num = Number.isFinite(Number(count)) ? Number(count) : 0;
+    return `<div class="history-medal-badge" aria-label="當日獲得 ${num} 章">${getMedalSVG(num)}</div>`;
+  }
+
   /* ---------- 3. 0 章等待點亮杯子蛋糕 SVG ---------- */
   function getZeroMedalHTML() {
     const id = ++medalSeq;
     const cupGrad = `bp-zero-cup-${id}`;
     return `
-      <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
-        <defs>
-          <linearGradient id="${cupGrad}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#FBCFE8"/>
-            <stop offset="100%" stop-color="#F9A8D4"/>
-          </linearGradient>
-        </defs>
-        <g class="bp-balloon-float">
-          <!-- 杯子蛋糕底座 -->
-          <polygon points="36,68 84,68 76,98 44,98" fill="url(#${cupGrad})" stroke="#EC4899" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- 奶油頂 -->
-          <path d="M32 68 C32 52 44 44 60 44 C76 44 88 52 88 68 Z" fill="#FFFDF9" stroke="#F472B6" stroke-width="2.5"/>
-          <!-- 未點燃的小蠟燭 -->
-          <rect x="57" y="28" width="6" height="16" rx="2" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5"/>
-          <line x1="60" y1="24" x2="60" y2="28" stroke="#78716C" stroke-width="2" stroke-linecap="round"/>
-          <!-- 可愛表情 -->
-          <circle cx="51" cy="60" r="2.2" fill="#5C3A21"/>
-          <circle cx="69" cy="60" r="2.2" fill="#5C3A21"/>
-          <path d="M56 64 Q60 67 64 64" fill="none" stroke="#5C3A21" stroke-width="2" stroke-linecap="round"/>
-        </g>
-      </svg>
+      <div class="history-medal-badge history-medal-zero" aria-label="當日獲得 0 章">
+        <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <linearGradient id="${cupGrad}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FBCFE8"/>
+              <stop offset="100%" stop-color="#F9A8D4"/>
+            </linearGradient>
+          </defs>
+          <g class="bp-balloon-float">
+            <!-- 杯子蛋糕底座 -->
+            <polygon points="36,68 84,68 76,98 44,98" fill="url(#${cupGrad})" stroke="#EC4899" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- 奶油頂 -->
+            <path d="M32 68 C32 52 44 44 60 44 C76 44 88 52 88 68 Z" fill="#FFFDF9" stroke="#F472B6" stroke-width="2.5"/>
+            <!-- 未點燃的小蠟燭 -->
+            <rect x="57" y="28" width="6" height="16" rx="2" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5"/>
+            <line x1="60" y1="24" x2="60" y2="28" stroke="#78716C" stroke-width="2" stroke-linecap="round"/>
+            <!-- 可愛表情 -->
+            <circle cx="51" cy="60" r="2.2" fill="#5C3A21"/>
+            <circle cx="69" cy="60" r="2.2" fill="#5C3A21"/>
+            <path d="M56 64 Q60 67 64 64" fill="none" stroke="#5C3A21" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
     `;
   }
 
@@ -302,7 +348,12 @@
   }
 
   /* ---------- 6. 匯出卡片畫框繪製 (Canvas) ---------- */
-  function drawExportFrame(ctx, x, y, w, h) {
+  function drawExportFrame(ctx, rectOrX, yArg, wArg, hArg) {
+    const isObj = rectOrX && typeof rectOrX === "object";
+    const x = isObj ? rectOrX.x : rectOrX;
+    const y = isObj ? rectOrX.y : yArg;
+    const w = isObj ? rectOrX.width : wArg;
+    const h = isObj ? rectOrX.height : hArg;
     ctx.save();
     const radius = 24;
 
@@ -354,10 +405,11 @@
 
       const overlay = document.createElement("div");
       overlay.className = "bp-welcome-overlay";
-      const safeName = String(kidName || "小壽星").replace(/[<>&"]/g, "");
+      const displayName = typeof kidName === "object" && kidName?.kid?.name ? kidName.kid.name : kidName;
+      const safeName = String(displayName || "小壽星").replace(/[<>&"]/g, "");
       overlay.innerHTML = `
         <div class="bp-welcome-card">
-          <div style="width:76px;height:76px;">${getMedalHTML("")}</div>
+          <div style="width:76px;height:76px;">${getMedalSVG("")}</div>
           <div class="bp-welcome-title">🎉 ${safeName}，派對開始囉！</div>
           <div class="bp-welcome-sub">今天也要開開心心集章喔 ✨</div>
         </div>
