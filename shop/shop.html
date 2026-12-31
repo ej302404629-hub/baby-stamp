@@ -1445,6 +1445,15 @@
     function isHolidayTheme(item) {
       return Boolean(item && typeof item === "object" && item.isHoliday === true);
     }
+    function getBirthdayThemeMode(item) {
+      const raw = typeof item?.birthdayMode === "string" ? item.birthdayMode.trim().toLowerCase() : "";
+      if (raw === "default" || raw === "subscriber") return raw;
+      return "none";
+    }
+
+    function isBirthdayTheme(item) {
+      return getBirthdayThemeMode(item) !== "none";
+    }
 
     function formatShortDateMD(ymd) {
       const m = String(ymd || "").trim().match(/^\d{4}-(\d{2})-(\d{2})$/);
@@ -1564,8 +1573,17 @@
         (category === "stamps" && shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id);
 
       const blockCls = block ? " block" : "";
-      if (category === "themes" && owned) {
-        return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已購買</button>`;
+      if (category === "themes") {
+        const bMode = getBirthdayThemeMode(item);
+        if (bMode === "default") {
+          return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>生日免費</button>`;
+        }
+        if (bMode === "subscriber") {
+          return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>訂閱生日限定</button>`;
+        }
+        if (owned) {
+          return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已購買</button>`;
+        }
       }
       if (category === "frames" && owned) {
         return `<button type="button" class="action-btn btn-equipped${blockCls}" disabled>已擁有</button>`;
@@ -1607,7 +1625,9 @@
 
       const cardsHTML = merged.map((item) => {
         const isDelisted = getItemStatus(item) === "delisted";
-        const isHoliday = isHolidayTheme(item);
+        const bMode = getBirthdayThemeMode(item);
+        const isBirthday = bMode !== "none";
+        const isHoliday = !isBirthday && isHolidayTheme(item);
         const endMD = isHoliday ? formatShortDateMD(item.holidayEnd) : "";
         const imgUrl = resolveItemMedia("themes", item, pendingMedia)
           || resolveAssetUrl(`themes/${encodeURIComponent(item.id)}/thumb.webp`);
@@ -1615,12 +1635,14 @@
           ? item.preview.slice(0, 4)
           : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
 
-        const cornerTagHTML = isHoliday
-          ? `<span class="status-tag holiday theme-shop-tile-tag">🎄 ${endMD ? `${item.holidayYearly === true ? "每年至 " : "至 "}${escapeHTML(endMD)}` : (item.holidayYearly === true ? "每年節日" : "節日")}</span>`
-          : (isDelisted ? `<span class="status-tag delisted theme-shop-tile-tag">已下架</span>` : "");
+        const cornerTagHTML = isBirthday
+          ? `<span class="status-tag holiday theme-shop-tile-tag">${bMode === "default" ? "🎂 預設生日" : "👑 訂閱生日"}</span>`
+          : (isHoliday
+              ? `<span class="status-tag holiday theme-shop-tile-tag">🎄 ${endMD ? `${item.holidayYearly === true ? "每年至 " : "至 "}${escapeHTML(endMD)}` : (item.holidayYearly === true ? "每年節日" : "節日")}</span>`
+              : (isDelisted ? `<span class="status-tag delisted theme-shop-tile-tag">已下架</span>` : ""));
 
         return `
-          <div class="theme-shop-tile ${isHoliday ? "is-holiday" : ""}">
+          <div class="theme-shop-tile ${isHoliday || isBirthday ? "is-holiday" : ""}">
             <div class="theme-shop-thumb">
               <div class="swatch-grid">${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}</div>
               <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(item.name || item.id)}" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none'" onerror="this.style.display='none'" />
@@ -2077,7 +2099,7 @@
       const item = findCatalogItem(category, itemId);
       if (!item) return;
       if (getItemStatus(item) !== "published") return;
-      if (category === "themes" && isHolidayTheme(item)) return;
+      if (category === "themes" && (isHolidayTheme(item) || isBirthdayTheme(item))) return;
 
       const payMethod = shopState.priceMode;
       const priceCoins = getItemPriceCoins(item);

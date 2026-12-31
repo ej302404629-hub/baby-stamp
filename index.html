@@ -9253,6 +9253,283 @@
     // === 節日限定主題核心判斷、原主題追蹤與提醒視窗 ===
     let holidayPromptTimer = null;
     const holidayPromptSessionDismissed = new Set();
+    // === 寶貝生日限定主題核心判斷、提醒視窗與跨日恢復 ===
+    const birthdayPromptSessionDismissed = new Set();
+
+    function getBirthdayThemeMode(item) {
+      const raw = typeof item?.birthdayMode === "string" ? item.birthdayMode.trim().toLowerCase() : "";
+      if (raw === "default" || raw === "subscriber") return raw;
+      return "none";
+    }
+
+    function isBirthdayThemeItem(item) {
+      return getBirthdayThemeMode(item) !== "none";
+    }
+
+    function isLeapYearNum(y) {
+      return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    }
+
+    function isKidBirthdayOnDate(kid, dateStr = getTodayStr()) {
+      if (!kid || typeof kid.birthday !== "string" || !isValidDateStrYMD(kid.birthday) || !isValidDateStrYMD(dateStr)) {
+        return false;
+      }
+      const [, bm, bd] = kid.birthday.trim().split("-").map(Number);
+      const [ty, tm, td] = dateStr.trim().split("-").map(Number);
+      if (!bm || !bd || !ty || !tm || !td) return false;
+      if (bm === 2 && bd === 29 && !isLeapYearNum(ty)) {
+        return tm === 2 && td === 28;
+      }
+      return bm === tm && bd === td;
+    }
+
+    function isBirthdayThemeAvailableForKid(item, kid, todayStr = getTodayStr()) {
+      if (!isBirthdayThemeItem(item) || !kid) return false;
+      if (getShopItemPublishStatus(item) !== "published") return false;
+      if (!isKidBirthdayOnDate(kid, todayStr)) return false;
+      const mode = getBirthdayThemeMode(item);
+      if (mode === "subscriber" && !isSubscriptionActive()) return false;
+      return true;
+    }
+
+    function getAvailableBirthdayThemesForKid(kid, todayStr = getTodayStr()) {
+      if (!kid || !isKidBirthdayOnDate(kid, todayStr)) return [];
+      const group = state.shopCatalog?.themes;
+      if (!group || typeof group !== "object") return [];
+      const arr = Array.isArray(group)
+        ? group.filter((it) => it && it.id)
+        : Object.entries(group).map(([id, it]) => (it && typeof it === "object" ? { id, ...it } : null)).filter(Boolean);
+      return arr
+        .filter((it) => isBirthdayThemeAvailableForKid(it, kid, todayStr))
+        .sort((a, b) => {
+          const da = getBirthdayThemeMode(a) === "default" ? 0 : 1;
+          const db = getBirthdayThemeMode(b) === "default" ? 0 : 1;
+          if (da !== db) return da - db;
+          const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 9999;
+          const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 9999;
+          if (oa !== ob) return oa - ob;
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
+    }
+
+    function markBirthdayPromptSeen(kidId, todayStr = getTodayStr()) {
+      if (!kidId || !todayStr) return;
+      birthdayPromptSessionDismissed.add(`${kidId}|${todayStr}`);
+      const kid = state.dbData.kids?.[kidId];
+      if (kid) {
+        const curState = (kid.birthdayThemeState && typeof kid.birthdayThemeState === "object") ? kid.birthdayThemeState : {};
+        kid.birthdayThemeState = {
+          ...curState,
+          birthdayDate: todayStr,
+          prompted: true
+        };
+      }
+      if (ROOT_PATH && !state.sandbox?.active) {
+        update(ref(db, `${ROOT_PATH}/kids/${kidId}/birthdayThemeState`), {
+          birthdayDate: todayStr,
+          prompted: true
+        }).catch(() => {});
+      }
+    }
+
+    function openBirthdayThemePromptModal(kid, birthdayThemes, todayStr = getTodayStr()) {
+      if (!kid || !Array.isArray(birthdayThemes) || birthdayThemes.length === 0) return;
+      const catalogList = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+      const isMulti = isSubscriptionActive() && birthdayThemes.length > 1;
+      let selectedThemeId = birthdayThemes[0].id;
+      let handledByApply = false;
+
+      const buildItemCard = (item) => {
+        const matched = catalogList.find((t) => t && t.id === item.id);
+        const tName = item.name || matched?.name || item.id;
+        const tDesc = item.desc || matched?.desc || "";
+        const swatches = (Array.isArray(item.preview) && item.preview.length > 0
+          ? item.preview
+          : (Array.isArray(matched?.preview) ? matched.preview : ["#fff7ed", "#fffdf9", "#ff6b8b", "#f59e0b"])).slice(0, 4);
+        const bMode = getBirthdayThemeMode(item);
+        const badgeText = bMode === "default" ? "🎂 預設" : "👑 訂閱專屬";
+        const isSel = item.id === selectedThemeId;
+        return `
+          <button type="button" class="theme-option-card ${isSel ? "active" : ""}" data-bday-theme-id="${escapeHTML(item.id)}" data-bday-theme-name="${escapeHTML(tName)}">
+            <div class="theme-option-info">
+              <div class="theme-option-name" style="flex-wrap:wrap;">
+                <span>${escapeHTML(tName)}</span>
+                <span class="sandbox-status-pill" style="background:#fef3c7;color:#b45309;">${badgeText}</span>
+              </div>
+              ${tDesc ? `<div class="theme-option-desc">${escapeHTML(tDesc)}</div>` : ""}
+            </div>
+            <div class="theme-swatches">
+              ${swatches.map((c) => `<span class="theme-swatch-dot" style="background:${escapeHTML(sanitizeHexColor(c, "#ffffff"))};"></span>`).join("")}
+            </div>
+          </button>`;
+      };
+
+      const renderModalBody = () => {
+        const singleItem = birthdayThemes[0];
+        const singleMatched = catalogList.find((t) => t && t.id === singleItem.id);
+        const singleName = singleItem.name || singleMatched?.name || singleItem.id;
+        const singleDesc = singleItem.desc || singleMatched?.desc || "";
+        const singleSwatches = (Array.isArray(singleItem.preview) && singleItem.preview.length > 0
+          ? singleItem.preview
+          : (Array.isArray(singleMatched?.preview) ? singleMatched.preview : [])).slice(0, 4);
+
+        const contentHTML = isMulti
+          ? `<div class="theme-picker-list" id="m-bday-theme-list" style="max-height:42vh; overflow-y:auto; text-align:left; margin:10px 0 8px;">
+               ${birthdayThemes.map(buildItemCard).join("")}
+             </div>`
+          : `${singleSwatches.length > 0
+               ? `<div style="display:flex; justify-content:center; gap:8px; margin:4px 0 10px;">${singleSwatches.map((c) => `<span class="theme-swatch-dot" style="width:24px; height:24px; background:${escapeHTML(sanitizeHexColor(c, "#ffffff"))};"></span>`).join("")}</div>`
+               : ""}
+             <p style="font-size:17px; font-weight:900; color:#1f2937; background:#fffbeb; border:2px solid #fcd34d; border-radius:14px; padding:10px 14px; margin:0 0 8px;">
+               ${escapeHTML(singleName)}
+             </p>
+             ${singleDesc ? `<p style="font-size:13px; color:#4b5563; line-height:1.5; margin:0 0 8px;">${escapeHTML(singleDesc)}</p>` : ""}`;
+
+        openModal(`
+          <div style="text-align:center; padding:4px 2px;">
+            <div style="margin-bottom:6px;">${getUIIcon("party", "hero")}</div>
+            <h3 class="modal-title" style="color:#d97706; margin-bottom:6px;">🎂 ${escapeHTML(kid.name)} 生日快樂！</h3>
+            <p style="font-size:13px; color:#4b5563; margin:0 0 10px; line-height:1.5;">
+              ${isMulti ? "選擇一款生日主題慶祝今天吧！當天也可隨時在主題集自由切換。" : "今天是寶貝的生日，要換上專屬生日主題一起慶祝嗎？"}
+            </p>
+            ${contentHTML}
+            <p style="font-size:12px; color:#6b7280; line-height:1.5; margin:6px 0 0;">
+              生日主題限今日 00:00～24:00 有效，跨日裱框完成後將自動恢復原本主題。
+            </p>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" id="m-bday-skip">先不用</button>
+            <button class="btn btn-primary" id="m-bday-apply">${isMulti ? "套用所選主題" : "換上生日主題"}</button>
+          </div>`);
+
+        state.activeModalCleanup = () => {
+          if (!handledByApply) {
+            markBirthdayPromptSeen(kid.id, todayStr);
+          }
+        };
+
+        document.querySelectorAll("#m-bday-theme-list .theme-option-card").forEach((btn) => {
+          btn.onclick = () => {
+            selectedThemeId = btn.dataset.bdayThemeId || selectedThemeId;
+            document.querySelectorAll("#m-bday-theme-list .theme-option-card").forEach((b) => {
+              b.classList.toggle("active", b === btn);
+            });
+          };
+        });
+
+        document.getElementById("m-bday-skip").onclick = () => {
+          markBirthdayPromptSeen(kid.id, todayStr);
+          closeModal();
+        };
+
+        const applyBtn = document.getElementById("m-bday-apply");
+        applyBtn.onclick = async () => {
+          if (applyBtn.disabled || !selectedThemeId) return;
+          applyBtn.disabled = true;
+          const prevThemeId = state.activeThemeId || "";
+          const chosen = birthdayThemes.find((t) => t.id === selectedThemeId) || birthdayThemes[0];
+          const chosenMatched = catalogList.find((t) => t && t.id === chosen.id);
+          const chosenName = chosen.name || chosenMatched?.name || chosen.id;
+          const res = await setKidThemeWithHolidayTracking(kid.id, chosen.id);
+          if (res.ok) {
+            handledByApply = true;
+            closeModal();
+            showToast(`已換上生日主題：${chosenName}`);
+            triggerKidWelcome({ kidId: kid.id, reason: "enter", prevThemeId });
+          } else {
+            applyBtn.disabled = false;
+            showToast(res.error || "套用失敗，請稍後再試");
+          }
+        };
+      };
+
+      renderModalBody();
+    }
+
+    function maybePromptBirthdayTheme(kidId = state.currentKidId) {
+      if (!kidId || kidId !== state.currentKidId) return false;
+      if (state.currentPage !== "main" || state.sandbox?.active) return false;
+      if (!state.shopCatalogLoaded || !state.loadedNodes.has("meta") || !state.loadedNodes.has("kids")) return false;
+      if (state.editMode || midnightAnimRunning || state.shopModalOpen || document.body.classList.contains("theme-stage-lock")) return false;
+
+      const blockingIds = [
+        "modal-overlay", "levelup-overlay", "bigreward-overlay",
+        "gif-maker-overlay", "frame-editor-overlay", "shop-plugin-overlay"
+      ];
+      if (blockingIds.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      })) return false;
+
+      const kid = getActiveKids()[kidId];
+      if (!kid) return false;
+      const todayStr = getTodayStr();
+      if (!isKidBirthdayOnDate(kid, todayStr)) return false;
+
+      if (kid.birthdayThemeState?.birthdayDate === todayStr && kid.birthdayThemeState?.prompted) return false;
+      if (birthdayPromptSessionDismissed.has(`${kidId}|${todayStr}`)) return false;
+
+      const available = getAvailableBirthdayThemesForKid(kid, todayStr);
+      if (available.length === 0) return false;
+
+      const curId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+      if (curId && available.some((t) => t.id === curId)) {
+        markBirthdayPromptSeen(kidId, todayStr);
+        return false;
+      }
+
+      openBirthdayThemePromptModal(kid, available, todayStr);
+      return true;
+    }
+
+    function reconcileBirthdayThemes({ silent = false } = {}) {
+      if (!FAMILY_KEY || !ROOT_PATH || state.sandbox?.active || midnightAnimRunning) return;
+      if (!state.shopCatalogLoaded || !state.loadedNodes.has("meta") || !state.loadedNodes.has("kids")) return;
+
+      const kids = getActiveKids();
+      const todayStr = getTodayStr();
+      const updates = {};
+      let currentKidRestored = false;
+      let restoredToThemeId = "";
+
+      Object.values(kids).forEach((kid) => {
+        if (!kid || !kid.id) return;
+        const curId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
+        const curItem = curId ? getShopCatalogItem("themes", curId) : null;
+        const curIsBirthday = isBirthdayThemeItem(curItem);
+        const bState = (kid.birthdayThemeState && typeof kid.birthdayThemeState === "object") ? kid.birthdayThemeState : null;
+
+        if (curIsBirthday && !isBirthdayThemeAvailableForKid(curItem, kid, todayStr)) {
+          let fallbackId = typeof bState?.prevTheme === "string"
+            ? bState.prevTheme.trim()
+            : (typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "");
+          if (fallbackId === curId || !isThemeUsableNow(fallbackId, todayStr, kid)) {
+            fallbackId = "";
+          }
+          updates[`${ROOT_PATH}/kids/${kid.id}/themeId`] = fallbackId || null;
+          updates[`${ROOT_PATH}/kids/${kid.id}/birthdayThemeState`] = null;
+          kid.themeId = fallbackId || null;
+          delete kid.birthdayThemeState;
+
+          if (kid.id === state.currentKidId) {
+            currentKidRestored = true;
+            restoredToThemeId = fallbackId;
+          }
+        } else if (bState && bState.birthdayDate && bState.birthdayDate !== todayStr) {
+          updates[`${ROOT_PATH}/kids/${kid.id}/birthdayThemeState`] = null;
+          delete kid.birthdayThemeState;
+        }
+      });
+
+      if (Object.keys(updates).length > 0) {
+        update(ref(db), updates).catch(() => {});
+        if (currentKidRestored && state.currentPage === "main") {
+          applyKidThemePack(restoredToThemeId);
+          if (!silent) showToast("生日主題已結束，已自動恢復原本主題");
+        }
+        if (state.shopModalOpen) postShopSyncState();
+      }
+    }
 
     function isValidDateStrYMD(str) {
       return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str.trim());
@@ -9329,10 +9606,14 @@
         });
     }
 
-    function isThemeUsableNow(themeId, todayStr = getTodayStr()) {
+    function isThemeUsableNow(themeId, todayStr = getTodayStr(), kid = null) {
       const id = typeof themeId === "string" ? themeId.trim() : "";
       if (!id) return true;
       const item = getShopCatalogItem("themes", id);
+      if (isBirthdayThemeItem(item)) {
+        const targetKid = kid || (state.currentKidId ? getActiveKids()[state.currentKidId] : null);
+        return isBirthdayThemeAvailableForKid(item, targetKid, todayStr);
+      }
       if (isHolidayThemeItem(item)) {
         return isHolidayThemeAvailableForCurrentUser(item, todayStr);
       }
@@ -9343,12 +9624,21 @@
       if (!kid) return "";
       const rawId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
       if (!rawId) return "";
-      if (state.sandbox?.active) return rawId;
+      if (state.sandbox?.active || midnightAnimRunning) return rawId;
       if (state.shopCatalogLoaded) {
         const item = getShopCatalogItem("themes", rawId);
+        if (isBirthdayThemeItem(item) && !isBirthdayThemeAvailableForKid(item, kid, todayStr)) {
+          const prevId = typeof kid.birthdayThemeState?.prevTheme === "string"
+            ? kid.birthdayThemeState.prevTheme.trim()
+            : (typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "");
+          if (prevId && prevId !== rawId && isThemeUsableNow(prevId, todayStr, kid)) {
+            return prevId;
+          }
+          return "";
+        }
         if (isHolidayThemeItem(item) && !isHolidayThemeAvailableForCurrentUser(item, todayStr)) {
           const prevId = typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "";
-          if (prevId && prevId !== rawId && isThemeUsableNow(prevId, todayStr)) {
+          if (prevId && prevId !== rawId && isThemeUsableNow(prevId, todayStr, kid)) {
             return prevId;
           }
           return "";
@@ -9360,10 +9650,15 @@
     async function setKidThemeWithHolidayTracking(kidId, nextThemeId = "", { promptWindowKey = "" } = {}) {
       const kid = state.dbData.kids?.[kidId];
       if (!kid || !ROOT_PATH) return { ok: false, error: "找不到寶貝資料" };
+      const todayStr = getTodayStr();
       const cleanNextId = typeof nextThemeId === "string" ? nextThemeId.trim() : "";
       const nextItem = cleanNextId ? getShopCatalogItem("themes", cleanNextId) : null;
-      const nextIsHoliday = isHolidayThemeItem(nextItem);
+      const nextIsBirthday = isBirthdayThemeItem(nextItem);
+      const nextIsHoliday = !nextIsBirthday && isHolidayThemeItem(nextItem);
 
+      if (nextIsBirthday && !isBirthdayThemeAvailableForKid(nextItem, kid, todayStr)) {
+        return { ok: false, error: "此生日主題僅限寶貝生日當天（或訂閱家庭）使用" };
+      }
       if (nextIsHoliday && !isHolidayThemeAvailableForCurrentUser(nextItem)) {
         return { ok: false, error: "此節日主題目前未開放或僅限訂閱用戶使用" };
       }
@@ -9371,16 +9666,31 @@
       const prevSnapshotThemeId = kid.themeId || null;
       const prevSnapshotPrevThemeId = kid.prevThemeId;
       const prevSnapshotSeen = kid.holidayPromptSeen ? { ...kid.holidayPromptSeen } : undefined;
+      const prevSnapshotBdayState = kid.birthdayThemeState ? { ...kid.birthdayThemeState } : undefined;
 
       const curThemeId = typeof kid.themeId === "string" ? kid.themeId.trim() : "";
       const curItem = curThemeId ? getShopCatalogItem("themes", curThemeId) : null;
-      const curIsHoliday = isHolidayThemeItem(curItem);
+      const curIsBirthday = isBirthdayThemeItem(curItem);
+      const curIsHoliday = !curIsBirthday && isHolidayThemeItem(curItem);
 
       const updates = {};
       updates[`${ROOT_PATH}/kids/${kidId}/themeId`] = cleanNextId || null;
 
-      if (nextIsHoliday) {
-        if (!curIsHoliday) {
+      if (nextIsBirthday) {
+        const hasTodayPrev = kid.birthdayThemeState?.birthdayDate === todayStr && typeof kid.birthdayThemeState?.prevTheme === "string";
+        const resolvedPrev = hasTodayPrev
+          ? kid.birthdayThemeState.prevTheme
+          : (curIsHoliday ? (kid.prevThemeId || "") : (curIsBirthday ? "" : curThemeId));
+        const nextBdayState = {
+          birthdayDate: todayStr,
+          prevTheme: resolvedPrev,
+          prompted: true
+        };
+        updates[`${ROOT_PATH}/kids/${kidId}/birthdayThemeState`] = nextBdayState;
+        kid.birthdayThemeState = nextBdayState;
+        birthdayPromptSessionDismissed.add(`${kidId}|${todayStr}`);
+      } else if (nextIsHoliday) {
+        if (!curIsHoliday && !curIsBirthday) {
           updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = curThemeId;
           kid.prevThemeId = curThemeId;
         }
@@ -9412,6 +9722,8 @@
         else kid.prevThemeId = prevSnapshotPrevThemeId;
         if (prevSnapshotSeen === undefined) delete kid.holidayPromptSeen;
         else kid.holidayPromptSeen = prevSnapshotSeen;
+        if (prevSnapshotBdayState === undefined) delete kid.birthdayThemeState;
+        else kid.birthdayThemeState = prevSnapshotBdayState;
         if (kidId === state.currentKidId && state.currentPage === "main") {
           applyKidThemePack(getEffectiveKidThemeId(kid));
         }
@@ -9460,6 +9772,7 @@
         }
         if (state.shopModalOpen) postShopSyncState();
       }
+      reconcileBirthdayThemes({ silent });
     }
 
     function markHolidayPromptSeen(kidId, themeId, winKey) {
@@ -9568,6 +9881,7 @@
 
       const kid = getActiveKids()[kidId];
       if (!kid) return;
+      if (maybePromptBirthdayTheme(kidId)) return;
 
       const activeHolidays = getActiveHolidayThemes();
       if (activeHolidays.length === 0) return;
@@ -9614,6 +9928,19 @@
         entries.forEach(([id, item]) => {
           if (!item || typeof item !== "object") return;
           const status = getShopItemPublishStatus(item);
+          if (cat === "themes" && isBirthdayThemeItem(item)) {
+            if (status !== "published") return;
+            out.themes[id] = {
+              ...item,
+              id: item.id || id,
+              status: "published",
+              birthdayMode: getBirthdayThemeMode(item),
+              free: true,
+              priceCoins: 0,
+              priceTwd: 0
+            };
+            return;
+          }
           if (cat === "themes" && isHolidayThemeItem(item)) {
             if (!isHolidayThemeAvailableForCurrentUser(item, todayStr)) return;
             out.themes[id] = {
@@ -9635,12 +9962,16 @@
       return out;
     }
 
-    function buildVisibleThemeCatalog(ownedMap = {}) {
+    function buildVisibleThemeCatalog(ownedMap = {}, kid = null) {
       const list = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
       const todayStr = getTodayStr();
+      const targetKid = kid || (state.currentKidId ? getActiveKids()[state.currentKidId] : null);
       return list.filter((t) => {
         if (!t || !t.id) return false;
         const item = getShopCatalogItem("themes", t.id);
+        if (isBirthdayThemeItem(item)) {
+          return isBirthdayThemeAvailableForKid(item, targetKid, todayStr);
+        }
         if (isHolidayThemeItem(item)) {
           return isHolidayThemeAvailableForCurrentUser(item, todayStr);
         }
@@ -10310,6 +10641,10 @@
     function isShopItemOwned(category, itemId) {
       if (!category || !itemId) return false;
       const item = getShopCatalogItem(category, itemId);
+      if (category === "themes" && isBirthdayThemeItem(item)) {
+        const curKid = state.currentKidId ? getActiveKids()[state.currentKidId] : null;
+        return isBirthdayThemeAvailableForKid(item, curKid);
+      }
       if (category === "themes" && isHolidayThemeItem(item)) {
         return isHolidayThemeAvailableForCurrentUser(item);
       }
@@ -10907,6 +11242,9 @@
     async function purchaseShopItemWithCoins(category, itemId) {
       const item = getShopCatalogItem(category, itemId);
       if (!item) return { ok: false, error: "找不到商品資料" };
+      if (category === "themes" && isBirthdayThemeItem(item)) {
+        return { ok: false, error: "生日主題將於寶貝生日當天免費開放，不需購買" };
+      }
       if (category === "themes" && isHolidayThemeItem(item)) {
         return { ok: false, error: "節日限定主題僅供訂閱用戶免費套用，不需購買" };
       }
@@ -11069,7 +11407,9 @@
         if (!FAMILY_KEY || !state.currentKidId) return;
         if (itemId && !isShopItemOwned(category, itemId)) {
           const blockedItem = getShopCatalogItem(category, itemId);
-          if (category === "themes" && isHolidayThemeItem(blockedItem)) {
+          if (category === "themes" && isBirthdayThemeItem(blockedItem)) {
+            showToast("生日主題僅限寶貝生日當天套用");
+          } else if (category === "themes" && isHolidayThemeItem(blockedItem)) {
             showToast("此節日主題目前未開放或僅限訂閱用戶使用");
           } else {
             showToast("請先購買此商品再套用");
@@ -11117,6 +11457,9 @@
         if (payMethod === "twd") {
           const item = getShopCatalogItem(category, itemId);
           if (!item) return showToast("找不到商品資料");
+          if (category === "themes" && isBirthdayThemeItem(item)) {
+            return showToast("生日主題將於寶貝生日當天免費開放，不需購買");
+          }
           if (category === "themes" && isHolidayThemeItem(item)) {
             return showToast("節日限定主題僅供訂閱用戶免費套用，不需購買");
           }
@@ -18075,7 +18418,8 @@
             const st = getThemePublishStatus(item.id);
             const meta = getThemePublishStatusMeta(st);
             const shopItem = getShopCatalogItem("themes", item.id);
-            const isHoliday = isHolidayThemeItem(shopItem);
+            const bdayMode = getBirthdayThemeMode(shopItem);
+            const isHoliday = bdayMode === "none" && isHolidayThemeItem(shopItem);
             const holidayDates = isHoliday && shopItem?.holidayStart && shopItem?.holidayEnd
               ? (shopItem.holidayYearly === true
                   ? ` · 檔期 每年 ${String(shopItem.holidayStart).slice(5).replace(/-/g, "/")}～${String(shopItem.holidayEnd).slice(5).replace(/-/g, "/")}`
@@ -18092,6 +18436,8 @@
                   <div class="theme-option-name" style="flex-wrap:wrap;">
                     <span>${escapeHTML(item.name || item.id)}</span>
                     <span class="sandbox-status-pill ${meta.cls}">${meta.text}</span>
+                    ${bdayMode === "default" ? `<span class="sandbox-status-pill" style="background:#fce7f3;color:#9d174d;">🎂 預設生日</span>` : ""}
+                    ${bdayMode === "subscriber" ? `<span class="sandbox-status-pill" style="background:#ede9fe;color:#6d28d9;">👑 訂閱生日</span>` : ""}
                     ${isHoliday ? `<span class="sandbox-status-pill" style="background:#fef3c7;color:#b45309;">🎄 節日</span>` : ""}
                   </div>
                   <div class="theme-option-desc">${escapeHTML(item.id)}${escapeHTML(holidayDates)}${item.desc ? ` · ${escapeHTML(item.desc)}` : ""}</div>
@@ -18208,11 +18554,15 @@
             ${ownedThemes.map((item) => {
               const isActive = item.id === currentThemeId;
               const shopItem = getShopCatalogItem("themes", item.id);
-              const isHoliday = isHolidayThemeItem(shopItem);
+              const bdayMode = getBirthdayThemeMode(shopItem);
+              const isHoliday = bdayMode === "none" && isHolidayThemeItem(shopItem);
               const swatches = (Array.isArray(item.preview) && item.preview.length > 0
                 ? item.preview
                 : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"]).slice(0, 4);
               const thumbSrc = `themes/${encodeURIComponent(item.id)}/thumb.webp`;
+              const specialBadgeHTML = bdayMode !== "none"
+                ? `<span class="theme-tile-holiday-badge">${bdayMode === "default" ? "🎂 生日" : "👑 生日"}</span>`
+                : (isHoliday ? `<span class="theme-tile-holiday-badge">節日</span>` : "");
               return `
                 <button type="button" class="theme-tile-card ${isActive ? "active" : ""}" data-theme-id="${escapeHTML(item.id)}" data-theme-name="${escapeHTML(item.name || item.id)}">
                   <div class="theme-tile-thumb">
@@ -18220,7 +18570,7 @@
                       ${swatches.map((c) => `<span style="background:${escapeHTML(c)};"></span>`).join("")}
                     </div>
                     <img src="${escapeHTML(thumbSrc)}" alt="${escapeHTML(item.name || item.id)}" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none'" onerror="this.style.display='none'" />
-                    ${isHoliday ? `<span class="theme-tile-holiday-badge">節日</span>` : ""}
+                    ${specialBadgeHTML}
                     ${isActive ? `<span class="theme-tile-badge">✓ 使用中</span>` : ""}
                   </div>
                   <div class="theme-tile-name">${escapeHTML(item.name || item.id)}</div>
@@ -22029,6 +22379,7 @@
       clearTimeout(holidayPromptTimer);
       holidayPromptTimer = null;
       holidayPromptSessionDismissed.clear();
+      birthdayPromptSessionDismissed.clear();
       state.currentGuardianId = "";
       state.currentKidId = null;
       state.mainMode = "periodic";
