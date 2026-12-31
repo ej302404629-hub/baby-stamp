@@ -472,61 +472,56 @@
 
   /* ---------- 三款隨機生日大蛋糕 ---------- */
   function getBigCakeSVG(typeIdx) {
-    const candles = `
-      <g class="bp-cake-candles">
-        <rect x="78" y="42" width="10" height="32" rx="4" fill="#38BDF8" stroke="#FFFDF9" stroke-width="2"/>
-        <rect x="95" y="34" width="10" height="40" rx="4" fill="#FF6B8B" stroke="#FFFDF9" stroke-width="2"/>
-        <rect x="112" y="42" width="10" height="32" rx="4" fill="#A78BFA" stroke="#FFFDF9" stroke-width="2"/>
-        <g class="bp-cake-flame">
-          <path d="M83 22 C89 31 89 39 83 41 C77 39 77 31 83 22 Z" fill="#F59E0B"/>
-          <path d="M83 29 C86 33 86 38 83 39 C80 38 80 33 83 29 Z" fill="#FEF08A"/>
-          <path d="M100 13 C106 23 106 31 100 33 C94 31 94 23 100 13 Z" fill="#F59E0B"/>
-          <path d="M100 20 C103 25 103 30 100 31 C97 30 97 25 100 20 Z" fill="#FEF08A"/>
-          <path d="M117 22 C123 31 123 39 117 41 C111 39 111 31 117 22 Z" fill="#F59E0B"/>
-          <path d="M117 29 C120 33 120 38 117 39 C114 38 114 33 117 29 Z" fill="#FEF08A"/>
-        </g>
-        <g class="bp-cake-smoke" fill="#CBD5E1">
-          <circle cx="83" cy="36" r="4"/>
-          <circle cx="100" cy="28" r="5"/>
-          <circle cx="117" cy="36" r="4"/>
-        </g>
+    const candleSticks = `
+      <rect x="78" y="42" width="10" height="32" rx="4" fill="#38BDF8" stroke="#FFFDF9" stroke-width="2"/>
+      <rect x="95" y="34" width="10" height="40" rx="4" fill="#FF6B8B" stroke="#FFFDF9" stroke-width="2"/>
+      <rect x="112" y="42" width="10" height="32" rx="4" fill="#A78BFA" stroke="#FFFDF9" stroke-width="2"/>
+    `;
+    const fxLayer = `
+      <g class="bp-cake-flame">
+        <path d="M83 22 C89 31 89 39 83 41 C77 39 77 31 83 22 Z" fill="#F59E0B"/>
+        <path d="M83 29 C86 33 86 38 83 39 C80 38 80 33 83 29 Z" fill="#FEF08A"/>
+        <path d="M100 13 C106 23 106 31 100 33 C94 31 94 23 100 13 Z" fill="#F59E0B"/>
+        <path d="M100 20 C103 25 103 30 100 31 C97 30 97 25 100 20 Z" fill="#FEF08A"/>
+        <path d="M117 22 C123 31 123 39 117 41 C111 39 111 31 117 22 Z" fill="#F59E0B"/>
+        <path d="M117 29 C120 33 120 38 117 39 C114 38 114 33 117 29 Z" fill="#FEF08A"/>
+      </g>
+      <g class="bp-blow-wind">
+        <path d="M36 28 Q58 22 76 28"/>
+        <path d="M30 38 Q56 32 82 36"/>
+        <path d="M44 19 Q68 15 90 20"/>
+      </g>
+      <g class="bp-cake-smoke" fill="none" stroke="#CBD5E1" stroke-width="2.4" stroke-linecap="round">
+        <path d="M83 39 Q80 32 85 26 Q88 21 84 15"/>
+        <path d="M100 31 Q97 24 102 18 Q106 12 101 6"/>
+        <path d="M117 39 Q114 32 119 26 Q122 21 118 15"/>
       </g>
     `;
 
+    let body = "";
     if (typeIdx === 0) {
-      // 1. 草莓奶油雙層蛋糕
-      return `
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <ellipse cx="100" cy="176" rx="76" ry="12" fill="#E5E7EB" stroke="#CBD5E1" stroke-width="2"/>
-          <rect x="34" y="114" width="132" height="58" rx="14" fill="#FFFDF9" stroke="#F59E0B" stroke-width="3"/>
-          <path d="M34 126 Q50 144 66 126 Q83 144 100 126 Q117 144 134 126 Q150 144 166 126 L166 114 L34 114 Z" fill="#FF6B8B"/>
-          <rect x="52" y="74" width="96" height="44" rx="12" fill="#FFF7ED" stroke="#F59E0B" stroke-width="3"/>
-          <path d="M52 84 Q68 98 84 84 Q100 98 116 84 Q132 98 148 84 L148 74 L52 74 Z" fill="#FDA4AF"/>
-          <circle cx="64" cy="150" r="5" fill="#FF6B8B"/>
-          <circle cx="100" cy="152" r="5" fill="#38BDF8"/>
-          <circle cx="136" cy="150" r="5" fill="#FBBF24"/>
-          ${candles}
-        </svg>
+      body = `
+        <ellipse cx="100" cy="176" rx="76" ry="12" fill="#E5E7EB" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="34" y="114" width="132" height="58" rx="14" fill="#FFFDF9" stroke="#F59E0B" stroke-width="3"/>
+        <path d="M34 126 Q50 144 66 126 Q83 144 100 126 Q117 144 134 126 Q150 144 166 126 L166 114 L34 114 Z" fill="#FF6B8B"/>
+        <rect x="52" y="74" width="96" height="44" rx="12" fill="#FFF7ED" stroke="#F59E0B" stroke-width="3"/>
+        <path d="M52 84 Q68 98 84 84 Q100 98 116 84 Q132 98 148 84 L148 74 L52 74 Z" fill="#FDA4AF"/>
+        <circle cx="64" cy="150" r="5" fill="#FF6B8B"/>
+        <circle cx="100" cy="152" r="5" fill="#38BDF8"/>
+        <circle cx="136" cy="150" r="5" fill="#FBBF24"/>
       `;
-    }
-    if (typeIdx === 1) {
-      // 2. 抹茶森林圓形蛋糕
-      return `
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <ellipse cx="100" cy="176" rx="76" ry="12" fill="#DCFCE7" stroke="#86EFAC" stroke-width="2"/>
-          <rect x="36" y="100" width="128" height="70" rx="22" fill="#BBF7D0" stroke="#16A34A" stroke-width="3"/>
-          <path d="M36 114 Q52 134 68 114 Q84 134 100 114 Q116 134 132 114 Q148 134 164 114 L164 100 L36 100 Z" fill="#FFFDF9"/>
-          <rect x="54" y="74" width="92" height="32" rx="14" fill="#86EFAC" stroke="#16A34A" stroke-width="3"/>
-          <circle cx="68" cy="146" r="6" fill="#F472B6"/>
-          <circle cx="100" cy="150" r="6" fill="#FBBF24"/>
-          <circle cx="132" cy="146" r="6" fill="#FFFDF9"/>
-          ${candles}
-        </svg>
+    } else if (typeIdx === 1) {
+      body = `
+        <ellipse cx="100" cy="176" rx="76" ry="12" fill="#DCFCE7" stroke="#86EFAC" stroke-width="2"/>
+        <rect x="36" y="100" width="128" height="70" rx="22" fill="#BBF7D0" stroke="#16A34A" stroke-width="3"/>
+        <path d="M36 114 Q52 134 68 114 Q84 134 100 114 Q116 134 132 114 Q148 134 164 114 L164 100 L36 100 Z" fill="#FFFDF9"/>
+        <rect x="54" y="74" width="92" height="32" rx="14" fill="#86EFAC" stroke="#16A34A" stroke-width="3"/>
+        <circle cx="68" cy="146" r="6" fill="#F472B6"/>
+        <circle cx="100" cy="150" r="6" fill="#FBBF24"/>
+        <circle cx="132" cy="146" r="6" fill="#FFFDF9"/>
       `;
-    }
-    // 3. 星空藍莓派對蛋糕
-    return `
-      <svg viewBox="0 0 200 200" aria-hidden="true">
+    } else {
+      body = `
         <ellipse cx="100" cy="176" rx="76" ry="12" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2"/>
         <rect x="32" y="104" width="136" height="66" rx="18" fill="#DBEAFE" stroke="#0284C7" stroke-width="3"/>
         <path d="M32 118 Q50 136 68 118 Q84 138 100 118 Q116 138 132 118 Q150 136 168 118 L168 104 L32 104 Z" fill="#38BDF8"/>
@@ -534,7 +529,16 @@
         <circle cx="70" cy="148" r="5.5" fill="#6366F1"/>
         <circle cx="100" cy="148" r="5.5" fill="#FDE047"/>
         <circle cx="130" cy="148" r="5.5" fill="#6366F1"/>
-        ${candles}
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g class="bp-cake-body">
+          ${body}
+          ${candleSticks}
+        </g>
+        ${fxLayer}
       </svg>
     `;
   }
@@ -550,6 +554,39 @@
     ".quick-reward-card"
   ].join(",");
 
+  function sampleRoundedRectPoint(x, y, rw, rh, r, dist) {
+    const topLen = Math.max(0, rw - 2 * r);
+    const sideLen = Math.max(0, rh - 2 * r);
+    const arcLen = (Math.PI / 2) * r;
+    let d = dist;
+
+    if (d <= topLen) return { x: x + r + d, y };
+    d -= topLen;
+    if (d <= arcLen) {
+      const a = -Math.PI / 2 + (d / (arcLen || 1)) * (Math.PI / 2);
+      return { x: x + rw - r + Math.cos(a) * r, y: y + r + Math.sin(a) * r };
+    }
+    d -= arcLen;
+    if (d <= sideLen) return { x: x + rw, y: y + r + d };
+    d -= sideLen;
+    if (d <= arcLen) {
+      const a = (d / (arcLen || 1)) * (Math.PI / 2);
+      return { x: x + rw - r + Math.cos(a) * r, y: y + rh - r + Math.sin(a) * r };
+    }
+    d -= arcLen;
+    if (d <= topLen) return { x: x + rw - r - d, y: y + rh };
+    d -= topLen;
+    if (d <= arcLen) {
+      const a = Math.PI / 2 + (d / (arcLen || 1)) * (Math.PI / 2);
+      return { x: x + r + Math.cos(a) * r, y: y + rh - r + Math.sin(a) * r };
+    }
+    d -= arcLen;
+    if (d <= sideLen) return { x, y: y + rh - r - d };
+    d -= sideLen;
+    const a = Math.PI + (d / (arcLen || 1)) * (Math.PI / 2);
+    return { x: x + r + Math.cos(a) * r, y: y + r + Math.sin(a) * r };
+  }
+
   function buildStringLightsSVG(el) {
     const rect = el.getBoundingClientRect();
     const w = Math.max(40, Math.round(rect.width + 12));
@@ -559,8 +596,8 @@
     const rh = h - pad * 2;
     const r = Math.min(20, rw / 2, rh / 2);
     const spacing = 22;
-    const perim = 2 * (rw + rh - 4 * r) + 2 * Math.PI * r;
-    const count = Math.max(12, Math.min(48, Math.round(perim / spacing)));
+    const perim = 2 * Math.max(0, rw - 2 * r) + 2 * Math.max(0, rh - 2 * r) + 2 * Math.PI * r;
+    const count = Math.max(12, Math.min(52, Math.round(perim / spacing)));
     const dur = 2.4;
 
     const svgNS = "http://www.w3.org/2000/svg";
@@ -579,25 +616,35 @@
     wire.setAttribute("rx", String(r));
     svg.appendChild(wire);
 
-    const len = wire.getTotalLength();
     for (let i = 0; i < count; i++) {
-      const pt = wire.getPointAtLength((len * i) / count);
+      const pt = sampleRoundedRectPoint(pad, pad, rw, rh, r, (perim * i) / count);
+      const px = pt.x.toFixed(1);
+      const py = pt.y.toFixed(1);
       const delay = `${((i / count) * dur).toFixed(2)}s`;
 
       const halo = document.createElementNS(svgNS, "circle");
       halo.setAttribute("class", "bp-string-bulb-halo");
-      halo.setAttribute("cx", pt.x.toFixed(1));
-      halo.setAttribute("cy", pt.y.toFixed(1));
-      halo.setAttribute("r", "5.2");
+      halo.setAttribute("cx", px);
+      halo.setAttribute("cy", py);
+      halo.setAttribute("r", "5.4");
       halo.style.setProperty("--bp-dur", `${dur}s`);
       halo.style.setProperty("--bp-delay", delay);
-      halo.style.transformOrigin = `${pt.x.toFixed(1)}px ${pt.y.toFixed(1)}px`;
       svg.appendChild(halo);
+
+      const star = document.createElementNS(svgNS, "path");
+      star.setAttribute("class", "bp-string-bulb-star");
+      star.setAttribute(
+        "d",
+        `M ${pt.x - 5.5} ${pt.y} L ${pt.x + 5.5} ${pt.y} M ${pt.x} ${pt.y - 5.5} L ${pt.x} ${pt.y + 5.5}`
+      );
+      star.style.setProperty("--bp-dur", `${dur}s`);
+      star.style.setProperty("--bp-delay", delay);
+      svg.appendChild(star);
 
       const core = document.createElementNS(svgNS, "circle");
       core.setAttribute("class", "bp-string-bulb-core");
-      core.setAttribute("cx", pt.x.toFixed(1));
-      core.setAttribute("cy", pt.y.toFixed(1));
+      core.setAttribute("cx", px);
+      core.setAttribute("cy", py);
       core.setAttribute("r", "2.6");
       core.style.setProperty("--bp-dur", `${dur}s`);
       core.style.setProperty("--bp-delay", delay);
@@ -612,7 +659,7 @@
       if (lightsOff && isActiveTheme()) {
         el.classList.add("bp-marquee-target");
         const rect = el.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
+        if (rect.width > 8 && rect.height > 8) {
           const sig = `${Math.round(rect.width + 12)}x${Math.round(rect.height + 12)}`;
           if (!existingSvg || existingSvg.dataset.bpSize !== sig) {
             if (existingSvg) existingSvg.remove();
@@ -666,12 +713,13 @@
         setLightsOff(true);
       } else {
         isBlowingOut = true;
-        stage.classList.add("is-blown");
+        stage.classList.add("is-blowing");
+        // 0.9s 吹熄與慢慢變暗至全黑 + 1.5s 全黑停頓後開燈恢復
         blowOutTimer = setTimeout(() => {
           blowOutTimer = null;
-          stage.classList.remove("is-blown");
+          stage.classList.remove("is-blowing");
           setLightsOff(false);
-        }, 1500);
+        }, 2400);
       }
     });
     addBtn.insertAdjacentElement("afterend", stage);
@@ -704,19 +752,99 @@
   });
   domObserver.observe(document.body, { childList: true, subtree: true });
 
-  function clampScrollAtCake() {
+  function getScrollContainer(el) {
+    let cur = el ? el.parentElement : null;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      const st = window.getComputedStyle(cur);
+      if (
+        (st.overflowY === "auto" || st.overflowY === "scroll") &&
+        cur.scrollHeight > cur.clientHeight + 2
+      ) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return window;
+  }
+
+  function clampScrollAtCake(evt) {
     if (!isActiveTheme()) return;
     const stage = document.getElementById("bp-cake-stage");
     if (!stage || stage.offsetParent === null) return;
+    const target = evt && evt.target;
+    const scroller =
+      target &&
+      target !== document &&
+      target !== document.documentElement &&
+      target !== document.body &&
+      target.scrollHeight > target.clientHeight + 2
+        ? target
+        : getScrollContainer(stage);
     const rect = stage.getBoundingClientRect();
-    const stageBottomDoc = rect.bottom + window.scrollY;
-    const maxScroll = Math.max(0, Math.ceil(stageBottomDoc - window.innerHeight + 8));
-    if (window.scrollY > maxScroll) {
-      window.scrollTo(0, maxScroll);
+    const pad = 10;
+
+    if (scroller === window) {
+      const viewBottom = window.innerHeight;
+      if (window.scrollY > 0 && rect.bottom < viewBottom - pad) {
+        const overshoot = viewBottom - pad - rect.bottom;
+        window.scrollTo(0, Math.max(0, Math.floor(window.scrollY - overshoot)));
+      }
+    } else {
+      const viewBottom = scroller.getBoundingClientRect().bottom;
+      if (scroller.scrollTop > 0 && rect.bottom < viewBottom - pad) {
+        const overshoot = viewBottom - pad - rect.bottom;
+        scroller.scrollTop = Math.max(0, Math.floor(scroller.scrollTop - overshoot));
+      }
     }
   }
 
-  window.addEventListener("scroll", clampScrollAtCake, { passive: true });
+  let bpLastTouchY = null;
+  document.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches && e.touches.length === 1) bpLastTouchY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!isActiveTheme() || !e.touches || e.touches.length !== 1 || bpLastTouchY === null) return;
+      const stage = document.getElementById("bp-cake-stage");
+      if (!stage || stage.offsetParent === null) return;
+      const curY = e.touches[0].clientY;
+      const dy = curY - bpLastTouchY;
+      bpLastTouchY = curY;
+      if (dy < 0) {
+        const scroller = getScrollContainer(stage);
+        const viewBottom =
+          scroller === window ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+        if (stage.getBoundingClientRect().bottom <= viewBottom - 8) {
+          e.preventDefault();
+        }
+      }
+    },
+    { passive: false }
+  );
+
+  document.addEventListener(
+    "wheel",
+    (e) => {
+      if (!isActiveTheme() || e.deltaY <= 0) return;
+      const stage = document.getElementById("bp-cake-stage");
+      if (!stage || stage.offsetParent === null) return;
+      const scroller = getScrollContainer(stage);
+      const viewBottom =
+        scroller === window ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+      if (stage.getBoundingClientRect().bottom <= viewBottom - 8) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  document.addEventListener("scroll", clampScrollAtCake, { capture: true, passive: true });
   window.addEventListener("resize", () => {
     if (!isActiveTheme()) return;
     syncMarqueeTargets();
