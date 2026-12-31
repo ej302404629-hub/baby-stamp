@@ -12,7 +12,7 @@
   let isRealCountdownMode = false;
   let isFinalMinuteHidden = false;
   let realClockInterval = null;
-  let lastTriggeredYear = null;
+  let lastTriggeredDay = null;
   let showTimers = [];
   let showRafId = null;
   let explodedTasks = [];
@@ -820,31 +820,56 @@
     explodedTasks = [];
   }
 
-  function triggerRealtimeCountdown30(isSimulated = false) {
+  function formatDayKey(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function triggerRealtimeCountdown30(isSimulated = false, targetMidnightMs = null) {
     if (isShowRunning) {
       stopNewYearShow(true);
     }
+    const canvas = document.getElementById("nye-fx-canvas");
+    const btn = document.getElementById("nye-countdown-btn");
+    if (!canvas || !btn) return false;
+
     isRealCountdownMode = true;
     syncCountdownButtonOffset();
-    startNewYearShow(30, true, isSimulated);
+    startNewYearShow(30, true, isSimulated, targetMidnightMs);
+    return true;
   }
 
   function checkRealNewYearClock() {
-    if (!isThemeActive() || document.body.classList.contains("midnight-lock")) return;
+    if (!isThemeActive() || !document.body.classList.contains("main-page-active")) return;
     const now = new Date();
-    const isDec31 = now.getMonth() === 11 && now.getDate() === 31;
-    const isFinalMinute = isDec31 && now.getHours() === 23 && now.getMinutes() === 59;
-    const isDeployTime = isFinalMinute && now.getSeconds() >= 22;
-    const yearKey = now.getFullYear();
+    const h = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds();
+
+    const isFinalMinute = h === 23 && m === 59;
+    const isGraceAfterMidnight = h === 0 && m === 0 && s <= 15;
 
     if (isFinalMinuteHidden !== isFinalMinute) {
       isFinalMinuteHidden = isFinalMinute;
       syncCountdownButtonOffset();
     }
 
-    if (isDeployTime && lastTriggeredYear !== yearKey) {
-      lastTriggeredYear = yearKey;
-      triggerRealtimeCountdown30(false);
+    if (isRealCountdownMode) return;
+
+    if (isFinalMinute && s >= 22) {
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+      const dayKey = formatDayKey(nextMidnight);
+      if (lastTriggeredDay !== dayKey && triggerRealtimeCountdown30(false, nextMidnight.getTime())) {
+        lastTriggeredDay = dayKey;
+      }
+    } else if (isGraceAfterMidnight) {
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      const dayKey = formatDayKey(todayMidnight);
+      if (lastTriggeredDay !== dayKey && triggerRealtimeCountdown30(false, todayMidnight.getTime())) {
+        lastTriggeredDay = dayKey;
+      }
     }
   }
 
@@ -907,7 +932,7 @@
     return pts;
   }
 
-  function startNewYearShow(durationSec = 10, isRealtime = false) {
+  function startNewYearShow(durationSec = 10, isRealtime = false, isSimulated = false, targetMidnightMs = null) {
     const canvas = document.getElementById("nye-fx-canvas");
     const btn = document.getElementById("nye-countdown-btn");
     if (!canvas || !btn) return;
@@ -945,9 +970,17 @@
     const startX = centerX - gridW * 0.5 + cell * 0.5;
     const startY = centerY - gridH * 0.5 + cell * 0.5;
 
-    const DEPLOY_MS = 8000;
-    const FLY_END_MS = 4600;
-    const SWEEP_END_MS = 6200;
+    const isSyncedRealtime = Boolean(isRealtime && !isSimulated && typeof targetMidnightMs === "number");
+    const countdownDurationMs = durationSec * 1000;
+    const initialRemainMs = isSyncedRealtime
+      ? Math.max(0, targetMidnightMs - Date.now())
+      : 8000 + countdownDurationMs;
+    const DEPLOY_MS = isSyncedRealtime
+      ? Math.max(0, Math.min(8000, initialRemainMs - countdownDurationMs))
+      : 8000;
+    const deployScale = DEPLOY_MS > 0 ? DEPLOY_MS / 8000 : 1;
+    const FLY_END_MS = Math.round(4600 * deployScale);
+    const SWEEP_END_MS = Math.round(6200 * deployScale);
     const showStartTime = performance.now();
 
     const matrixDrones = [];
@@ -966,7 +999,7 @@
           sy,
           tx,
           ty,
-          deployDelay: Math.random() * 900,
+          deployDelay: Math.random() * 900 * deployScale,
           lit: false,
           alpha: 0,
           phase: Math.random() * Math.PI * 2,
@@ -990,7 +1023,7 @@
         sy,
         tx,
         ty,
-        deployDelay: Math.random() * 800,
+        deployDelay: Math.random() * 800 * deployScale,
         lit: true,
         alpha: 0.75,
         phase: Math.random() * Math.PI * 2,
@@ -1240,32 +1273,21 @@
       explodeNext(0);
     }
 
-    // 先執行 3 秒無人機部署升空，就定位後才開始倒數
-    if (btnLabel && !isRealtime) btnLabel.textContent = "無人機升空";
-    const deployEndTimer = setTimeout(() => {
-      if (!isShowRunning) return;
+    let lastDisplayedSec = null;
+    let fireworksStarted = false;
+
+    function enterCountdownPhase() {
+      if (!isShowRunning || phase !== "deploy") return;
       phase = "countdown";
       [...matrixDrones, ...ringDrones].forEach((d) => {
         d.x = d.tx;
         d.y = d.ty;
       });
-    }, DEPLOY_MS);
-    showTimers.push(deployEndTimer);
-
-    // 排程倒數（部署完成後啟動：10秒模擬 或 30秒實時）
-    for (let sec = durationSec; sec >= 1; sec--) {
-      const elapsed = DEPLOY_MS + (durationSec - sec) * 1000;
-      const t = setTimeout(() => {
-        if (!isShowRunning) return;
-        assignDroneFormation(String(sec));
-        if (btnLabel && !isRealtime) btnLabel.textContent = `倒數 ${sec}`;
-      }, elapsed);
-      showTimers.push(t);
     }
 
-    // 倒數結束：無人機化為金粉煙火，進入 10 秒煙火秀並炸掉任務牆
-    const fwStartTimer = setTimeout(() => {
-      if (!isShowRunning) return;
+    function enterFireworksPhase() {
+      if (!isShowRunning || fireworksStarted) return;
+      fireworksStarted = true;
       phase = "fireworks";
       if (btnLabel && !isRealtime) btnLabel.textContent = "煙火施放中";
 
@@ -1330,13 +1352,68 @@
 
       // 先等所有任務泡泡與新增按鈕依序爆完，再發射天空煙火
       explodeTaskWall(startSkyFireworks);
-    }, DEPLOY_MS + durationSec * 1000);
-    showTimers.push(fwStartTimer);
+    }
+
+    function syncRealtimeState() {
+      if (!isShowRunning || !isSyncedRealtime || fireworksStarted) return;
+      const remMs = targetMidnightMs - Date.now();
+      if (remMs <= 0) {
+        enterFireworksPhase();
+        return;
+      }
+      if (remMs <= countdownDurationMs) {
+        if (phase === "deploy") {
+          enterCountdownPhase();
+        }
+        const sec = Math.max(1, Math.min(durationSec, Math.ceil(remMs / 1000)));
+        if (sec !== lastDisplayedSec) {
+          lastDisplayedSec = sec;
+          assignDroneFormation(String(sec));
+        }
+      }
+    }
+
+    if (isSyncedRealtime) {
+      if (initialRemainMs <= 0) {
+        [...matrixDrones, ...ringDrones].forEach((d) => {
+          d.lit = false;
+        });
+        enterFireworksPhase();
+      } else {
+        if (DEPLOY_MS > 0) {
+          const deployEndTimer = setTimeout(enterCountdownPhase, DEPLOY_MS);
+          showTimers.push(deployEndTimer);
+        } else {
+          enterCountdownPhase();
+        }
+        const fwStartTimer = setTimeout(enterFireworksPhase, initialRemainMs);
+        showTimers.push(fwStartTimer);
+        syncRealtimeState();
+      }
+    } else {
+      if (btnLabel && !isRealtime) btnLabel.textContent = "無人機升空";
+      const deployEndTimer = setTimeout(enterCountdownPhase, DEPLOY_MS);
+      showTimers.push(deployEndTimer);
+
+      for (let sec = durationSec; sec >= 1; sec--) {
+        const elapsed = DEPLOY_MS + (durationSec - sec) * 1000;
+        const t = setTimeout(() => {
+          if (!isShowRunning) return;
+          assignDroneFormation(String(sec));
+          if (btnLabel && !isRealtime) btnLabel.textContent = `倒數 ${sec}`;
+        }, elapsed);
+        showTimers.push(t);
+      }
+
+      const fwStartTimer = setTimeout(enterFireworksPhase, DEPLOY_MS + countdownDurationMs);
+      showTimers.push(fwStartTimer);
+    }
 
     // 主動畫迴圈
     let tick = 0;
     function renderFrame() {
       if (!isShowRunning) return;
+      syncRealtimeState();
       tick += 0.04;
 
       if (window.innerWidth !== viewW || window.innerHeight !== viewH) {
@@ -1787,13 +1864,14 @@
       injectSettingsIcon();
       mountCountdownUI();
 
-      // 監聽主題切換與午夜鎖定，離開主題時立即中止煙火並還原任務
+      // 監聽主題切換與主畫面狀態；離開主題時立即中止煙火並還原任務（跨日實時煙火不受 midnight-lock 中斷）
       themeObserver = new MutationObserver(() => {
-        if (!isThemeActive() || document.body.classList.contains("midnight-lock")) {
+        if (!isThemeActive() || (!isRealCountdownMode && document.body.classList.contains("midnight-lock"))) {
           if (isShowRunning) stopNewYearShow(true);
         } else {
           injectSettingsIcon();
           syncCountdownButtonOffset();
+          checkRealNewYearClock();
         }
       });
       themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -1806,10 +1884,15 @@
         earlyBtnObserver.observe(earlyBtn, { attributes: true, attributeFilter: ["style", "class"] });
       }
       window.addEventListener("resize", syncCountdownButtonOffset, { passive: true });
-    };
+      window.addEventListener("focus", checkRealNewYearClock, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkRealNewYearClock();
+      });
+
       if (realClockInterval) clearInterval(realClockInterval);
-      realClockInterval = setInterval(checkRealNewYearClock, 500);
+      realClockInterval = setInterval(checkRealNewYearClock, 250);
       checkRealNewYearClock();
+    };
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", boot, { once: true });
