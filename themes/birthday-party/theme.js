@@ -10,6 +10,8 @@
   let runtimeInitialized = false;
   let activeWelcomeCleanup = null;
   let lightsOff = false;
+  let isBlowingOut = false;
+  let blowOutTimer = null;
   let currentCakeIdx = Math.floor(Math.random() * 3);
   let originalGearHTML = null;
 
@@ -548,17 +550,88 @@
     ".quick-reward-card"
   ].join(",");
 
+  function buildStringLightsSVG(el) {
+    const rect = el.getBoundingClientRect();
+    const w = Math.max(40, Math.round(rect.width + 12));
+    const h = Math.max(32, Math.round(rect.height + 12));
+    const pad = 4;
+    const rw = w - pad * 2;
+    const rh = h - pad * 2;
+    const r = Math.min(20, rw / 2, rh / 2);
+    const spacing = 22;
+    const perim = 2 * (rw + rh - 4 * r) + 2 * Math.PI * r;
+    const count = Math.max(12, Math.min(48, Math.round(perim / spacing)));
+    const dur = 2.4;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "bp-string-lights");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.setAttribute("aria-hidden", "true");
+    svg.dataset.bpSize = `${w}x${h}`;
+
+    const wire = document.createElementNS(svgNS, "rect");
+    wire.setAttribute("class", "bp-string-wire");
+    wire.setAttribute("x", String(pad));
+    wire.setAttribute("y", String(pad));
+    wire.setAttribute("width", String(rw));
+    wire.setAttribute("height", String(rh));
+    wire.setAttribute("rx", String(r));
+    svg.appendChild(wire);
+
+    const len = wire.getTotalLength();
+    for (let i = 0; i < count; i++) {
+      const pt = wire.getPointAtLength((len * i) / count);
+      const delay = `${((i / count) * dur).toFixed(2)}s`;
+
+      const halo = document.createElementNS(svgNS, "circle");
+      halo.setAttribute("class", "bp-string-bulb-halo");
+      halo.setAttribute("cx", pt.x.toFixed(1));
+      halo.setAttribute("cy", pt.y.toFixed(1));
+      halo.setAttribute("r", "5.2");
+      halo.style.setProperty("--bp-dur", `${dur}s`);
+      halo.style.setProperty("--bp-delay", delay);
+      halo.style.transformOrigin = `${pt.x.toFixed(1)}px ${pt.y.toFixed(1)}px`;
+      svg.appendChild(halo);
+
+      const core = document.createElementNS(svgNS, "circle");
+      core.setAttribute("class", "bp-string-bulb-core");
+      core.setAttribute("cx", pt.x.toFixed(1));
+      core.setAttribute("cy", pt.y.toFixed(1));
+      core.setAttribute("r", "2.6");
+      core.style.setProperty("--bp-dur", `${dur}s`);
+      core.style.setProperty("--bp-delay", delay);
+      svg.appendChild(core);
+    }
+    return svg;
+  }
+
   function syncMarqueeTargets() {
     document.querySelectorAll(MARQUEE_SELECTOR).forEach((el) => {
+      const existingSvg = el.querySelector(":scope > .bp-string-lights");
       if (lightsOff && isActiveTheme()) {
         el.classList.add("bp-marquee-target");
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const sig = `${Math.round(rect.width + 12)}x${Math.round(rect.height + 12)}`;
+          if (!existingSvg || existingSvg.dataset.bpSize !== sig) {
+            if (existingSvg) existingSvg.remove();
+            el.appendChild(buildStringLightsSVG(el));
+          }
+        }
       } else {
         el.classList.remove("bp-marquee-target");
+        if (existingSvg) existingSvg.remove();
       }
     });
   }
 
   function setLightsOff(off) {
+    if (blowOutTimer) {
+      clearTimeout(blowOutTimer);
+      blowOutTimer = null;
+    }
+    isBlowingOut = false;
     lightsOff = !!off;
     document.documentElement.setAttribute("data-bp-lights", lightsOff ? "off" : "on");
     syncMarqueeTargets();
@@ -588,14 +661,17 @@
       <div class="bp-cake-hint">${lightsOff ? "再點一次蛋糕吹熄蠟燭開燈 💨" : "點一下蛋糕關燈許願 🕯️"}</div>
     `;
     stage.addEventListener("click", () => {
+      if (isBlowingOut) return;
       if (!lightsOff) {
         setLightsOff(true);
       } else {
+        isBlowingOut = true;
         stage.classList.add("is-blown");
-        setTimeout(() => {
+        blowOutTimer = setTimeout(() => {
+          blowOutTimer = null;
           stage.classList.remove("is-blown");
           setLightsOff(false);
-        }, 420);
+        }, 1500);
       }
     });
     addBtn.insertAdjacentElement("afterend", stage);
@@ -627,6 +703,25 @@
     refreshBirthdayExtras();
   });
   domObserver.observe(document.body, { childList: true, subtree: true });
+
+  function clampScrollAtCake() {
+    if (!isActiveTheme()) return;
+    const stage = document.getElementById("bp-cake-stage");
+    if (!stage || stage.offsetParent === null) return;
+    const rect = stage.getBoundingClientRect();
+    const stageBottomDoc = rect.bottom + window.scrollY;
+    const maxScroll = Math.max(0, Math.ceil(stageBottomDoc - window.innerHeight + 8));
+    if (window.scrollY > maxScroll) {
+      window.scrollTo(0, maxScroll);
+    }
+  }
+
+  window.addEventListener("scroll", clampScrollAtCake, { passive: true });
+  window.addEventListener("resize", () => {
+    if (!isActiveTheme()) return;
+    syncMarqueeTargets();
+    clampScrollAtCake();
+  }, { passive: true });
 
   setTimeout(refreshBirthdayExtras, 60);
 

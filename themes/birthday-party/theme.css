@@ -820,7 +820,8 @@ html[data-theme="birthday-party"] .bp-palette-fab:active {
 
 /* ---------- 任務牆底部互動大蛋糕 ---------- */
 html[data-theme="birthday-party"] .bp-cake-stage {
-  margin: 18px auto 28px;
+  margin: 16px auto 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -831,13 +832,37 @@ html[data-theme="birthday-party"] .bp-cake-stage {
   -webkit-tap-highlight-color: transparent;
   position: relative;
   z-index: 20;
+  transition: opacity 0.28s ease, filter 0.28s ease;
 }
 
 html[data-theme="birthday-party"] .bp-cake-stage svg {
   width: 196px;
   height: 196px;
-  transition: transform 0.22s ease, filter 0.35s ease;
+  transition: transform 0.22s ease, filter 0.35s ease, opacity 0.28s ease;
   filter: drop-shadow(0 12px 22px rgba(92, 58, 33, 0.16));
+}
+
+html[data-theme="birthday-party"][data-bp-lights="off"] .bp-cake-stage.is-blown,
+html[data-theme="birthday-party"][data-bp-lights="off"] .bp-cake-stage.is-blown svg,
+html[data-theme="birthday-party"][data-bp-lights="off"] .bp-cake-stage.is-blown .bp-cake-hint {
+  filter: brightness(0) !important;
+  opacity: 0 !important;
+}
+
+html[data-theme="birthday-party"][data-bp-lights="off"] .bp-cake-stage.is-blown .bp-cake-flame {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* 任務牆捲動到底部蛋糕完整出現就停住 */
+html[data-theme="birthday-party"] body.main-page-active {
+  overscroll-behavior-y: none;
+}
+
+html[data-theme="birthday-party"] .task-list,
+html[data-theme="birthday-party"] .tab-panel.active {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 html[data-theme="birthday-party"] .bp-cake-stage:active svg {
@@ -917,43 +942,66 @@ html[data-theme="birthday-party"][data-bp-lights="off"] .bp-cake-stage svg {
   filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.42));
 }
 
-/* ---------- 琉璃小燈泡跑馬燈（低亮度掃光） ---------- */
-html[data-theme="birthday-party"][data-bp-lights="off"] .bp-marquee-target::after {
-  content: "";
+/* ---------- 暖白金色露營燈串（圍繞外框＋循環變亮掃過） ---------- */
+html[data-theme="birthday-party"][data-bp-lights="off"] .bp-marquee-target {
+  overflow: visible !important;
+}
+
+html[data-theme="birthday-party"] .bp-string-lights {
   position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  padding: 4px;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
   pointer-events: none;
-  z-index: 6;
-  background: conic-gradient(
-    from var(--bp-marquee-angle, 0deg),
-    rgba(255, 214, 153, 0.12) 0deg,
-    rgba(255, 165, 190, 0.18) 60deg,
-    rgba(254, 240, 138, 0.62) 110deg,
-    rgba(186, 230, 253, 0.58) 140deg,
-    rgba(167, 243, 208, 0.16) 200deg,
-    rgba(221, 214, 254, 0.18) 280deg,
-    rgba(255, 214, 153, 0.12) 360deg
-  );
-  -webkit-mask:
-    radial-gradient(circle 3.2px at 50% 50%, #000 72%, transparent 100%) 0 0 / 16px 16px,
-    linear-gradient(#000 0 0) content-box;
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0.78;
-  animation: bp-bulb-chase 2.8s linear infinite;
+  z-index: 8;
+  overflow: visible;
 }
 
-@property --bp-marquee-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
+html[data-theme="birthday-party"] .bp-string-wire {
+  fill: none;
+  stroke: rgba(254, 243, 199, 0.32);
+  stroke-width: 1.4;
 }
 
-@keyframes bp-bulb-chase {
-  to {
-    --bp-marquee-angle: 360deg;
+html[data-theme="birthday-party"] .bp-string-bulb-halo {
+  fill: #fef08a;
+  opacity: 0.16;
+  animation: bp-bulb-wave-halo var(--bp-dur, 2.2s) ease-in-out infinite;
+  animation-delay: var(--bp-delay, 0s);
+}
+
+html[data-theme="birthday-party"] .bp-string-bulb-core {
+  fill: #fffbeb;
+  opacity: 0.42;
+  animation: bp-bulb-wave-core var(--bp-dur, 2.2s) ease-in-out infinite;
+  animation-delay: var(--bp-delay, 0s);
+}
+
+@keyframes bp-bulb-wave-halo {
+  0%, 100% {
+    opacity: 0.1;
+    transform: scale(0.85);
+  }
+  18% {
+    opacity: 0.85;
+    transform: scale(1.7);
+  }
+  36% {
+    opacity: 0.18;
+    transform: scale(1);
+  }
+}
+
+@keyframes bp-bulb-wave-core {
+  0%, 100% {
+    opacity: 0.36;
+  }
+  18% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px #fef08a) drop-shadow(0 0 12px #f59e0b);
+  }
+  36% {
+    opacity: 0.48;
   }
 }
 
