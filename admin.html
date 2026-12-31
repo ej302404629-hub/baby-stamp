@@ -352,6 +352,44 @@
       background: var(--danger-soft);
       border-color: #fca5a5;
     }
+    .shop-filter-bar {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .shop-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 13px;
+    }
+    .shop-filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: #374151;
+      cursor: pointer;
+      user-select: none;
+    }
+    .shop-filter-price-input {
+      width: 78px;
+      padding: 5px 8px;
+      font-size: 13px;
+      text-align: center;
+    }
+    .shop-filter-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-left: auto;
+    }
 
     .toast {
       position: fixed;
@@ -985,6 +1023,26 @@
         <div class="card">
           <div class="card-header">
             <h2 class="card-title" id="shop-list-title">📋 商店商品清單（可直接修改售價與排序）</h2>
+            <span class="shop-filter-count" id="shop-theme-filter-count"></span>
+          </div>
+          <div id="shop-theme-filters" class="shop-filter-bar hidden">
+            <div class="shop-filter-row">
+              <input type="text" id="shop-theme-search" class="input" style="max-width:260px;" placeholder="🔍 搜尋主題名稱（輸入部分關鍵字）" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-shop-theme-filter-reset">重設篩選</button>
+            </div>
+            <div class="shop-filter-row">
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-draft" checked /> 未上架</label>
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-published" checked /> 已上架</label>
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-delisted" checked /> 已下架</label>
+              <span style="color:#cbd5e1;">|</span>
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-normal" checked /> 一般主題</label>
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-holiday" checked /> 節日主題</label>
+              <span style="color:#cbd5e1;">|</span>
+              <label class="shop-filter-check"><input type="checkbox" id="flt-th-price-enabled" /> 價錢區間</label>
+              <input type="number" id="flt-th-price-min" class="input shop-filter-price-input" min="0" placeholder="最低" />
+              <span>~</span>
+              <input type="number" id="flt-th-price-max" class="input shop-filter-price-input" min="0" placeholder="最高" />
+            </div>
           </div>
           <div id="shop-items-list"></div>
         </div>
@@ -1033,6 +1091,17 @@
       shopCatalog: null,
       shopMediaCache: {},
       shopSubTab: "themes",
+      shopThemeFilters: {
+        keyword: "",
+        draft: true,
+        published: true,
+        delisted: true,
+        normal: true,
+        holiday: true,
+        priceEnabled: false,
+        priceMin: "",
+        priceMax: ""
+      },
       editingShopItemId: "",
       shopPendingImage: "",
       shopPendingIsGif: false,
@@ -3037,13 +3106,59 @@
         const s = v !== undefined && v !== null ? String(v).trim() : "";
         return s === "" ? "999999999" : s;
       };
-      const items = Object.entries(rawGroup)
+      const allItems = Object.entries(rawGroup)
         .filter(([, v]) => v && typeof v === "object")
         .map(([k, v]) => ({ id: k, ...v }))
         .sort((a, b) => getOrderStr(a.order).localeCompare(getOrderStr(b.order), undefined, { numeric: true }) || String(a.id).localeCompare(String(b.id)));
 
-      if (items.length === 0) {
+      const filterBarEl = document.getElementById("shop-theme-filters");
+      const filterCountEl = document.getElementById("shop-theme-filter-count");
+      if (filterBarEl) filterBarEl.classList.toggle("hidden", cat !== "themes");
+
+      let items = allItems;
+      if (cat === "themes") {
+        const f = state.shopThemeFilters;
+        const kw = String(f.keyword || "").trim().toLowerCase();
+        const hasMin = f.priceMin !== "" && !isNaN(Number(f.priceMin));
+        const hasMax = f.priceMax !== "" && !isNaN(Number(f.priceMax));
+        const minVal = hasMin ? Number(f.priceMin) : -Infinity;
+        const maxVal = hasMax ? Number(f.priceMax) : Infinity;
+
+        items = allItems.filter((it) => {
+          if (kw && !String(it.name || it.id || "").toLowerCase().includes(kw)) {
+            return false;
+          }
+          const st = getAdminShopItemStatus(it);
+          if (!((f.draft && st === "draft") || (f.published && st === "published") || (f.delisted && st === "delisted"))) {
+            return false;
+          }
+          const isHol = it.isHoliday === true;
+          if (!((f.holiday && isHol) || (f.normal && !isHol))) {
+            return false;
+          }
+          if (f.priceEnabled && (hasMin || hasMax)) {
+            const isFree = isHol || Boolean(it.free === true || (Number(it.priceCoins) === 0 && Number(it.priceTwd || 0) === 0));
+            const price = isFree ? 0 : Math.max(0, Math.floor(Number(it.priceCoins) || 0));
+            if (price < minVal || price > maxVal) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        if (filterCountEl) {
+          filterCountEl.textContent = allItems.length > 0 ? `顯示 ${items.length} / ${allItems.length} 筆` : "";
+        }
+      } else if (filterCountEl) {
+        filterCountEl.textContent = "";
+      }
+
+      if (allItems.length === 0) {
         listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:16px 0;">此分類目前尚無商品，請於上方表單新增${cat === "themes" ? "，或點擊「從 themes.json 匯入主題」" : ""}。</p>`;
+        return;
+      }
+      if (items.length === 0) {
+        listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:16px 0;">沒有符合目前搜尋或篩選條件的主題。</p>`;
         return;
       }
 
@@ -3399,6 +3514,72 @@
     });
 
     document.getElementById("btn-shop-cancel-edit").onclick = resetShopForm;
+    // 主題清單搜尋與勾選過濾器事件綁定
+    function bindShopThemeFilters() {
+      const f = state.shopThemeFilters;
+      const bindCheck = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onchange = () => {
+          f[key] = el.checked;
+          renderShopItemsList();
+        };
+      };
+      const searchEl = document.getElementById("shop-theme-search");
+      if (searchEl) {
+        searchEl.oninput = () => {
+          f.keyword = searchEl.value;
+          renderShopItemsList();
+        };
+      }
+      bindCheck("flt-th-draft", "draft");
+      bindCheck("flt-th-published", "published");
+      bindCheck("flt-th-delisted", "delisted");
+      bindCheck("flt-th-normal", "normal");
+      bindCheck("flt-th-holiday", "holiday");
+      bindCheck("flt-th-price-enabled", "priceEnabled");
+
+      const minEl = document.getElementById("flt-th-price-min");
+      const maxEl = document.getElementById("flt-th-price-max");
+      if (minEl) {
+        minEl.oninput = () => {
+          f.priceMin = minEl.value.trim();
+          if (f.priceEnabled) renderShopItemsList();
+        };
+      }
+      if (maxEl) {
+        maxEl.oninput = () => {
+          f.priceMax = maxEl.value.trim();
+          if (f.priceEnabled) renderShopItemsList();
+        };
+      }
+
+      const resetBtn = document.getElementById("btn-shop-theme-filter-reset");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          f.keyword = "";
+          f.draft = true;
+          f.published = true;
+          f.delisted = true;
+          f.normal = true;
+          f.holiday = true;
+          f.priceEnabled = false;
+          f.priceMin = "";
+          f.priceMax = "";
+          if (searchEl) searchEl.value = "";
+          ["flt-th-draft", "flt-th-published", "flt-th-delisted", "flt-th-normal", "flt-th-holiday"].forEach((id) => {
+            const cb = document.getElementById(id);
+            if (cb) cb.checked = true;
+          });
+          const priceCb = document.getElementById("flt-th-price-enabled");
+          if (priceCb) priceCb.checked = false;
+          if (minEl) minEl.value = "";
+          if (maxEl) maxEl.value = "";
+          renderShopItemsList();
+        };
+      }
+    }
+    bindShopThemeFilters();
 
     document.getElementById("sh-price-coins").oninput = (e) => {
       const c = Math.max(0, Math.floor(Number(e.target.value) || 0));
