@@ -313,7 +313,6 @@
         opacity: 0 !important;
         transform: scale(0.15) !important;
         pointer-events: none !important;
-        transition: opacity 0.22s ease-in, transform 0.26s ease-in !important;
       }
       @keyframes nyeTaskRestore {
         0% { opacity: 0; transform: scale(0.65) translateY(8px); }
@@ -1138,7 +1137,7 @@
       });
     }
 
-    function explodeTaskWall() {
+    function explodeTaskWall(onComplete) {
       const scrollEl = document.getElementById("task-wall-scroll");
       const viewTop = scrollEl ? scrollEl.getBoundingClientRect().top : 0;
 
@@ -1156,15 +1155,35 @@
         return rect.width > 0 && rect.height > 0 && rect.bottom > viewTop + 4;
       });
 
-      if (targets.length === 0) return;
+      if (targets.length === 0) {
+        if (typeof onComplete === "function") onComplete();
+        return;
+      }
 
-      // 依數量自動微調每顆節奏，確保全部都能在 10 秒煙火內依序往上遞補爆完
-      const perStepBudget = Math.min(460, Math.max(180, Math.floor(8200 / targets.length)));
-      const chargeMs = Math.max(70, Math.round(perStepBudget * 0.36));
-      const collapseMs = Math.max(110, perStepBudget - chargeMs);
+      const chargeMs = 95;
+      const collapseMs = 210;
+
+      function smoothAdjustScrollBy(deltaY, durationMs) {
+        if (!scrollEl || deltaY <= 1) return;
+        const startScroll = scrollEl.scrollTop;
+        const targetScroll = Math.max(0, startScroll - deltaY);
+        const startTs = performance.now();
+        function stepScroll(now) {
+          if (!isShowRunning) return;
+          const p = Math.min(1, (now - startTs) / Math.max(1, durationMs));
+          const eased = 1 - Math.pow(1 - p, 3);
+          scrollEl.scrollTop = startScroll + (targetScroll - startScroll) * eased;
+          if (p < 1) requestAnimationFrame(stepScroll);
+        }
+        requestAnimationFrame(stepScroll);
+      }
 
       function explodeNext(idx) {
-        if (!isShowRunning || idx >= targets.length) return;
+        if (!isShowRunning) return;
+        if (idx >= targets.length) {
+          if (typeof onComplete === "function") onComplete();
+          return;
+        }
         const el = targets[idx];
         if (!el || !el.isConnected) {
           explodeNext(idx + 1);
@@ -1177,9 +1196,11 @@
           if (!isShowRunning || !el.isConnected) return;
           const rect = el.getBoundingClientRect();
           const cx = rect.left + rect.width * 0.5;
-          const cy = rect.top + rect.height * 0.5;
+          const cy = Math.max(viewTop + 20, rect.top + rect.height * 0.5);
+          const hiddenAbove = rect.top < viewTop ? (viewTop - rect.top) : 0;
 
-          // 先鎖定高度再平滑收合，讓下方任務泡泡往上遞補
+          // 先鎖定高度再快速平滑收合，讓下方任務泡泡平滑往上遞補
+          el.style.transition = "none";
           el.style.height = `${rect.height}px`;
           el.style.overflow = "hidden";
           el.offsetHeight;
@@ -1196,7 +1217,12 @@
             }
           }
 
-          el.style.transition = `height ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), margin-bottom ${collapseMs}ms ease, padding-top ${collapseMs}ms ease, padding-bottom ${collapseMs}ms ease, border-width ${collapseMs}ms ease, opacity 0.2s ease, transform 0.24s ease`;
+          // 若首個泡泡有一半超出視窗上方，同步平滑捲回對齊頂端，讓下一個泡泡到頂端就爆
+          if (hiddenAbove > 1) {
+            smoothAdjustScrollBy(hiddenAbove, collapseMs);
+          }
+
+          el.style.transition = `height ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), margin-bottom ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), padding-top ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), padding-bottom ${collapseMs}ms cubic-bezier(0.22, 1, 0.36, 1), border-width ${collapseMs}ms ease, opacity 0.18s ease-out, transform 0.2s ease-out`;
           el.style.height = "0px";
           el.style.marginBottom = "0px";
           el.style.paddingTop = "0px";
@@ -1261,45 +1287,49 @@
         }
       });
 
-      // 開場齊放煙火
-      launchRocket();
-      launchRocket();
-      spawnBurst(viewW * 0.5, viewH * 0.24, 68, 1.25);
+      function startSkyFireworks() {
+        if (!isShowRunning || phase !== "fireworks") return;
 
-      // 任務牆任務變煙火炸掉
-      explodeTaskWall();
+        // 開場齊放煙火
+        launchRocket();
+        launchRocket();
+        spawnBurst(viewW * 0.5, viewH * 0.24, 68, 1.25);
 
-      // 連續 10 秒施放煙火（每 ~420ms 發射新煙火彈）
-      for (let ms = 350; ms <= 9400; ms += 420) {
-        const lt = setTimeout(() => {
-          if (!isShowRunning || phase !== "fireworks") return;
-          launchRocket();
-          if (Math.random() > 0.55) launchRocket();
-        }, ms);
-        showTimers.push(lt);
+        // 連續 10 秒施放煙火（每 ~420ms 發射新煙火彈）
+        for (let ms = 350; ms <= 9400; ms += 420) {
+          const lt = setTimeout(() => {
+            if (!isShowRunning || phase !== "fireworks") return;
+            launchRocket();
+            if (Math.random() > 0.55) launchRocket();
+          }, ms);
+          showTimers.push(lt);
+        }
+
+        // 10 秒煙火結束 → 瞬間亮起無人機排成的 HAPPY NEW YEAR → 停留 4 秒 → 3 秒慢慢變暗消失
+        const fwEndTimer = setTimeout(() => {
+          if (!isShowRunning) return;
+          phase = "hny";
+          hnyStartTime = performance.now();
+          hnyDrones = buildHnyDrones();
+          if (btnLabel && !isRealtime) btnLabel.textContent = "新年快樂";
+
+          const fadeTimer = setTimeout(() => {
+            if (!isShowRunning) return;
+            phase = "fadeout";
+            restoreExplodedTasks(false);
+
+            const cleanupTimer = setTimeout(() => {
+              stopNewYearShow(false);
+            }, 400);
+            showTimers.push(cleanupTimer);
+          }, HNY_HOLD_MS + HNY_FADE_MS);
+          showTimers.push(fadeTimer);
+        }, 10000);
+        showTimers.push(fwEndTimer);
       }
 
-      // 10 秒煙火結束 → 瞬間亮起無人機排成的 HAPPY NEW YEAR → 停留 2 秒 → 慢慢變暗消失
-      const fwEndTimer = setTimeout(() => {
-        if (!isShowRunning) return;
-        phase = "hny";
-        hnyStartTime = performance.now();
-        hnyDrones = buildHnyDrones();
-        if (btnLabel && !isRealtime) btnLabel.textContent = "新年快樂";
-
-        const fadeTimer = setTimeout(() => {
-          if (!isShowRunning) return;
-          phase = "fadeout";
-          restoreExplodedTasks(false);
-
-          const cleanupTimer = setTimeout(() => {
-            stopNewYearShow(false);
-          }, 400);
-          showTimers.push(cleanupTimer);
-        }, HNY_HOLD_MS + HNY_FADE_MS);
-        showTimers.push(fadeTimer);
-      }, 10000);
-      showTimers.push(fwEndTimer);
+      // 先等所有任務泡泡與新增按鈕依序爆完，再發射天空煙火
+      explodeTaskWall(startSkyFireworks);
     }, DEPLOY_MS + durationSec * 1000);
     showTimers.push(fwStartTimer);
 
