@@ -1,0 +1,636 @@
+/* =========================================================
+   寶貝集章主題：生日派對 (birthday-party)
+   奶油香草 × 草莓糖霜 × 燭光金 × 派對氣球藍
+   ========================================================= */
+
+html[data-theme="birthday-party"] {
+  /* 主題調色盤 */
+  --bp-bg: #fff7ed;
+  --bp-bg-soft: #ffedd5;
+  --bp-card: #fffdf9;
+  --bp-card-border: #fcd5ce;
+  --bp-pink: #ff6b8b;
+  --bp-pink-deep: #e11d48;
+  --bp-pink-soft: #fff0f3;
+  --bp-gold: #f59e0b;
+  --bp-gold-soft: #fef3c7;
+  --bp-sky: #38bdf8;
+  --bp-sky-soft: #e0f2fe;
+  --bp-lavender: #a78bfa;
+  --bp-mint: #34d399;
+  --bp-text: #5c3a21;
+  --bp-text-muted: #8c6244;
+  --bp-shadow: 0 8px 22px rgba(255, 107, 139, 0.14);
+
+  /* 沙盒 / 試用預設寶貝名稱（如需自訂頭像請補上存在的 .webp 檔案） */
+  --theme-demo-kid-name: "小壽星";
+  /* --theme-demo-kid-avatar: url("demo-avatar.webp"); */
+
+  /* 冷卻進度條（必要 6 變數） */
+  --cd-card-bg: #fff5f7;
+  --cd-card-border: #fbcfe8;
+  --cd-fill-bg: linear-gradient(90deg, rgba(255, 107, 139, 0.22), rgba(245, 158, 11, 0.26));
+  --cd-fill-edge: #ff6b8b;
+  --cd-text-color: #7c2d12;
+  --cd-time-color: #e11d48;
+
+  /* 提早裱框按鈕 */
+  --early-frame-radius: 999px;
+  --early-frame-border: 2px solid #f59e0b;
+  --early-frame-bg: linear-gradient(135deg, #fffbeb, #fef3c7);
+  --early-frame-color: #b45309;
+  --early-frame-shadow: 0 4px 12px rgba(245, 158, 11, 0.24);
+  --early-frame-exit-bg: linear-gradient(135deg, #fff1f2, #ffe4e6);
+  --early-frame-exit-color: #be123c;
+  --early-frame-exit-border: 2px solid #fb7185;
+}
+
+/* 動畫鎖定：僅鎖定互動，不設 overflow: hidden 以免行動端捲動異常 */
+html[data-theme="birthday-party"] body.theme-stage-lock {
+  pointer-events: none;
+  touch-action: none;
+}
+
+/* ---------- 頁面背景與同步列 ---------- */
+html[data-theme="birthday-party"] body.main-page-active {
+  color: var(--bp-text);
+  background-color: var(--bp-bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255, 107, 139, 0.14) 0 4px, transparent 5px),
+    radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.18) 0 5px, transparent 6px),
+    radial-gradient(circle at 28% 72%, rgba(245, 158, 11, 0.16) 0 4px, transparent 5px),
+    radial-gradient(circle at 74% 64%, rgba(167, 139, 250, 0.16) 0 4px, transparent 5px),
+    radial-gradient(circle at 52% 40%, rgba(52, 211, 153, 0.14) 0 3.5px, transparent 4.5px),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.55) 0px,
+      rgba(255, 255, 255, 0.55) 18px,
+      rgba(255, 237, 213, 0.32) 18px,
+      rgba(255, 237, 213, 0.32) 36px
+    );
+  background-size: 160px 160px, 190px 190px, 170px 170px, 210px 210px, 150px 150px, auto;
+}
+
+html[data-theme="birthday-party"] .sync-bar {
+  background: rgba(255, 253, 249, 0.88);
+  color: var(--bp-text-muted);
+  border-bottom: 1px dashed var(--bp-card-border);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- 頁首與頁籤 ---------- */
+html[data-theme="birthday-party"] .main-header {
+  position: relative;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff4f6 100%);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 24px;
+  box-shadow: var(--bp-shadow);
+  overflow: hidden;
+}
+
+html[data-theme="birthday-party"] .main-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #ff6b8b 0 18px,
+    #fbbf24 18px 36px,
+    #38bdf8 36px 54px,
+    #a78bfa 54px 72px,
+    #34d399 72px 90px
+  );
+}
+
+html[data-theme="birthday-party"] .header-kid-name {
+  color: var(--bp-text);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .header-guardian-tag {
+  background: var(--bp-sky-soft);
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+html[data-theme="birthday-party"] .lvl-badge {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #ffffff;
+  border: 1.5px solid #fef3c7;
+  box-shadow: 0 3px 8px rgba(245, 158, 11, 0.32);
+}
+
+html[data-theme="birthday-party"] .gear-btn {
+  background: #fff0f3;
+  color: var(--bp-pink-deep);
+  border: 1.5px solid #fecdd3;
+}
+
+html[data-theme="birthday-party"] .tabs {
+  background: rgba(255, 253, 249, 0.9);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 18px;
+  padding: 4px;
+  box-shadow: 0 4px 14px rgba(255, 107, 139, 0.1);
+}
+
+html[data-theme="birthday-party"] .tab-btn {
+  color: var(--bp-text-muted);
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .tab-btn.active {
+  background: linear-gradient(135deg, #ff6b8b, #fb7185);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 107, 139, 0.34);
+}
+
+html[data-theme="birthday-party"] .mode-switch-arrow {
+  color: var(--bp-pink);
+}
+
+/* ---------- 日期列與當日統計 ---------- */
+html[data-theme="birthday-party"] .date-bar {
+  background: var(--bp-card);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(255, 107, 139, 0.1);
+}
+
+html[data-theme="birthday-party"] .date-text {
+  color: var(--bp-text);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .date-sub {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .readonly-tag {
+  background: var(--bp-gold-soft);
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+html[data-theme="birthday-party"] .date-nav-btn {
+  background: var(--bp-pink-soft);
+  color: var(--bp-pink-deep);
+  border: 1.5px solid #fecdd3;
+}
+
+html[data-theme="birthday-party"] .daily-stamp-summary {
+  background: linear-gradient(90deg, #fffbeb, #fff0f3);
+  color: var(--bp-text);
+  border: 1.5px dashed #fda4af;
+  border-radius: 14px;
+}
+
+html[data-theme="birthday-party"] .daily-stamp-count {
+  color: var(--bp-pink-deep);
+  font-weight: 800;
+}
+
+/* ---------- 任務牆 ---------- */
+html[data-theme="birthday-party"] .task-item {
+  background: var(--bp-card);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 20px;
+  box-shadow: 0 5px 14px rgba(255, 107, 139, 0.1);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+html[data-theme="birthday-party"] .task-title {
+  color: var(--bp-text);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .task-meta {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .task-item.achievement-task {
+  background: linear-gradient(135deg, #fffbeb 0%, #fff0f3 100%);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.18);
+}
+
+html[data-theme="birthday-party"] .task-item.achievement-task .task-title {
+  color: #92400e;
+}
+
+html[data-theme="birthday-party"] .task-item.achievement-task .task-meta {
+  color: #b45309;
+}
+
+html[data-theme="birthday-party"] .task-item.past-task {
+  background: #fdf8f4;
+  border-style: dashed;
+  border-color: #e7cfc3;
+}
+
+html[data-theme="birthday-party"] .stamp-box:not(.stamped) {
+  background: #fff8f9;
+  border: 2px dashed #fda4af;
+  border-radius: 16px;
+}
+
+html[data-theme="birthday-party"] .task-add-btn {
+  background: linear-gradient(135deg, #ff6b8b, #f59e0b);
+  color: #ffffff;
+  border: 2px solid #fffdf9;
+  box-shadow: 0 6px 16px rgba(255, 107, 139, 0.34);
+}
+
+html[data-theme="birthday-party"] .early-frame-btn {
+  border-radius: var(--early-frame-radius);
+  border: var(--early-frame-border);
+  background: var(--early-frame-bg);
+  color: var(--early-frame-color);
+  box-shadow: var(--early-frame-shadow);
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .early-frame-btn.is-sim-exit {
+  background: var(--early-frame-exit-bg);
+  color: var(--early-frame-exit-color);
+  border: var(--early-frame-exit-border);
+}
+
+html[data-theme="birthday-party"] .empty-hint {
+  color: var(--bp-text-muted);
+}
+
+/* ---------- 集點銀行、獎勵與兌換紀錄 ---------- */
+html[data-theme="birthday-party"] .bank-stats {
+  background: linear-gradient(135deg, #fffdf9 0%, #fff0f3 60%, #fffbeb 100%);
+  border: 2px solid #fda4af;
+  border-radius: 22px;
+  box-shadow: var(--bp-shadow);
+}
+
+html[data-theme="birthday-party"] .stat-main-num {
+  color: var(--bp-pink-deep);
+}
+
+html[data-theme="birthday-party"] .stat-label {
+  color: var(--bp-text);
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .bank-stats-sub {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .bank-stats-sub strong {
+  color: var(--bp-text);
+}
+
+html[data-theme="birthday-party"] .stamp-bank-grid {
+  background: rgba(255, 253, 249, 0.85);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 20px;
+}
+
+html[data-theme="birthday-party"] .bank-subtabs {
+  background: #fff4f6;
+  border: 1.5px solid #fecdd3;
+  border-radius: 14px;
+}
+
+html[data-theme="birthday-party"] .bank-subtab-btn {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .bank-subtab-btn.active {
+  background: var(--bp-pink);
+  color: #ffffff;
+}
+
+html[data-theme="birthday-party"] .love-btn {
+  background: linear-gradient(135deg, #ff6b8b, #f43f5e);
+  color: #ffffff;
+  border: 2px solid #ffe4e6;
+  box-shadow: 0 5px 14px rgba(244, 63, 94, 0.28);
+}
+
+html[data-theme="birthday-party"] .big-reward-card {
+  background: linear-gradient(135deg, #fffbeb 0%, #fff0f3 55%, #f0f9ff 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 22px;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.18);
+}
+
+html[data-theme="birthday-party"] .big-reward-badge {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #ffffff;
+}
+
+html[data-theme="birthday-party"] .big-reward-edit-hint {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .big-reward-name {
+  color: var(--bp-text);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .big-reward-progress-text {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .big-reward-remain {
+  color: var(--bp-pink-deep);
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .big-reward-remain.done {
+  color: #059669;
+}
+
+html[data-theme="birthday-party"] .quick-reward-card {
+  background: var(--bp-card);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 18px;
+}
+
+html[data-theme="birthday-party"] .quick-reward-card.ready {
+  background: linear-gradient(135deg, #fffdf9, #fff0f3);
+  border-color: var(--bp-pink);
+  box-shadow: 0 6px 14px rgba(255, 107, 139, 0.18);
+}
+
+html[data-theme="birthday-party"] .quick-reward-card.empty {
+  background: rgba(255, 253, 249, 0.6);
+  border: 2px dashed #f3c6bd;
+}
+
+html[data-theme="birthday-party"] .quick-reward-card.is-cooldown {
+  background: var(--cd-card-bg);
+  border-color: var(--cd-card-border);
+}
+
+html[data-theme="birthday-party"] .quick-reward-name {
+  color: var(--bp-text);
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .quick-reward-cost {
+  color: var(--bp-pink-deep);
+}
+
+html[data-theme="birthday-party"] .quick-reward-cd-fill {
+  background: var(--cd-fill-bg);
+  border-right: 2px solid var(--cd-fill-edge);
+}
+
+html[data-theme="birthday-party"] .quick-reward-cd-time {
+  color: var(--cd-time-color);
+}
+
+html[data-theme="birthday-party"] .redemption-item {
+  background: var(--bp-card);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 18px;
+}
+
+html[data-theme="birthday-party"] .redemption-title {
+  color: var(--bp-text);
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .redemption-meta,
+html[data-theme="birthday-party"] .redemption-right {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .redeem-bar {
+  background: rgba(255, 253, 249, 0.94);
+  border-top: 2px solid var(--bp-card-border);
+}
+
+/* ---------- 目標模式 (Simple / Goal Mode) ---------- */
+html[data-theme="birthday-party"] .simple-mode-title {
+  color: var(--bp-text);
+}
+
+html[data-theme="birthday-party"] .simple-goal-card {
+  background: linear-gradient(135deg, #fffdf9 0%, #fff0f3 55%, #fffbeb 100%);
+  border: 2px solid #fda4af;
+  border-radius: 22px;
+  box-shadow: var(--bp-shadow);
+}
+
+html[data-theme="birthday-party"] .simple-goal-badge {
+  background: var(--bp-pink);
+  color: #ffffff;
+}
+
+html[data-theme="birthday-party"] .simple-goal-hint,
+html[data-theme="birthday-party"] .simple-goal-deadline-row {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .simple-goal-name {
+  color: var(--bp-text);
+}
+
+html[data-theme="birthday-party"] .simple-goal-days {
+  color: #0284c7;
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .simple-goal-days.overdue {
+  color: #e11d48;
+}
+
+html[data-theme="birthday-party"] .simple-stamp-grid {
+  background: rgba(255, 253, 249, 0.85);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 20px;
+}
+
+html[data-theme="birthday-party"] .simple-stamp-box {
+  background: #fff8f9;
+  border: 2px dashed #fda4af;
+  border-radius: 16px;
+}
+
+html[data-theme="birthday-party"] .simple-stamp-num {
+  color: #d9778b;
+}
+
+/* ---------- 寶貝成就牆 ---------- */
+html[data-theme="birthday-party"] .ach-filter-label {
+  background: var(--bp-card);
+  border: 1.5px solid var(--bp-card-border);
+  border-radius: 999px;
+}
+
+html[data-theme="birthday-party"] .ach-filter-text {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .ach-filter-input:checked ~ .ach-filter-text {
+  color: var(--bp-pink-deep);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .achievement-card {
+  background: linear-gradient(135deg, #fffdf9, #fffbeb);
+  border: 2px solid #fcd34d;
+  border-radius: 20px;
+  box-shadow: 0 5px 14px rgba(245, 158, 11, 0.14);
+}
+
+html[data-theme="birthday-party"] .achievement-name {
+  color: var(--bp-text);
+  font-weight: 800;
+}
+
+html[data-theme="birthday-party"] .achievement-meta {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .achievement-age-tag {
+  background: var(--bp-gold-soft);
+  color: #b45309;
+}
+
+html[data-theme="birthday-party"] .achievement-card.rose-gold {
+  background: linear-gradient(135deg, #fff5f7 0%, #ffe4e6 100%);
+  border-color: #fda4af;
+}
+
+html[data-theme="birthday-party"] .achievement-card.rose-gold .achievement-name {
+  color: #881337;
+}
+
+html[data-theme="birthday-party"] .achievement-card.rose-gold .achievement-meta {
+  color: #9f1239;
+}
+
+html[data-theme="birthday-party"] .achievement-card.rose-gold .achievement-age-tag {
+  background: rgba(255, 255, 255, 0.78);
+  color: #be123c;
+}
+
+/* ---------- 歷史畫框與獎章 ---------- */
+html[data-theme="birthday-party"] .history-frame-box:not(.anim-frame-staging) {
+  filter: drop-shadow(0 12px 24px rgba(245, 158, 11, 0.22));
+}
+
+html[data-theme="birthday-party"] .history-frame-content {
+  background: radial-gradient(circle at 50% 35%, #fffdf9 0%, #fff4e6 100%);
+  border-radius: 14px;
+}
+
+html[data-theme="birthday-party"] .history-glass-layer {
+  background: linear-gradient(
+    130deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(255, 240, 245, 0.22) 100%
+  );
+}
+
+html[data-theme="birthday-party"] .history-medal-badge {
+  filter: drop-shadow(0 6px 12px rgba(225, 29, 72, 0.24));
+}
+
+html[data-theme="birthday-party"] .zero-wind-main {
+  filter: drop-shadow(0 8px 14px rgba(255, 107, 139, 0.18));
+}
+
+html[data-theme="birthday-party"] .zero-medal-shadow {
+  background: radial-gradient(ellipse at center, rgba(140, 98, 68, 0.22) 0%, transparent 70%);
+}
+
+html[data-theme="birthday-party"] .zero-medal-caption {
+  color: var(--bp-text-muted);
+  font-weight: 700;
+}
+
+/* ---------- 彈窗、選單、設定與按鈕 ---------- */
+html[data-theme="birthday-party"] .modal-box {
+  background: var(--bp-card);
+  border: 2px solid var(--bp-card-border);
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgba(92, 58, 33, 0.18);
+}
+
+html[data-theme="birthday-party"] .modal-title,
+html[data-theme="birthday-party"] .page-title,
+html[data-theme="birthday-party"] .guardian-name,
+html[data-theme="birthday-party"] .other-guardian-name,
+html[data-theme="birthday-party"] .kid-card-name {
+  color: var(--bp-text);
+}
+
+html[data-theme="birthday-party"] .page-subtitle,
+html[data-theme="birthday-party"] .kid-card-age,
+html[data-theme="birthday-party"] .form-label {
+  color: var(--bp-text-muted);
+}
+
+html[data-theme="birthday-party"] .form-input,
+html[data-theme="birthday-party"] .setting-select {
+  background: #fffaf5;
+  color: var(--bp-text);
+  border: 1.5px solid #f7c6be;
+  border-radius: 12px;
+}
+
+html[data-theme="birthday-party"] .chip-check {
+  background: #fff5f7;
+  color: var(--bp-text);
+  border: 1.5px solid #fecdd3;
+}
+
+html[data-theme="birthday-party"] .menu-list-btn {
+  background: #fffaf5;
+  color: var(--bp-text);
+  border: 1.5px solid var(--bp-card-border);
+}
+
+html[data-theme="birthday-party"] .settings-icon-btn {
+  background: #fff8f9;
+  border: 1.5px solid #fecdd3;
+  border-radius: 16px;
+}
+
+html[data-theme="birthday-party"] .settings-icon-label {
+  color: var(--bp-text);
+}
+
+html[data-theme="birthday-party"] .btn {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+html[data-theme="birthday-party"] .btn-primary {
+  background: linear-gradient(135deg, #ff6b8b, #f59e0b);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 5px 14px rgba(255, 107, 139, 0.3);
+}
+
+html[data-theme="birthday-party"] .btn-secondary {
+  background: #fff0f3;
+  color: var(--bp-pink-deep);
+  border: 1.5px solid #fecdd3;
+}
+
+/* ---------- 減少動態效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="birthday-party"] *,
+  html[data-theme="birthday-party"] *::before,
+  html[data-theme="birthday-party"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
