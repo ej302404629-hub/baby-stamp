@@ -808,9 +808,9 @@
                 <label>台幣售價（元）</label>
                 <input type="number" id="sh-price-twd" class="input" min="0" value="50" />
               </div>
-              <div class="form-field" style="max-width:90px;">
+              <div class="form-field" style="max-width:100px;">
                 <label>排序</label>
-                <input type="number" id="sh-order" class="input" value="1" />
+                <input type="text" inputmode="numeric" id="sh-order" class="input" value="1" placeholder="0101" />
               </div>
             </div>
 
@@ -981,7 +981,7 @@
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title" id="shop-list-title">📋 商店商品清單（可直接修改售價）</h2>
+            <h2 class="card-title" id="shop-list-title">📋 商店商品清單（可直接修改售價與排序）</h2>
           </div>
           <div id="shop-items-list"></div>
         </div>
@@ -3029,10 +3029,14 @@
       if (!listEl) return;
       const cat = state.shopSubTab;
       const rawGroup = state.shopCatalog?.[cat] || {};
+      const getOrderStr = (v) => {
+        const s = v !== undefined && v !== null ? String(v).trim() : "";
+        return s === "" ? "999999999" : s;
+      };
       const items = Object.entries(rawGroup)
         .filter(([, v]) => v && typeof v === "object")
         .map(([k, v]) => ({ id: k, ...v }))
-        .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999) || String(a.id).localeCompare(String(b.id)));
+        .sort((a, b) => getOrderStr(a.order).localeCompare(getOrderStr(b.order), undefined, { numeric: true }) || String(a.id).localeCompare(String(b.id)));
 
       if (items.length === 0) {
         listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:16px 0;">此分類目前尚無商品，請於上方表單新增${cat === "themes" ? "，或點擊「從 themes.json 匯入主題」" : ""}。</p>`;
@@ -3134,6 +3138,9 @@
             }
           }
 
+          const orderVal = item.order !== undefined && item.order !== null && String(item.order).trim() !== ""
+            ? String(item.order).trim()
+            : "1";
           const holidayPeriodLabel = isHoliday
             ? (item.holidayStart && item.holidayEnd ? `${item.holidayStart}～${item.holidayEnd}` : "未設日期")
             : "";
@@ -3144,6 +3151,7 @@
 
           const quickBarHTML = isHoliday
             ? `<div class="shop-quick-price">
+                <span>排序</span><input type="text" inputmode="numeric" class="input" data-qp="order" value="${escapeHTML(orderVal)}" placeholder="0101" />
                 <span>🎄 開放期間</span>
                 <input type="date" class="input date-input" data-qp="h-start" value="${escapeHTML(item.holidayStart || "")}" />
                 <span>～</span>
@@ -3151,6 +3159,7 @@
                 <button type="button" class="btn btn-success btn-sm" data-act="quick-save-holiday">💾 更新檔期</button>
               </div>`
             : `<div class="shop-quick-price">
+                <span>排序</span><input type="text" inputmode="numeric" class="input" data-qp="order" value="${escapeHTML(orderVal)}" placeholder="0101" />
                 <span>金幣</span><input type="number" class="input" data-qp="coins" min="0" value="${coins}" />
                 <span>NT$</span><input type="number" class="input" data-qp="twd" min="0" value="${twd}" />
                 ${cat === "frames" ? `<span>倍率</span><input type="number" class="input" data-qp="scale" min="0.5" max="2.5" step="0.05" value="${frameScaleVal}" />` : ""}
@@ -3166,6 +3175,7 @@
                 <div class="shop-item-thumb">${thumbInner}</div>
                 <div class="shop-item-info">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="badge badge-gray">排序 ${escapeHTML(orderVal)}</span>
                     <strong style="font-size:15px;">${escapeHTML(item.name || item.id)}</strong>
                     <span class="mono">${escapeHTML(item.id)}</span>
                     ${priceOrHolidayBadges}
@@ -3194,11 +3204,13 @@
 
           if (isHoliday) {
             card.querySelector('[data-act="quick-save-holiday"]').onclick = async () => {
+              const nextOrder = (card.querySelector('[data-qp="order"]').value || "").trim() || "1";
               const nextStart = (card.querySelector('[data-qp="h-start"]').value || "").trim();
               const nextEnd = (card.querySelector('[data-qp="h-end"]').value || "").trim();
               if (!nextStart || !nextEnd) return showToast("請選擇完整的開放開始與結束日期");
               if (nextStart > nextEnd) return showToast("結束日期不可早於開始日期");
               await update(ref(db, `config/shopCatalog/${cat}/${item.id}`), {
+                order: nextOrder,
                 holidayStart: nextStart,
                 holidayEnd: nextEnd,
                 free: true,
@@ -3206,9 +3218,10 @@
                 priceTwd: 0,
                 updatedAt: Date.now()
               });
-              showToast(`已更新「${item.name}」節日檔期（${nextStart}～${nextEnd}）`);
+              showToast(`已更新「${item.name}」排序（${nextOrder}）與節日檔期（${nextStart}～${nextEnd}）`);
             };
           } else {
+            const qpOrder = card.querySelector('[data-qp="order"]');
             const qpCoins = card.querySelector('[data-qp="coins"]');
             const qpTwd = card.querySelector('[data-qp="twd"]');
             const qpFree = card.querySelector('[data-qp="free"]');
@@ -3224,10 +3237,12 @@
               }
             };
             card.querySelector('[data-act="quick-save"]').onclick = async () => {
+              const nextOrder = (qpOrder.value || "").trim() || "1";
               const nextFree = qpFree.checked;
               const nextCoins = nextFree ? 0 : Math.max(0, Math.floor(Number(qpCoins.value) || 0));
               const nextTwd = nextFree ? 0 : Math.max(0, Math.floor(Number(qpTwd.value) || 0));
               const patch = {
+                order: nextOrder,
                 priceCoins: nextCoins,
                 priceTwd: nextTwd,
                 free: nextFree || (nextCoins === 0 && nextTwd === 0),
@@ -3470,7 +3485,7 @@
           free: keepHoliday ? true : (prev.free !== undefined ? Boolean(prev.free) : true),
           mediaVer: Number(prev.mediaVer) || 0,
           imageUrl: prev.imageUrl || "",
-          order: prev.order !== undefined ? Number(prev.order) : (idx + 1),
+          order: prev.order !== undefined && String(prev.order).trim() !== "" ? String(prev.order).trim() : String(idx + 1),
           status: nextStatus,
           enabled: nextStatus === "published",
           ...(keepHoliday ? {
@@ -3498,7 +3513,7 @@
       const free = document.getElementById("sh-free").checked;
       const priceCoins = free ? 0 : Math.max(0, Math.floor(Number(document.getElementById("sh-price-coins").value) || 0));
       const priceTwd = free ? 0 : Math.max(0, Math.floor(Number(document.getElementById("sh-price-twd").value) || 0));
-      const order = Math.floor(Number(document.getElementById("sh-order").value) || 1);
+      const order = String(document.getElementById("sh-order").value ?? "").trim() || "1";
       const status = document.getElementById("sh-status").value || "draft";
       const enabled = status === "published";
       const imageUrl = document.getElementById("sh-img-url").value.trim();
