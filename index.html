@@ -21959,6 +21959,7 @@
       }
       if (midnightAnimRunning || document.body.classList.contains("theme-stage-lock")) return;
       claimDueSubscriptionCoins();
+      recordFamilyLoginActivity(false);
 
       const nowToday = getTodayStr();
       const subChanged = state.lastSubActive !== null && isSubscriptionActive() !== state.lastSubActive;
@@ -22679,11 +22680,11 @@
               set(ref(db, `users/${myUid}/families/${FAMILY_KEY}/name`), latestFamName).catch(() => {});
             }
           }
-          // 確認家庭存在且未隱藏後，再背景同步最新 Google 顯示名稱與 Email 至 members（避免建立幽靈家庭節點）
+          // 確認家庭存在且未隱藏後，再背景同步最新登入時間、顯示名稱與 Email（避免建立幽靈家庭節點）
           if (key === "meta" && !syncedMemberProfile && myUid && state.authUser && !state.dbData.meta?.hidden && Object.keys(state.dbData.meta || {}).length > 0) {
             syncedMemberProfile = true;
             const myRole = isFamilyOwner(FAMILY_KEY) ? "owner" : "member";
-            set(ref(db, `${ROOT_PATH}/members/${myUid}`), buildMemberProfile(state.authUser, myRole)).catch(() => {});
+            recordFamilyLoginActivity(true);
             if (myRole === "owner" && !state.dbData.meta?.ownerUid) {
               set(ref(db, `${ROOT_PATH}/meta/ownerUid`), myUid).catch(() => {});
             }
@@ -22866,13 +22867,47 @@
       return found ? found[0] : "";
     }
 
-    function buildMemberProfile(user, role = "member") {
+    let lastLoginRecordAt = 0;
+
+    function buildMemberProfile(user, role = "member", now = Date.now()) {
       return {
         name: user?.displayName || user?.email || "家長",
         email: user?.email || "",
         role,
-        updatedAt: Date.now()
+        lastLoginAt: now,
+        updatedAt: now
       };
+    }
+
+    function recordFamilyLoginActivity(force = false) {
+      if (!FAMILY_KEY || !ROOT_PATH || state.sandbox?.active) return;
+      const myUid = getCurrentUid();
+      const user = state.authUser;
+      if (!myUid || !user) return;
+      if (state.dbData.meta?.hidden || Object.keys(state.dbData.meta || {}).length === 0) return;
+
+      const now = Date.now();
+      if (!force && now - lastLoginRecordAt < 10 * 60 * 1000) return;
+      lastLoginRecordAt = now;
+
+      const myRole = isFamilyOwner(FAMILY_KEY) ? "owner" : "member";
+      const displayName = user.displayName || user.email || "家長";
+      const email = user.email || "";
+
+      update(ref(db, `${ROOT_PATH}/members/${myUid}`), {
+        name: displayName,
+        email,
+        role: myRole,
+        lastLoginAt: now,
+        updatedAt: now
+      }).catch(() => {});
+
+      update(ref(db, `users/${myUid}`), {
+        name: displayName,
+        email,
+        lastLoginAt: now,
+        lastFamilyId: FAMILY_KEY
+      }).catch(() => {});
     }
 
     document.getElementById("btn-create-my-family").onclick = async () => {

@@ -1376,6 +1376,69 @@
       if (u && u.familyId) setIds.add(u.familyId);
       return [...setIds];
     }
+    function getFamilyLoginSummary(famId, fam) {
+      const meta = fam?.meta || {};
+      const membersMap = fam?.members || {};
+      const candidateUids = new Set([
+        ...Object.keys(membersMap).filter((uid) => membersMap[uid] && membersMap[uid]?.role !== "archived_owner"),
+        ...Object.entries(state.users || {})
+          .filter(([, u]) => getUserFamilyIds(u).includes(famId))
+          .map(([uid]) => uid)
+      ]);
+
+      const accounts = [];
+      let latestLoginTs = Number(meta.lastLoginAt) || 0;
+      let latestAccount = null;
+
+      candidateUids.forEach((uid) => {
+        const m = membersMap[uid] || {};
+        const u = state.users?.[uid] || {};
+        const email = (m.email || u.email || "").trim();
+        const name = (m.name || u.name || "").trim();
+        const loginTs = Math.max(
+          Number(m.lastLoginAt) || 0,
+          Number(m.lastSignInAt) || 0,
+          Number(u.lastLoginAt) || 0,
+          Number(u.lastSignInAt) || 0
+        );
+        const fallbackTs = Math.max(loginTs, Number(m.updatedAt) || 0, Number(u.updatedAt) || 0);
+
+        accounts.push({ uid, name, email, loginTs, fallbackTs });
+
+        if (loginTs > latestLoginTs) {
+          latestLoginTs = loginTs;
+          latestAccount = { uid, name, email, ts: loginTs, isExactLogin: true };
+        }
+      });
+
+      if (!latestAccount && accounts.length > 0) {
+        accounts.sort((a, b) => b.fallbackTs - a.fallbackTs);
+        const top = accounts[0];
+        const metaEmail = (meta.lastLoginEmail || meta.lastLoginBy || "").trim();
+        latestAccount = {
+          uid: top.uid,
+          name: top.name,
+          email: top.email || metaEmail,
+          ts: top.fallbackTs,
+          isExactLogin: false
+        };
+      }
+
+      const accountLabel = latestAccount
+        ? [
+            latestAccount.name || "未命名",
+            latestAccount.email ? `<${latestAccount.email}>` : "",
+            !latestAccount.email && latestAccount.uid ? `(${latestAccount.uid})` : ""
+          ].filter(Boolean).join(" ")
+        : "尚無紀錄";
+
+      return {
+        latestTs: latestAccount?.ts || latestLoginTs || 0,
+        isExactLogin: Boolean(latestAccount?.isExactLogin),
+        accountLabel,
+        accounts
+      };
+    }
 
     // === 認證與權限 ===
     function detachAdminAuthListeners() {
@@ -1856,6 +1919,10 @@
         const memberUids = Object.keys(membersMap).filter((uid) => membersMap[uid] && membersMap[uid]?.role !== "archived_owner");
         const sizeStr = formatBytes(getByteSize(fam));
         const subInfo = getAdminSubInfo(fam);
+        const loginInfo = getFamilyLoginSummary(famId, fam);
+        const loginTimeText = loginInfo.latestTs
+          ? `${formatDateTime(loginInfo.latestTs)}${loginInfo.isExactLogin ? "" : " (同步)"}`
+          : "未記錄";
 
         const card = document.createElement("div");
         card.className = "family-card";
@@ -1874,6 +1941,8 @@
                 <span>📋 任務：${tasksCount}</span>
                 <span>🌟 圖章：${stampsCount}</span>
                 <span>👥 綁定成員：${memberUids.length}</span>
+                <span>🕒 最後登入：<strong>${escapeHTML(loginTimeText)}</strong></span>
+                <span>🔑 登入帳號：<strong>${escapeHTML(loginInfo.accountLabel)}</strong></span>
               </div>
             </div>
             <div class="family-actions">
@@ -2027,6 +2096,10 @@
         const kidsCount = Object.keys(fam.kids || {}).length;
         const stampsCount = Object.keys(fam.stamps || {}).length;
         const sizeStr = formatBytes(getByteSize(fam));
+        const loginInfo = getFamilyLoginSummary(famId, fam);
+        const loginTimeText = loginInfo.latestTs
+          ? `${formatDateTime(loginInfo.latestTs)}${loginInfo.isExactLogin ? "" : " (同步)"}`
+          : "未記錄";
 
         const card = document.createElement("div");
         card.className = "family-card soft-deleted";
@@ -2044,6 +2117,8 @@
                 <span>👑 原 Owner：${escapeHTML(ownerLabel)}</span>
                 <span>👶 寶貝：${kidsCount}</span>
                 <span>🌟 圖章：${stampsCount}</span>
+                <span>🕒 最後登入：<strong>${escapeHTML(loginTimeText)}</strong></span>
+                <span>🔑 登入帳號：<strong>${escapeHTML(loginInfo.accountLabel)}</strong></span>
               </div>
             </div>
             <div class="family-actions">
@@ -2503,6 +2578,7 @@
           <td>
             <div style="font-weight:700;">${escapeHTML(u?.name || "未設定名稱")}</div>
             <div style="font-size:11px; color:var(--sub);">${escapeHTML(u?.email || "-")}</div>
+            <div style="font-size:11px; color:var(--sub);">最後登入：${escapeHTML(formatDateTime(u?.lastLoginAt || u?.updatedAt))}${u?.lastLoginAt ? "" : " (同步)"}</div>
           </td>
           <td><span class="mono">${escapeHTML(uid)}</span></td>
           <td>
