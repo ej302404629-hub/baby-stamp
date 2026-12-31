@@ -425,6 +425,35 @@ body.main-page-active {
 html[data-theme="new-year-eve"] #my-families-switch-list .menu-list-btn {
   color: #1e293b;
 }
+/* 設定選單圖示下方文字（淺色高對比） */
+html[data-theme="new-year-eve"] .settings-icon-label {
+  color: #f1f5f9 !important;
+  text-shadow: 0 1px 4px rgba(4, 7, 20, 0.75);
+}
+
+/* 成就牆篩選文字 */
+html[data-theme="new-year-eve"] .ach-filter-label,
+html[data-theme="new-year-eve"] .ach-filter-text,
+html[data-theme="new-year-eve"] .ach-filter-input:checked ~ .ach-filter-text {
+  color: #eef2ff !important;
+}
+
+/* 成就牆：達成目標（玫瑰金卡片）配合深梅紫底色改用亮粉白字 */
+html[data-theme="new-year-eve"] .achievement-card.rose-gold .achievement-name {
+  color: #ffe4ee !important;
+  text-shadow: 0 1px 6px rgba(24, 6, 20, 0.75);
+}
+
+html[data-theme="new-year-eve"] .achievement-card.rose-gold .achievement-meta {
+  color: #fbcfe8 !important;
+  text-shadow: 0 1px 4px rgba(24, 6, 20, 0.65);
+}
+
+html[data-theme="new-year-eve"] .achievement-card.rose-gold .achievement-age-tag {
+  background: rgba(255, 228, 238, 0.2) !important;
+  color: #fff1f5 !important;
+  border: 1px solid rgba(255, 182, 210, 0.55) !important;
+}
 /* 統一覆蓋大獎勵、目標模式、常用獎勵、兌換紀錄的背景與文字對比 */
 html[data-theme="new-year-eve"] .big-reward-card,
 html[data-theme="new-year-eve"] .big-reward-card *:not(.big-reward-badge):not(.big-reward-badge *):not(.btn):not(button),
