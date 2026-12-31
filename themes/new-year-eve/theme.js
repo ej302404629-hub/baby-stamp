@@ -285,14 +285,14 @@
       }
 
       /* ==================== 跨年動畫期間鎖定螢幕與滑動 ==================== */
-      html[data-theme="${THEME_ID}"] body.nye-show-lock {
+      html[data-theme="${THEME_ID}"] body.theme-stage-lock {
         pointer-events: none !important;
         user-select: none !important;
         -webkit-user-select: none !important;
         touch-action: none !important;
       }
-      html[data-theme="${THEME_ID}"] body.nye-show-lock .task-wall-scroll,
-      html[data-theme="${THEME_ID}"] body.nye-show-lock #task-wall-track {
+      html[data-theme="${THEME_ID}"] body.theme-stage-lock .task-wall-scroll,
+      html[data-theme="${THEME_ID}"] body.theme-stage-lock #task-wall-track {
         touch-action: none !important;
       }
 
@@ -850,7 +850,7 @@
     }
     isShowRunning = false;
     isRealCountdownMode = false;
-    document.body.classList.remove("nye-show-lock");
+    document.body.classList.remove("theme-stage-lock");
     restoreExplodedTasks(instantRestore);
 
     const canvas = document.getElementById("nye-fx-canvas");
@@ -907,7 +907,7 @@
     if (!canvas || !btn) return;
 
     isShowRunning = true;
-    document.body.classList.add("nye-show-lock");
+    document.body.classList.add("theme-stage-lock");
     clearShowTimers();
     explodedTasks = [];
 
