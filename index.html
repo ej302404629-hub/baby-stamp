@@ -18546,7 +18546,16 @@
 
       await loadThemeCatalog(true);
       const visibleCatalog = buildVisibleThemeCatalog(state.dbData.shop?.owned || {});
-      const ownedThemes = visibleCatalog.filter((item) => item && item.id && isShopItemOwned("themes", item.id));
+      const ownedThemes = visibleCatalog
+        .filter((item) => item && item.id && isShopItemOwned("themes", item.id))
+        .sort((a, b) => {
+          const sa = getShopCatalogItem("themes", a.id);
+          const sb = getShopCatalogItem("themes", b.id);
+          const oa = (sa && sa.order !== undefined && sa.order !== "" && Number.isFinite(Number(sa.order))) ? Number(sa.order) : -Infinity;
+          const ob = (sb && sb.order !== undefined && sb.order !== "" && Number.isFinite(Number(sb.order))) ? Number(sb.order) : -Infinity;
+          if (oa !== ob) return ob - oa;
+          return String(a.id || "").localeCompare(String(b.id || ""));
+        });
       const currentThemeId = getEffectiveKidThemeId(kid);
       const isDefaultActive = currentThemeId === "";
 

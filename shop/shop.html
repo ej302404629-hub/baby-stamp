@@ -402,6 +402,50 @@
       justify-content: space-between;
       gap: 8px;
     }
+    /* 價格過濾器列 */
+    .shop-price-filter-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 10px;
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .shop-price-filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .shop-price-filter-input {
+      width: 64px;
+      padding: 4px 6px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      background: #f9fafb;
+      color: #111827;
+    }
+    .shop-price-filter-input:focus {
+      outline: none;
+      border-color: var(--theme-color);
+      background: #ffffff;
+    }
+    .shop-price-filter-unit {
+      color: var(--text-sub);
+      font-size: 11px;
+      white-space: nowrap;
+    }
 
     /* 主題列表（單欄大卡） */
     .theme-list {
@@ -1311,6 +1355,11 @@
       ledger: [],
       catalog: { coinRateTwd: DEFAULT_COIN_RATE_TWD, coinPacks: {}, themes: {}, stamps: {}, frames: {} },
       themeCatalog: [],
+      priceFilters: {
+        themes: { enabled: false, min: "", max: "" },
+        stamps: { enabled: false, min: "", max: "" },
+        frames: { enabled: false, min: "", max: "" }
+      },
       mediaMap: {},
       requestedMediaKeys: new Set()
     };
@@ -1482,11 +1531,44 @@
           return true;
         })
         .sort((a, b) => {
-          const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 9999;
-          const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 9999;
-          if (oa !== ob) return oa - ob;
+          const isDesc = category === "themes" || category === "stamps" || category === "frames";
+          const fallback = isDesc ? -Infinity : 9999;
+          const oa = (a.order !== undefined && a.order !== "" && Number.isFinite(Number(a.order))) ? Number(a.order) : fallback;
+          const ob = (b.order !== undefined && b.order !== "" && Number.isFinite(Number(b.order))) ? Number(b.order) : fallback;
+          if (oa !== ob) return isDesc ? (ob - oa) : (oa - ob);
           return String(a.id || "").localeCompare(String(b.id || ""));
         });
+    }
+
+    function filterItemsByPrice(category, list) {
+      const f = shopState.priceFilters?.[category];
+      if (!f || !f.enabled) return list;
+      const hasMin = f.min !== "" && Number.isFinite(Number(f.min));
+      const hasMax = f.max !== "" && Number.isFinite(Number(f.max));
+      if (!hasMin && !hasMax) return list;
+      const minVal = hasMin ? Number(f.min) : -Infinity;
+      const maxVal = hasMax ? Number(f.max) : Infinity;
+      return list.filter((item) => {
+        const isFree = (category === "themes" && (isHolidayTheme(item) || isBirthdayTheme(item))) || isItemFree(item);
+        const price = isFree ? 0 : (shopState.priceMode === "twd" ? getItemPriceTwd(item) : getItemPriceCoins(item));
+        return price >= minVal && price <= maxVal;
+      });
+    }
+
+    function buildPriceFilterBarHTML(category) {
+      const f = shopState.priceFilters?.[category] || { enabled: false, min: "", max: "" };
+      const unit = shopState.priceMode === "twd" ? "元" : "枚";
+      return `
+        <div class="shop-price-filter-bar">
+          <label class="shop-price-filter-check">
+            <input type="checkbox" data-pf-toggle="${category}" ${f.enabled ? "checked" : ""} />
+            <span>價格篩選</span>
+          </label>
+          <input type="number" class="shop-price-filter-input" data-pf-min="${category}" min="0" inputmode="numeric" placeholder="最低" value="${escapeHTML(f.min)}" />
+          <span>～</span>
+          <input type="number" class="shop-price-filter-input" data-pf-max="${category}" min="0" inputmode="numeric" placeholder="最高" value="${escapeHTML(f.max)}" />
+          <span class="shop-price-filter-unit">${unit}</span>
+        </div>`;
     }
 
     // 雙來源媒體解析：支援 assetBaseUrl 全域圖床前綴、Firebase Storage URL 與 RTDB config/shopMedia
@@ -1623,7 +1705,8 @@
         }
       });
 
-      const cardsHTML = merged.map((item) => {
+      const filteredThemes = filterItemsByPrice("themes", merged);
+      const cardsHTML = filteredThemes.map((item) => {
         const isDelisted = getItemStatus(item) === "delisted";
         const bMode = getBirthdayThemeMode(item);
         const isBirthday = bMode !== "none";
@@ -1662,10 +1745,11 @@
           <span>購買後請至「主題集」套用，全家庭寶貝皆可使用。</span>
           <span>1 枚 = NT$${getCoinRate()}</span>
         </p>
+        ${buildPriceFilterBarHTML("themes")}
         <div class="theme-shop-scroll">
-          ${merged.length > 0
+          ${filteredThemes.length > 0
             ? `<div class="theme-shop-grid">${cardsHTML}</div>`
-            : `<div class="empty-state" style="border:none;">商店主題即將上架，敬請期待！</div>`}
+            : `<div class="empty-state" style="border:none;">${merged.length > 0 ? "沒有符合此價格區間的主題" : "商店主題即將上架，敬請期待！"}</div>`}
         </div>`;
     }
 
@@ -1682,7 +1766,8 @@
         return `${resetStrip}<div class="empty-state">商店圖章即將上架，敬請期待！</div>`;
       }
 
-      const cardsHTML = items.map((item) => {
+      const filteredItems = filterItemsByPrice("stamps", items);
+      const cardsHTML = filteredItems.map((item) => {
         const owned = isItemOwned("stamps", item);
         const equipped = shopState.equipped.stampMode === "shop" && shopState.equipped.shopStampId === item.id;
         const imgUrl = resolveItemMedia("stamps", item, pendingMedia);
@@ -1720,8 +1805,11 @@
         <p class="section-hint">
           <span>套用於目前關主（${escapeHTML(shopState.guardian?.name || "關主")}），購買後全家共享。</span>
         </p>
+        ${buildPriceFilterBarHTML("stamps")}
         ${resetStrip}
-        <div class="item-grid">${cardsHTML}</div>`;
+        ${filteredItems.length > 0
+          ? `<div class="item-grid">${cardsHTML}</div>`
+          : `<div class="empty-state">沒有符合此價格區間的圖章</div>`}`;
     }
 
     function renderFramesTab(pendingMedia) {
@@ -1731,11 +1819,12 @@
         return `<div class="empty-state">商店頭像外框即將上架，敬請期待！</div>`;
       }
 
+      const filteredItems = filterItemsByPrice("frames", items);
       const kidAvatarHTML = isSafeMediaUrl(shopState.kid?.avatarUrl)
         ? `<img src="${escapeHTML(shopState.kid.avatarUrl)}" alt="" />`
         : getDefaultKidAvatarSVG();
 
-      const cardsHTML = items.map((item) => {
+      const cardsHTML = filteredItems.map((item) => {
         const owned = isItemOwned("frames", item);
         const equipped = (Array.isArray(shopState.equipped.frameIds) && shopState.equipped.frameIds.includes(item.id))
           || shopState.equipped.frameId === item.id;
@@ -1784,7 +1873,10 @@
         <p class="section-hint">
           <span>購買後請至主畫面「LVL 徽章 → 寶貝頭框集」預覽與套用。</span>
         </p>
-        <div class="item-grid">${cardsHTML}</div>`;
+        ${buildPriceFilterBarHTML("frames")}
+        ${filteredItems.length > 0
+          ? `<div class="item-grid">${cardsHTML}</div>`
+          : `<div class="empty-state">沒有符合此價格區間的頭框</div>`}`;
     }
 
     function renderCoinsTab() {
@@ -2297,6 +2389,36 @@
         renderBody();
         document.getElementById("shop-body").scrollTop = 0;
       };
+    });
+
+    document.getElementById("shop-body").addEventListener("change", (e) => {
+      const cat = e.target?.dataset?.pfToggle;
+      if (cat && shopState.priceFilters[cat]) {
+        shopState.priceFilters[cat].enabled = Boolean(e.target.checked);
+        renderBody();
+      }
+    });
+
+    document.getElementById("shop-body").addEventListener("input", (e) => {
+      const el = e.target;
+      const minCat = el?.dataset?.pfMin;
+      const maxCat = el?.dataset?.pfMax;
+      const cat = minCat || maxCat;
+      if (!cat || !shopState.priceFilters[cat]) return;
+      const field = minCat ? "min" : "max";
+      shopState.priceFilters[cat][field] = el.value.trim();
+      if (shopState.priceFilters[cat].enabled) {
+        const selStart = el.selectionStart;
+        const attr = minCat ? "data-pf-min" : "data-pf-max";
+        renderBody();
+        const nextEl = document.querySelector(`#shop-body [${attr}="${cat}"]`);
+        if (nextEl) {
+          nextEl.focus();
+          if (typeof selStart === "number") {
+            try { nextEl.setSelectionRange(selStart, selStart); } catch (_) {}
+          }
+        }
+      }
     });
 
     document.getElementById("shop-body").onclick = (e) => {
