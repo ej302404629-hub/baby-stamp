@@ -478,7 +478,6 @@
         <button class="tab-btn active" data-tab="families">🏠 家庭與成員管理</button>
         <button class="tab-btn tab-danger" data-tab="trash" id="tab-btn-trash">🗑️ 軟刪除家庭 (0)</button>
         <button class="tab-btn" data-tab="admins" id="tab-btn-admins">🔑 管理員權限 (0)</button>
-        <button class="tab-btn" data-tab="themes">🎨 主題管理</button>
         <button class="tab-btn" data-tab="shop">🛒 商店管理</button>
         <button class="tab-btn" data-tab="users">👤 帳號綁定總表</button>
         <button class="tab-btn" data-tab="backup">💾 備份與還原</button>
@@ -560,103 +559,6 @@
             <button class="btn btn-primary" id="btn-add-temp-admin">＋ 新增臨時管理員</button>
           </div>
           <div id="temp-admins-list"></div>
-        </div>
-      </div>
-
-      <!-- Tab 4: 主題管理 -->
-      <div id="tab-themes" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">⚙️ GitHub 自動上架設定（選填，免手動傳檔）</h2>
-            <button class="btn btn-secondary btn-sm" id="btn-save-gh-cfg">儲存設定於本機</button>
-          </div>
-          <p style="font-size:12px; color:var(--sub); margin-top:0;">
-            設定 GitHub 倉庫與 Personal Access Token（僅存於此瀏覽器 <span class="mono">localStorage</span>）後，即可直接推送 <span class="mono">themes/themes.json</span> 與 <span class="mono">themes/&lt;id&gt;/theme.css</span>。若不設定，也可使用下方「下載檔案」手動上架。
-          </p>
-          <div class="form-row">
-            <div class="form-field">
-              <label>GitHub 倉庫（owner/repo）</label>
-              <input type="text" id="gh-repo" class="input" placeholder="例如：yourname/baby-stamp" />
-            </div>
-            <div class="form-field" style="max-width:140px;">
-              <label>分支（Branch）</label>
-              <input type="text" id="gh-branch" class="input" value="main" />
-            </div>
-            <div class="form-field">
-              <label>themes 上層路徑（根目錄留空）</label>
-              <input type="text" id="gh-base-path" class="input" placeholder="例如：game/baby-stamp 或留空" />
-            </div>
-            <div class="form-field">
-              <label>GitHub Token (PAT)</label>
-              <input type="password" id="gh-token" class="input" placeholder="ghp_...（需 repo contents 權限）" />
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title" id="theme-form-title">➕ 上架新主題 / 編輯主題</h2>
-            <button class="btn btn-secondary btn-sm hidden" id="btn-theme-cancel-edit">取消編輯</button>
-          </div>
-          <div class="form-row">
-            <div class="form-field">
-              <label>主題 ID（英文、數字、連字號）</label>
-              <input type="text" id="th-id" class="input" placeholder="例如：ocean-adventure" />
-            </div>
-            <div class="form-field">
-              <label>主題名稱</label>
-              <input type="text" id="th-name" class="input" placeholder="例如：海洋冒險風" />
-            </div>
-            <div class="form-field">
-              <label>CSS 檔案路徑（自動對應 themes/&lt;id&gt;/theme.css）</label>
-              <input type="text" id="th-css-path" class="input" placeholder="themes/ocean-adventure/theme.css" />
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-field">
-              <label>主題簡介</label>
-              <input type="text" id="th-desc" class="input" placeholder="例如：淺海藍水彩底紋、貝殼與海浪手繪卡片" />
-            </div>
-          </div>
-          <div class="form-field" style="margin-bottom:12px;">
-            <label>預覽色票（4 色）</label>
-            <div class="swatch-row">
-              <span class="swatch-input-wrap"><input type="color" id="th-c0" value="#fdf8ef" /><span class="mono" id="th-c0-hex">#fdf8ef</span></span>
-              <span class="swatch-input-wrap"><input type="color" id="th-c1" value="#fbcfe8" /><span class="mono" id="th-c1-hex">#fbcfe8</span></span>
-              <span class="swatch-input-wrap"><input type="color" id="th-c2" value="#bbf7d0" /><span class="mono" id="th-c2-hex">#bbf7d0</span></span>
-              <span class="swatch-input-wrap"><input type="color" id="th-c3" value="#bae6fd" /><span class="mono" id="th-c3-hex">#bae6fd</span></span>
-            </div>
-          </div>
-          <div class="form-field" style="margin-bottom:12px;">
-            <label style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span>主題 CSS 內容（上傳新主題時可選填，或直接上傳 <span class="mono">theme.css</span> 檔案）</span>
-              <input type="file" id="th-css-file" accept=".css,text/css" style="font-size:12px;" />
-            </label>
-            <textarea id="th-css-content" class="textarea" placeholder="貼上或上傳 theme.css 內容..."></textarea>
-          </div>
-          <div class="family-actions">
-            <button class="btn btn-primary" id="btn-theme-save-list">💾 加入 / 更新至主題清單</button>
-            <button class="btn btn-secondary" id="btn-theme-download-css">⬇️ 下載此主題 theme.css</button>
-            <button class="btn btn-success" id="btn-theme-push-css">🚀 直接推送 theme.css 到 GitHub</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">📋 主題清單（themes/themes.json）</h2>
-            <div class="family-actions">
-              <input type="file" id="th-json-import" accept=".json,application/json" class="hidden" />
-              <button class="btn btn-secondary btn-sm" id="btn-theme-reload">從網站重讀</button>
-              <button class="btn btn-secondary btn-sm" id="btn-theme-import-json">匯入本機 themes.json</button>
-              <button class="btn btn-primary btn-sm" id="btn-theme-download-json">⬇️ 下載 themes.json</button>
-              <button class="btn btn-success btn-sm" id="btn-theme-push-json">🚀 推送 themes.json 到 GitHub</button>
-            </div>
-          </div>
-          <div id="themes-list"></div>
-          <details style="margin-top:12px;">
-            <summary style="cursor:pointer; font-size:12px; font-weight:700; color:var(--sub);">檢視 / 複製 themes.json 原始內容</summary>
-            <textarea id="th-json-preview" class="textarea" readonly style="margin-top:8px; min-height:130px;"></textarea>
-          </details>
         </div>
       </div>
 
@@ -1042,22 +944,25 @@
           </div>
           <div id="shop-theme-filters" class="shop-filter-bar hidden">
             <div class="shop-filter-row">
-              <input type="text" id="shop-theme-search" class="input" style="max-width:260px;" placeholder="🔍 搜尋主題名稱（輸入部分關鍵字）" />
+              <input type="text" id="shop-theme-search" class="input" style="max-width:260px;" placeholder="🔍 搜尋商品名稱（輸入部分關鍵字）" />
               <button type="button" class="btn btn-secondary btn-sm" id="btn-shop-theme-filter-reset">重設篩選</button>
             </div>
             <div class="shop-filter-row">
               <label class="shop-filter-check"><input type="checkbox" id="flt-th-draft" checked /> 未上架</label>
               <label class="shop-filter-check"><input type="checkbox" id="flt-th-published" checked /> 已上架</label>
               <label class="shop-filter-check"><input type="checkbox" id="flt-th-delisted" checked /> 已下架</label>
-              <span style="color:#cbd5e1;">|</span>
-              <label class="shop-filter-check"><input type="checkbox" id="flt-th-normal" checked /> 一般主題</label>
-              <label class="shop-filter-check"><input type="checkbox" id="flt-th-holiday" checked /> 節日主題</label>
-              <label class="shop-filter-check"><input type="checkbox" id="flt-th-birthday" checked /> 生日主題</label>
+              <span id="flt-th-type-group" style="display:inline-flex; align-items:center; flex-wrap:wrap; gap:8px 14px;">
+                <span style="color:#cbd5e1;">|</span>
+                <label class="shop-filter-check"><input type="checkbox" id="flt-th-normal" checked /> 一般主題</label>
+                <label class="shop-filter-check"><input type="checkbox" id="flt-th-holiday" checked /> 節日主題</label>
+                <label class="shop-filter-check"><input type="checkbox" id="flt-th-birthday" checked /> 生日主題</label>
+              </span>
               <span style="color:#cbd5e1;">|</span>
               <label class="shop-filter-check"><input type="checkbox" id="flt-th-price-enabled" /> 價錢區間</label>
               <input type="number" id="flt-th-price-min" class="input shop-filter-price-input" min="0" placeholder="最低" />
               <span>~</span>
               <input type="number" id="flt-th-price-max" class="input shop-filter-price-input" min="0" placeholder="最高" />
+              <span style="font-size:12px; color:var(--sub);">枚</span>
             </div>
           </div>
           <div id="shop-items-list"></div>
@@ -1084,8 +989,6 @@
       measurementId: "G-8KRQ90NX5S"
     };
 
-    const GH_CFG_KEY = "baby_stamp_admin_gh_cfg";
-
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
@@ -1103,7 +1006,6 @@
       families: {},
       users: {},
       themes: [],
-      editingThemeIdx: -1,
       shopCatalog: null,
       shopMediaCache: {},
       shopSubTab: "themes",
@@ -1639,7 +1541,7 @@
     document.getElementById("btn-copy-uid").onclick = () => copyText(state.user?.uid, "已複製 UID");
 
     // === 頁籤切換 ===
-    const ALL_TABS = ["families", "trash", "admins", "themes", "shop", "users", "backup", "migrate", "storage"];
+    const ALL_TABS = ["families", "trash", "admins", "shop", "users", "backup", "migrate", "storage"];
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => {
         state.currentTab = btn.dataset.tab;
@@ -2195,86 +2097,7 @@
       showToast("已重新連線同步資料");
     };
 
-    // === 4. 主題管理（themes/themes.json 與 themes/<id>/theme.css）===
-    function loadGhConfig() {
-      try {
-        const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || "{}");
-        if (cfg.repo) document.getElementById("gh-repo").value = cfg.repo;
-        if (cfg.branch) document.getElementById("gh-branch").value = cfg.branch;
-        if (cfg.basePath !== undefined) document.getElementById("gh-base-path").value = cfg.basePath;
-        if (cfg.token) document.getElementById("gh-token").value = cfg.token;
-      } catch (e) {}
-    }
-    loadGhConfig();
-
-    document.getElementById("btn-save-gh-cfg").onclick = () => {
-      const cfg = {
-        repo: document.getElementById("gh-repo").value.trim(),
-        branch: document.getElementById("gh-branch").value.trim() || "main",
-        basePath: document.getElementById("gh-base-path").value.trim().replace(/^\/+|\/+$/g, ""),
-        token: document.getElementById("gh-token").value.trim()
-      };
-      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
-      showToast("GitHub 設定已儲存於本機");
-    };
-
-    function getGhConfig() {
-      return {
-        repo: document.getElementById("gh-repo").value.trim(),
-        branch: document.getElementById("gh-branch").value.trim() || "main",
-        basePath: document.getElementById("gh-base-path").value.trim().replace(/^\/+|\/+$/g, ""),
-        token: document.getElementById("gh-token").value.trim()
-      };
-    }
-
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      bytes.forEach((b) => { bin += String.fromCharCode(b); });
-      return btoa(bin);
-    }
-
-    async function pushFileToGitHub(relativePath, contentText, commitMessage) {
-      const { repo, branch, basePath, token } = getGhConfig();
-      if (!repo || !token) throw new Error("請先填寫 GitHub 倉庫與 Token");
-      if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
-        throw new Error("GitHub 倉庫格式必須為 owner/repo");
-      }
-      if (basePath && (basePath.includes("..") || !/^[a-zA-Z0-9_./-]+$/.test(basePath))) {
-        throw new Error("上層路徑格式不正確");
-      }
-      const fullPath = basePath ? `${basePath}/${relativePath}` : relativePath;
-      const apiUrl = `https://api.github.com/repos/${repo}/contents/${fullPath}`;
-      const headers = {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json"
-      };
-
-      let sha = undefined;
-      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-      if (getRes.ok) {
-        const info = await getRes.json();
-        sha = info.sha;
-      }
-
-      const putRes = await fetch(apiUrl, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
-          message: commitMessage,
-          content: utf8ToBase64(contentText),
-          branch,
-          ...(sha ? { sha } : {})
-        })
-      });
-      if (!putRes.ok) {
-        const errData = await putRes.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${putRes.status}`);
-      }
-      return fullPath;
-    }
-
+    // === 4. 讀取 themes/themes.json（供商店管理「從 themes.json 匯入主題」使用）===
     async function loadThemesCatalog() {
       try {
         const res = await fetch(`themes/themes.json?t=${Date.now()}`, { cache: "no-store" });
@@ -2282,7 +2105,6 @@
         const list = await res.json();
         if (Array.isArray(list)) {
           state.themes = list;
-          renderThemesList();
           return;
         }
       } catch (e) {}
@@ -2304,225 +2126,6 @@
           }
         ];
       }
-      renderThemesList();
-    }
-
-    function resetThemeForm() {
-      state.editingThemeIdx = -1;
-      document.getElementById("theme-form-title").textContent = "➕ 上架新主題 / 編輯主題";
-      document.getElementById("btn-theme-cancel-edit").classList.add("hidden");
-      document.getElementById("th-id").value = "";
-      document.getElementById("th-name").value = "";
-      document.getElementById("th-css-path").value = "";
-      document.getElementById("th-desc").value = "";
-      document.getElementById("th-css-content").value = "";
-      document.getElementById("th-css-file").value = "";
-      ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"].forEach((hex, idx) => {
-        document.getElementById(`th-c${idx}`).value = hex;
-        document.getElementById(`th-c${idx}-hex`).textContent = hex;
-      });
-    }
-
-    [0, 1, 2, 3].forEach((idx) => {
-      const inp = document.getElementById(`th-c${idx}`);
-      inp.oninput = () => { document.getElementById(`th-c${idx}-hex`).textContent = inp.value; };
-    });
-
-    document.getElementById("th-id").oninput = (e) => {
-      const val = e.target.value.trim();
-      document.getElementById("th-css-path").value = val ? `themes/${val}/theme.css` : "";
-    };
-
-    document.getElementById("th-css-file").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      document.getElementById("th-css-content").value = await file.text();
-      showToast(`已載入 ${file.name}`);
-    };
-
-    document.getElementById("btn-theme-cancel-edit").onclick = resetThemeForm;
-
-    document.getElementById("btn-theme-save-list").onclick = () => {
-      const id = document.getElementById("th-id").value.trim();
-      const name = document.getElementById("th-name").value.trim();
-      const desc = document.getElementById("th-desc").value.trim();
-      const css = document.getElementById("th-css-path").value.trim() || `themes/${id}/theme.css`;
-      const preview = [0, 1, 2, 3].map((i) => sanitizeHexColor(document.getElementById(`th-c${i}`).value));
-
-      if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return showToast("主題 ID 僅允許英數字、底線與連字號");
-      if (!name) return showToast("請輸入主題名稱");
-      if (!isValidThemeCssPath(css)) return showToast("CSS 路徑必須為 themes/<主題資料夾>/<檔名>.css");
-
-      const item = { id, name, desc, css, preview };
-      if (state.editingThemeIdx >= 0) {
-        state.themes[state.editingThemeIdx] = item;
-        showToast(`已更新主題：${name}`);
-      } else {
-        const dupIdx = state.themes.findIndex((t) => t.id === id);
-        if (dupIdx >= 0) {
-          state.themes[dupIdx] = item;
-          showToast(`已覆蓋同名主題：${name}`);
-        } else {
-          state.themes.push(item);
-          showToast(`已加入主題：${name}`);
-        }
-      }
-      resetThemeForm();
-      renderThemesList();
-    };
-
-    document.getElementById("btn-theme-download-css").onclick = () => {
-      const id = document.getElementById("th-id").value.trim() || "new-theme";
-      const cssText = document.getElementById("th-css-content").value;
-      if (!cssText.trim()) return showToast("CSS 內容為空");
-      downloadTextFile("theme.css", cssText, "text/css");
-      showToast(`已下載 theme.css（請放至 themes/${id}/theme.css）`);
-    };
-
-    document.getElementById("btn-theme-push-css").onclick = async () => {
-      const btn = document.getElementById("btn-theme-push-css");
-      const id = document.getElementById("th-id").value.trim();
-      const cssPath = document.getElementById("th-css-path").value.trim() || (id ? `themes/${id}/theme.css` : "");
-      const cssText = document.getElementById("th-css-content").value;
-      if (!cssPath) return showToast("請先填寫主題 ID 或 CSS 路徑");
-      if (!isValidThemeCssPath(cssPath)) return showToast("CSS 路徑必須為 themes/<主題資料夾>/<檔名>.css");
-      if (!cssText.trim()) return showToast("CSS 內容為空");
-
-      btn.disabled = true;
-      try {
-        const pushed = await pushFileToGitHub(cssPath, cssText, `Update ${cssPath} via admin`);
-        showToast(`已推送至 GitHub：${pushed}`);
-      } catch (err) {
-        showToast(`推送失敗：${err.message}`);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    document.getElementById("btn-theme-reload").onclick = async () => {
-      await loadThemesCatalog();
-      showToast("已重新讀取 themes/themes.json");
-    };
-
-    document.getElementById("btn-theme-import-json").onclick = () => {
-      document.getElementById("th-json-import").value = "";
-      document.getElementById("th-json-import").click();
-    };
-    document.getElementById("th-json-import").onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        if (!Array.isArray(parsed)) return showToast("themes.json 必須為陣列格式");
-        state.themes = parsed;
-        renderThemesList();
-        showToast(`已匯入 ${parsed.length} 個主題`);
-      } catch (err) {
-        showToast(`JSON 解析失敗：${err.message}`);
-      }
-    };
-
-    document.getElementById("btn-theme-download-json").onclick = () => {
-      downloadJSON("themes.json", state.themes);
-      showToast("已下載 themes.json（請覆蓋至 themes/themes.json）");
-    };
-
-    document.getElementById("btn-theme-push-json").onclick = async () => {
-      const btn = document.getElementById("btn-theme-push-json");
-      btn.disabled = true;
-      try {
-        const jsonText = JSON.stringify(state.themes, null, 2) + "\n";
-        const pushed = await pushFileToGitHub("themes/themes.json", jsonText, "Update themes/themes.json via admin");
-        showToast(`已推送至 GitHub：${pushed}`);
-      } catch (err) {
-        showToast(`推送失敗：${err.message}`);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    function renderThemesList() {
-      const container = document.getElementById("themes-list");
-      const previewEl = document.getElementById("th-json-preview");
-      previewEl.value = JSON.stringify(state.themes, null, 2);
-
-      if (state.themes.length === 0) {
-        container.innerHTML = `<p style="color:var(--sub); text-align:center;">目前清單中沒有任何主題。</p>`;
-        return;
-      }
-
-      container.innerHTML = "";
-      state.themes.forEach((th, idx) => {
-        const card = document.createElement("div");
-        card.className = "family-card";
-        card.style.marginBottom = "10px";
-        const dots = (Array.isArray(th.preview) ? th.preview : [])
-          .map((c) => {
-            const safeHex = sanitizeHexColor(c);
-            return `<span class="swatch-dot" style="background:${safeHex};" title="${escapeHTML(safeHex)}"></span>`;
-          })
-          .join("");
-        card.innerHTML = `
-          <div class="family-top" style="margin-bottom:0;">
-            <div>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <strong style="font-size:15px;">${escapeHTML(th.name)}</strong>
-                <span class="mono">${escapeHTML(th.id)}</span>
-                <span style="display:inline-flex; gap:4px; align-items:center;">${dots}</span>
-              </div>
-              <div class="family-meta">
-                <span>📄 <span class="mono">${escapeHTML(th.css)}</span></span>
-                <span>${escapeHTML(th.desc || "")}</span>
-              </div>
-            </div>
-            <div class="family-actions">
-              <button class="btn btn-secondary btn-sm" data-act="up" ${idx === 0 ? "disabled" : ""}>▲</button>
-              <button class="btn btn-secondary btn-sm" data-act="down" ${idx === state.themes.length - 1 ? "disabled" : ""}>▼</button>
-              <button class="btn btn-primary btn-sm" data-act="edit">編輯</button>
-              <button class="btn btn-danger btn-sm" data-act="del">下架</button>
-            </div>
-          </div>`;
-
-        card.querySelector('[data-act="up"]').onclick = () => {
-          [state.themes[idx - 1], state.themes[idx]] = [state.themes[idx], state.themes[idx - 1]];
-          renderThemesList();
-        };
-        card.querySelector('[data-act="down"]').onclick = () => {
-          [state.themes[idx + 1], state.themes[idx]] = [state.themes[idx], state.themes[idx + 1]];
-          renderThemesList();
-        };
-        card.querySelector('[data-act="edit"]').onclick = async () => {
-          state.editingThemeIdx = idx;
-          document.getElementById("theme-form-title").textContent = `✏️ 編輯主題：${th.name}`;
-          document.getElementById("btn-theme-cancel-edit").classList.remove("hidden");
-          document.getElementById("th-id").value = th.id || "";
-          document.getElementById("th-name").value = th.name || "";
-          document.getElementById("th-css-path").value = th.css || "";
-          document.getElementById("th-desc").value = th.desc || "";
-          const colors = Array.isArray(th.preview) ? th.preview : ["#fdf8ef", "#fbcfe8", "#bbf7d0", "#bae6fd"];
-          [0, 1, 2, 3].forEach((i) => {
-            const hex = sanitizeHexColor(colors[i], "#ffffff");
-            document.getElementById(`th-c${i}`).value = hex;
-            document.getElementById(`th-c${i}-hex`).textContent = hex;
-          });
-          document.getElementById("th-css-content").value = "";
-          if (th.css && isValidThemeCssPath(th.css)) {
-            try {
-              const r = await fetch(`${th.css}?t=${Date.now()}`, { cache: "no-store" });
-              if (r.ok) document.getElementById("th-css-content").value = await r.text();
-            } catch (e) {}
-          }
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        };
-        card.querySelector('[data-act="del"]').onclick = () => {
-          if (!confirm(`確定要從清單中下架主題「${th.name}」嗎？（記得下載或推送 themes.json 才會生效）`)) return;
-          state.themes.splice(idx, 1);
-          if (state.editingThemeIdx === idx) resetThemeForm();
-          renderThemesList();
-          showToast(`已自清單移除：${th.name}`);
-        };
-        container.appendChild(card);
-      });
     }
 
     // === 5. 帳號綁定總表 ===
@@ -3208,21 +2811,34 @@
       if (!listEl) return;
       const cat = state.shopSubTab;
       const rawGroup = state.shopCatalog?.[cat] || {};
-      const getOrderStr = (v) => {
-        const s = v !== undefined && v !== null ? String(v).trim() : "";
-        return s === "" ? "999999999" : s;
+      const isDesc = cat === "themes" || cat === "stamps" || cat === "frames";
+      const orderFallback = isDesc ? -Infinity : 999999999;
+      const parseOrderNum = (v) => {
+        if (v === undefined || v === null) return orderFallback;
+        const s = String(v).trim();
+        if (s === "") return orderFallback;
+        const n = Number(s);
+        return Number.isFinite(n) ? n : orderFallback;
       };
       const allItems = Object.entries(rawGroup)
         .filter(([, v]) => v && typeof v === "object")
         .map(([k, v]) => ({ id: k, ...v }))
-        .sort((a, b) => getOrderStr(a.order).localeCompare(getOrderStr(b.order), undefined, { numeric: true }) || String(a.id).localeCompare(String(b.id)));
+        .sort((a, b) => {
+          const oa = parseOrderNum(a.order);
+          const ob = parseOrderNum(b.order);
+          if (oa !== ob) return isDesc ? (ob - oa) : (oa - ob);
+          return String(a.id).localeCompare(String(b.id));
+        });
 
+      const showFilterBar = cat === "themes" || cat === "stamps" || cat === "frames";
       const filterBarEl = document.getElementById("shop-theme-filters");
+      const filterTypeGroupEl = document.getElementById("flt-th-type-group");
       const filterCountEl = document.getElementById("shop-theme-filter-count");
-      if (filterBarEl) filterBarEl.classList.toggle("hidden", cat !== "themes");
+      if (filterBarEl) filterBarEl.classList.toggle("hidden", !showFilterBar);
+      if (filterTypeGroupEl) filterTypeGroupEl.classList.toggle("hidden", cat !== "themes");
 
       let items = allItems;
-      if (cat === "themes") {
+      if (showFilterBar) {
         const f = state.shopThemeFilters;
         const kw = String(f.keyword || "").trim().toLowerCase();
         const hasMin = f.priceMin !== "" && !isNaN(Number(f.priceMin));
@@ -3238,11 +2854,13 @@
           if (!((f.draft && st === "draft") || (f.published && st === "published") || (f.delisted && st === "delisted"))) {
             return false;
           }
-          const isHol = it.isHoliday === true;
-          const isBday = getAdminBirthdayMode(it) !== "none";
-          const isNorm = !isHol && !isBday;
-          if (!((f.holiday && isHol) || (f.birthday && isBday) || (f.normal && isNorm))) {
-            return false;
+          const isHol = cat === "themes" && it.isHoliday === true;
+          const isBday = cat === "themes" && getAdminBirthdayMode(it) !== "none";
+          if (cat === "themes") {
+            const isNorm = !isHol && !isBday;
+            if (!((f.holiday && isHol) || (f.birthday && isBday) || (f.normal && isNorm))) {
+              return false;
+            }
           }
           if (f.priceEnabled && (hasMin || hasMax)) {
             const isFree = isHol || isBday || Boolean(it.free === true || (Number(it.priceCoins) === 0 && Number(it.priceTwd || 0) === 0));
@@ -3266,7 +2884,7 @@
         return;
       }
       if (items.length === 0) {
-        listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:16px 0;">沒有符合目前搜尋或篩選條件的主題。</p>`;
+        listEl.innerHTML = `<p style="color:var(--sub); text-align:center; padding:16px 0;">沒有符合目前搜尋或篩選條件的商品。</p>`;
         return;
       }
 

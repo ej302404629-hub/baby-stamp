@@ -9828,7 +9828,7 @@
             限定開放：${isYearly ? "每年 " : ""}${escapeHTML(startDisp)} ～ ${escapeHTML(endDisp)}
           </p>
           <p style="font-size:12px; color:#6b7280; line-height:1.5; margin:0;">
-            訂閱用戶免費套用！期間內可隨時更換或至商店重新套用，節日結束後將自動恢復原本主題。
+            訂閱用戶免費套用！期間內可隨時更換或至主題集重新套用，節日結束後將自動恢復原本主題。
           </p>
         </div>
         <div class="modal-actions">
@@ -9929,29 +9929,7 @@
         entries.forEach(([id, item]) => {
           if (!item || typeof item !== "object") return;
           const status = getShopItemPublishStatus(item);
-          if (cat === "themes" && isBirthdayThemeItem(item)) {
-            if (status !== "published") return;
-            out.themes[id] = {
-              ...item,
-              id: item.id || id,
-              status: "published",
-              birthdayMode: getBirthdayThemeMode(item),
-              free: true,
-              priceCoins: 0,
-              priceTwd: 0
-            };
-            return;
-          }
-          if (cat === "themes" && isHolidayThemeItem(item)) {
-            if (!isHolidayThemeAvailableForCurrentUser(item, todayStr)) return;
-            out.themes[id] = {
-              ...item,
-              id: item.id || id,
-              status: "published",
-              free: true,
-              priceCoins: 0,
-              priceTwd: 0
-            };
+          if (cat === "themes" && (isBirthdayThemeItem(item) || isHolidayThemeItem(item))) {
             return;
           }
           const isOwned = Boolean(ownedMap?.[cat]?.[id]);
@@ -11086,7 +11064,10 @@
         },
         ledger: visibleLedger,
         catalog: buildVisibleShopCatalog(shop.owned || {}),
-        themeCatalog: buildVisibleThemeCatalog(shop.owned || {}),
+        themeCatalog: buildVisibleThemeCatalog(shop.owned || {}).filter((t) => {
+          const item = getShopCatalogItem("themes", t.id);
+          return !isBirthdayThemeItem(item) && !isHolidayThemeItem(item);
+        }),
         mediaMap: getShopMediaMapSnapshot()
       };
     }
