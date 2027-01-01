@@ -6446,7 +6446,7 @@
         for (const [bKey, newStamps] of bucketEntries) {
           const [kidId, monthKey] = bKey.split("|");
           const snap = await get(ref(db, `${ROOT_PATH}/stampsHistory/${kidId}/${monthKey}`));
-          if (FAMILY_KEY !== targetFam) return;
+          if (FAMILY_KEY !== targetFam || state.sandbox?.active) return;
           if (!state.dbData.kids || !state.dbData.kids[kidId]) continue;
           const liveStamps = state.dbData.stamps || {};
           const validNewStamps = newStamps.filter((st) => Boolean(liveStamps[st.id]));
@@ -6547,7 +6547,7 @@
           });
         }
 
-        if (FAMILY_KEY === targetFam && Object.keys(updates).length > 0) {
+        if (FAMILY_KEY === targetFam && !state.sandbox?.active && Object.keys(updates).length > 0) {
           await update(ref(db), updates);
           purgedCustomStampIds.forEach((id) => removeMediaLocal("stamp", id));
         }
@@ -9500,6 +9500,12 @@
         const bState = (kid.birthdayThemeState && typeof kid.birthdayThemeState === "object") ? kid.birthdayThemeState : null;
 
         if (curIsBirthday && !isBirthdayThemeAvailableForKid(curItem, kid, todayStr)) {
+          if (bState?.birthdayDate && bState.birthdayDate < todayStr && typeof kid.frameThemes?.[bState.birthdayDate] !== "string") {
+            const bdayToken = normalizeFrameThemeToken(curId);
+            updates[`${ROOT_PATH}/kids/${kid.id}/frameThemes/${bState.birthdayDate}`] = bdayToken;
+            if (!kid.frameThemes || typeof kid.frameThemes !== "object") kid.frameThemes = {};
+            kid.frameThemes[bState.birthdayDate] = bdayToken;
+          }
           let fallbackId = typeof bState?.prevTheme === "string"
             ? bState.prevTheme.trim()
             : (typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "");
@@ -9665,6 +9671,7 @@
 
       const prevSnapshotThemeId = kid.themeId || null;
       const prevSnapshotPrevThemeId = kid.prevThemeId;
+      const prevSnapshotHolidayAppliedDate = kid.holidayAppliedDate;
       const prevSnapshotSeen = kid.holidayPromptSeen ? { ...kid.holidayPromptSeen } : undefined;
       const prevSnapshotBdayState = kid.birthdayThemeState ? { ...kid.birthdayThemeState } : undefined;
 
@@ -9687,13 +9694,21 @@
           prompted: true
         };
         updates[`${ROOT_PATH}/kids/${kidId}/birthdayThemeState`] = nextBdayState;
+        updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = null;
+        updates[`${ROOT_PATH}/kids/${kidId}/holidayAppliedDate`] = null;
         kid.birthdayThemeState = nextBdayState;
+        delete kid.prevThemeId;
+        delete kid.holidayAppliedDate;
         birthdayPromptSessionDismissed.add(`${kidId}|${todayStr}`);
       } else if (nextIsHoliday) {
         if (!curIsHoliday) {
           const basePrev = curIsBirthday ? (kid.birthdayThemeState?.prevTheme || "") : curThemeId;
           updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = basePrev;
           kid.prevThemeId = basePrev;
+        }
+        if (cleanNextId !== curThemeId || !isValidDateStrYMD(kid.holidayAppliedDate)) {
+          updates[`${ROOT_PATH}/kids/${kidId}/holidayAppliedDate`] = todayStr;
+          kid.holidayAppliedDate = todayStr;
         }
         const winKey = promptWindowKey || getHolidayWindowKey(nextItem);
         if (winKey) {
@@ -9706,7 +9721,16 @@
         }
       } else {
         updates[`${ROOT_PATH}/kids/${kidId}/prevThemeId`] = null;
+        updates[`${ROOT_PATH}/kids/${kidId}/holidayAppliedDate`] = null;
         delete kid.prevThemeId;
+        delete kid.holidayAppliedDate;
+        if (kid.birthdayThemeState?.birthdayDate === todayStr) {
+          updates[`${ROOT_PATH}/kids/${kidId}/birthdayThemeState/prevTheme`] = cleanNextId;
+          kid.birthdayThemeState = {
+            ...kid.birthdayThemeState,
+            prevTheme: cleanNextId
+          };
+        }
       }
 
       kid.themeId = cleanNextId || null;
@@ -9721,6 +9745,8 @@
         kid.themeId = prevSnapshotThemeId;
         if (prevSnapshotPrevThemeId === undefined) delete kid.prevThemeId;
         else kid.prevThemeId = prevSnapshotPrevThemeId;
+        if (prevSnapshotHolidayAppliedDate === undefined) delete kid.holidayAppliedDate;
+        else kid.holidayAppliedDate = prevSnapshotHolidayAppliedDate;
         if (prevSnapshotSeen === undefined) delete kid.holidayPromptSeen;
         else kid.holidayPromptSeen = prevSnapshotSeen;
         if (prevSnapshotBdayState === undefined) delete kid.birthdayThemeState;
@@ -9732,12 +9758,33 @@
       }
     }
 
+    function resolveHolidayEndDateFromApplied(item, appliedDateStr) {
+      if (!isHolidayThemeItem(item) || !isValidDateStrYMD(appliedDateStr)) return "";
+      const start = typeof item.holidayStart === "string" ? item.holidayStart.trim() : "";
+      const end = typeof item.holidayEnd === "string" ? item.holidayEnd.trim() : "";
+      if (!isValidDateStrYMD(start) || !isValidDateStrYMD(end)) return "";
+      if (item.holidayYearly !== true) {
+        return end;
+      }
+      const startMD = start.slice(5);
+      const endMD = end.slice(5);
+      const appliedYear = Number(appliedDateStr.slice(0, 4));
+      const appliedMD = appliedDateStr.slice(5);
+      let endYear = appliedYear;
+      if (startMD > endMD && appliedMD >= startMD) {
+        endYear = appliedYear + 1;
+      }
+      const safeEndMD = (endMD === "02-29" && !isLeapYearNum(endYear)) ? "02-28" : endMD;
+      return `${endYear}-${safeEndMD}`;
+    }
+
     function reconcileHolidayThemes({ silent = false } = {}) {
-      if (!FAMILY_KEY || !ROOT_PATH || state.sandbox?.active) return;
+      if (!FAMILY_KEY || !ROOT_PATH || state.sandbox?.active || midnightAnimRunning) return;
       if (!state.shopCatalogLoaded || !state.loadedNodes.has("meta") || !state.loadedNodes.has("kids")) return;
 
       const kids = getActiveKids();
       const todayStr = getTodayStr();
+      const yesterdayStr = addDays(todayStr, -1);
       const updates = {};
       let currentKidRestored = false;
       let restoredToThemeId = "";
@@ -9750,14 +9797,38 @@
         if (!isHolidayThemeItem(item)) return;
         if (isHolidayThemeAvailableForCurrentUser(item, todayStr)) return;
 
+        const appliedDate = typeof kid.holidayAppliedDate === "string" ? kid.holidayAppliedDate.trim() : "";
+        if (isValidDateStrYMD(appliedDate) && appliedDate < todayStr) {
+          const resolvedEnd = resolveHolidayEndDateFromApplied(item, appliedDate);
+          const minDate = getKidMinDate(kid.id);
+          const startFill = (minDate && appliedDate < minDate) ? minDate : appliedDate;
+          const endFill = (resolvedEnd && resolvedEnd < yesterdayStr) ? resolvedEnd : yesterdayStr;
+          if (startFill <= endFill) {
+            const holToken = normalizeFrameThemeToken(curId);
+            if (!kid.frameThemes || typeof kid.frameThemes !== "object") kid.frameThemes = {};
+            let d = startFill;
+            let guard = 0;
+            while (d <= endFill && guard < 365) {
+              if (typeof kid.frameThemes[d] !== "string") {
+                updates[`${ROOT_PATH}/kids/${kid.id}/frameThemes/${d}`] = holToken;
+                kid.frameThemes[d] = holToken;
+              }
+              d = addDays(d, 1);
+              guard++;
+            }
+          }
+        }
+
         let fallbackId = typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "";
-        if (fallbackId === curId || !isThemeUsableNow(fallbackId, todayStr)) {
+        if (fallbackId === curId || !isThemeUsableNow(fallbackId, todayStr, kid)) {
           fallbackId = "";
         }
         updates[`${ROOT_PATH}/kids/${kid.id}/themeId`] = fallbackId || null;
         updates[`${ROOT_PATH}/kids/${kid.id}/prevThemeId`] = null;
+        updates[`${ROOT_PATH}/kids/${kid.id}/holidayAppliedDate`] = null;
         kid.themeId = fallbackId || null;
         delete kid.prevThemeId;
+        delete kid.holidayAppliedDate;
 
         if (kid.id === state.currentKidId) {
           currentKidRestored = true;
@@ -10598,10 +10669,11 @@
         reconcileHolidayThemes({ silent: false });
         if (state.shopModalOpen) postShopSyncState();
         if (state.currentPage === "main" || state.currentPage === "kid") {
-          scheduleRender();
           if (state.currentPage === "main" && state.currentKidId) {
+            backfillKidFrameThemes(state.currentKidId);
             scheduleHolidayThemePrompt(state.currentKidId, 380);
           }
+          scheduleRender();
         }
       }, () => {
         state.shopCatalog = null;
@@ -11893,6 +11965,7 @@
           showPage("main");
           triggerKidWelcome({ kidId: kid.id, reason: "enter", prevThemeId: "" });
           reconcileHolidayThemes({ silent: false });
+          backfillKidFrameThemes(kid.id);
           scheduleHolidayThemePrompt(kid.id, 320);
         };
         list.appendChild(card);
@@ -12492,11 +12565,101 @@
         </div>`;
     }
 
-    function getHistoryWoodFrameHTML(context = "history") {
-      const plugin = getActiveThemePlugin();
+    const DEFAULT_FRAME_THEME_TOKEN = "__default__";
+
+    function normalizeFrameThemeToken(themeId) {
+      const id = typeof themeId === "string" ? themeId.trim() : "";
+      return (id && id !== DEFAULT_FRAME_THEME_TOKEN) ? id : DEFAULT_FRAME_THEME_TOKEN;
+    }
+
+    function decodeFrameThemeToken(token) {
+      const s = typeof token === "string" ? token.trim() : "";
+      return (!s || s === DEFAULT_FRAME_THEME_TOKEN) ? "" : s;
+    }
+
+    function getHistoryFrameThemeIdForDate(kidId, dateStr) {
+      if (!kidId || !dateStr || state.sandbox?.active) return state.activeThemeId || "";
+      const kid = getActiveKids()[kidId];
+      const recorded = kid?.frameThemes?.[dateStr];
+      if (typeof recorded === "string") {
+        return decodeFrameThemeToken(recorded);
+      }
+      return state.activeThemeId || "";
+    }
+
+    function recordKidFrameThemeForDate(kidId, dateStr, themeId, { overwrite = false } = {}) {
+      if (!kidId || !dateStr || !ROOT_PATH || state.sandbox?.active) return;
+      const kid = state.dbData.kids?.[kidId];
+      if (!kid) return;
+      if (!overwrite && typeof kid.frameThemes?.[dateStr] === "string") return;
+      const token = normalizeFrameThemeToken(themeId);
+      if (!kid.frameThemes || typeof kid.frameThemes !== "object") {
+        kid.frameThemes = {};
+      }
+      kid.frameThemes[dateStr] = token;
+      set(ref(db, `${ROOT_PATH}/kids/${kidId}/frameThemes/${dateStr}`), token).catch(() => {});
+    }
+
+    function backfillKidFrameThemes(kidId, { upToDate = undefined } = {}) {
+      if (!kidId || !ROOT_PATH || state.sandbox?.active) return;
+      if (!state.loadedNodes.has("meta") || !state.loadedNodes.has("kids") || !state.shopCatalogLoaded) return;
+      const kid = state.dbData.kids?.[kidId];
+      if (!kid) return;
+
+      const todayStr = getTodayStr();
+      const endExclusive = upToDate || todayStr;
+      const minDate = getKidMinDate(kidId);
+      if (!minDate || minDate >= endExclusive) return;
+
+      const effThemeId = getEffectiveKidThemeId(kid, todayStr);
+      const effItem = effThemeId ? getShopCatalogItem("themes", effThemeId) : null;
+      const effIsBirthday = isBirthdayThemeItem(effItem);
+      const effIsHoliday = !effIsBirthday && isHolidayThemeItem(effItem);
+      const appliedHolDate = (effIsHoliday && isValidDateStrYMD(kid.holidayAppliedDate)) ? kid.holidayAppliedDate.trim() : "";
+
+      let baseThemeId = effThemeId;
+      if (effIsBirthday) {
+        baseThemeId = typeof kid.birthdayThemeState?.prevTheme === "string"
+          ? kid.birthdayThemeState.prevTheme.trim()
+          : (typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "");
+      } else if (effIsHoliday) {
+        baseThemeId = typeof kid.prevThemeId === "string" ? kid.prevThemeId.trim() : "";
+      }
+
+      const baseToken = normalizeFrameThemeToken(baseThemeId);
+      const holToken = effIsHoliday ? normalizeFrameThemeToken(effThemeId) : baseToken;
+      const existingMap = (kid.frameThemes && typeof kid.frameThemes === "object") ? kid.frameThemes : {};
+      const updates = {};
+      let d = minDate;
+      let guard = 0;
+
+      while (d < endExclusive && guard < 3650) {
+        if (typeof existingMap[d] !== "string") {
+          const dayToken = (effIsHoliday && appliedHolDate && d >= appliedHolDate) ? holToken : baseToken;
+          updates[`${ROOT_PATH}/kids/${kidId}/frameThemes/${d}`] = dayToken;
+          existingMap[d] = dayToken;
+        }
+        d = addDays(d, 1);
+        guard++;
+      }
+
+      if (Object.keys(updates).length > 0) {
+        kid.frameThemes = existingMap;
+        update(ref(db), updates).catch(() => {});
+      }
+    }
+
+    function getHistoryWoodFrameHTML(context = "history", themeId = undefined) {
+      const targetThemeId = themeId !== undefined ? themeId : state.activeThemeId;
+      if (!targetThemeId) return getDefaultWoodFrameHTML();
+      const plugin = getActiveThemePlugin(targetThemeId);
       if (typeof plugin?.getFrameHTML === "function") {
         const customHTML = plugin.getFrameHTML(context);
         if (customHTML) return customHTML;
+      } else {
+        const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+        const found = catalog.find((t) => t && t.id === targetThemeId);
+        ensureThemeScriptLoaded(targetThemeId, found);
       }
       return getDefaultWoodFrameHTML();
     }
@@ -12567,9 +12730,18 @@
         </div>`;
     }
 
-    function getHistoryMedalSVG(count) {
+    function getHistoryMedalSVG(count, themeId = undefined) {
       const num = Number(count) || 0;
-      const plugin = getActiveThemePlugin();
+      const targetThemeId = themeId !== undefined ? themeId : state.activeThemeId;
+      if (!targetThemeId) {
+        return num === 0 ? getDefaultZeroMedalSVG() : getDefaultMedalSVG(num);
+      }
+      const plugin = getActiveThemePlugin(targetThemeId);
+      if (!plugin) {
+        const catalog = Array.isArray(state.themeCatalog) ? state.themeCatalog : FALLBACK_THEME_CATALOG;
+        const found = catalog.find((t) => t && t.id === targetThemeId);
+        ensureThemeScriptLoaded(targetThemeId, found);
+      }
       if (num === 0) {
         if (typeof plugin?.getZeroMedalHTML === "function") {
           const customZero = plugin.getZeroMedalHTML();
@@ -12587,7 +12759,7 @@
       }
       return getDefaultMedalSVG(num);
     }
-    function getZeroMedalStageHTML(animate = false) {
+    function getZeroMedalStageHTML(animate = false, themeId = undefined) {
       const animCls = animate ? " is-animating" : "";
       const windSVG = animate ? `
         <svg class="zero-wind-svg" viewBox="0 0 380 220" aria-hidden="true">
@@ -12600,7 +12772,7 @@
           <div class="zero-medal-ground">
             <div class="zero-medal-shadow${animCls}" aria-hidden="true"></div>
             <div class="zero-medal-drop-wrap${animCls}">
-              ${getHistoryMedalSVG(0)}
+              ${getHistoryMedalSVG(0, themeId)}
             </div>
           </div>
           <div class="zero-medal-caption${animCls}">這一天沒有集章紀錄喔！</div>
@@ -12847,6 +13019,10 @@
         return { sig, html };
       };
 
+      const dateFrameThemeId = isFramedView
+        ? getHistoryFrameThemeIdForDate(state.currentKidId, dateStr)
+        : state.activeThemeId;
+
       if (tasks.length === 0) {
         listEl.dataset.wallStructKey = "";
         if (canEditToday) {
@@ -12855,7 +13031,7 @@
         } else if (isHistoryLoading) {
           listEl.innerHTML = `<div class="empty-hint">載入歷史紀錄中...</div>`;
         } else {
-          listEl.innerHTML = getZeroMedalStageHTML(false);
+          listEl.innerHTML = getZeroMedalStageHTML(false, dateFrameThemeId);
         }
         return;
       }
@@ -12941,7 +13117,7 @@
         const frameContent = document.createElement("div");
         frameContent.className = "history-frame-content";
         frameBox.appendChild(frameContent);
-        frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML() + getHistoryMedalSVG(dayStampCount));
+        frameBox.insertAdjacentHTML("beforeend", getHistoryWoodFrameHTML("history", dateFrameThemeId) + getHistoryMedalSVG(dayStampCount, dateFrameThemeId));
         listEl.appendChild(frameBox);
         taskParentEl = frameContent;
       }
@@ -18363,7 +18539,7 @@
           if (isCurrentKidEarlyFramedReal()) {
             showToast("此寶貝今日已完成正式裱框，切換其他寶貝可進行模擬");
           } else {
-            showToast("已開啟提前裱框模擬，左下角已顯示「裱框」按鈕");
+            showToast("已開啟提前裱框模擬，左上角已顯示「裱框」按鈕");
           }
         } else {
           renderTaskWall();
@@ -19643,10 +19819,11 @@
         });
       }
 
+      pagerViewport.style.overflowX = isEditing ? "hidden" : "";
       pagerViewport.addEventListener("touchstart", clearMainScrollLock, { passive: true });
       let pagerScrollRaf = 0;
       pagerViewport.addEventListener("scroll", () => {
-        if (!pagerViewport.clientWidth || pagerScrollRaf) return;
+        if (isEditing || !pagerViewport.clientWidth || pagerScrollRaf) return;
         pagerScrollRaf = requestAnimationFrame(() => {
           pagerScrollRaf = 0;
           const w = pagerViewport.clientWidth;
@@ -20228,6 +20405,7 @@
             triggerKidWelcome({ kidId: k.id, reason: "modal", prevThemeId });
           }
           reconcileHolidayThemes({ silent: false });
+          backfillKidFrameThemes(k.id);
           if (isChanged) {
             scheduleHolidayThemePrompt(k.id, 320);
           }
@@ -20729,6 +20907,7 @@
         playKidSwitchEffect(nextKid.id);
         triggerKidWelcome({ kidId: nextKid.id, reason: "quick-switch", prevThemeId });
         reconcileHolidayThemes({ silent: false });
+        backfillKidFrameThemes(nextKid.id);
         scheduleHolidayThemePrompt(nextKid.id, 1100);
       } else {
         lastHeaderAvatarTap = now;
@@ -21333,6 +21512,7 @@
       const targetDate = state.viewDate;
       const track = document.getElementById("task-wall-track");
       const nextPane = document.getElementById("task-wall-pane-next");
+      let crossedMidnightDuringEarlyFrame = false;
 
       try {
         if (quickAddBtn) quickAddBtn.classList.add("hidden");
@@ -21436,8 +21616,12 @@
         }
 
         // 3. 若裱框動畫進行中遇到 12 點跨日，直接銜接送入歷史並出現新一天的任務牆
+        if (!isSim) {
+          recordKidFrameThemeForDate(targetKidId, targetDate, state.activeThemeId, { overwrite: true });
+        }
         const latestToday = getTodayStr();
         if (latestToday !== targetDate) {
+          crossedMidnightDuringEarlyFrame = true;
           if (state.earlyFrameSim.framed) state.earlyFrameSim.framed = false;
           document.getElementById("display-date").innerHTML = `${targetDate}<span class="readonly-tag">歷史唯讀</span>`;
           await runMidnightSlideAndPopNewDay({
@@ -21453,7 +21637,7 @@
         } else if (isSim) {
           state.earlyFrameSim.framed = true;
           state.earlyFrameSim.kidId = targetKidId;
-          showToast("模擬裱框完成！點左下角「退出模擬」可恢復");
+          showToast("模擬裱框完成！點左上角「退出模擬」可恢復");
         } else {
           if (state.dbData.kids && state.dbData.kids[targetKidId]) {
             state.dbData.kids[targetKidId].earlyFramedDate = targetDate;
@@ -21473,7 +21657,16 @@
         midnightAnimRunning = false;
         document.documentElement.style.removeProperty("--midnight-scale");
         document.body.classList.remove("midnight-lock");
+        if (crossedMidnightDuringEarlyFrame) {
+          reconcileHolidayThemes({ silent: false });
+          if (state.currentPage === "main" && state.currentKidId) {
+            backfillKidFrameThemes(state.currentKidId);
+          }
+        }
         renderTaskWall();
+        if (crossedMidnightDuringEarlyFrame && state.currentPage === "main" && state.currentKidId) {
+          scheduleHolidayThemePrompt(state.currentKidId, 500);
+        }
       }
     }
 
@@ -21717,8 +21910,13 @@
           || (isPreview && isCurrentKidEarlyFramedSim())
         );
 
-        if (!isPreview && state.earlyFrameSim.framed) {
-          state.earlyFrameSim.framed = false;
+        if (!isPreview) {
+          if (state.currentKidId) {
+            recordKidFrameThemeForDate(state.currentKidId, oldDate, state.activeThemeId, { overwrite: false });
+          }
+          if (state.earlyFrameSim.framed) {
+            state.earlyFrameSim.framed = false;
+          }
         }
         if (quickAddBtn) quickAddBtn.classList.add("hidden");
 
@@ -21851,12 +22049,15 @@
         midnightAnimRunning = false;
         document.documentElement.style.removeProperty("--midnight-scale");
         document.body.classList.remove("midnight-lock");
-        renderTaskWall();
         if (!isPreview) {
           reconcileHolidayThemes({ silent: false });
           if (state.currentPage === "main" && state.currentKidId) {
-            scheduleHolidayThemePrompt(state.currentKidId, 500);
+            backfillKidFrameThemes(state.currentKidId);
           }
+        }
+        renderTaskWall();
+        if (!isPreview && state.currentPage === "main" && state.currentKidId) {
+          scheduleHolidayThemePrompt(state.currentKidId, 500);
         }
       }
 
@@ -21873,7 +22074,9 @@
         const isAchUnlockOpen = Boolean(modalOverlay && !modalOverlay.classList.contains("hidden") && document.getElementById("m-ach-unlock-ok"));
         const levelupOverlay = document.getElementById("levelup-overlay");
         const isLevelUpOpen = Boolean(levelupOverlay && !levelupOverlay.classList.contains("hidden"));
-        return isAchUnlockOpen || isLevelUpOpen;
+        const bigRewardOverlay = document.getElementById("bigreward-overlay");
+        const isBigRewardOpen = Boolean(bigRewardOverlay && !bigRewardOverlay.classList.contains("hidden"));
+        return isAchUnlockOpen || isLevelUpOpen || isBigRewardOpen;
       };
 
       const checkRollover = () => {
@@ -21887,6 +22090,12 @@
             closeModal();
             updateEarlyFrameButton();
           }
+          const isAnyPluginOverlayOpen = Boolean(
+            state.shopModalOpen
+            || !document.getElementById("shop-plugin-overlay")?.classList.contains("hidden")
+            || !document.getElementById("gif-maker-overlay")?.classList.contains("hidden")
+            || !document.getElementById("frame-editor-overlay")?.classList.contains("hidden")
+          );
           const onTodayTaskWall = !document.hidden
             && state.currentPage === "main"
             && state.mainMode === "periodic"
@@ -21896,17 +22105,27 @@
             && !taskSlideState.isDragging
             && !modeSlideState.isAnimating
             && !modeSlideState.isDragging
+            && !isAnyPluginOverlayOpen
             && document.getElementById("modal-overlay").classList.contains("hidden")
             && state.viewDate === state.lastKnownToday;
 
           if (onTodayTaskWall) {
             playMidnightTransition({ forceZero: false, isPreview: false });
           } else {
+            const rolledDate = state.lastKnownToday;
+            if (state.currentPage === "main" && state.currentKidId && rolledDate) {
+              const curKid = getActiveKids()[state.currentKidId];
+              const themeAtMidnight = state.activeThemeId || getEffectiveKidThemeId(curKid, rolledDate);
+              recordKidFrameThemeForDate(state.currentKidId, rolledDate, themeAtMidnight, { overwrite: false });
+            }
             if (state.earlyFrameSim.framed) state.earlyFrameSim.framed = false;
             if (state.viewDate === state.lastKnownToday) state.viewDate = nowToday;
             state.lastKnownToday = nowToday;
             cleanupExpiredRedeemedStamps();
             reconcileHolidayThemes({ silent: false });
+            if (state.currentPage === "main" && state.currentKidId) {
+              backfillKidFrameThemes(state.currentKidId);
+            }
             renderAll();
             if (state.currentPage === "main" && state.currentKidId) {
               scheduleHolidayThemePrompt(state.currentKidId, 450);
@@ -21966,6 +22185,9 @@
         state.lastKnownToday = nowToday;
         cleanupExpiredRedeemedStamps();
         reconcileHolidayThemes({ silent: false });
+        if (state.currentPage === "main" && state.currentKidId) {
+          backfillKidFrameThemes(state.currentKidId);
+        }
         renderAll();
         if (state.currentPage === "main" && state.currentKidId) {
           scheduleHolidayThemePrompt(state.currentKidId, 450);
@@ -22746,6 +22968,7 @@
           if ((key === "meta" || key === "kids") && loadedPaths.has("meta") && loadedPaths.has("kids")) {
             reconcileHolidayThemes({ silent: false });
             if (state.currentPage === "main" && state.currentKidId) {
+              backfillKidFrameThemes(state.currentKidId);
               scheduleHolidayThemePrompt(state.currentKidId, 380);
             }
           }
