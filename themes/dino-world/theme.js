@@ -1580,166 +1580,525 @@
   }
 
   function getLivingDinoSVG(species) {
-    const stroke = "#4a2710";
+    const stroke = "#3f200d";
     if (species === 0) {
-      // 暴龍：紅棕色、結實雙腿、微張利齒與均衡頭身比
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 102 126 C 88 136, 86 154, 96 168 L 88 176 L 114 176 C 110 164, 114 148, 122 134 Z" fill="#9e432e" />
-          <path d="M 28 110 C 56 120, 82 112, 108 98 C 122 90, 134 78, 144 64 C 154 46, 174 36, 194 42 C 208 46, 214 58, 210 70 C 204 76, 188 78, 172 78 C 186 84, 198 86, 200 94 C 194 102, 174 104, 158 98 C 156 124, 138 148, 106 152 C 74 154, 46 138, 28 110 Z" fill="#c2573d" />
-          <path d="M 148 92 C 156 116, 142 136, 116 142 C 124 128, 130 112, 132 96 Z" fill="#f0c79e" stroke="none" />
-          <path d="M 176 76 L 182 84 L 188 77 L 194 84 L 198 76" fill="#fffdf5" stroke-width="2.2" />
-          <path d="M 178 96 L 183 89 L 189 96" fill="#fffdf5" stroke-width="2.2" />
-          <path d="M 152 104 C 162 110, 168 116, 166 122 M 162 114 L 170 118" fill="none" />
-          <path d="M 106 122 C 92 136, 94 158, 106 172 L 96 182 L 128 182 C 122 168, 128 146, 138 128 Z" fill="#b84e35" />
-          <path d="M 74 114 L 84 124 M 92 108 L 102 120 M 112 98 L 122 110" fill="none" stroke="#853522" stroke-width="4.5" opacity="0.65" />
-          <circle cx="176" cy="57" r="5" fill="#fffdf5" stroke-width="2.2" />
-          <circle cx="177.5" cy="57" r="2.6" fill="#2b1608" stroke="none" />
-          <path d="M 196 58 L 201 59" stroke-width="2.4" />
+      // 01. 暴龍（朝右咆哮、紅棕身軀、深棕條紋、米白胸腹、強健三趾後腿與迷你雙指前爪）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv0_b" x1="20%" y1="8%" x2="78%" y2="94%">
+            <stop offset="0%" stop-color="#ce6746" />
+            <stop offset="56%" stop-color="#b44f34" />
+            <stop offset="100%" stop-color="#8b3520" />
+          </linearGradient>
+          <linearGradient id="dnLv0_v" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f2d5ad" />
+            <stop offset="100%" stop-color="#d7ab79" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側右後腿與三爪 -->
+          <path d="M 164 166 C 178 176, 184 192, 176 210 L 188 224 L 214 226 C 218 222, 212 216, 202 215 L 210 230 C 204 233, 194 230, 184 227 L 194 235 C 186 237, 176 234, 168 226 L 160 212 C 154 198, 152 182, 158 168 Z" fill="#923b26" />
+          <!-- 遠側前肢 -->
+          <path d="M 206 144 C 218 148, 228 154, 232 162 L 236 168 M 228 160 L 228 170" fill="none" stroke-width="5.5" stroke="#8e3b27" />
+          <path d="M 206 144 C 218 148, 228 154, 232 162 L 236 168 M 228 160 L 228 170" fill="none" stroke-width="2.4" />
+          <!-- 尾巴、軀幹、頸部與上頭骨 -->
+          <path d="M 16 106 C 46 100, 68 122, 98 118 C 122 114, 146 96, 172 86 C 180 62, 196 36, 222 30 C 234 28, 244 34, 250 32 C 266 30, 286 42, 294 58 C 298 68, 294 78, 282 82 C 266 86, 246 84, 226 84 C 224 94, 232 104, 248 116 C 262 126, 274 128, 278 134 C 276 144, 260 144, 240 134 C 224 126, 214 118, 210 116 C 212 146, 200 176, 168 186 C 126 196, 78 176, 46 144 C 32 128, 24 116, 16 106 Z" fill="url(#dnLv0_b)" />
+          <!-- 張嘴口腔與舌頭 -->
+          <path d="M 224 84 C 244 82, 268 82, 284 78 C 274 96, 266 112, 274 128 C 258 124, 236 112, 222 96 Z" fill="#8f2f38" />
+          <path d="M 234 102 C 248 96, 262 100, 268 116 C 256 118, 244 114, 234 102 Z" fill="#d9757c" stroke-width="2" />
+          <!-- 下顎與喉部米白腹側 -->
+          <path d="M 224 96 C 238 110, 256 122, 274 126 C 276 134, 268 140, 252 136 C 234 130, 220 118, 208 114 C 210 144, 194 172, 166 180 C 176 164, 184 142, 186 118 C 194 106, 208 98, 224 96 Z" fill="url(#dnLv0_v)" stroke-width="2.4" />
+          <!-- 尾巴下緣米白 -->
+          <path d="M 48 142 C 74 166, 114 182, 152 182 C 122 174, 88 158, 56 138 Z" fill="#e5bf91" stroke="none" opacity="0.88" />
+          <!-- 上下排尖銳利齒 -->
+          <path d="M 234 83 L 238 92 L 243 83 L 248 93 L 253 83 L 258 93 L 263 82 L 268 92 L 273 81 L 278 90 L 283 80 L 287 87 L 290 78" fill="#fffdf6" stroke-width="1.8" />
+          <path d="M 244 115 L 250 107 L 253 119 L 260 112 L 263 123 L 269 116 L 273 126" fill="#fffdf6" stroke-width="1.8" />
+          <!-- 深棕虎斑條紋與斑點 -->
+          <g fill="#7c2d1b" stroke="none" opacity="0.68">
+            <path d="M 56 114 C 66 120, 74 126, 78 134 C 70 128, 62 122, 54 118 Z" />
+            <path d="M 86 118 C 94 126, 98 136, 96 146 C 90 136, 86 128, 80 120 Z" />
+            <path d="M 114 112 C 122 122, 126 134, 124 146 C 118 134, 112 124, 108 114 Z" />
+            <path d="M 142 100 C 150 110, 154 122, 150 134 C 144 122, 140 112, 136 102 Z" />
+            <path d="M 166 88 C 174 96, 178 106, 174 116 C 168 106, 164 98, 160 90 Z" />
+            <ellipse cx="192" cy="70" rx="6" ry="3.5" transform="rotate(-24 192 70)" />
+            <ellipse cx="204" cy="84" rx="5" ry="3" transform="rotate(-18 204 84)" />
+          </g>
+          <!-- 眉脊、眼睛與鼻孔 -->
+          <path d="M 216 44 C 228 38, 244 40, 254 46" fill="none" stroke-width="3.2" />
+          <circle cx="228" cy="54" r="7.2" fill="#f6c85f" stroke-width="2.4" />
+          <circle cx="229.5" cy="54" r="4.2" fill="#231208" stroke="none" />
+          <circle cx="227.5" cy="51.8" r="1.8" fill="#ffffff" stroke="none" />
+          <ellipse cx="281" cy="54" rx="3.4" ry="2.2" transform="rotate(14 281 54)" fill="#5c2112" stroke="none" />
+          <!-- 近側強壯左後腿與三趾利爪 -->
+          <path d="M 118 136 C 98 154, 96 184, 112 204 C 110 214, 102 222, 92 232 C 88 236, 94 242, 102 238 L 110 232 L 106 242 C 110 246, 118 242, 122 234 L 128 240 C 136 242, 144 236, 138 228 C 132 220, 128 214, 130 204 C 148 190, 156 164, 148 140" fill="url(#dnLv0_b)" />
+          <path d="M 102 236 L 90 240 M 114 238 L 108 244 M 132 234 L 140 238" stroke="#2d1508" stroke-width="2.6" />
+          <path d="M 122 162 C 132 172, 134 186, 126 196" fill="none" stroke="#7c2d1b" stroke-width="2.4" opacity="0.65" />
+          <!-- 近側迷你雙指前肢 -->
+          <path d="M 182 146 C 192 156, 200 162, 208 164 C 214 166, 214 172, 208 174 M 204 166 L 204 176" fill="none" stroke-width="6.5" stroke="#b85438" />
+          <path d="M 182 146 C 192 156, 200 162, 208 164 C 214 166, 214 172, 208 174 M 204 166 L 204 176" fill="none" stroke-width="2.6" />
         </g>
       </svg>`;
     }
     if (species === 1) {
-      // 三角龍：暖黃褐色、荷葉頸盾與三根象牙角
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 74 128 L 70 166 L 90 166 L 96 130 Z M 136 126 L 134 166 L 154 166 L 160 126 Z" fill="#9c7b4c" />
-          <path d="M 28 122 C 48 118, 62 92, 92 84 C 126 76, 160 88, 174 112 C 176 132, 162 146, 132 148 C 96 150, 62 144, 28 122 Z" fill="#c79e65" />
-          <path d="M 134 86 C 126 56, 152 38, 174 48 C 188 54, 192 78, 180 100 Z" fill="#b38950" />
-          <path d="M 164 82 C 182 80, 202 90, 210 106 C 214 118, 204 128, 188 126 L 158 118 C 152 104, 154 90, 164 82 Z" fill="#c79e65" />
-          <path d="M 176 80 L 214 54 L 186 90 Z" fill="#f5ead4" />
-          <path d="M 164 78 L 194 46 L 174 84 Z" fill="#ede0c5" />
-          <path d="M 200 102 L 214 86 L 208 108 Z" fill="#f5ead4" />
-          <path d="M 52 132 L 50 172 L 74 172 L 78 134 Z M 118 134 L 116 172 L 140 172 L 146 130 Z" fill="#b88f56" />
-          <circle cx="88" cy="108" r="4" fill="#9c733d" stroke="none" />
-          <circle cx="106" cy="100" r="5" fill="#9c733d" stroke="none" />
-          <circle cx="122" cy="112" r="3.5" fill="#9c733d" stroke="none" />
-          <circle cx="176" cy="100" r="4.5" fill="#fffdf5" stroke-width="2" />
-          <circle cx="177.5" cy="100" r="2.4" fill="#2b1608" stroke="none" />
+      // 02. 三角龍（朝右、暖褐皮膚與斑點、荷葉波浪頸盾、三根象牙角、鸚鵡喙嘴、四條粗腿）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv1_b" x1="18%" y1="10%" x2="82%" y2="92%">
+            <stop offset="0%" stop-color="#d4a768" />
+            <stop offset="58%" stop-color="#ba8d50" />
+            <stop offset="100%" stop-color="#966c37" />
+          </linearGradient>
+          <linearGradient id="dnLv1_h" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff8e8" />
+            <stop offset="72%" stop-color="#e8d8b7" />
+            <stop offset="100%" stop-color="#bfa67c" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側右後腿與右前腿 -->
+          <path d="M 116 176 L 114 218 C 114 224, 138 226, 142 218 L 146 178 Z" fill="#946b38" />
+          <path d="M 196 174 L 194 216 C 194 222, 218 224, 222 216 L 226 176 Z" fill="#946b38" />
+          <!-- 尾巴與厚實身體 -->
+          <path d="M 18 176 C 46 178, 64 156, 78 134 C 98 106, 136 92, 184 98 C 214 102, 232 126, 234 154 C 234 182, 206 198, 158 198 C 112 198, 72 204, 40 192 C 26 188, 18 182, 18 176 Z" fill="url(#dnLv1_b)" />
+          <!-- 淺色腹部 -->
+          <path d="M 116 186 C 148 196, 186 194, 212 182 C 190 184, 154 184, 116 186 Z" fill="#e6c896" stroke="none" />
+          <!-- 荷葉波浪大頸盾 -->
+          <path d="M 164 114 C 154 104, 158 92, 166 86 C 160 76, 168 64, 178 64 C 178 52, 192 44, 202 50 C 210 40, 226 42, 230 52 C 242 46, 254 56, 252 68 C 264 68, 270 82, 262 94 C 266 106, 254 118, 242 120 L 210 156 C 194 162, 180 156, 174 146 C 164 144, 160 132, 166 124 C 158 122, 158 116, 164 114 Z" fill="url(#dnLv1_b)" />
+          <!-- 頸盾內圈淺色與斑塊 -->
+          <path d="M 176 92 C 184 68, 216 56, 242 70 C 254 78, 254 96, 242 110 C 220 96, 194 94, 176 92 Z" fill="#dfc08b" stroke="none" opacity="0.55" />
+          <!-- 遠側長眉角 -->
+          <path d="M 224 94 C 246 74, 268 58, 286 48 C 282 68, 264 88, 240 104 Z" fill="url(#dnLv1_h)" />
+          <!-- 臉部與鸚鵡喙嘴 -->
+          <path d="M 186 112 C 204 94, 236 94, 256 108 C 272 120, 282 134, 284 150 C 286 164, 274 176, 262 178 C 248 180, 232 170, 218 164 C 202 158, 184 148, 180 134 C 178 124, 180 118, 186 112 Z" fill="url(#dnLv1_b)" />
+          <!-- 微張下顎與舌頭 -->
+          <path d="M 244 166 C 256 162, 268 166, 274 174 C 266 184, 250 184, 238 176 Z" fill="#9c6e3b" />
+          <path d="M 248 170 C 256 168, 264 171, 267 176 C 260 179, 252 178, 248 170 Z" fill="#d97b7c" stroke-width="1.6" />
+          <!-- 近側長眉角與鼻角 -->
+          <path d="M 212 96 C 228 74, 242 54, 254 44 C 252 64, 242 86, 224 106 Z" fill="url(#dnLv1_h)" />
+          <path d="M 264 126 C 276 114, 286 102, 290 96 C 292 110, 288 124, 276 134 Z" fill="url(#dnLv1_h)" />
+          <!-- 背部與頸部斑點 -->
+          <g fill="#8c6230" stroke="none" opacity="0.62">
+            <ellipse cx="104" cy="126" rx="7" ry="4.5" transform="rotate(-14 104 126)" />
+            <ellipse cx="126" cy="116" rx="8.5" ry="5" transform="rotate(-8 126 116)" />
+            <ellipse cx="148" cy="122" rx="6.5" ry="4" />
+            <ellipse cx="118" cy="140" rx="6" ry="3.8" />
+            <ellipse cx="142" cy="142" rx="5.5" ry="3.5" />
+            <circle cx="88" cy="142" r="4" />
+            <circle cx="194" cy="76" r="4.5" />
+            <circle cx="216" cy="68" r="5" />
+          </g>
+          <!-- 臉頰骨突、眼睛與鼻孔 -->
+          <circle cx="234" cy="128" r="7.5" fill="#fffdf6" stroke-width="2.4" />
+          <circle cx="235.8" cy="128" r="4.5" fill="#231208" stroke="none" />
+          <circle cx="233.6" cy="125.6" r="1.9" fill="#ffffff" stroke="none" />
+          <ellipse cx="272" cy="142" rx="3.4" ry="2.2" transform="rotate(24 272 142)" fill="#5c3916" stroke="none" />
+          <!-- 近側左後腿與左前腿 -->
+          <path d="M 74 156 C 72 178, 72 204, 72 224 C 76 232, 102 232, 108 224 C 106 204, 110 184, 118 164" fill="url(#dnLv1_b)" />
+          <path d="M 156 164 C 156 186, 158 210, 158 228 C 164 236, 188 236, 194 228 C 194 210, 198 188, 204 166" fill="url(#dnLv1_b)" />
+          <!-- 腳趾甲 -->
+          <path d="M 76 226 C 78 220, 84 220, 85 228 M 88 228 C 90 222, 96 222, 97 229 M 100 226 C 102 220, 106 220, 106 226" fill="#ede0c5" stroke-width="1.8" />
+          <path d="M 162 230 C 164 224, 170 224, 171 232 M 174 232 C 176 226, 182 226, 183 233 M 186 230 C 188 224, 192 224, 192 230" fill="#ede0c5" stroke-width="1.8" />
         </g>
       </svg>`;
     }
     if (species === 2) {
-      // 翼手龍：沙橘色展開雙翼、後掠頭冠與尖喙
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 108 98 L 28 38 C 46 68, 66 96, 86 116 Z" fill="#d99a62" />
-          <path d="M 102 108 L 88 136 M 114 112 L 106 142" stroke-width="3.8" />
-          <path d="M 118 96 L 198 62 C 186 88, 166 112, 138 124 Z" fill="#e6b07c" />
-          <path d="M 92 104 C 102 90, 124 84, 138 92 C 146 98, 140 116, 124 122 C 108 126, 92 118, 92 104 Z" fill="#c47e45" />
-          <path d="M 122 88 L 114 48 L 138 80 L 188 106 L 136 102 Z" fill="#d18447" />
-          <path d="M 138 94 L 184 112 L 134 106 Z" fill="#b56c35" />
-          <circle cx="136" cy="88" r="4" fill="#fffdf5" stroke-width="2" />
-          <circle cx="137.2" cy="88" r="2.2" fill="#2b1608" stroke="none" />
+      // 03. 翼手龍（朝右展翅俯衝、寬大淡橘翼膜與翼骨褶紋、尖銳後掠頭冠、張開長喙）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv2_b" x1="20%" y1="12%" x2="82%" y2="88%">
+            <stop offset="0%" stop-color="#da9257" />
+            <stop offset="56%" stop-color="#bf763f" />
+            <stop offset="100%" stop-color="#965628" />
+          </linearGradient>
+          <linearGradient id="dnLv2_w" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#f0c492" />
+            <stop offset="62%" stop-color="#dca26c" />
+            <stop offset="100%" stop-color="#bd7d48" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 右側遠端展開大翼 -->
+          <path d="M 170 112 C 194 82, 232 54, 278 36 C 254 68, 236 102, 204 134 C 190 130, 178 122, 170 112 Z" fill="url(#dnLv2_w)" />
+          <path d="M 174 110 C 202 80, 238 56, 278 36" fill="none" stroke="#a66130" stroke-width="4.5" />
+          <path d="M 196 96 L 222 106 M 214 78 L 240 86" fill="none" stroke="#a66130" stroke-width="2" opacity="0.65" />
+          <!-- 細小後腿與爪 -->
+          <path d="M 118 168 C 108 182, 98 192, 86 196 L 80 202 M 88 196 L 88 206 M 92 194 L 98 202" fill="none" stroke-width="6" stroke="#b56c38" />
+          <path d="M 118 168 C 108 182, 98 192, 86 196 L 80 202 M 88 196 L 88 206 M 92 194 L 98 202" fill="none" stroke-width="2.4" />
+          <path d="M 140 174 C 134 188, 126 198, 118 204 L 114 212 M 122 204 L 126 212" fill="none" stroke-width="6" stroke="#b56c38" />
+          <path d="M 140 174 C 134 188, 126 198, 118 204 L 114 212 M 122 204 L 126 212" fill="none" stroke-width="2.4" />
+          <!-- 身體與短尾 -->
+          <path d="M 64 156 C 84 162, 102 158, 124 142 C 142 126, 158 110, 174 114 C 186 120, 184 142, 168 158 C 150 176, 122 180, 96 172 C 80 168, 70 162, 64 156 Z" fill="url(#dnLv2_b)" />
+          <path d="M 106 164 C 128 172, 154 164, 170 144 C 152 154, 130 158, 106 164 Z" fill="#f0cba0" stroke="none" opacity="0.82" />
+          <!-- 左側近端展開大翼與翼爪 -->
+          <path d="M 148 134 C 136 106, 132 82, 128 62 C 94 42, 54 32, 20 34 C 46 56, 66 78, 74 96 C 90 108, 104 134, 104 162 C 118 156, 134 146, 148 134 Z" fill="url(#dnLv2_w)" />
+          <path d="M 146 130 C 134 106, 130 82, 128 62 C 96 44, 58 34, 20 34" fill="none" stroke="#b36b36" stroke-width="5.5" />
+          <path d="M 128 62 L 134 52 M 126 60 L 122 50" stroke-width="2.4" />
+          <path d="M 126 66 L 76 96 M 128 72 L 104 130 M 134 94 L 116 146" fill="none" stroke="#a66130" stroke-width="2" opacity="0.65" />
+          <!-- 頭部、後掠長冠與張開長喙 -->
+          <path d="M 178 96 L 154 66 L 194 84 C 208 90, 218 98, 226 104 L 288 148 L 222 124 L 204 128 C 188 130, 174 120, 174 106 Z" fill="url(#dnLv2_b)" />
+          <!-- 張開下喙與紅色口腔 -->
+          <path d="M 206 118 L 280 146 L 266 164 L 198 128 Z" fill="#9c383e" />
+          <path d="M 204 124 L 268 164 L 256 168 L 194 128 Z" fill="#c77d44" />
+          <path d="M 222 104 L 288 148 L 218 120 Z" fill="#e6ac6e" />
+          <!-- 眼睛 -->
+          <circle cx="198" cy="106" r="6.4" fill="#fffdf6" stroke-width="2.2" />
+          <circle cx="199.5" cy="106" r="3.8" fill="#231208" stroke="none" />
+          <circle cx="197.8" cy="104" r="1.6" fill="#ffffff" stroke="none" />
         </g>
       </svg>`;
     }
     if (species === 3) {
-      // 劍龍：橄欖綠身體、橘紅背板與尾刺
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 76 130 L 72 164 L 90 164 L 96 130 Z M 136 126 L 134 164 L 152 164 L 158 126 Z" fill="#6f7d40" />
-          <path d="M 192 106 L 210 88 L 198 112 Z M 198 112 L 220 100 L 202 118 Z" fill="#f2e6cf" />
-          <path d="M 64 102 L 74 74 L 90 92 Z M 88 90 L 106 54 L 122 86 Z M 120 84 L 140 50 L 154 88 Z M 150 90 L 168 68 L 176 98 Z M 172 102 L 186 88 L 188 110 Z" fill="#c9653a" />
-          <path d="M 30 124 C 46 112, 62 96, 98 86 C 136 78, 174 96, 206 116 C 186 132, 162 140, 126 142 C 92 142, 64 136, 30 124 Z" fill="#8d9e52" />
-          <path d="M 28 122 C 34 112, 48 106, 62 112 C 66 120, 56 132, 40 132 Z" fill="#8d9e52" />
-          <path d="M 60 134 L 56 170 L 78 170 L 82 134 Z M 120 132 L 118 170 L 140 170 L 144 130 Z" fill="#7d8e47" />
-          <circle cx="96" cy="112" r="4" fill="#687838" stroke="none" />
-          <circle cx="118" cy="104" r="5" fill="#687838" stroke="none" />
-          <circle cx="142" cy="114" r="4" fill="#687838" stroke="none" />
-          <circle cx="44" cy="116" r="3.8" fill="#fffdf5" stroke-width="2" />
-          <circle cx="43" cy="116" r="2" fill="#2b1608" stroke="none" />
+      // 04. 劍龍（朝左、橄欖綠身軀與深綠斑點、雙排橘紅稜角背板、四根象牙尾刺）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv3_b" x1="25%" y1="10%" x2="78%" y2="92%">
+            <stop offset="0%" stop-color="#9cb258" />
+            <stop offset="56%" stop-color="#7f9642" />
+            <stop offset="100%" stop-color="#5d702c" />
+          </linearGradient>
+          <linearGradient id="dnLv3_p" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#dc7548" />
+            <stop offset="65%" stop-color="#bc5230" />
+            <stop offset="100%" stop-color="#8c351b" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側背板（後排交錯） -->
+          <path d="M 96 122 L 106 94 L 122 106 L 116 128 Z" fill="#9c4225" />
+          <path d="M 122 108 L 138 72 L 158 92 L 148 118 Z" fill="#9c4225" />
+          <path d="M 164 102 L 186 68 L 204 94 L 192 118 Z" fill="#9c4225" />
+          <path d="M 206 118 L 228 96 L 238 118 L 224 134 Z" fill="#9c4225" />
+          <!-- 遠側左前腿與左後腿 -->
+          <path d="M 86 178 L 82 214 C 82 220, 102 222, 106 214 L 112 178 Z" fill="#61732f" />
+          <path d="M 168 176 L 166 214 C 166 220, 188 222, 192 214 L 198 176 Z" fill="#61732f" />
+          <!-- 四根象牙尾刺 -->
+          <path d="M 262 154 L 274 128 L 272 156 Z" fill="#f2e7cf" />
+          <path d="M 272 154 L 292 128 L 282 158 Z" fill="#fff8e8" />
+          <path d="M 282 154 L 304 136 L 288 162 Z" fill="#f2e7cf" />
+          <!-- 近側主背板（五邊形帶紋理） -->
+          <path d="M 76 136 L 82 116 L 96 124 L 92 142 Z" fill="url(#dnLv3_p)" />
+          <path d="M 102 122 L 112 84 L 136 96 L 128 128 Z" fill="url(#dnLv3_p)" />
+          <path d="M 136 110 L 156 64 L 182 86 L 168 120 Z" fill="url(#dnLv3_p)" />
+          <path d="M 178 114 L 204 74 L 224 102 L 208 130 Z" fill="url(#dnLv3_p)" />
+          <path d="M 216 132 L 242 108 L 250 132 L 234 148 Z" fill="url(#dnLv3_p)" />
+          <path d="M 118 96 L 118 118 M 160 80 L 156 112 M 204 88 L 198 120" fill="none" stroke="#7d2b16" stroke-width="2" opacity="0.6" />
+          <!-- 劍龍身體、小頭與尾巴（朝左） -->
+          <path d="M 22 156 C 24 144, 38 132, 54 130 C 66 128, 76 134, 86 128 C 110 108, 152 94, 194 110 C 224 122, 248 148, 274 154 C 288 156, 298 152, 306 146 C 296 168, 274 178, 242 180 C 216 182, 192 186, 154 186 C 116 186, 86 178, 66 168 C 52 172, 34 174, 24 166 C 20 162, 20 158, 22 156 Z" fill="url(#dnLv3_b)" />
+          <!-- 淺色下顎與腹部 -->
+          <path d="M 32 166 C 50 168, 76 176, 114 182 C 148 186, 186 184, 224 176 C 192 178, 146 178, 102 172 C 74 168, 52 164, 32 166 Z" fill="#cad492" stroke="none" />
+          <!-- 背側深綠斑點 -->
+          <g fill="#5b6e2c" stroke="none" opacity="0.65">
+            <ellipse cx="122" cy="134" rx="7" ry="4.5" transform="rotate(-10 122 134)" />
+            <ellipse cx="148" cy="124" rx="8.5" ry="5" />
+            <ellipse cx="176" cy="128" rx="8" ry="4.8" transform="rotate(10 176 128)" />
+            <ellipse cx="202" cy="142" rx="6.5" ry="4" transform="rotate(18 202 142)" />
+            <circle cx="136" cy="146" r="4.5" />
+            <circle cx="164" cy="144" r="5" />
+            <circle cx="188" cy="152" r="4" />
+          </g>
+          <!-- 眼睛與微笑嘴線 -->
+          <circle cx="48" cy="146" r="5.5" fill="#fffdf6" stroke-width="2.2" />
+          <circle cx="46.8" cy="146" r="3.2" fill="#231208" stroke="none" />
+          <circle cx="45.6" cy="144.4" r="1.4" fill="#ffffff" stroke="none" />
+          <path d="M 24 162 C 34 164, 44 162, 52 158" fill="none" stroke-width="2.2" />
+          <!-- 近側右前腿（較短）與右後腿（較高壯） -->
+          <path d="M 102 166 C 102 186, 102 208, 102 224 C 108 232, 130 232, 136 224 C 134 206, 136 186, 140 166" fill="url(#dnLv3_b)" />
+          <path d="M 192 154 C 194 178, 196 206, 196 226 C 202 234, 224 234, 230 226 C 230 204, 232 180, 230 158" fill="url(#dnLv3_b)" />
+          <!-- 腳趾甲 -->
+          <path d="M 106 226 C 108 221, 113 221, 114 228 M 117 228 C 119 222, 124 222, 125 229" fill="#e6dcb8" stroke-width="1.8" />
+          <path d="M 200 228 C 202 222, 208 222, 209 229 M 212 229 C 214 223, 219 223, 220 230" fill="#e6dcb8" stroke-width="1.8" />
         </g>
       </svg>`;
     }
     if (species === 4) {
-      // 腕龍：鼠尾草綠長頸巨龍、圓頂小頭
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 100 134 L 96 174 L 114 174 L 120 134 Z M 148 134 L 146 174 L 164 174 L 168 134 Z" fill="#697a63" />
-          <path d="M 28 144 C 54 138, 76 120, 96 106 C 110 94, 126 68, 134 42 C 138 26, 154 20, 166 28 C 174 34, 174 44, 164 48 C 154 50, 150 48, 146 58 C 140 82, 136 104, 162 114 C 186 122, 198 136, 212 146 C 188 150, 158 148, 126 146 C 88 144, 56 150, 28 144 Z" fill="#82967b" />
-          <path d="M 140 54 C 134 80, 130 108, 142 132 C 132 136, 124 136, 118 128 C 118 102, 126 76, 134 52 Z" fill="#c9d4be" stroke="none" />
-          <path d="M 86 132 L 82 178 L 106 178 L 112 132 Z M 136 134 L 134 178 L 158 178 L 162 132 Z" fill="#778a70" />
-          <circle cx="158" cy="34" r="3.8" fill="#fffdf5" stroke-width="2" />
-          <circle cx="159.2" cy="34" r="2" fill="#2b1608" stroke="none" />
-          <circle cx="106" cy="116" r="4.5" fill="#63755d" stroke="none" />
-          <circle cx="122" cy="108" r="3.5" fill="#63755d" stroke="none" />
+      // 05. 腕龍（朝左、鼠尾草綠長頸高聳、圓頂鼻冠小頭、前高後低四柱腿）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv4_b" x1="20%" y1="8%" x2="80%" y2="92%">
+            <stop offset="0%" stop-color="#96ad90" />
+            <stop offset="56%" stop-color="#7c9477" />
+            <stop offset="100%" stop-color="#5d7358" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側左前腿與左後腿 -->
+          <path d="M 134 178 L 132 232 C 136 240, 156 240, 160 232 L 164 180 Z" fill="#61755c" />
+          <path d="M 204 182 L 204 230 C 208 238, 226 238, 230 230 L 232 184 Z" fill="#61755c" />
+          <!-- 長頸、圓頂頭、傾斜背部與長尾（朝左） -->
+          <path d="M 52 54 C 52 44, 60 38, 66 36 C 68 24, 80 18, 92 22 C 106 28, 114 44, 118 68 C 122 96, 126 118, 144 128 C 174 130, 206 144, 232 168 C 254 186, 276 196, 304 188 C 284 208, 254 214, 218 206 C 186 204, 154 200, 122 192 C 104 182, 98 156, 98 126 C 98 100, 96 76, 86 64 C 76 66, 62 66, 54 60 C 52 58, 52 56, 52 54 Z" fill="url(#dnLv4_b)" />
+          <!-- 淡米綠頸腹與胸口 -->
+          <path d="M 76 64 C 92 78, 96 106, 98 136 C 100 162, 110 182, 132 192 C 122 178, 116 154, 114 126 C 110 96, 102 72, 86 60 Z" fill="#cfd9c2" stroke="none" opacity="0.88" />
+          <!-- 深鼠尾草綠斑點 -->
+          <g fill="#5b7056" stroke="none" opacity="0.62">
+            <ellipse cx="146" cy="144" rx="7" ry="4.5" transform="rotate(14 146 144)" />
+            <ellipse cx="172" cy="150" rx="8.5" ry="5" transform="rotate(20 172 150)" />
+            <ellipse cx="198" cy="164" rx="7.5" ry="4.5" transform="rotate(24 198 164)" />
+            <circle cx="114" cy="94" r="4" />
+            <circle cx="122" cy="116" r="4.5" />
+            <circle cx="164" cy="166" r="4" />
+          </g>
+          <!-- 眼睛與微笑嘴線 -->
+          <circle cx="80" cy="40" r="5" fill="#fffdf6" stroke-width="2" />
+          <circle cx="78.8" cy="40" r="2.8" fill="#231208" stroke="none" />
+          <circle cx="77.8" cy="38.6" r="1.2" fill="#ffffff" stroke="none" />
+          <path d="M 54 56 C 64 58, 74 56, 82 52" fill="none" stroke-width="2.2" />
+          <!-- 近側右前腿（較長）與右後腿 -->
+          <path d="M 108 166 C 108 192, 108 218, 106 238 C 112 246, 134 246, 140 238 C 138 216, 140 192, 144 166" fill="url(#dnLv4_b)" />
+          <path d="M 184 176 C 186 198, 186 218, 184 236 C 190 244, 210 244, 216 236 C 216 216, 218 196, 220 176" fill="url(#dnLv4_b)" />
+          <!-- 腳趾甲與膝紋 -->
+          <path d="M 110 240 C 112 234, 118 234, 119 242 M 122 242 C 124 235, 130 235, 131 242" fill="#d9e0cc" stroke-width="1.8" />
+          <path d="M 188 238 C 190 232, 196 232, 197 240 M 200 240 C 202 233, 208 233, 209 240" fill="#d9e0cc" stroke-width="1.8" />
         </g>
       </svg>`;
     }
     if (species === 5) {
-      // 甲龍：暖棕色圓盾背甲與尾鎚
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 84 134 L 80 166 L 98 166 L 104 134 Z M 142 134 L 140 166 L 158 166 L 162 134 Z" fill="#7a6242" />
-          <path d="M 60 116 L 34 94 C 24 86, 30 72, 42 74 C 52 76, 54 88, 48 96 L 68 112 Z" fill="#8f7551" />
-          <path d="M 56 128 C 66 94, 100 82, 138 88 C 168 92, 190 108, 206 124 C 202 138, 186 144, 152 144 L 84 142 C 66 140, 56 136, 56 128 Z" fill="#a88c63" />
-          <path d="M 78 100 L 86 86 L 96 96 Z M 104 90 L 114 76 L 124 88 Z M 132 90 L 144 78 L 152 92 Z M 158 98 L 172 88 L 178 102 Z" fill="#efe4ce" />
-          <path d="M 80 118 L 94 110 L 106 120 L 92 126 Z M 114 114 L 130 106 L 142 116 L 126 122 Z M 148 116 L 162 110 L 172 118 L 158 124 Z" fill="#876d49" />
-          <path d="M 68 138 L 64 172 L 88 172 L 92 138 Z M 128 138 L 126 172 L 150 172 L 154 136 Z" fill="#967b54" />
-          <circle cx="190" cy="118" r="3.8" fill="#fffdf5" stroke-width="2" />
-          <circle cx="191.2" cy="118" r="2" fill="#2b1608" stroke="none" />
+      // 06. 甲龍（朝右、厚重分節棕色背甲、側排象牙尖刺、雙球大尾鎚、裝甲頭）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv5_b" x1="20%" y1="10%" x2="80%" y2="92%">
+            <stop offset="0%" stop-color="#b5986b" />
+            <stop offset="56%" stop-color="#967a50" />
+            <stop offset="100%" stop-color="#6e5735" />
+          </linearGradient>
+          <linearGradient id="dnLv5_s" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff8e8" />
+            <stop offset="100%" stop-color="#d4be96" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側右後腿與右前腿 -->
+          <path d="M 122 184 L 118 220 C 122 228, 144 228, 148 220 L 152 184 Z" fill="#755c39" />
+          <path d="M 208 182 L 208 220 C 212 228, 232 228, 236 220 L 238 182 Z" fill="#755c39" />
+          <!-- 上揚尾巴與雙球大尾鎚 -->
+          <path d="M 88 158 C 56 146, 38 120, 42 86 L 56 88 C 54 114, 68 134, 96 142 Z" fill="url(#dnLv5_b)" />
+          <path d="M 30 74 C 24 60, 38 46, 52 54 C 66 52, 76 66, 68 80 C 60 90, 44 92, 34 84 C 30 80, 30 78, 30 74 Z" fill="url(#dnLv5_s)" />
+          <path d="M 50 56 C 52 68, 50 78, 46 86" fill="none" stroke="#8c724c" stroke-width="2" />
+          <!-- 背脊頂排小尖刺 -->
+          <path d="M 82 118 L 88 104 L 98 112 Z M 106 106 L 116 90 L 126 102 Z M 136 98 L 148 82 L 158 96 Z M 168 100 L 180 86 L 190 100 Z M 198 110 L 210 98 L 218 112 Z" fill="url(#dnLv5_s)" />
+          <!-- 裝甲身軀與腹部 -->
+          <path d="M 74 166 C 80 120, 118 96, 168 98 C 204 100, 230 116, 248 138 C 254 162, 238 188, 198 194 C 154 198, 102 194, 74 166 Z" fill="url(#dnLv5_b)" />
+          <path d="M 88 176 C 122 194, 186 196, 224 182 C 200 180, 134 180, 88 176 Z" fill="#cfb68e" stroke="none" />
+          <!-- 分節骨甲盾片 -->
+          <g fill="#7d633e" stroke-width="2">
+            <path d="M 96 138 C 106 118, 128 110, 146 110 L 140 156 C 122 156, 104 150, 96 138 Z" />
+            <path d="M 148 110 C 166 110, 184 114, 198 122 L 190 162 C 174 160, 158 158, 142 156 Z" />
+            <path d="M 200 124 C 214 130, 226 140, 234 152 L 222 168 C 210 166, 200 164, 192 162 Z" />
+          </g>
+          <!-- 兩排象牙圓錐骨刺 -->
+          <path d="M 106 128 L 116 118 L 122 132 Z M 136 124 L 148 114 L 154 128 Z M 168 126 L 180 118 L 186 132 Z M 198 136 L 210 128 L 214 142 Z" fill="url(#dnLv5_s)" stroke-width="2" />
+          <path d="M 86 154 L 100 146 L 102 162 Z M 116 158 L 132 148 L 136 166 Z M 152 162 L 168 152 L 172 168 Z M 188 164 L 204 154 L 208 170 Z M 220 166 L 236 158 L 238 172 Z" fill="url(#dnLv5_s)" stroke-width="2.2" />
+          <!-- 帶角裝甲頭部 -->
+          <path d="M 234 142 C 248 130, 272 132, 286 146 C 296 156, 296 172, 286 180 C 272 188, 250 184, 238 174 C 230 164, 228 152, 234 142 Z" fill="url(#dnLv5_b)" />
+          <path d="M 244 136 L 254 124 L 260 136 Z M 272 138 L 284 128 L 284 142 Z M 234 164 L 246 168 L 236 176 Z" fill="url(#dnLv5_s)" stroke-width="2" />
+          <circle cx="268" cy="156" r="5" fill="#fffdf6" stroke-width="2" />
+          <circle cx="269.4" cy="156" r="2.8" fill="#231208" stroke="none" />
+          <circle cx="268" cy="154.6" r="1.2" fill="#ffffff" stroke="none" />
+          <path d="M 272 174 C 280 174, 286 172, 290 168" fill="none" stroke-width="2.2" />
+          <!-- 近側左後腿與左前腿 -->
+          <path d="M 88 176 C 88 196, 86 216, 86 232 C 92 240, 114 240, 120 232 C 118 214, 120 194, 124 176" fill="url(#dnLv5_b)" />
+          <path d="M 168 180 C 170 200, 172 218, 172 234 C 178 242, 200 242, 206 234 C 204 216, 206 196, 208 180" fill="url(#dnLv5_b)" />
+          <!-- 腳趾甲 -->
+          <path d="M 90 234 C 92 228, 97 228, 98 236 M 102 236 C 104 230, 109 230, 110 236" fill="#e8dcc2" stroke-width="1.8" />
+          <path d="M 176 236 C 178 230, 183 230, 184 238 M 188 238 C 190 232, 195 232, 196 238" fill="#e8dcc2" stroke-width="1.8" />
         </g>
       </svg>`;
     }
     if (species === 6) {
-      // 棘龍：青灰色身軀、橘紅條紋大背帆與細長吻部
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 72 98 C 82 54, 128 42, 152 84 L 144 102 L 78 108 Z" fill="#d97a45" />
-          <path d="M 94 68 L 98 102 M 112 58 L 114 100 M 130 62 L 128 98" fill="none" stroke="#9e4822" stroke-width="2.6" />
-          <path d="M 102 128 L 92 170 L 114 170 L 120 130 Z" fill="#4f6c70" />
-          <path d="M 22 118 C 52 120, 74 104, 108 98 C 138 94, 152 82, 166 66 C 176 56, 198 54, 214 62 C 218 68, 206 76, 184 78 C 198 84, 206 88, 204 94 C 194 100, 174 96, 158 92 C 154 120, 134 144, 102 146 C 70 148, 44 134, 22 118 Z" fill="#64868a" />
-          <path d="M 148 92 C 152 114, 140 132, 118 136 C 126 122, 132 108, 134 94 Z" fill="#d9cfc0" stroke="none" />
-          <path d="M 180 76 L 185 83 L 190 76 L 195 82 L 200 76" fill="#fffdf5" stroke-width="2" />
-          <path d="M 142 108 C 152 116, 156 126, 152 134 M 152 118 L 160 124" fill="none" />
-          <path d="M 100 124 C 92 144, 94 162, 104 174 L 96 182 L 126 182 C 122 168, 126 146, 134 128 Z" fill="#5b7a7e" />
-          <circle cx="176" cy="64" r="4" fill="#fffdf5" stroke-width="2" />
-          <circle cx="177.2" cy="64" r="2.2" fill="#2b1608" stroke="none" />
+      // 07. 棘龍（朝右咆哮、青藍灰色身軀、橘紅條紋半圓大背帆、細長鱷魚吻部與強壯三爪臂）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv6_b" x1="20%" y1="10%" x2="80%" y2="92%">
+            <stop offset="0%" stop-color="#70a3a8" />
+            <stop offset="56%" stop-color="#56858a" />
+            <stop offset="100%" stop-color="#3c6166" />
+          </linearGradient>
+          <linearGradient id="dnLv6_s" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e37d44" />
+            <stop offset="65%" stop-color="#c45c2c" />
+            <stop offset="100%" stop-color="#56858a" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 標誌性大背帆與棘骨 -->
+          <path d="M 88 124 C 96 68, 128 46, 160 54 C 180 60, 192 80, 196 106 L 184 128 L 96 136 Z" fill="url(#dnLv6_s)" />
+          <path d="M 106 88 L 112 126 M 120 68 L 126 124 M 136 58 L 140 122 M 152 58 L 154 120 M 168 64 L 166 118 M 182 78 L 178 116" fill="none" stroke="#853516" stroke-width="2.2" opacity="0.72" />
+          <!-- 遠側右後腿與三爪 -->
+          <path d="M 164 168 C 176 180, 180 198, 174 214 L 188 226 L 210 228 C 210 222, 200 216, 194 214 L 200 232 C 192 234, 182 230, 174 224 L 158 206 C 154 192, 154 178, 164 168 Z" fill="#41686d" />
+          <!-- 遠側帶爪手臂 -->
+          <path d="M 204 150 C 218 158, 226 168, 226 178 L 234 186 M 224 178 L 226 190 M 220 176 L 216 188" fill="none" stroke-width="6" stroke="#426a70" />
+          <path d="M 204 150 C 218 158, 226 168, 226 178 L 234 186 M 224 178 L 226 190 M 220 176 L 216 188" fill="none" stroke-width="2.4" />
+          <!-- 尾巴、軀幹、長頸與細長鱷魚狀頭骨 -->
+          <path d="M 12 128 C 44 128, 72 132, 102 122 C 134 112, 168 106, 190 92 C 204 72, 214 48, 234 44 C 248 42, 260 50, 274 54 C 290 58, 304 64, 306 72 C 306 80, 294 84, 274 82 C 258 80, 244 80, 234 82 C 244 92, 262 104, 286 116 C 292 120, 292 128, 282 130 C 266 130, 244 118, 222 106 C 218 138, 198 172, 164 180 C 122 188, 78 168, 44 146 C 30 138, 20 132, 12 128 Z" fill="url(#dnLv6_b)" />
+          <!-- 口腔與舌頭 -->
+          <path d="M 234 82 C 256 80, 280 80, 298 78 C 284 94, 278 104, 284 118 C 264 112, 246 98, 234 82 Z" fill="#8f2f38" />
+          <path d="M 246 94 C 260 92, 272 98, 276 110 C 264 110, 252 104, 246 94 Z" fill="#d9757c" stroke-width="1.8" />
+          <!-- 米色喉部與胸腹 -->
+          <path d="M 222 106 C 242 118, 264 128, 280 128 C 276 134, 258 132, 236 122 C 224 116, 218 112, 216 116 C 214 144, 196 168, 168 176 C 178 160, 188 138, 192 116 C 202 106, 212 102, 222 106 Z" fill="#e5d9c3" stroke-width="2.2" />
+          <!-- 利齒 -->
+          <path d="M 246 81 L 250 89 L 254 81 L 259 90 L 264 81 L 269 90 L 274 81 L 279 89 L 284 81 L 289 89 L 294 81 L 298 87 L 302 79" fill="#fffdf6" stroke-width="1.7" />
+          <path d="M 252 104 L 257 98 L 260 109 L 266 103 L 269 113 L 275 107 L 278 116 L 283 111 L 286 118" fill="#fffdf6" stroke-width="1.7" />
+          <!-- 橘紅色條紋與斑點 -->
+          <g fill="#cc6536" stroke="none" opacity="0.78">
+            <path d="M 242 46 C 254 46, 268 52, 278 58 C 266 56, 254 52, 242 52 Z" />
+            <path d="M 102 124 C 110 132, 114 142, 112 152 C 106 142, 102 134, 98 126 Z" />
+            <path d="M 128 118 C 136 128, 140 138, 138 148 C 132 138, 128 128, 124 120 Z" />
+            <path d="M 154 114 C 162 124, 166 134, 164 144 C 158 134, 154 124, 150 116 Z" />
+            <circle cx="80" cy="136" r="3.5" />
+            <circle cx="118" cy="158" r="3.5" />
+            <circle cx="144" cy="154" r="3.2" />
+          </g>
+          <!-- 眼睛與鼻孔 -->
+          <circle cx="242" cy="60" r="5.8" fill="#f5c65b" stroke-width="2.2" />
+          <circle cx="243.4" cy="60" r="3.2" fill="#231208" stroke="none" />
+          <circle cx="242" cy="58.2" r="1.4" fill="#ffffff" stroke="none" />
+          <ellipse cx="292" cy="65" rx="3" ry="1.8" transform="rotate(12 292 65)" fill="#2a484c" stroke="none" />
+          <!-- 近側強健左後腿與三爪 -->
+          <path d="M 114 144 C 98 162, 98 188, 114 206 C 112 218, 104 228, 96 238 C 94 242, 102 246, 108 240 L 114 234 L 114 244 C 120 246, 126 242, 128 234 L 136 240 C 142 240, 146 234, 140 226 C 134 218, 130 212, 132 202 C 146 188, 152 164, 144 144" fill="url(#dnLv6_b)" />
+          <!-- 近側強壯三爪手臂 -->
+          <path d="M 178 150 C 190 162, 198 172, 200 184 L 208 192 M 198 184 L 198 196 M 194 182 L 188 194" fill="none" stroke-width="7" stroke="#5c8e94" />
+          <path d="M 178 150 C 190 162, 198 172, 200 184 L 208 192 M 198 184 L 198 196 M 194 182 L 188 194" fill="none" stroke-width="2.6" />
         </g>
       </svg>`;
     }
     if (species === 7) {
-      // 副櫛龍：金黃色條紋、後掠長管狀頭冠
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 116 128 L 112 170 L 132 170 L 136 128 Z" fill="#b88e3d" />
-          <path d="M 28 118 C 58 116, 84 96, 118 92 C 138 88, 148 74, 154 58 C 142 48, 118 40, 104 42 C 98 44, 102 52, 112 56 C 124 60, 136 62, 146 66 C 154 56, 174 52, 186 64 C 194 72, 188 86, 174 88 L 162 84 C 160 116, 142 142, 112 146 C 82 148, 54 134, 28 118 Z" fill="#dbaf53" />
-          <path d="M 152 84 C 154 112, 142 132, 122 138 C 130 124, 136 108, 138 92 Z" fill="#f7e3b2" stroke="none" />
-          <path d="M 80 108 L 88 122 M 98 98 L 106 116 M 118 96 L 126 112" fill="none" stroke="#9e7428" stroke-width="4.5" opacity="0.65" />
-          <path d="M 142 108 C 154 118, 158 128, 154 136" fill="none" />
-          <path d="M 100 126 L 96 176 L 120 176 L 126 128 Z" fill="#cf9f42" />
-          <circle cx="164" cy="64" r="4" fill="#fffdf5" stroke-width="2" />
-          <circle cx="165.2" cy="64" r="2.2" fill="#2b1608" stroke="none" />
+      // 08. 副櫛龍（朝左、金黃虎紋身體、紅棕後掠長管頭冠、鴨嘴吻部、修長雙腿與長尾）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv7_b" x1="20%" y1="10%" x2="80%" y2="92%">
+            <stop offset="0%" stop-color="#e8be5e" />
+            <stop offset="56%" stop-color="#d4a342" />
+            <stop offset="100%" stop-color="#ad7c28" />
+          </linearGradient>
+          <linearGradient id="dnLv7_c" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c9743e" />
+            <stop offset="100%" stop-color="#964920" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側左後腿與左前肢 -->
+          <path d="M 142 172 C 138 192, 146 212, 134 226 L 122 234 C 122 240, 136 240, 146 236 L 156 238 C 162 236, 162 228, 156 222 C 166 206, 170 186, 166 172 Z" fill="#b3842d" />
+          <path d="M 104 156 C 94 170, 88 182, 88 194 C 88 200, 96 200, 98 194 C 100 184, 108 172, 118 162" fill="#b3842d" />
+          <!-- 紅棕後掠長管頭冠 -->
+          <path d="M 88 64 C 110 40, 138 24, 156 28 C 166 30, 166 42, 154 46 C 136 52, 118 66, 106 82 Z" fill="url(#dnLv7_c)" />
+          <!-- 頭部、優雅頸部、圓潤軀幹與長尾（朝左） -->
+          <path d="M 52 98 C 52 88, 66 72, 84 62 C 100 54, 114 64, 116 80 C 118 96, 120 112, 134 114 C 166 112, 198 124, 224 146 C 248 166, 274 178, 304 178 C 282 198, 252 200, 220 188 C 194 188, 166 190, 140 182 C 116 174, 104 154, 102 128 C 98 112, 92 104, 82 108 C 72 114, 62 114, 54 106 C 52 104, 52 100, 52 98 Z" fill="url(#dnLv7_b)" />
+          <!-- 米黃胸腹與喉部 -->
+          <path d="M 86 104 C 100 116, 104 144, 116 164 C 128 178, 150 184, 174 182 C 154 176, 138 164, 128 144 C 120 126, 114 108, 102 98 Z" fill="#f7e3b0" stroke="none" />
+          <!-- 深棕虎紋條紋 -->
+          <g fill="#996824" stroke="none" opacity="0.72">
+            <path d="M 142 114 C 148 124, 150 136, 146 146 C 140 136, 138 124, 136 114 Z" />
+            <path d="M 164 116 C 170 128, 172 140, 168 152 C 162 140, 160 128, 158 116 Z" />
+            <path d="M 188 124 C 194 136, 196 148, 190 158 C 186 146, 182 136, 180 122 Z" />
+            <path d="M 212 138 C 218 148, 218 160, 212 168 C 208 158, 206 148, 204 136 Z" />
+            <path d="M 238 156 C 244 166, 244 174, 238 182 C 234 172, 232 164, 232 154 Z" />
+            <path d="M 264 170 C 268 178, 268 184, 262 190 C 258 182, 258 176, 258 168 Z" />
+          </g>
+          <!-- 眼睛、鼻孔與微笑喙嘴 -->
+          <circle cx="90" cy="80" r="6" fill="#fffdf6" stroke-width="2.2" />
+          <circle cx="88.6" cy="80" r="3.4" fill="#231208" stroke="none" />
+          <circle cx="87.4" cy="78.2" r="1.4" fill="#ffffff" stroke="none" />
+          <path d="M 54 102 C 66 104, 78 100, 84 94" fill="none" stroke-width="2.2" />
+          <!-- 近側右前肢 -->
+          <path d="M 122 152 C 114 168, 108 182, 106 196 C 106 202, 114 204, 118 196 C 122 186, 130 172, 138 160" fill="url(#dnLv7_b)" />
+          <!-- 近側強健右後腿與三趾 -->
+          <path d="M 170 152 C 166 178, 174 200, 188 214 C 186 226, 180 234, 172 242 C 172 248, 186 248, 196 242 L 204 246 C 212 244, 212 234, 206 226 C 212 208, 214 182, 206 156" fill="url(#dnLv7_b)" />
+          <path d="M 178 176 C 188 184, 192 196, 188 206" fill="none" stroke="#996824" stroke-width="2.4" opacity="0.65" />
         </g>
       </svg>`;
     }
     if (species === 8) {
-      // 迅猛龍：亮橘棕色配青綠斑紋、敏捷三爪與招牌彎爪
-      return `<svg viewBox="0 0 240 200" aria-hidden="true">
-        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M 110 126 L 104 168 L 122 168 L 126 126 Z" fill="#a85e2e" />
-          <path d="M 22 92 C 54 102, 82 100, 114 96 C 132 92, 142 78, 148 64 C 156 50, 178 46, 196 56 C 204 60, 200 72, 186 74 C 174 74, 166 72, 160 72 C 174 80, 186 84, 184 90 C 174 96, 158 90, 148 84 C 148 112, 134 134, 108 136 C 80 136, 52 114, 22 92 Z" fill="#d97f43" />
-          <path d="M 140 84 C 144 106, 134 124, 116 128 C 122 116, 128 102, 128 88 Z" fill="#f5dcc2" stroke="none" />
-          <path d="M 62 104 L 70 116 M 84 100 L 92 114 M 106 96 L 114 112" fill="none" stroke="#3f737d" stroke-width="4.8" opacity="0.82" />
-          <path d="M 144 102 C 158 110, 164 120, 160 128 M 156 112 L 166 118" fill="none" />
-          <path d="M 102 120 L 96 172 L 112 172 C 120 162, 126 164, 130 172 L 118 176 L 128 130 Z" fill="#c76e35" />
-          <circle cx="170" cy="60" r="4" fill="#fffdf5" stroke-width="2" />
-          <circle cx="171.2" cy="60" r="2.2" fill="#2b1608" stroke="none" />
+      // 09. 迅猛龍（朝右奔跑、橘棕身軀配青藍條紋、頭頂與手臂羽簇、招牌彎鐮腳爪）
+      return `<svg viewBox="0 0 320 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="dnLv8_b" x1="18%" y1="10%" x2="82%" y2="92%">
+            <stop offset="0%" stop-color="#e38244" />
+            <stop offset="56%" stop-color="#c96530" />
+            <stop offset="100%" stop-color="#9c451d" />
+          </linearGradient>
+        </defs>
+        <g stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+          <!-- 遠側右後腿與彎爪 -->
+          <path d="M 154 168 C 166 184, 174 202, 166 218 L 178 228 L 202 232 C 204 226, 194 220, 186 218 L 194 236 C 184 238, 172 232, 162 226 L 146 206 C 142 192, 144 178, 154 168 Z" fill="#a64f24" />
+          <!-- 遠側帶羽前肢 -->
+          <path d="M 204 146 C 218 152, 232 162, 240 174 L 246 184 M 236 174 L 236 186 M 230 172 L 226 184" fill="none" stroke-width="5.5" stroke="#a64f24" />
+          <path d="M 204 146 C 218 152, 232 162, 240 174 L 246 184 M 236 174 L 236 186 M 230 172 L 226 184" fill="none" stroke-width="2.4" />
+          <!-- 頭頂青藍羽簇 -->
+          <path d="M 206 60 L 188 52 L 204 68 L 184 66 L 202 76 L 188 80 L 206 84 Z" fill="#507685" />
+          <!-- 長尾、流線軀幹、修長頸部與狹長頭骨 -->
+          <path d="M 12 104 C 46 102, 76 116, 112 122 C 144 116, 174 106, 194 88 C 202 68, 214 50, 236 48 C 254 48, 276 58, 288 70 C 292 76, 288 84, 274 84 C 258 84, 244 82, 234 82 C 248 92, 266 104, 280 112 C 282 118, 274 122, 260 118 C 244 114, 230 104, 222 100 C 222 130, 206 164, 172 174 C 134 182, 92 160, 56 132 C 38 118, 24 110, 12 104 Z" fill="url(#dnLv8_b)" />
+          <!-- 張嘴口腔與上下利齒 -->
+          <path d="M 234 82 C 254 82, 274 82, 286 78 C 276 92, 272 102, 278 112 C 260 106, 244 94, 234 82 Z" fill="#8f2f38" />
+          <path d="M 244 82 L 248 89 L 252 82 L 257 90 L 262 82 L 267 89 L 272 82 L 277 88 L 282 81" fill="#fffdf6" stroke-width="1.6" />
+          <path d="M 250 100 L 255 94 L 258 104 L 264 98 L 267 108 L 273 102 L 276 111" fill="#fffdf6" stroke-width="1.6" />
+          <!-- 米白喉胸與腹側 -->
+          <path d="M 222 100 C 238 110, 256 118, 272 118 C 266 124, 246 120, 226 110 C 220 138, 202 162, 174 170 C 184 154, 194 134, 198 110 C 206 102, 214 98, 222 100 Z" fill="#f5dec0" stroke-width="2" />
+          <!-- 青藍條紋斑紋 -->
+          <g fill="#456e7d" stroke="none" opacity="0.86">
+            <path d="M 222 52 C 238 50, 256 54, 270 62 C 256 58, 238 56, 222 58 Z" />
+            <path d="M 78 116 C 86 124, 90 134, 88 144 C 82 134, 78 126, 74 118 Z" />
+            <path d="M 106 122 C 114 132, 118 144, 114 154 C 108 144, 104 134, 100 124 Z" />
+            <path d="M 134 118 C 142 128, 146 140, 142 152 C 136 140, 132 130, 128 120 Z" />
+            <path d="M 160 112 C 168 122, 172 134, 168 146 C 162 134, 158 124, 154 114 Z" />
+          </g>
+          <!-- 眼睛與鼻孔 -->
+          <circle cx="236" cy="64" r="6" fill="#f7c852" stroke-width="2.2" />
+          <circle cx="237.4" cy="64" r="3.4" fill="#231208" stroke="none" />
+          <circle cx="236" cy="62.2" r="1.4" fill="#ffffff" stroke="none" />
+          <ellipse cx="276" cy="68" rx="2.8" ry="1.8" transform="rotate(14 276 68)" fill="#5c2112" stroke="none" />
+          <!-- 近側敏捷左後腿與招牌高舉彎鐮殺手爪 -->
+          <path d="M 118 144 C 104 162, 108 188, 122 206 C 114 218, 102 226, 94 234 L 114 236 C 122 242, 136 244, 144 238 C 134 232, 126 228, 124 220 C 138 204, 148 176, 144 146" fill="url(#dnLv8_b)" />
+          <!-- 高舉彎鐮利爪 -->
+          <path d="M 116 224 C 128 214, 140 218, 144 232 C 134 224, 126 224, 118 230 Z" fill="#3b2010" stroke-width="2" />
+          <!-- 近側帶藍灰羽簇前肢與三長爪 -->
+          <path d="M 178 156 C 174 170, 178 184, 188 190 L 182 178 L 196 186 L 192 174 L 204 178 L 196 164 Z" fill="#688896" stroke-width="2" />
+          <path d="M 182 148 C 196 158, 208 168, 214 182 L 222 190 M 212 182 L 210 194 M 206 180 L 200 192" fill="none" stroke-width="6.2" stroke="#d47238" />
+          <path d="M 182 148 C 196 158, 208 168, 214 182 L 222 190 M 212 182 L 210 194 M 206 180 L 200 192" fill="none" stroke-width="2.4" />
         </g>
       </svg>`;
     }
-    // 蛇頸龍：柔和海藍色長頸與四片鰭狀肢
-    return `<svg viewBox="0 0 240 200" aria-hidden="true">
-      <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M 108 142 L 94 176 L 122 152 Z M 152 140 L 176 174 L 138 148 Z" fill="#467691" />
-        <path d="M 32 136 C 58 130, 82 110, 114 108 C 138 106, 152 88, 156 62 C 158 46, 148 36, 154 26 C 162 18, 178 24, 184 36 C 186 44, 176 48, 170 46 C 168 74, 166 102, 156 122 C 142 146, 108 156, 72 150 C 52 146, 40 142, 32 136 Z" fill="#639aba" />
-        <path d="M 164 46 C 162 74, 158 102, 144 124 C 130 142, 104 148, 84 144 C 106 138, 128 128, 140 108 C 152 88, 156 66, 158 46 Z" fill="#d4eaf2" stroke="none" />
-        <path d="M 92 138 L 62 178 L 106 146 Z M 136 134 L 164 178 L 120 144 Z" fill="#578dab" />
-        <circle cx="96" cy="122" r="4.5" fill="#457491" stroke="none" />
-        <circle cx="114" cy="116" r="3.5" fill="#457491" stroke="none" />
-        <circle cx="168" cy="34" r="3.8" fill="#fffdf5" stroke-width="2" />
-        <circle cx="169.2" cy="34" r="2" fill="#2b1608" stroke="none" />
+    // 10. 蛇頸龍（朝右、海藍色優雅長頸、水藍圓斑、淡藍胸腹、四片流線鰭狀肢）
+    return `<svg viewBox="0 0 320 260" aria-hidden="true">
+      <defs>
+        <linearGradient id="dnLv9_b" x1="18%" y1="8%" x2="82%" y2="92%">
+          <stop offset="0%" stop-color="#76b2d4" />
+          <stop offset="56%" stop-color="#5a94b8" />
+          <stop offset="100%" stop-color="#3d6f91" />
+        </linearGradient>
+        <linearGradient id="dnLv9_v" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e3f3fa" />
+          <stop offset="100%" stop-color="#b4d6e6" />
+        </linearGradient>
+      </defs>
+      <g stroke="${stroke}" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round">
+        <!-- 遠側右後鰭與右前鰭 -->
+        <path d="M 138 186 C 122 204, 102 216, 86 218 C 82 212, 92 194, 114 176 Z" fill="#427494" />
+        <path d="M 208 166 C 232 184, 248 206, 252 222 C 240 226, 218 210, 194 184 Z" fill="#427494" />
+        <!-- 長尾、流線圓潤軀幹、優雅 S 形長頸與微笑小頭（朝右） -->
+        <path d="M 14 176 C 48 182, 74 162, 102 146 C 134 128, 174 126, 200 104 C 216 88, 218 60, 224 42 C 230 24, 250 18, 268 26 C 282 32, 294 42, 296 52 C 296 60, 286 64, 272 62 C 260 60, 252 56, 248 64 C 242 86, 242 120, 228 152 C 210 192, 158 210, 102 202 C 66 198, 36 188, 14 176 Z" fill="url(#dnLv9_b)" />
+        <!-- 冰藍色流線胸腹與頸前 -->
+        <path d="M 248 62 C 242 88, 238 122, 220 154 C 202 186, 156 200, 110 194 C 146 188, 182 174, 204 146 C 224 120, 232 88, 240 60 Z" fill="url(#dnLv9_v)" stroke="none" />
+        <!-- 深海藍圓斑點 -->
+        <g fill="#3f7396" stroke="none" opacity="0.65">
+          <ellipse cx="114" cy="156" rx="9" ry="5" transform="rotate(-14 114 156)" />
+          <ellipse cx="144" cy="146" rx="10" ry="5.5" transform="rotate(-6 144 146)" />
+          <ellipse cx="174" cy="144" rx="8.5" ry="4.8" transform="rotate(8 174 144)" />
+          <circle cx="132" cy="164" r="5" />
+          <circle cx="160" cy="162" r="4.5" />
+          <circle cx="92" cy="170" r="4.5" />
+          <circle cx="222" cy="86" r="4" />
+          <circle cx="212" cy="108" r="4.5" />
+        </g>
+        <!-- 近側左後鰭與左前鰭（大鰭狀肢） -->
+        <path d="M 96 182 C 74 202, 54 218, 40 222 C 36 212, 48 190, 74 170" fill="url(#dnLv9_b)" />
+        <path d="M 168 174 C 148 202, 126 226, 108 234 C 102 224, 116 198, 144 166" fill="url(#dnLv9_b)" />
+        <!-- 鰭面高光線 -->
+        <path d="M 148 174 C 134 192, 122 208, 114 222" fill="none" stroke="#a7d4eb" stroke-width="2.4" opacity="0.7" />
+        <!-- 眼睛、鼻孔與微笑嘴線 -->
+        <circle cx="256" cy="40" r="6" fill="#fffdf6" stroke-width="2.2" />
+        <circle cx="257.6" cy="40" r="3.4" fill="#231208" stroke="none" />
+        <circle cx="256" cy="38.2" r="1.5" fill="#ffffff" stroke="none" />
+        <path d="M 256 54 C 268 58, 282 58, 294 54" fill="none" stroke-width="2.2" />
+        <circle cx="286" cy="44" r="1.8" fill="#2e5673" stroke="none" />
       </g>
     </svg>`;
   }
