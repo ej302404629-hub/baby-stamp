@@ -26,6 +26,28 @@
     { id: 8, name: "迅猛龍" },
     { id: 9, name: "蛇頸龍" }
   ];
+  const DN_LIVING_SHEET_URL = (() => {
+    const src = document.currentScript && document.currentScript.src;
+    if (src) {
+      try {
+        return new URL("dino-living-sheet.webp", src).href;
+      } catch (e) {}
+    }
+    return "themes/dino-world/dino-living-sheet.webp";
+  })();
+  // 對應 10 種恐龍在 dino-living-sheet.webp 中的精準裁切比例 [x, y, w, h]（自動避開下方文字標籤）
+  const DN_LIVING_CROP_RECTS = [
+    [0.012, 0.128, 0.196, 0.294], // 0: 暴龍
+    [0.207, 0.168, 0.192, 0.252], // 1: 三角龍
+    [0.404, 0.134, 0.188, 0.244], // 2: 翼手龍
+    [0.600, 0.182, 0.195, 0.240], // 3: 劍龍
+    [0.800, 0.090, 0.186, 0.332], // 4: 腕龍
+    [0.020, 0.610, 0.182, 0.240], // 5: 甲龍
+    [0.203, 0.592, 0.204, 0.258], // 6: 棘龍
+    [0.418, 0.558, 0.178, 0.292], // 7: 副櫛龍
+    [0.591, 0.590, 0.200, 0.262], // 8: 迅猛龍
+    [0.796, 0.568, 0.184, 0.282]  // 9: 蛇頸龍
+  ];
   const dnDigState = {
     zone: null,
     pitArea: null,
@@ -56,6 +78,8 @@
     signTimer: 0,
     livingEl: null,
     livingShown: false,
+    livingSheetImg: null,
+    livingSheetStatus: "idle",
     resetBtn: null,
     dustTimer: 0,
     refillTimer: 0,
@@ -399,13 +423,19 @@
       .dn-dig-living.is-vanishing {
         animation: dnLivingFadeOut 0.24s ease-in forwards;
       }
+      .dn-dig-living svg,
+      .dn-dig-living canvas {
+        max-width: min(100%, 290px);
+        max-height: min(100%, 290px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+        filter: drop-shadow(0 8px 10px rgba(58, 28, 8, 0.34));
+      }
       .dn-dig-living svg {
         width: 100%;
         height: 100%;
-        max-width: 280px;
-        max-height: 280px;
-        display: block;
-        filter: drop-shadow(0 8px 10px rgba(58, 28, 8, 0.34));
       }
       @keyframes dnLivingPopIn {
         0% { opacity: 0; transform: scale(0.76) translate3d(0, 14px, 0); }
@@ -2120,6 +2150,73 @@
     setTimeout(() => el.remove(), 250);
   }
 
+  function ensureLivingSheetLoaded() {
+    if (dnDigState.livingSheetStatus !== "idle") return;
+    dnDigState.livingSheetStatus = "loading";
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        dnDigState.livingSheetImg = img;
+        dnDigState.livingSheetStatus = "ready";
+        if (dnDigState.livingShown && dnDigState.livingEl && dnDigState.speciesIdx >= 0) {
+          renderLivingDinoContent(dnDigState.livingEl, dnDigState.speciesIdx);
+        }
+      } else {
+        dnDigState.livingSheetStatus = "error";
+      }
+    };
+    img.onerror = () => {
+      dnDigState.livingSheetImg = null;
+      dnDigState.livingSheetStatus = "error";
+    };
+    img.src = DN_LIVING_SHEET_URL;
+  }
+
+  function createLivingDinoCanvas(species) {
+    const img = dnDigState.livingSheetImg;
+    const rect = DN_LIVING_CROP_RECTS[species];
+    if (!img || !rect || img.naturalWidth < 1 || img.naturalHeight < 1) return null;
+
+    const nw = img.naturalWidth;
+    const nh = img.naturalHeight;
+    const sx = Math.round(rect[0] * nw);
+    const sy = Math.round(rect[1] * nh);
+    const sw = Math.max(1, Math.round(rect[2] * nw));
+    const sh = Math.max(1, Math.round(rect[3] * nh));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    // 清除 08 副櫛龍與 09 迅猛龍交界處可能擦邊的極細尾尖
+    if (species === 7) {
+      ctx.clearRect(Math.floor(sw * 0.97), 0, Math.ceil(sw * 0.03), Math.ceil(sh * 0.42));
+    } else if (species === 8) {
+      ctx.clearRect(0, Math.floor(sh * 0.52), Math.ceil(sw * 0.03), Math.ceil(sh * 0.48));
+    }
+    return canvas;
+  }
+
+  function renderLivingDinoContent(wrap, species) {
+    if (!wrap) return;
+    if (dnDigState.livingSheetStatus === "ready") {
+      const canvas = createLivingDinoCanvas(species);
+      if (canvas) {
+        wrap.innerHTML = "";
+        wrap.appendChild(canvas);
+        return;
+      }
+    }
+    wrap.innerHTML = getLivingDinoSVG(species);
+  }
+
   function toggleDigLiving() {
     const pitArea = dnDigState.pitArea;
     if (!pitArea || !dnDigState.signShown || dnDigState.speciesIdx < 0) return;
@@ -2131,10 +2228,11 @@
       dnDigState.livingEl.remove();
       dnDigState.livingEl = null;
     }
+    ensureLivingSheetLoaded();
     const wrap = document.createElement("div");
     wrap.className = "dn-dig-living";
     wrap.setAttribute("aria-hidden", "true");
-    wrap.innerHTML = getLivingDinoSVG(dnDigState.speciesIdx);
+    renderLivingDinoContent(wrap, dnDigState.speciesIdx);
     pitArea.appendChild(wrap);
     dnDigState.livingEl = wrap;
     dnDigState.livingShown = true;
@@ -2254,6 +2352,7 @@
   function ensureDigSpeciesImages() {
     if (dnDigState.speciesLoading) return;
     dnDigState.speciesLoading = true;
+    ensureLivingSheetLoaded();
     for (let sp = 0; sp < DN_DINO_SPECIES.length; sp++) {
       const boneGradId = `dnDigBone_sp_${sp}`;
       const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" width="640" height="840"><defs><linearGradient id="${boneGradId}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d2a559"/><stop offset="55%" stop-color="#ba8940"/><stop offset="100%" stop-color="#9e6e2c"/></linearGradient></defs>${getFullDinoSkeletonSVG(sp, boneGradId)}</svg>`;
