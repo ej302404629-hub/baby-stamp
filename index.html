@@ -55,13 +55,43 @@
 
     .hidden { display: none !important; }
 
-    /* 同步狀態條 */
+    /* 同步狀態條（已隱藏，改以置中載入小視窗與連線錯誤彈窗提示） */
     .sync-bar {
-      text-align: center;
-      font-size: 12px;
-      padding: 4px 8px;
-      background: rgba(255, 255, 255, 0.7);
-      color: var(--text-sub);
+      display: none !important;
+    }
+    .sync-loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 240;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .sync-loading-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(17, 24, 39, 0.88);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(4px);
+    }
+    .sync-loading-spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2.4px solid rgba(255, 255, 255, 0.32);
+      border-top-color: #ffffff;
+      animation: syncMiniSpin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes syncMiniSpin {
+      to { transform: rotate(360deg); }
     }
 
     /* 通用按鈕 */
@@ -1310,21 +1340,23 @@
     .date-display {
       text-align: center;
       cursor: pointer;
-      padding: 4px 12px;
+      padding: 4px 4px;
+      min-width: 0;
       border-radius: 10px;
       transition: background-color 0.15s ease;
     }
     .date-display:active { background-color: #f3f4f6; }
-    .date-text { font-size: 17px; font-weight: 800; }
+    .date-text { font-size: 16px; font-weight: 800; white-space: nowrap; }
     .date-sub { font-size: 12px; color: var(--text-sub); }
     .readonly-tag {
       display: inline-block;
       background: #fee2e2;
       color: #b91c1c;
       font-size: 11px;
-      padding: 2px 8px;
+      padding: 1px 6px;
       border-radius: 999px;
-      margin-left: 6px;
+      margin-left: 4px;
+      white-space: nowrap;
     }
 
     .task-item {
@@ -4755,6 +4787,8 @@
     .install-guide-card {
       width: 100%;
       max-width: 390px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: #ffffff;
       border-radius: 22px;
       padding: 24px 20px 20px;
@@ -5174,6 +5208,13 @@
   <div id="inapp-browser-blocker" class="inapp-block-overlay hidden" role="dialog" aria-modal="true" aria-label="請使用預設瀏覽器開啟"></div>
   <!-- 瀏覽器安裝到桌面教學引導層 -->
   <div id="install-guide-overlay" class="install-guide-overlay hidden" role="dialog" aria-modal="true" aria-label="安裝到桌面教學"></div>
+  <!-- 置中小型載入中提示視窗 -->
+  <div id="sync-loading-overlay" class="sync-loading-overlay hidden" role="status" aria-live="polite">
+    <div class="sync-loading-box">
+      <span class="sync-loading-spinner" aria-hidden="true"></span>
+      <span id="sync-loading-text">載入中…</span>
+    </div>
+  </div>
   <!-- 關主進場歡迎動畫層 -->
   <div id="guardian-welcome-overlay" class="guardian-welcome-overlay hidden">
     <div id="welcome-greeting" class="welcome-greeting"></div>
@@ -5627,7 +5668,7 @@
       for (const [fid, info] of entries) {
         if (!fid || fid === FAMILY_KEY || !info || typeof info !== "object") continue;
         const famMeta = state.userFamilies?.[fid];
-        if (famMeta && (famMeta.hidden || famMeta.role === "archived_owner")) continue;
+        if (!famMeta || famMeta.hidden || famMeta.role === "archived_owner") continue;
         const expTs = parseSubscriptionTs(info.expiresAt);
         const isOneTime = info.billingMode === "one_time";
         const isAutoRenew = info.autoRenew !== false && info.status !== "canceled" && !isOneTime;
@@ -5964,10 +6005,23 @@
       if (!plan || !FAMILY_KEY || !ROOT_PATH || !myUid) {
         return { ok: false, error: "訂閱資料異常" };
       }
+      await claimDueSubscriptionCoins();
       const now = Date.now();
       const curInfo = getSubscriptionInfo(now);
       const baseEnd = (curInfo.isPaidActive && curInfo.expiresAt > now) ? curInfo.expiresAt : now;
       const newExpiresAt = addMonthsMs(baseEnd, plan.months);
+      let remainOldCycles = 0;
+      if (curInfo.isPaidActive && curInfo.startedAt && curInfo.expiresAt > now) {
+        const oldMax = Math.max(1, Math.min(24, Math.floor(Number(curInfo.totalGrantMonths) || (curInfo.planId === "yearly" ? 12 : 1))));
+        for (let i = 0; i < oldMax; i++) {
+          const cStart = addMonthsMs(curInfo.startedAt, i);
+          if (cStart > now && cStart < curInfo.expiresAt) remainOldCycles++;
+        }
+      }
+      const effectiveMonthlyCoins = (remainOldCycles > 0 && curInfo.monthlyCoins > plan.monthlyCoins)
+        ? curInfo.monthlyCoins
+        : plan.monthlyCoins;
+      const effectiveGrantMonths = Math.min(24, remainOldCycles + plan.months);
       const termId = uid("sub");
       const finalBillingMode = isOneTime ? "one_time" : "auto_renew";
       const subPayload = {
@@ -5977,8 +6031,8 @@
         planId: plan.id,
         planName: plan.name,
         priceTwd: plan.priceTwd,
-        monthlyCoins: plan.monthlyCoins,
-        totalGrantMonths: plan.months,
+        monthlyCoins: effectiveMonthlyCoins,
+        totalGrantMonths: effectiveGrantMonths,
         autoRenew: !isOneTime,
         startedAt: now,
         expiresAt: newExpiresAt,
@@ -7166,10 +7220,25 @@
             return;
           }
 
+          const curSub = state.dbData.meta?.subscription || null;
+          const curPendingSub = curSub?.pendingUpgrade || null;
+          const leavingUids = [...affectedOwners].filter((u) => u !== familyOwnerUid && remainCountByUid[u] === 0);
+          const leavingSubUids = leavingUids.filter((u) => (
+            (curSub && curSub.subscriberUid === u && curSub.autoRenew !== false && curSub.billingMode !== "one_time")
+            || (curPendingSub && curPendingSub.subscriberUid === u && curPendingSub.autoRenew !== false)
+          ));
+
           // 若非 Owner 刪除自己最後一個關主，跳出確認提示
           const selfWillLeave = !amOwner && affectedOwners.has(myUid) && remainCountByUid[myUid] === 0;
           if (selfWillLeave) {
-            if (!confirm("刪除最後一個關主後，您將自動退出此家庭（需重新輸入邀請碼才能加入），確定要繼續嗎？")) {
+            const selfSubWarn = leavingSubUids.includes(myUid)
+              ? "\n\n⚠️ 您目前為此家庭的訂閱帳號，退出後將同時取消本家庭的自動續訂。"
+              : "";
+            if (!confirm(`刪除最後一個關主後，您將自動退出此家庭（需重新輸入邀請碼才能加入），確定要繼續嗎？${selfSubWarn}`)) {
+              return;
+            }
+          } else if (leavingSubUids.length > 0) {
+            if (!confirm("被移除的成員為本家庭的訂閱帳號，移除後將同時取消本家庭的自動續訂，確定要繼續嗎？")) {
               return;
             }
           }
@@ -7178,13 +7247,32 @@
             updates[`${ROOT_PATH}/guardians/${id}`] = null;
           });
 
-          // 針對底下關主被清空的非 Owner 帳號，自動解除家庭成員資格
+          // 針對底下關主被清空的非 Owner 帳號，自動解除家庭成員資格並終止其自動續訂
+          const cancelNow = Date.now();
           affectedOwners.forEach((targetUid) => {
             if (targetUid === familyOwnerUid) return;
             if (remainCountByUid[targetUid] === 0) {
               updates[`${ROOT_PATH}/members/${targetUid}`] = null;
               updates[`users/${targetUid}/families/${FAMILY_KEY}`] = null;
+              if (curSub && curSub.subscriberUid === targetUid && curSub.billingMode !== "one_time" && curSub.autoRenew !== false) {
+                updates[`${ROOT_PATH}/meta/subscription/autoRenew`] = false;
+                updates[`${ROOT_PATH}/meta/subscription/status`] = "canceled";
+                updates[`${ROOT_PATH}/meta/subscription/canceledAt`] = cancelNow;
+                updates[`${ROOT_PATH}/meta/subscription/updatedAt`] = cancelNow;
+              }
+              if (curPendingSub && curPendingSub.subscriberUid === targetUid && curPendingSub.autoRenew !== false) {
+                updates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/autoRenew`] = false;
+                updates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/status`] = "canceled";
+                updates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/canceledAt`] = cancelNow;
+                updates[`${ROOT_PATH}/meta/subscription/pendingUpgrade/updatedAt`] = cancelNow;
+              }
               if (targetUid === myUid) {
+                const mySubRec = state.userSubscriptions?.[FAMILY_KEY];
+                if (leavingSubUids.includes(myUid) && mySubRec && mySubRec.billingMode !== "one_time") {
+                  updates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = false;
+                  updates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "canceled";
+                  updates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = cancelNow;
+                }
                 const otherFid = getActiveUserFamilyEntries().find(([fid]) => fid !== FAMILY_KEY)?.[0] || null;
                 updates[`users/${targetUid}/lastFamilyId`] = otherFid;
                 updates[`users/${targetUid}/familyId`] = otherFid;
@@ -9123,7 +9211,7 @@
     function ensureThemeScriptLoaded(themeId, found, { forceRetry = false } = {}) {
       const id = typeof themeId === "string" ? themeId.trim() : "";
       if (!id) return Promise.resolve(null);
-      if (window.BABY_STAMP_THEMES?.[id]) return Promise.resolve(window.BABY_STAMP_THEMES[id]);
+      if (!forceRetry && window.BABY_STAMP_THEMES?.[id]) return Promise.resolve(window.BABY_STAMP_THEMES[id]);
       if (found && found.js === false) return Promise.resolve(null);
 
       const jsSrc = (found && typeof found.js === "string" && found.js.trim())
@@ -9133,6 +9221,9 @@
       if (themeScriptLoadPromises.has(loadKey)) return themeScriptLoadPromises.get(loadKey);
       if (!forceRetry && themeScriptLoadStatus.get(loadKey) === "none") return Promise.resolve(null);
 
+      if (forceRetry) {
+        document.querySelectorAll(`script[data-theme-script="${CSS.escape ? CSS.escape(id) : id}"]`).forEach((s) => s.remove());
+      }
       themeScriptLoadStatus.set(loadKey, "loading");
       const promise = new Promise((resolve) => {
         const script = document.createElement("script");
@@ -19273,12 +19364,37 @@
           const famMembers = memSnap.val() || {};
           const updates = {};
 
-          // 1. 家庭設為隱藏（軟刪除），並撤銷邀請碼
+          // 1. 家庭設為隱藏（軟刪除）、撤銷邀請碼並終止自動續訂
+          const delNow = Date.now();
           updates[`families/${targetFid}/meta/hidden`] = true;
-          updates[`families/${targetFid}/meta/deletedAt`] = Date.now();
+          updates[`families/${targetFid}/meta/deletedAt`] = delNow;
           if (famMeta.inviteCode) {
             updates[`inviteCodes/${famMeta.inviteCode}`] = null;
             updates[`families/${targetFid}/meta/inviteCode`] = null;
+          }
+          if (famMeta.subscription && typeof famMeta.subscription === "object") {
+            if (famMeta.subscription.autoRenew !== false && famMeta.subscription.billingMode !== "one_time") {
+              updates[`families/${targetFid}/meta/subscription/autoRenew`] = false;
+              updates[`families/${targetFid}/meta/subscription/status`] = "canceled";
+              updates[`families/${targetFid}/meta/subscription/canceledAt`] = delNow;
+              updates[`families/${targetFid}/meta/subscription/updatedAt`] = delNow;
+            }
+            if (famMeta.subscription.pendingUpgrade && famMeta.subscription.pendingUpgrade.autoRenew !== false) {
+              updates[`families/${targetFid}/meta/subscription/pendingUpgrade/autoRenew`] = false;
+              updates[`families/${targetFid}/meta/subscription/pendingUpgrade/status`] = "canceled";
+              updates[`families/${targetFid}/meta/subscription/pendingUpgrade/canceledAt`] = delNow;
+              updates[`families/${targetFid}/meta/subscription/pendingUpgrade/updatedAt`] = delNow;
+            }
+            const mySubRec = state.userSubscriptions?.[targetFid];
+            const hasMyAutoRenew = Boolean(
+              (famMeta.subscription.subscriberUid === myUid && famMeta.subscription.autoRenew !== false && famMeta.subscription.billingMode !== "one_time")
+              || (famMeta.subscription.pendingUpgrade?.subscriberUid === myUid && famMeta.subscription.pendingUpgrade?.autoRenew !== false)
+            );
+            if (hasMyAutoRenew && mySubRec && mySubRec.billingMode !== "one_time") {
+              updates[`users/${myUid}/subscriptions/${targetFid}/autoRenew`] = false;
+              updates[`users/${myUid}/subscriptions/${targetFid}/status`] = "canceled";
+              updates[`users/${myUid}/subscriptions/${targetFid}/updatedAt`] = delNow;
+            }
           }
 
           // 2. 移除其他成員；保留 owner 並標註為 archived_owner 以釋放名額
@@ -22630,6 +22746,10 @@
       closeFrameEditorModal();
       closeShopModal();
       closeBigRewardCelebration();
+      closeTaskTemplateModal();
+      closeAchievementHelpModal();
+      hideSyncLoading();
+      document.getElementById("install-guide-overlay")?.classList.add("hidden");
       const levelupOverlay = document.getElementById("levelup-overlay");
       if (levelupOverlay && !levelupOverlay.classList.contains("hidden")) {
         clearTimeout(levelUpAutoTimer);
@@ -22664,6 +22784,16 @@
         pushBackGuard();
         return;
       }
+      const installGuideEl = document.getElementById("install-guide-overlay");
+      if (installGuideEl && !installGuideEl.classList.contains("hidden")) {
+        installGuideEl.classList.add("hidden");
+        pushBackGuard();
+        return;
+      }
+      const inAppEl = document.getElementById("inapp-browser-blocker");
+      if (inAppEl && !inAppEl.classList.contains("hidden")) {
+        return;
+      }
       openExitConfirmModal();
     });
 
@@ -22682,9 +22812,54 @@
     function getCoreCacheKey() {
       return `baby_stamp_core_${FAMILY_KEY}`;
     }
+    let syncErrorModalOpen = false;
+    let syncLoadingTimeoutTimer = null;
+
+    function showSyncLoading(text = "載入中…") {
+      const overlay = document.getElementById("sync-loading-overlay");
+      const textEl = document.getElementById("sync-loading-text");
+      if (textEl) textEl.textContent = text;
+      if (overlay) overlay.classList.remove("hidden");
+      clearTimeout(syncLoadingTimeoutTimer);
+      syncLoadingTimeoutTimer = setTimeout(() => {
+        syncLoadingTimeoutTimer = null;
+        if (!state.coreLoaded && FAMILY_KEY) {
+          showSyncErrorModal("連線逾時，請確認網路狀態後重新整理。", "連線逾時");
+        }
+      }, 15000);
+    }
+
+    function hideSyncLoading() {
+      clearTimeout(syncLoadingTimeoutTimer);
+      syncLoadingTimeoutTimer = null;
+      const overlay = document.getElementById("sync-loading-overlay");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    function showSyncErrorModal(errMsg, title = "連線錯誤") {
+      hideSyncLoading();
+      if (syncErrorModalOpen) return;
+      syncErrorModalOpen = true;
+      openModal(`
+        <h3 class="modal-title" style="color:#dc2626;">⚠️ ${escapeHTML(title)}</h3>
+        <p style="text-align:center; font-size:14px; color:#374151; line-height:1.6; margin:0 0 8px;">
+          與雲端資料庫連線發生異常，請確認網路狀態後再試。
+        </p>
+        ${errMsg ? `<p style="text-align:center; font-size:12px; color:#6b7280; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:8px 10px; margin:0; word-break:break-word;">${escapeHTML(errMsg)}</p>` : ""}
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="m-sync-err-close">關閉</button>
+          <button class="btn btn-primary" id="m-sync-err-reload">重新整理</button>
+        </div>`);
+      state.activeModalCleanup = () => {
+        syncErrorModalOpen = false;
+      };
+      document.getElementById("m-sync-err-close").onclick = closeModal;
+      document.getElementById("m-sync-err-reload").onclick = () => window.location.reload();
+    }
 
     function detachFamilyListeners() {
       cancelGuardianWelcomeAnimation();
+      hideSyncLoading();
       activeUnsubscribers.forEach((unsub) => {
         try { unsub(); } catch (e) {}
       });
@@ -22923,6 +23098,9 @@
           state.coreLoaded = true;
         }
       } catch (e) {}
+      if (!state.coreLoaded) {
+        showSyncLoading("載入中…");
+      }
 
       const myUid = getCurrentUid();
       const savedGuardianId = getSavedGuardianId();
@@ -22958,11 +23136,21 @@
         }
 
         if (readyCore) {
+          hideSyncLoading();
           el.textContent = `雲端已即時同步 · ${state.dbData.meta?.name || FAMILY_KEY}`;
         }
       }
       let handledRevocation = false;
       let syncedMemberProfile = false;
+      function addSelfSubCancelOnRevoke(cleanUpdates) {
+        if (!myUid || !FAMILY_KEY) return;
+        const mySubRec = state.userSubscriptions?.[FAMILY_KEY];
+        if (mySubRec && mySubRec.billingMode !== "one_time" && mySubRec.autoRenew !== false && mySubRec.status !== "canceled") {
+          cleanUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/autoRenew`] = false;
+          cleanUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/status`] = "canceled";
+          cleanUpdates[`users/${myUid}/subscriptions/${FAMILY_KEY}/updatedAt`] = Date.now();
+        }
+      }
 
       function bindNode(key, isHeavy = false) {
         const unsub = onValue(ref(db, `${ROOT_PATH}/${key}`), (snapshot) => {
@@ -23029,6 +23217,7 @@
             try { localStorage.removeItem(getCoreCacheKey()); } catch (e) {}
             if (myUid) {
               const cleanUpdates = {};
+              addSelfSubCancelOnRevoke(cleanUpdates);
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
                 cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
               }
@@ -23054,6 +23243,7 @@
               detachFamilyListeners();
               try { localStorage.removeItem(getCoreCacheKey()); } catch (e) {}
               const cleanUpdates = {};
+              addSelfSubCancelOnRevoke(cleanUpdates);
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
                 cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
               }
@@ -23104,6 +23294,7 @@
 
             if (myUid) {
               const cleanUpdates = {};
+              addSelfSubCancelOnRevoke(cleanUpdates);
               if (state.userFamilies[FAMILY_KEY]?.role !== "archived_owner") {
                 cleanUpdates[`users/${myUid}/families/${FAMILY_KEY}`] = null;
               }
@@ -23119,6 +23310,7 @@
             return;
           }
           document.getElementById("sync-status").textContent = `連線錯誤：${err.message}`;
+          showSyncErrorModal(err.message, "連線錯誤");
         });
         activeUnsubscribers.push(unsub);
       }
@@ -23379,6 +23571,20 @@
           role: finalRole,
           joinedAt: now
         };
+        const mySubRec = state.userSubscriptions?.[targetFamId];
+        if (mySubRec && mySubRec.billingMode !== "one_time" && mySubRec.autoRenew !== false && mySubRec.status !== "canceled") {
+          const famSub = targetMeta.subscription || null;
+          const famPending = famSub?.pendingUpgrade || null;
+          const isStillMyActiveAutoRenew = Boolean(
+            (famSub && famSub.subscriberUid === user.uid && famSub.billingMode !== "one_time" && famSub.autoRenew !== false && famSub.status !== "canceled")
+            || (famPending && famPending.subscriberUid === user.uid && famPending.autoRenew !== false && famPending.status !== "canceled")
+          );
+          if (!isStillMyActiveAutoRenew) {
+            updates[`users/${user.uid}/subscriptions/${targetFamId}/autoRenew`] = false;
+            updates[`users/${user.uid}/subscriptions/${targetFamId}/status`] = "canceled";
+            updates[`users/${user.uid}/subscriptions/${targetFamId}/updatedAt`] = now;
+          }
+        }
         await update(ref(db), updates);
         state.userFamilies[targetFamId] = { name: targetName, role: finalRole, joinedAt: now };
         codeInput.value = "";
@@ -23398,6 +23604,8 @@
       const ua = navigator.userAgent || "";
       if (/Line\//i.test(ua) || /\bLIFF\b/i.test(ua)) return "LINE";
       if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger/i.test(ua)) return "Facebook";
+      if (/Instagram/i.test(ua)) return "Instagram";
+      if (/Barcelona/i.test(ua)) return "Threads";
       return "";
     }
 
@@ -23460,7 +23668,7 @@
       const isFirefox = /Firefox|FxiOS/i.test(ua);
       const isSamsung = /SamsungBrowser/i.test(ua);
       const isCriOS = /CriOS/i.test(ua);
-      const isSafari = /Safari/i.test(ua) && !isCriOS && !/FxiOS|EdgiOS|OPiOS/i.test(ua);
+      const isSafari = /Safari/i.test(ua) && !isCriOS && !/Chrome|Chromium|Edg|OPR|SamsungBrowser|FxiOS|EdgiOS|OPiOS/i.test(ua);
 
       if (isIOS && isSafari) {
         return {
@@ -23625,6 +23833,9 @@
         }
 
         state.userFamilies = famMap;
+        state.userSubscriptions = (userData.subscriptions && typeof userData.subscriptions === "object")
+          ? userData.subscriptions
+          : {};
 
         // 過濾掉已軟刪除隱藏的家庭（archived_owner / hidden）
         const activeEntries = getActiveUserFamilyEntries();
@@ -23665,6 +23876,7 @@
         syncEl.textContent = `讀取帳號失敗：${err.message}`;
         setLoginViewMode("login");
         showPage("login");
+        showSyncErrorModal(err.message, "讀取帳號失敗");
       }
     });
 
