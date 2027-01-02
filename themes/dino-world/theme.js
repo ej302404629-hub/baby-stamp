@@ -54,6 +54,8 @@
     signShown: false,
     signEl: null,
     signTimer: 0,
+    livingEl: null,
+    livingShown: false,
     resetBtn: null,
     dustTimer: 0,
     refillTimer: 0,
@@ -368,12 +370,50 @@
         bottom: 12px;
         width: 118px;
         height: 74px;
-        pointer-events: none;
+        pointer-events: auto;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
         z-index: 4;
         transform-origin: 50% 88%;
         filter: drop-shadow(0 4px 5px rgba(52, 24, 6, 0.45));
         will-change: transform, opacity;
         animation: dnSignDropIn 0.56s cubic-bezier(0.24, 0.88, 0.34, 1) forwards;
+        transition: filter 0.18s ease;
+      }
+      .dn-dig-sign.is-active {
+        filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.85)) drop-shadow(0 4px 5px rgba(52, 24, 6, 0.45));
+      }
+      .dn-dig-living {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px 20px 30px;
+        pointer-events: none;
+        z-index: 3;
+        background: radial-gradient(ellipse 72% 66% at 50% 50%, rgba(255, 246, 224, 0.52) 0%, rgba(176, 103, 43, 0.18) 68%, rgba(159, 89, 32, 0) 100%);
+        will-change: transform, opacity;
+        animation: dnLivingPopIn 0.32s cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+      }
+      .dn-dig-living.is-vanishing {
+        animation: dnLivingFadeOut 0.24s ease-in forwards;
+      }
+      .dn-dig-living svg {
+        width: 100%;
+        height: 100%;
+        max-width: 280px;
+        max-height: 280px;
+        display: block;
+        filter: drop-shadow(0 8px 10px rgba(58, 28, 8, 0.34));
+      }
+      @keyframes dnLivingPopIn {
+        0% { opacity: 0; transform: scale(0.76) translate3d(0, 14px, 0); }
+        100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+      }
+      @keyframes dnLivingFadeOut {
+        0% { opacity: 1; transform: scale(1); }
+        100% { opacity: 0; transform: scale(0.86) translate3d(0, 8px, 0); }
       }
       .dn-dig-sign svg {
         display: block;
@@ -1539,10 +1579,225 @@
     dnDigState.fossilMaskKey = key;
   }
 
+  function getLivingDinoSVG(species) {
+    const stroke = "#4a2710";
+    if (species === 0) {
+      // 暴龍：紅棕色、結實雙腿、微張利齒與均衡頭身比
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 102 126 C 88 136, 86 154, 96 168 L 88 176 L 114 176 C 110 164, 114 148, 122 134 Z" fill="#9e432e" />
+          <path d="M 28 110 C 56 120, 82 112, 108 98 C 122 90, 134 78, 144 64 C 154 46, 174 36, 194 42 C 208 46, 214 58, 210 70 C 204 76, 188 78, 172 78 C 186 84, 198 86, 200 94 C 194 102, 174 104, 158 98 C 156 124, 138 148, 106 152 C 74 154, 46 138, 28 110 Z" fill="#c2573d" />
+          <path d="M 148 92 C 156 116, 142 136, 116 142 C 124 128, 130 112, 132 96 Z" fill="#f0c79e" stroke="none" />
+          <path d="M 176 76 L 182 84 L 188 77 L 194 84 L 198 76" fill="#fffdf5" stroke-width="2.2" />
+          <path d="M 178 96 L 183 89 L 189 96" fill="#fffdf5" stroke-width="2.2" />
+          <path d="M 152 104 C 162 110, 168 116, 166 122 M 162 114 L 170 118" fill="none" />
+          <path d="M 106 122 C 92 136, 94 158, 106 172 L 96 182 L 128 182 C 122 168, 128 146, 138 128 Z" fill="#b84e35" />
+          <path d="M 74 114 L 84 124 M 92 108 L 102 120 M 112 98 L 122 110" fill="none" stroke="#853522" stroke-width="4.5" opacity="0.65" />
+          <circle cx="176" cy="57" r="5" fill="#fffdf5" stroke-width="2.2" />
+          <circle cx="177.5" cy="57" r="2.6" fill="#2b1608" stroke="none" />
+          <path d="M 196 58 L 201 59" stroke-width="2.4" />
+        </g>
+      </svg>`;
+    }
+    if (species === 1) {
+      // 三角龍：暖黃褐色、荷葉頸盾與三根象牙角
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 74 128 L 70 166 L 90 166 L 96 130 Z M 136 126 L 134 166 L 154 166 L 160 126 Z" fill="#9c7b4c" />
+          <path d="M 28 122 C 48 118, 62 92, 92 84 C 126 76, 160 88, 174 112 C 176 132, 162 146, 132 148 C 96 150, 62 144, 28 122 Z" fill="#c79e65" />
+          <path d="M 134 86 C 126 56, 152 38, 174 48 C 188 54, 192 78, 180 100 Z" fill="#b38950" />
+          <path d="M 164 82 C 182 80, 202 90, 210 106 C 214 118, 204 128, 188 126 L 158 118 C 152 104, 154 90, 164 82 Z" fill="#c79e65" />
+          <path d="M 176 80 L 214 54 L 186 90 Z" fill="#f5ead4" />
+          <path d="M 164 78 L 194 46 L 174 84 Z" fill="#ede0c5" />
+          <path d="M 200 102 L 214 86 L 208 108 Z" fill="#f5ead4" />
+          <path d="M 52 132 L 50 172 L 74 172 L 78 134 Z M 118 134 L 116 172 L 140 172 L 146 130 Z" fill="#b88f56" />
+          <circle cx="88" cy="108" r="4" fill="#9c733d" stroke="none" />
+          <circle cx="106" cy="100" r="5" fill="#9c733d" stroke="none" />
+          <circle cx="122" cy="112" r="3.5" fill="#9c733d" stroke="none" />
+          <circle cx="176" cy="100" r="4.5" fill="#fffdf5" stroke-width="2" />
+          <circle cx="177.5" cy="100" r="2.4" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 2) {
+      // 翼手龍：沙橘色展開雙翼、後掠頭冠與尖喙
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 108 98 L 28 38 C 46 68, 66 96, 86 116 Z" fill="#d99a62" />
+          <path d="M 102 108 L 88 136 M 114 112 L 106 142" stroke-width="3.8" />
+          <path d="M 118 96 L 198 62 C 186 88, 166 112, 138 124 Z" fill="#e6b07c" />
+          <path d="M 92 104 C 102 90, 124 84, 138 92 C 146 98, 140 116, 124 122 C 108 126, 92 118, 92 104 Z" fill="#c47e45" />
+          <path d="M 122 88 L 114 48 L 138 80 L 188 106 L 136 102 Z" fill="#d18447" />
+          <path d="M 138 94 L 184 112 L 134 106 Z" fill="#b56c35" />
+          <circle cx="136" cy="88" r="4" fill="#fffdf5" stroke-width="2" />
+          <circle cx="137.2" cy="88" r="2.2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 3) {
+      // 劍龍：橄欖綠身體、橘紅背板與尾刺
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 76 130 L 72 164 L 90 164 L 96 130 Z M 136 126 L 134 164 L 152 164 L 158 126 Z" fill="#6f7d40" />
+          <path d="M 192 106 L 210 88 L 198 112 Z M 198 112 L 220 100 L 202 118 Z" fill="#f2e6cf" />
+          <path d="M 64 102 L 74 74 L 90 92 Z M 88 90 L 106 54 L 122 86 Z M 120 84 L 140 50 L 154 88 Z M 150 90 L 168 68 L 176 98 Z M 172 102 L 186 88 L 188 110 Z" fill="#c9653a" />
+          <path d="M 30 124 C 46 112, 62 96, 98 86 C 136 78, 174 96, 206 116 C 186 132, 162 140, 126 142 C 92 142, 64 136, 30 124 Z" fill="#8d9e52" />
+          <path d="M 28 122 C 34 112, 48 106, 62 112 C 66 120, 56 132, 40 132 Z" fill="#8d9e52" />
+          <path d="M 60 134 L 56 170 L 78 170 L 82 134 Z M 120 132 L 118 170 L 140 170 L 144 130 Z" fill="#7d8e47" />
+          <circle cx="96" cy="112" r="4" fill="#687838" stroke="none" />
+          <circle cx="118" cy="104" r="5" fill="#687838" stroke="none" />
+          <circle cx="142" cy="114" r="4" fill="#687838" stroke="none" />
+          <circle cx="44" cy="116" r="3.8" fill="#fffdf5" stroke-width="2" />
+          <circle cx="43" cy="116" r="2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 4) {
+      // 腕龍：鼠尾草綠長頸巨龍、圓頂小頭
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 100 134 L 96 174 L 114 174 L 120 134 Z M 148 134 L 146 174 L 164 174 L 168 134 Z" fill="#697a63" />
+          <path d="M 28 144 C 54 138, 76 120, 96 106 C 110 94, 126 68, 134 42 C 138 26, 154 20, 166 28 C 174 34, 174 44, 164 48 C 154 50, 150 48, 146 58 C 140 82, 136 104, 162 114 C 186 122, 198 136, 212 146 C 188 150, 158 148, 126 146 C 88 144, 56 150, 28 144 Z" fill="#82967b" />
+          <path d="M 140 54 C 134 80, 130 108, 142 132 C 132 136, 124 136, 118 128 C 118 102, 126 76, 134 52 Z" fill="#c9d4be" stroke="none" />
+          <path d="M 86 132 L 82 178 L 106 178 L 112 132 Z M 136 134 L 134 178 L 158 178 L 162 132 Z" fill="#778a70" />
+          <circle cx="158" cy="34" r="3.8" fill="#fffdf5" stroke-width="2" />
+          <circle cx="159.2" cy="34" r="2" fill="#2b1608" stroke="none" />
+          <circle cx="106" cy="116" r="4.5" fill="#63755d" stroke="none" />
+          <circle cx="122" cy="108" r="3.5" fill="#63755d" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 5) {
+      // 甲龍：暖棕色圓盾背甲與尾鎚
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 84 134 L 80 166 L 98 166 L 104 134 Z M 142 134 L 140 166 L 158 166 L 162 134 Z" fill="#7a6242" />
+          <path d="M 60 116 L 34 94 C 24 86, 30 72, 42 74 C 52 76, 54 88, 48 96 L 68 112 Z" fill="#8f7551" />
+          <path d="M 56 128 C 66 94, 100 82, 138 88 C 168 92, 190 108, 206 124 C 202 138, 186 144, 152 144 L 84 142 C 66 140, 56 136, 56 128 Z" fill="#a88c63" />
+          <path d="M 78 100 L 86 86 L 96 96 Z M 104 90 L 114 76 L 124 88 Z M 132 90 L 144 78 L 152 92 Z M 158 98 L 172 88 L 178 102 Z" fill="#efe4ce" />
+          <path d="M 80 118 L 94 110 L 106 120 L 92 126 Z M 114 114 L 130 106 L 142 116 L 126 122 Z M 148 116 L 162 110 L 172 118 L 158 124 Z" fill="#876d49" />
+          <path d="M 68 138 L 64 172 L 88 172 L 92 138 Z M 128 138 L 126 172 L 150 172 L 154 136 Z" fill="#967b54" />
+          <circle cx="190" cy="118" r="3.8" fill="#fffdf5" stroke-width="2" />
+          <circle cx="191.2" cy="118" r="2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 6) {
+      // 棘龍：青灰色身軀、橘紅條紋大背帆與細長吻部
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 72 98 C 82 54, 128 42, 152 84 L 144 102 L 78 108 Z" fill="#d97a45" />
+          <path d="M 94 68 L 98 102 M 112 58 L 114 100 M 130 62 L 128 98" fill="none" stroke="#9e4822" stroke-width="2.6" />
+          <path d="M 102 128 L 92 170 L 114 170 L 120 130 Z" fill="#4f6c70" />
+          <path d="M 22 118 C 52 120, 74 104, 108 98 C 138 94, 152 82, 166 66 C 176 56, 198 54, 214 62 C 218 68, 206 76, 184 78 C 198 84, 206 88, 204 94 C 194 100, 174 96, 158 92 C 154 120, 134 144, 102 146 C 70 148, 44 134, 22 118 Z" fill="#64868a" />
+          <path d="M 148 92 C 152 114, 140 132, 118 136 C 126 122, 132 108, 134 94 Z" fill="#d9cfc0" stroke="none" />
+          <path d="M 180 76 L 185 83 L 190 76 L 195 82 L 200 76" fill="#fffdf5" stroke-width="2" />
+          <path d="M 142 108 C 152 116, 156 126, 152 134 M 152 118 L 160 124" fill="none" />
+          <path d="M 100 124 C 92 144, 94 162, 104 174 L 96 182 L 126 182 C 122 168, 126 146, 134 128 Z" fill="#5b7a7e" />
+          <circle cx="176" cy="64" r="4" fill="#fffdf5" stroke-width="2" />
+          <circle cx="177.2" cy="64" r="2.2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 7) {
+      // 副櫛龍：金黃色條紋、後掠長管狀頭冠
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 116 128 L 112 170 L 132 170 L 136 128 Z" fill="#b88e3d" />
+          <path d="M 28 118 C 58 116, 84 96, 118 92 C 138 88, 148 74, 154 58 C 142 48, 118 40, 104 42 C 98 44, 102 52, 112 56 C 124 60, 136 62, 146 66 C 154 56, 174 52, 186 64 C 194 72, 188 86, 174 88 L 162 84 C 160 116, 142 142, 112 146 C 82 148, 54 134, 28 118 Z" fill="#dbaf53" />
+          <path d="M 152 84 C 154 112, 142 132, 122 138 C 130 124, 136 108, 138 92 Z" fill="#f7e3b2" stroke="none" />
+          <path d="M 80 108 L 88 122 M 98 98 L 106 116 M 118 96 L 126 112" fill="none" stroke="#9e7428" stroke-width="4.5" opacity="0.65" />
+          <path d="M 142 108 C 154 118, 158 128, 154 136" fill="none" />
+          <path d="M 100 126 L 96 176 L 120 176 L 126 128 Z" fill="#cf9f42" />
+          <circle cx="164" cy="64" r="4" fill="#fffdf5" stroke-width="2" />
+          <circle cx="165.2" cy="64" r="2.2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    if (species === 8) {
+      // 迅猛龍：亮橘棕色配青綠斑紋、敏捷三爪與招牌彎爪
+      return `<svg viewBox="0 0 240 200" aria-hidden="true">
+        <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M 110 126 L 104 168 L 122 168 L 126 126 Z" fill="#a85e2e" />
+          <path d="M 22 92 C 54 102, 82 100, 114 96 C 132 92, 142 78, 148 64 C 156 50, 178 46, 196 56 C 204 60, 200 72, 186 74 C 174 74, 166 72, 160 72 C 174 80, 186 84, 184 90 C 174 96, 158 90, 148 84 C 148 112, 134 134, 108 136 C 80 136, 52 114, 22 92 Z" fill="#d97f43" />
+          <path d="M 140 84 C 144 106, 134 124, 116 128 C 122 116, 128 102, 128 88 Z" fill="#f5dcc2" stroke="none" />
+          <path d="M 62 104 L 70 116 M 84 100 L 92 114 M 106 96 L 114 112" fill="none" stroke="#3f737d" stroke-width="4.8" opacity="0.82" />
+          <path d="M 144 102 C 158 110, 164 120, 160 128 M 156 112 L 166 118" fill="none" />
+          <path d="M 102 120 L 96 172 L 112 172 C 120 162, 126 164, 130 172 L 118 176 L 128 130 Z" fill="#c76e35" />
+          <circle cx="170" cy="60" r="4" fill="#fffdf5" stroke-width="2" />
+          <circle cx="171.2" cy="60" r="2.2" fill="#2b1608" stroke="none" />
+        </g>
+      </svg>`;
+    }
+    // 蛇頸龍：柔和海藍色長頸與四片鰭狀肢
+    return `<svg viewBox="0 0 240 200" aria-hidden="true">
+      <g stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M 108 142 L 94 176 L 122 152 Z M 152 140 L 176 174 L 138 148 Z" fill="#467691" />
+        <path d="M 32 136 C 58 130, 82 110, 114 108 C 138 106, 152 88, 156 62 C 158 46, 148 36, 154 26 C 162 18, 178 24, 184 36 C 186 44, 176 48, 170 46 C 168 74, 166 102, 156 122 C 142 146, 108 156, 72 150 C 52 146, 40 142, 32 136 Z" fill="#639aba" />
+        <path d="M 164 46 C 162 74, 158 102, 144 124 C 130 142, 104 148, 84 144 C 106 138, 128 128, 140 108 C 152 88, 156 66, 158 46 Z" fill="#d4eaf2" stroke="none" />
+        <path d="M 92 138 L 62 178 L 106 146 Z M 136 134 L 164 178 L 120 144 Z" fill="#578dab" />
+        <circle cx="96" cy="122" r="4.5" fill="#457491" stroke="none" />
+        <circle cx="114" cy="116" r="3.5" fill="#457491" stroke="none" />
+        <circle cx="168" cy="34" r="3.8" fill="#fffdf5" stroke-width="2" />
+        <circle cx="169.2" cy="34" r="2" fill="#2b1608" stroke="none" />
+      </g>
+    </svg>`;
+  }
+
+  function hideDigLiving(immediate) {
+    dnDigState.livingShown = false;
+    if (dnDigState.signEl) {
+      dnDigState.signEl.classList.remove("is-active");
+      dnDigState.signEl.setAttribute("aria-pressed", "false");
+    }
+    const el = dnDigState.livingEl;
+    if (!el) return;
+    dnDigState.livingEl = null;
+    if (immediate) {
+      el.remove();
+      return;
+    }
+    el.classList.add("is-vanishing");
+    setTimeout(() => el.remove(), 250);
+  }
+
+  function toggleDigLiving() {
+    const pitArea = dnDigState.pitArea;
+    if (!pitArea || !dnDigState.signShown || dnDigState.speciesIdx < 0) return;
+    if (dnDigState.livingShown) {
+      hideDigLiving(false);
+      return;
+    }
+    if (dnDigState.livingEl) {
+      dnDigState.livingEl.remove();
+      dnDigState.livingEl = null;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "dn-dig-living";
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML = getLivingDinoSVG(dnDigState.speciesIdx);
+    pitArea.appendChild(wrap);
+    dnDigState.livingEl = wrap;
+    dnDigState.livingShown = true;
+    if (dnDigState.signEl) {
+      dnDigState.signEl.classList.add("is-active");
+      dnDigState.signEl.setAttribute("aria-pressed", "true");
+    }
+  }
+
   function createDigSignElement(dinoName) {
     const sign = document.createElement("div");
     sign.className = "dn-dig-sign";
-    sign.setAttribute("aria-label", `發現恐龍化石：${dinoName}`);
+    sign.setAttribute("role", "button");
+    sign.setAttribute("tabindex", "0");
+    sign.setAttribute("aria-pressed", "false");
+    sign.setAttribute("aria-label", `發現恐龍化石：${dinoName}，點擊切換生前樣貌`);
+    sign.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (document.documentElement.dataset.theme !== "dino-world") return;
+      if (document.body.classList.contains("midnight-lock")) return;
+      toggleDigLiving();
+    });
     const fontSize = dinoName.length >= 4 ? 17 : 20;
     const gid = `dnSign_${++dnFossilSeq}`;
     sign.innerHTML = `
@@ -1696,13 +1951,14 @@
       clearTimeout(dnDigState.signTimer);
       dnDigState.signTimer = 0;
     }
+    hideDigLiving(true);
     if (dnDigState.signEl) {
       dnDigState.signEl.remove();
       dnDigState.signEl = null;
     }
     if (dnDigState.depth) dnDigState.depth.fill(0);
     if (dnDigState.pitArea) {
-      dnDigState.pitArea.querySelectorAll(".dn-dig-crumb, .dn-dig-sign").forEach((el) => el.remove());
+      dnDigState.pitArea.querySelectorAll(".dn-dig-crumb, .dn-dig-sign, .dn-dig-living").forEach((el) => el.remove());
     }
     if (rerollSpecies || dnDigState.speciesIdx < 0) {
       dnDigState.speciesIdx = pickRandomDigSpecies(dnDigState.speciesIdx);
@@ -1753,6 +2009,9 @@
     clearDigDustLayer();
     if (dnDigState.signEl) {
       dnDigState.signEl.classList.add("is-vanishing");
+    }
+    if (dnDigState.livingEl) {
+      dnDigState.livingEl.classList.add("is-vanishing");
     }
 
     const layer = document.createElement("div");
@@ -2469,7 +2728,7 @@
       const domObserver = new MutationObserver((mutations) => {
         if (document.documentElement.dataset.theme !== "dino-world") return;
         const hasRealChange = mutations.some((m) => (
-          [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && (n.classList?.contains("dn-dig-crumb") || n.classList?.contains("dn-dig-dust-layer") || n.classList?.contains("dn-dig-sign"))))
+          [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && (n.classList?.contains("dn-dig-crumb") || n.classList?.contains("dn-dig-dust-layer") || n.classList?.contains("dn-dig-sign") || n.classList?.contains("dn-dig-living"))))
         ));
         if (hasRealChange) {
           scheduleSyncAll();
